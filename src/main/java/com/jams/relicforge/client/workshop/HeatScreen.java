@@ -96,7 +96,7 @@ public class HeatScreen extends WorkshopScreen {
             pumpAnim = 6;
             // The start of a stroke whooshes, deeper the fuller the bellows; the rest of it hisses on.
             if (before - game.air() > 0 && (before > 0.99 || ticks() % 2 == 0)) {
-                sound(SoundEvents.FIRECHARGE_USE, 1.1f + (float) (1 - before) * 0.8f, 0.08f + 0.12f * (float) before);
+                sound(com.jams.relicforge.registry.ModSounds.forge("bellows"), 1.1f + (float) (1 - before) * 0.8f, 0.08f + 0.12f * (float) before);
             }
             if (ticks() - lastFx >= 3) {
                 fx(ForgeFxPacket.Kind.PUMP);
@@ -104,7 +104,7 @@ public class HeatScreen extends WorkshopScreen {
             }
         } else if (held && ticks() % 6 == 0) {
             // Shut and empty: nothing left to give until it's let go.
-            sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.7f, 0.12f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("treadle"), 0.7f, 0.12f);
         }
     }
 
@@ -118,21 +118,21 @@ public class HeatScreen extends WorkshopScreen {
         // rf490: the next material starts to take: the fire roars up a note.
         if (game.phase() != lastPhase) {
             lastPhase = game.phase();
-            sound(SoundEvents.BLAZE_SHOOT, 0.7f + 0.15f * lastPhase, 0.35f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("flare"), 0.7f + 0.15f * lastPhase, 0.35f);
             fx(ForgeFxPacket.Kind.PUMP);
         }
         if (game.meltdown() > 0.3 && ticks() % 10 == 0) {
             fx(ForgeFxPacket.Kind.OVERHEAT);
             hit(0.3f);
-            sound(SoundEvents.LAVA_POP, 0.8f, 0.6f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("drip"), 0.8f, 0.6f);
         }
-        if (game.inBand() && ticks() % 20 == 0) sound(SoundEvents.FIRE_AMBIENT, game.inCore() ? 1.6f : 1.2f, 0.4f);
+        if (game.inBand() && ticks() % 20 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("fire"), game.inCore() ? 1.6f : 1.2f, 0.4f);
         // The tell: a crackle as a flare gathers.
         if (game.flareIn() == HeatGame.TELL) sound(SoundEvents.CAMPFIRE_CRACKLE, 1.3f, 0.9f);
-        if (game.flareIn() > 0 && game.flareIn() % 6 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.8f, 0.5f);
+        if (game.flareIn() > 0 && game.flareIn() % 6 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("fire"), 1.8f, 0.5f);
         // rf516: the backdraft's roar, then the blast as the band is thrown; the ember's chime, and a twinkle while held.
-        if (game.backdraftIn() == HeatGame.TELL) sound(SoundEvents.BLAZE_SHOOT, 0.5f, 0.9f);
-        if (game.backdraftIn() > 0 && game.backdraftIn() % 4 == 0) sound(SoundEvents.FIRE_AMBIENT, 0.6f, 0.8f);
+        if (game.backdraftIn() == HeatGame.TELL) sound(com.jams.relicforge.registry.ModSounds.forge("flare"), 0.5f, 0.9f);
+        if (game.backdraftIn() > 0 && game.backdraftIn() % 4 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("fire"), 0.6f, 0.8f);
         if (game.backdraftIn() == 0) {
             sound(SoundEvents.GENERIC_EXPLODE, 1.6f, 0.3f);
             hit(0.7f);

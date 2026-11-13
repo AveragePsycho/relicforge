@@ -334,7 +334,7 @@ class World:
                     props[{'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}[f]] = 'true'
                 props['down'] = 'true' if self.id((p[0], p[1] - 1, p[2])) in (
                     'relicforge:casting_table', 'relicforge:casting_basin', 'relicforge:output_spout') else 'false'
-            if b in ('relicforge:font_rim', 'relicforge:planishing_floor'):
+            if b in ('relicforge:font_rim', 'relicforge:planishing_floor', 'relicforge:circle_floor'):
                 for d in H:
                     props[d] = 'true' if self.id(tuple(p[i] + DIRS[d][i] for i in range(3))) == b else 'false'
             if b == 'relicforge:kiln_tank':

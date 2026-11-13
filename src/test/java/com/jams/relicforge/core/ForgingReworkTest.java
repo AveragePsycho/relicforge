@@ -27,13 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** rf750: the forging rework's rules (station levels, the cast, the anvil's shaping, the Soul Font). */
 class ForgingReworkTest {
     @Test
-    void levelsNeedTheirGradeAndEveryLowerFixture() {
-        assertEquals(0, StationLevel.level(0, true, true, true, true));
-        assertEquals(1, StationLevel.level(1));
-        assertEquals(2, StationLevel.level(1, true, true, true, true)); // stone holds level 2 at most
-        assertEquals(4, StationLevel.level(3, true, true, true, true));
-        assertEquals(5, StationLevel.level(5, true, true, true, true));
-        assertEquals(2, StationLevel.level(5, true, false, true, true)); // a missing level 3 fixture stops the climb
+    void levelsReadAsTiersWindowsAndSwings() {
         assertEquals(WorkshopTier.CRUDE, StationLevel.tier(2));
         assertEquals(WorkshopTier.TEMPERED, StationLevel.tier(3));
         assertEquals(WorkshopTier.RESONANT, StationLevel.tier(5));

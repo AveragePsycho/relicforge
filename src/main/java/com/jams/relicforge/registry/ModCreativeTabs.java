@@ -95,6 +95,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DRAW_RUN.get());
                 output.accept(ModItems.INLAY_DESK.get());
                 output.accept(ModItems.FONT_RIM.get());
+                output.accept(ModItems.CIRCLE_FLOOR.get());
                 StationPartBlocks.ITEMS.values().forEach(i -> output.accept(i.get()));
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());

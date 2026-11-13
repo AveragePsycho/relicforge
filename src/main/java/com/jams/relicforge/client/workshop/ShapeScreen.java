@@ -88,7 +88,7 @@ public class ShapeScreen extends WorkshopScreen {
         game.strike(s);
         log.add(s.encode());
         view.dipped();
-        sound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.7f, 0.6f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 0.7f, 0.6f);
         sound(SoundEvents.BUCKET_EMPTY, 1.0f, 0.5f);
     }
 
@@ -120,24 +120,24 @@ public class ShapeScreen extends WorkshopScreen {
         view.blow(game, b, s.x(), s.y(), game.radius(s.hammer(), m), ticks(), scene());
         switch (b) {
             case CLEAN -> {
-                sound(SoundEvents.ANVIL_USE, 1.4f, 0.6f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("strike"), 1.4f, 0.6f);
                 hit(0.7f);
                 fx(ForgeFxPacket.Kind.STRIKE_PERFECT);
             }
             case HEAVY -> {
-                sound(SoundEvents.ANVIL_LAND, 0.8f, 0.7f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("strike_heavy"), 0.8f, 0.7f);
                 hit(1.0f);
                 fx(ForgeFxPacket.Kind.STRIKE_GOOD);
             }
             case TAP -> {
-                sound(SoundEvents.ANVIL_PLACE, 1.6f, 0.35f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("strike_light"), 1.6f, 0.35f);
                 hit(0.25f);
                 fx(ForgeFxPacket.Kind.STRIKE_MISS);
             }
-            case WHIFF -> sound(SoundEvents.CHAIN_HIT, 1.2f, 0.3f);
+            case WHIFF -> sound(com.jams.relicforge.registry.ModSounds.forge("whiff"), 1.2f, 0.3f);
         }
         if (game.cracks() > 0 && game.blows().size() == log.size() && (b == ShapeGame.Blow.HEAVY || game.heatAt(ticks()) < ShapeGame.BLACK)) {
-            sound(SoundEvents.ITEM_BREAK, 0.7f, 0.5f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("shatter"), 0.7f, 0.5f);
         }
         if (game.done()) {
             send(false, game.form(), 0, "", List.of(), List.of(), 0, List.of(), log, Component.translatable("screen.relicforge.workshop.result",

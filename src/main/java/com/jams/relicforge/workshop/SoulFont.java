@@ -100,7 +100,7 @@ public final class SoulFont {
             if (laid.isEmpty()) return false;
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laid);
             font.set(slot, ItemStack.EMPTY);
-            level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 0.8f, 1.2f);
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("soul"), SoundSource.BLOCKS, 0.8f, 1.2f);
             return true;
         }
         if (held.isEmpty() || WorkpieceNbt.is(held) || !takes(held)) return false;
@@ -111,7 +111,7 @@ public final class SoulFont {
         ItemStack laid = font.get(slot);
         font.set(slot, held.split(1));
         if (!laid.isEmpty() && !player.getInventory().add(laid)) player.drop(laid, false);
-        level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, second ? 0.9f : 0.7f);
+        level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("soul"), SoundSource.BLOCKS, 1f, second ? 0.9f : 0.7f);
         level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6f, 1.1f);
         return true;
     }

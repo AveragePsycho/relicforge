@@ -330,6 +330,7 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> LAPIDARY_BOARD = ITEMS.register("lapidary_board", () -> new BlockItem(ModBlocks.LAPIDARY_BOARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> DRAW_RUN = ITEMS.register("draw_run", () -> new BlockItem(ModBlocks.DRAW_RUN.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> INLAY_DESK = ITEMS.register("inlay_desk", () -> new BlockItem(ModBlocks.INLAY_DESK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> CIRCLE_FLOOR = ITEMS.register("circle_floor", () -> new BlockItem(ModBlocks.CIRCLE_FLOOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> FONT_RIM = ITEMS.register("font_rim", () -> new BlockItem(ModBlocks.FONT_RIM.get(), new Item.Properties()));
     /** Expandable stations: the station body blocks. */
     public static final RegistryObject<BlockItem> POUR_CHANNEL = ITEMS.register("pour_channel", () -> new BlockItem(ModBlocks.POUR_CHANNEL.get(), new Item.Properties()));

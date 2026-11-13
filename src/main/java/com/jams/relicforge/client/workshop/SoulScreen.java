@@ -44,7 +44,7 @@ public class SoulScreen extends ResonanceScreen {
 
     private void pick(String id) {
         echo = echo.equals(id) ? "" : id;
-        sound(SoundEvents.SOUL_ESCAPE, echo.isEmpty() ? 0.8f : 1.3f, 0.6f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("soul"), echo.isEmpty() ? 0.8f : 1.3f, 0.6f);
     }
 
     @Override

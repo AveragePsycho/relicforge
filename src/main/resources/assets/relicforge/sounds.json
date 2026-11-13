@@ -1466,5 +1466,129 @@
   "house.hatch": {"subtitle": "subtitles.relicforge.house.hatch", "sounds": ["relicforge:house/hatch_1", "relicforge:house/hatch_2"]},
   "house.shriek": {"subtitle": "subtitles.relicforge.house.shriek", "sounds": ["relicforge:house/shriek_1", "relicforge:house/shriek_2"]},
   "house.crack": {"subtitle": "subtitles.relicforge.house.crack", "sounds": ["relicforge:house/crack_1", "relicforge:house/crack_2"]},
-  "house.glass": {"subtitle": "subtitles.relicforge.house.glass", "sounds": ["relicforge:house/glass_1", "relicforge:house/glass_2"]}
+  "house.glass": {"subtitle": "subtitles.relicforge.house.glass", "sounds": ["relicforge:house/glass_1", "relicforge:house/glass_2"]},
+  "forge.strike": {
+    "subtitle": "subtitles.relicforge.forge.strike",
+    "sounds": ["relicforge:forge/strike"]
+  },
+  "forge.strike_heavy": {
+    "subtitle": "subtitles.relicforge.forge.strike_heavy",
+    "sounds": ["relicforge:forge/strike_heavy"]
+  },
+  "forge.strike_light": {
+    "subtitle": "subtitles.relicforge.forge.strike_light",
+    "sounds": ["relicforge:forge/strike_light"]
+  },
+  "forge.whiff": {
+    "subtitle": "subtitles.relicforge.forge.whiff",
+    "sounds": ["relicforge:forge/whiff"]
+  },
+  "forge.bellows": {
+    "subtitle": "subtitles.relicforge.forge.bellows",
+    "sounds": ["relicforge:forge/bellows"]
+  },
+  "forge.fire": {
+    "subtitle": "subtitles.relicforge.forge.fire",
+    "sounds": ["relicforge:forge/fire"]
+  },
+  "forge.flare": {
+    "subtitle": "subtitles.relicforge.forge.flare",
+    "sounds": ["relicforge:forge/flare"]
+  },
+  "forge.pour": {
+    "subtitle": "subtitles.relicforge.forge.pour",
+    "sounds": ["relicforge:forge/pour"]
+  },
+  "forge.drip": {
+    "subtitle": "subtitles.relicforge.forge.drip",
+    "sounds": ["relicforge:forge/drip"]
+  },
+  "forge.quench": {
+    "subtitle": "subtitles.relicforge.forge.quench",
+    "sounds": ["relicforge:forge/quench"]
+  },
+  "forge.hiss": {
+    "subtitle": "subtitles.relicforge.forge.hiss",
+    "sounds": ["relicforge:forge/hiss"]
+  },
+  "forge.grind": {
+    "subtitle": "subtitles.relicforge.forge.grind",
+    "sounds": ["relicforge:forge/grind"]
+  },
+  "forge.file": {
+    "subtitle": "subtitles.relicforge.forge.file",
+    "sounds": ["relicforge:forge/file"]
+  },
+  "forge.lathe": {
+    "subtitle": "subtitles.relicforge.forge.lathe",
+    "sounds": ["relicforge:forge/lathe"]
+  },
+  "forge.treadle": {
+    "subtitle": "subtitles.relicforge.forge.treadle",
+    "sounds": ["relicforge:forge/treadle"]
+  },
+  "forge.thread": {
+    "subtitle": "subtitles.relicforge.forge.thread",
+    "sounds": ["relicforge:forge/thread"]
+  },
+  "forge.stitch": {
+    "subtitle": "subtitles.relicforge.forge.stitch",
+    "sounds": ["relicforge:forge/stitch"]
+  },
+  "forge.wire": {
+    "subtitle": "subtitles.relicforge.forge.wire",
+    "sounds": ["relicforge:forge/wire"]
+  },
+  "forge.die": {
+    "subtitle": "subtitles.relicforge.forge.die",
+    "sounds": ["relicforge:forge/die"]
+  },
+  "forge.cleave": {
+    "subtitle": "subtitles.relicforge.forge.cleave",
+    "sounds": ["relicforge:forge/cleave"]
+  },
+  "forge.facet": {
+    "subtitle": "subtitles.relicforge.forge.facet",
+    "sounds": ["relicforge:forge/facet"]
+  },
+  "forge.ring": {
+    "subtitle": "subtitles.relicforge.forge.ring",
+    "sounds": ["relicforge:forge/ring"]
+  },
+  "forge.ring_true": {
+    "subtitle": "subtitles.relicforge.forge.ring_true",
+    "sounds": ["relicforge:forge/ring_true"]
+  },
+  "forge.soul": {
+    "subtitle": "subtitles.relicforge.forge.soul",
+    "sounds": ["relicforge:forge/soul"]
+  },
+  "forge.set": {
+    "subtitle": "subtitles.relicforge.forge.set",
+    "sounds": ["relicforge:forge/set"]
+  },
+  "forge.knock_out": {
+    "subtitle": "subtitles.relicforge.forge.knock_out",
+    "sounds": ["relicforge:forge/knock_out"]
+  },
+  "forge.faucet": {
+    "subtitle": "subtitles.relicforge.forge.faucet",
+    "sounds": ["relicforge:forge/faucet"]
+  },
+  "forge.finish": {
+    "subtitle": "subtitles.relicforge.forge.finish",
+    "sounds": ["relicforge:forge/finish"]
+  },
+  "forge.shatter": {
+    "subtitle": "subtitles.relicforge.forge.shatter",
+    "sounds": ["relicforge:forge/shatter"]
+  },
+  "forge.chime": {
+    "subtitle": "subtitles.relicforge.forge.chime",
+    "sounds": ["relicforge:forge/chime"]
+  },
+  "forge.afterglow": {
+    "subtitle": "subtitles.relicforge.forge.afterglow",
+    "sounds": ["relicforge:forge/afterglow"]
+  }
 }

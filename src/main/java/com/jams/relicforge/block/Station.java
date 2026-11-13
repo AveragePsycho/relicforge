@@ -6,7 +6,7 @@ import com.jams.relicforge.core.workshop.WorkState;
 
 import java.util.Locale;
 
-/** The blocks of a forge workshop, and the stage each one runs. The Hearth starts an old-path work. */
+/** The blocks of a forge workshop, and the stage each one runs. HEARTH is the Casting Forge (block id relic_forge). */
 public enum Station {
     HEARTH(null),
     BELLOWS_FURNACE(Stage.HEAT),
@@ -39,12 +39,6 @@ public enum Station {
     /** The block id: relic_forge for the Hearth (worlds already have it), the station's name otherwise. */
     public String id() {
         return this == HEARTH ? "relic_forge" : name().toLowerCase(Locale.ROOT);
-    }
-
-    /** rf750: whether the old forging path (relics, modules, sundries, pre-rework works) runs a stage here. */
-    public boolean oldPath() {
-        return this != SOUL_FONT && stage != Stage.FINISH && stage != Stage.FIT && this != FITTERS_BENCH
-                && this != JEWELLERS_BENCH && this != INLAY_BENCH && this != WIRE_BENCH;
     }
 
     /** rf750 step 2: the finishing pass this station gives, or null. */

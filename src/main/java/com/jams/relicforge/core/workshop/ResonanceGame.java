@@ -34,7 +34,7 @@ public final class ResonanceGame {
     private static final double[] CHORD = {1, 1.26, 1.5, 2, 2.52};
 
     public final List<String> elements;
-    public final double tolerance;
+    public double tolerance;
     private final double[] angle, drift;
     private final int[][] score;
     private int tick;
@@ -101,6 +101,26 @@ public final class ResonanceGame {
         return this;
     }
 
+    /** The Attunement Circle as built: how much a flagstone widens the rings' tolerance, a candle slows the strain, and
+     *  an amethyst raises both what a lined-up synergy is worth and how hard clashing rings push. */
+    public static final double FLOOR = 0.02, CANDLE = 0.12, SING = 0.5, CLASH = 0.15;
+    private double strainRate = 1, sing = 1;
+
+    /**
+     * Expandable stations: the circle's body and parts (before the first tick). Each Circle Flagstone under the altar
+     * forgives the rings a little more; candles steady it (strain builds slower); amethyst makes it sing and clash
+     * louder (synergies held are worth more, clashing rings drift harder). A bare altar plays as it always did.
+     */
+    public ResonanceGame circle(Rig rig) {
+        if (rig == null || tick > 0) return this;
+        tolerance = Math.min(60, tolerance * (1 + FLOOR * Math.max(0, rig.size() - 1)));
+        strainRate = Math.max(0.4, 1 - CANDLE * rig.count("candles"));
+        int amethyst = rig.count("amethyst");
+        sing = 1 + SING * amethyst;
+        for (int i = 0; i < drift.length; i++) drift[i] *= 1 + CLASH * amethyst;
+        return this;
+    }
+
     public TwistRun twistRun() {
         return twist;
     }
@@ -164,7 +184,7 @@ public final class ResonanceGame {
         for (int i = 0; i < angle.length; i++)
             for (int j = i + 1; j < angle.length; j++)
                 pressure += Math.max(0, -score[i][j]);
-        strain += STRAIN * pressure * (1 - meanAlignment());
+        strain += STRAIN * strainRate * pressure * (1 - meanAlignment());
         peakStrain = Math.max(peakStrain, strain);
         if (strain >= 1) collapsed = true;
         if (twist.during(tick)) twist.count(twist.twist == Twist.TUNING_FORK ? alignment(forkRing) >= 0.8 : meanAlignment() >= 0.75);
@@ -230,7 +250,7 @@ public final class ResonanceGame {
     }
 
     public double stability() {
-        return twist.apply(Math.min(1, meanAlignment() + 0.05 * synergies()));
+        return twist.apply(Math.min(1, meanAlignment() + 0.05 * sing * synergies()));
     }
 
     /** The results card: how well the rings lined up, synergies held, the worst of the strain. */

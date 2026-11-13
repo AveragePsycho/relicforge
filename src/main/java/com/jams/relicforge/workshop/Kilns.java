@@ -53,7 +53,7 @@ public final class Kilns {
         if (k.tick(now, Math.max(1, be.kilnLevel), pace(be), be.kilnStone.quirk())) {
             be.setChanged();
             show(level, pos, be, KilnStore.meltTicks(be.kilnLevel, k.stoked(now), k.hot()));
-            level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.6f, 0.8f + level.random.nextFloat() * 0.3f);
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("drip"), SoundSource.BLOCKS, 0.6f, 0.8f + level.random.nextFloat() * 0.3f);
         } else if (k.units() > 0 && (now + pos.asLong()) % SHOW_EVERY == 0) {
             show(level, pos, be, 1);
         }
@@ -74,7 +74,7 @@ public final class Kilns {
         if (r != null && !r.ice().isEmpty() && be.kiln().burn > 0) {
             for (BlockPos ice : r.ice()) {
                 level.setBlock(ice, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
-                level.playSound(null, ice, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.2f);
+                level.playSound(null, ice, com.jams.relicforge.registry.ModSounds.forge("hiss"), SoundSource.BLOCKS, 0.7f, 1.2f);
                 level.sendParticles(ParticleTypes.CLOUD, ice.getX() + 0.5, ice.getY() + 0.6, ice.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
             }
         }
@@ -120,6 +120,14 @@ public final class Kilns {
         if (hollow.isEmpty()) return;
         BlockPos c = hollow.get(level.random.nextInt(hollow.size()));
         level.sendParticles(p, c.getX() + 0.5, c.getY() + 0.6, c.getZ() + 0.5, 2, 0.3, 0.2, 0.3, 0.01);
+        // Two stones are heard as well as seen (the design's tells): amethyst rings while the kiln holds its stoke,
+        // nether bricks tick as they give their heat back after a pump.
+        boolean brick = lead == com.jams.relicforge.core.rune.works.WritStone.NETHER_BRICKS || lead == com.jams.relicforge.core.rune.works.WritStone.RED_NETHER_BRICKS;
+        if (lead == com.jams.relicforge.core.rune.works.WritStone.AMETHYST && be.kiln().stoked(now) && level.random.nextInt(6) == 0) {
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("chime"), SoundSource.BLOCKS, 0.35f, 0.9f + level.random.nextFloat() * 0.3f);
+        } else if (brick && level.random.nextInt(4) == 0) {
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("afterglow"), SoundSource.BLOCKS, 0.4f, 0.9f + level.random.nextFloat() * 0.2f);
+        }
     }
 
     /** rf771: each tank's window shows how much fuel the kiln has left, and whether it's lava. */
@@ -264,7 +272,7 @@ public final class Kilns {
         }
         // Kiln stones: firebrick and nether brick hold a pump longer, obsidian shorter.
         k.stokedUntil = level.getGameTime() + Math.round(KilnStore.STOKE_TICKS * be.kilnStone.quirk().stoke());
-        level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.4f, 1.4f);
+        level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("bellows"), SoundSource.BLOCKS, 0.4f, 1.4f);
         level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
         status(player, be, null);
         return true;
@@ -316,7 +324,7 @@ public final class Kilns {
         be.setChanged();
         int rgb = CastFx.colour(java.util.Map.of(mat, units));
         CastFx.pour(level, hearth, List.of(target), rgb, k.units() / (float) Math.max(1, be.kilnCapacity));
-        level.playSound(null, target, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.3f);
+        level.playSound(null, target, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.5f, 1.3f);
         CastRelease.hold(level, target, new ItemStack(out), player); // rf779: it sets in the mold or basin, then leaves
     }
 
@@ -336,7 +344,7 @@ public final class Kilns {
         if (!(player.serverLevel().getBlockEntity(hearth) instanceof RelicForgeBlockEntity be)) return;
         be.kiln().turn();
         be.setChanged();
-        player.serverLevel().playSound(null, hearth, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.6f, 0.9f);
+        player.serverLevel().playSound(null, hearth, com.jams.relicforge.registry.ModSounds.forge("faucet"), SoundSource.BLOCKS, 0.6f, 0.9f);
         status(player, be, null);
     }
 

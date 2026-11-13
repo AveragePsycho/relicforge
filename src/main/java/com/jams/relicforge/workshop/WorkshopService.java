@@ -87,9 +87,8 @@ import java.util.function.Predicate;
 /**
  * The forge workshop, server side (depth pass, step 4). A forging runs like this:
  * <ol>
- *   <li>The Hearth takes relics, ten shards, or an artifact material (see {@link HearthPlan}) and,
- *       if every station the work needs is within six blocks and the workshop's tier makes its
- *       rarity, hands back a workpiece ({@link #start}).</li>
+ *   <li>A work is cast at the Casting Forge's tables ({@link CastingService}): metal into a mold, relics and
+ *       shards into a matrix, a module from its schematic. The cast is the workpiece.</li>
  *   <li>The player carries it (with tongs while it's hot) to each station in turn and uses the
  *       station with it in hand: {@link #useStation} checks the order, fuel and heat, then opens
  *       that stage's minigame on the client ({@link StageOpenPacket}).</li>
@@ -114,79 +113,6 @@ public final class WorkshopService {
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> LAST_FX = new HashMap<>();
-
-    // --- the Hearth ---------------------------------------------------------------------------
-
-    /** Why the Hearth can't start, as a message, or null when it can. */
-    @Nullable
-    public static Component blocker(HearthPlan plan, Workshop.Scan scan) {
-        if (!plan.ok()) return Component.translatable("workshop.relicforge.problem." + plan.problem().id());
-        // rf750: metal is cast now, at the Casting Table; the Hearth's own path is for relics, modules and sundries.
-        if (plan.kind() == JobKind.ARTIFACT) return Component.translatable("workshop.relicforge.problem.cast");
-        // Relic forging rework: so are relics, into a matrix (sundries and modules keep the Hearth).
-        if (plan.kind().relic()) return Component.translatable("workshop.relicforge.problem.cast_relic");
-        boolean res = plan.elements().size() >= 2;
-        List<Component> missing = new ArrayList<>();
-        for (Station s : Station.values()) {
-            if (s == Station.HEARTH || !s.oldPath() || (s == Station.RESONANCE_ALTAR && !res)) continue;
-            if (!scan.has(s)) missing.add(Component.translatable("block.relicforge." + s.id()));
-        }
-        if (!missing.isEmpty()) {
-            MutableComponent list = Component.empty();
-            for (int i = 0; i < missing.size(); i++) list.append(i == 0 ? Component.empty() : Component.literal(", ")).append(missing.get(i));
-            return Component.translatable("workshop.relicforge.problem.missing", list);
-        }
-        WorkshopTier tier = scan.tier(res);
-        if (!tier.makes(plan.rarity())) {
-            return Component.translatable("workshop.relicforge.problem.tier", Component.translatable("rarity.relicforge." + plan.rarity().id()),
-                    Component.translatable("workshop.relicforge.tier." + WorkshopTier.forRarity(plan.rarity()).id()));
-        }
-        return null;
-    }
-
-    /** Builds the workpiece for the Hearth's contents, or null (with the reason told) if it can't. */
-    @Nullable
-    public static ItemStack start(ServerPlayer player, ServerLevel level, BlockPos hearth, List<ItemStack> inputs) {
-        HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
-        Workshop.Scan scan = Workshop.scan(level, hearth);
-        Component why = blocker(plan, scan);
-        if (why != null) {
-            refuse(player, why);
-            return null;
-        }
-        WorkState w = new WorkState();
-        w.kind = plan.kind();
-        w.rarity = plan.rarity();
-        // rf516: a fusion that promotes settles back to its top input's rank if the forging doesn't hold the promotion.
-        if (plan.kind() == JobKind.FUSION) {
-            List<com.jams.relicforge.core.relic.RelicGenome> relics = new ArrayList<>();
-            for (ItemStack s : inputs) com.jams.relicforge.item.RelicNbt.fromStack(s).ifPresent(relics::add);
-            Rarity top = com.jams.relicforge.core.fusion.Fusion.topRarity(relics);
-            if (top != w.rarity) w.floor = top;
-        }
-        w.elements = new ArrayList<>(plan.elements());
-        if (plan.alloy()) {
-            // The base metal first (rf490).
-            w.clutch.put(plan.material(), plan.clutch().get(plan.material()));
-            plan.clutch().forEach(w.clutch::putIfAbsent);
-        }
-        w.tier = scan.tier(w.elements.size() >= 2);
-        w.seed = plan.kind() == JobKind.FUSION ? plan.seed()
-                : Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
-        List<ItemStack> copies = new ArrayList<>();
-        for (ItemStack s : inputs) if (!s.isEmpty()) copies.add(s.copy());
-        ItemStack piece = WorkpieceNbt.create(w, plan.material(), copies, level.getGameTime());
-        // It leaves the Hearth warm, not hot: the furnace brings it up to working heat.
-        piece.getOrCreateTagElement(WorkpieceNbt.ROOT).remove("HeatedAt");
-        Vec3 top = Vec3.atCenterOf(hearth).add(0, 0.7, 0);
-        level.playSound(null, hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
-        level.playSound(null, hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 0.7f);
-        StationFx.play(level, StationMove.PUMP, StationFx.colour(w.rarity), top);
-        StationFx.play(level, StationMove.RUNE, StationFx.colour(w.rarity), top);
-        tell(player, Component.translatable("message.relicforge.workshop.started",
-                Component.translatable("block.relicforge." + Station.BELLOWS_FURNACE.id())), ChatFormatting.GOLD);
-        return piece;
-    }
 
     // --- upgrades -----------------------------------------------------------------------------
 
@@ -311,7 +237,7 @@ public final class WorkshopService {
         inv.setChanged();
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(pos).add(0, 0.6, 0);
-        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("strike"), SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
         StationFx.play(level, StationMove.STRIKE_GOOD, StationFx.colour(null), c);
         int pct = (int) Math.round(100.0 * (held.getMaxDamage() - held.getDamageValue()) / held.getMaxDamage());
@@ -368,7 +294,7 @@ public final class WorkshopService {
             WorkpieceNbt.heatNow(stack, now);
             ServerLevel level = player.serverLevel();
             Vec3 c = Vec3.atCenterOf(pos);
-            level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.6f, 0.7f);
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("flare"), SoundSource.BLOCKS, 0.6f, 0.7f);
             StationFx.play(level, StationMove.PUMP, StationFx.colour(w.rarity), c.add(0, 0.3, 0));
             tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
             return;
@@ -1171,7 +1097,7 @@ public final class WorkshopService {
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/cinder");
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("flare"), SoundSource.BLOCKS, 0.9f, 0.6f);
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
 StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         return true;
@@ -1181,8 +1107,8 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
     public static void botched(ServerPlayer player, BlockPos at) {
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
-        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("strike_light"), SoundSource.BLOCKS, 0.4f, 0.5f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("hiss"), SoundSource.BLOCKS, 0.6f, 0.8f);
         StationFx.play(level, StationMove.BOTCH, 0, c);
     }
 
@@ -1302,7 +1228,7 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
             } catch (NumberFormatException ignored) {
             }
         }
-        level.playSound(null, at, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, 1.2f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("soul"), SoundSource.BLOCKS, 1f, 1.2f);
         level.playSound(null, at, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7f, 1.3f);
         StationFx.play(level, StationMove.RING, StationFx.colour(w.rarity), Vec3.atCenterOf(at).add(0, 0.8, 0));
     }
@@ -1413,8 +1339,8 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 1f);
-        level.playSound(null, at, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.3f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("quench"), SoundSource.BLOCKS, 1f, 1f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("finish"), SoundSource.BLOCKS, 0.6f, 1.3f);
         level.playSound(null, at, o.quality().ordinal() >= Quality.MASTERWORK.ordinal() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 0.8f, 1.1f);
 StationFx.play(level, StationMove.FINISH, StationFx.colour(o.rarity()), c, c, o.quality().ordinal());
@@ -1470,7 +1396,7 @@ StationFx.play(level, StationMove.FINISH, StationFx.colour(o.rarity()), c, c, o.
             give(player, RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(lowest), Set.of(), Grading.shatterShards(n)));
         }
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        level.playSound(null, at, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.8f, 1.3f);
+        level.playSound(null, at, com.jams.relicforge.registry.ModSounds.forge("shatter"), SoundSource.BLOCKS, 0.8f, 1.3f);
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
 StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         player.hurt(level.damageSources().inFire(), 2.0f); // P4: the blast, the burn and the shards say it; no chat
@@ -1490,13 +1416,13 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.55, 0);
         int rgb = StationFx.colour(p != null ? rarityOf(player, p) : null);
         switch (msg.kind()) {
-            case PUMP -> burst(level, msg.pos(), c, SoundEvents.FIRECHARGE_USE, 0.25f, 1.6f, StationMove.PUMP, rgb);
-            case STRIKE_PERFECT -> burst(level, msg.pos(), c, SoundEvents.ANVIL_USE, 0.7f, 1.4f, StationMove.STRIKE_PERFECT, rgb);
-            case STRIKE_GOOD -> burst(level, msg.pos(), c, SoundEvents.ANVIL_LAND, 0.35f, 1.7f, StationMove.STRIKE_GOOD, rgb);
-            case STRIKE_MISS -> burst(level, msg.pos(), c, SoundEvents.ANVIL_PLACE, 0.3f, 0.6f, StationMove.STRIKE_MISS, rgb);
-            case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.2f, StationMove.RING, rgb);
+            case PUMP -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("bellows"), 0.25f, 1.6f, StationMove.PUMP, rgb);
+            case STRIKE_PERFECT -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("strike"), 0.7f, 1.4f, StationMove.STRIKE_PERFECT, rgb);
+            case STRIKE_GOOD -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("strike_heavy"), 0.35f, 1.7f, StationMove.STRIKE_GOOD, rgb);
+            case STRIKE_MISS -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("whiff"), 0.3f, 0.6f, StationMove.STRIKE_MISS, rgb);
+            case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), com.jams.relicforge.registry.ModSounds.forge("ring_true"), 0.8f, 1.2f, StationMove.RING, rgb);
             case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, StationMove.RUNE, rgb);
-            case OVERHEAT -> burst(level, msg.pos(), c, SoundEvents.LAVA_POP, 0.7f, 0.9f, StationMove.OVERHEAT, rgb);
+            case OVERHEAT -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("drip"), 0.7f, 0.9f, StationMove.OVERHEAT, rgb);
         }
     }
 

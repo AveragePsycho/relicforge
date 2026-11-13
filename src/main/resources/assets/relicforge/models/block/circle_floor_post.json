@@ -1,0 +1,44 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "deck": "minecraft:block/polished_deepslate",
+  "tile": "minecraft:block/deepslate_tiles",
+  "ring": "minecraft:block/amethyst_block",
+  "pillar": "minecraft:block/chiseled_deepslate",
+  "particle": "minecraft:block/polished_deepslate"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    1,
+    16,
+    1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pillar"
+    },
+    "south": {
+     "texture": "#pillar"
+    },
+    "east": {
+     "texture": "#pillar"
+    },
+    "west": {
+     "texture": "#pillar"
+    },
+    "up": {
+     "texture": "#pillar"
+    },
+    "down": {
+     "texture": "#pillar"
+    }
+   }
+  }
+ ]
+}

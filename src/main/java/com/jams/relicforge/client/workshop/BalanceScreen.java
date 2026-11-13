@@ -91,13 +91,13 @@ public class BalanceScreen extends WorkshopScreen {
             travel += Math.min(40, moved);
             view.stroke(mouseX - grabX, moved > 0.5);
             int now = 1 + (int) (travel / STROKE_PX);
-            if (now > filing && t % 2 == 0) sound(SoundEvents.BRUSH_GENERIC, 0.8f + (float) Math.min(1, moved / 20) * 0.6f, 0.4f);
+            if (now > filing && t % 2 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("file"), 0.8f + (float) Math.min(1, moved / 20) * 0.6f, 0.4f);
             filing = now;
             if (filing > BalanceGame.MAX_FILE) stopFile();
         }
         if (dressing) {
             presses.append(bearing ? '1' : '0');
-            if (bearing && sweep % 3 == 0) sound(SoundEvents.BRUSH_GENERIC, 1.3f, 0.35f);
+            if (bearing && sweep % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("file"), 1.3f, 0.35f);
             if (++sweep >= BalanceGame.DRESS_TICKS) {
                 add("D," + presses);
                 game.dress(presses.toString());
@@ -165,7 +165,7 @@ public class BalanceScreen extends WorkshopScreen {
             game.wedge(side);
             view.wedged(side);
             add("L," + t + "," + side);
-            sound(SoundEvents.ANVIL_PLACE, 1.8f, 0.35f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("strike_light"), 1.8f, 0.35f);
             hit(0.3f);
             return true;
         }

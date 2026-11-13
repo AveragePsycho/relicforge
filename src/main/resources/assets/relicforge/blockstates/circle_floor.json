@@ -1,0 +1,235 @@
+{
+ "multipart": [
+  {
+   "apply": {
+    "model": "relicforge:block/circle_floor_core"
+   }
+  },
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_joined"
+   }
+  },
+  {
+   "when": {
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_edge"
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "west": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_fill"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_post"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "west": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_n"
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_w"
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_joined",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_edge",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "north": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_fill",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_post",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "north": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_n",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_w",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_joined",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_edge",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "east": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_fill",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_post",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "east": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_n",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_w",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_joined",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_edge",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "south": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_fill",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_post",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "south": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_n",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/circle_floor_run_w",
+    "y": 270
+   }
+  }
+ ]
+}

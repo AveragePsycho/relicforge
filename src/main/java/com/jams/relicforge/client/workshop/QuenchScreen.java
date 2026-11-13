@@ -100,17 +100,17 @@ public class QuenchScreen extends WorkshopScreen {
     private void splash(boolean in) {
         if (game != null) view.plunged(in, game.skin(), medium);
         if (in) {
-            sound(SoundEvents.LAVA_EXTINGUISH, 1f + random.nextFloat() * 0.2f, 0.7f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("quench"), 1f + random.nextFloat() * 0.2f, 0.7f);
             sound(SoundEvents.GENERIC_SPLASH, 1.3f, 0.4f);
             plungeFlash = Math.max(plungeFlash, 0.35f);
             for (int i = 0; i < 8; i++) steam.add(new float[]{(random.nextFloat() - 0.5f) * 70, 0, 0, 16 + random.nextInt(12)});
         } else {
-            sound(SoundEvents.FIRE_EXTINGUISH, 1.5f, 0.3f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 1.5f, 0.3f);
         }
     }
 
     private void conclude() {
-        sound(SoundEvents.FIRE_EXTINGUISH, 1f, 0.7f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 1f, 0.7f);
         hit(0.4f);
         send(false, game.score(), 0, "", List.of(), List.of(), medium.ordinal(), game.toggles(), List.of(),
                 Component.translatable("screen.relicforge.workshop.quenched", pct(game.hardness()), pct(game.brittleness())), game.report());
@@ -156,10 +156,10 @@ public class QuenchScreen extends WorkshopScreen {
         // The hiss (rf191): rises in pitch and loudness as the gap nears the line, so it can be played by ear.
         double near = game.gap() / Math.max(1e-6, game.line());
         if (game.dipped() && near > QuenchGame.EASE * 0.8 && ticks() % 3 == 0) {
-            sound(SoundEvents.FIRE_EXTINGUISH, 0.9f + (float) Math.min(1, near) * 0.9f, 0.08f + 0.25f * (float) Math.min(1.2, near));
+            sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 0.9f + (float) Math.min(1, near) * 0.9f, 0.08f + 0.25f * (float) Math.min(1.2, near));
         }
         if (game.dipped() && ticks() % 5 == 0) sound(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.8f + random.nextFloat() * 0.4f, 0.35f);
-        else if (!game.dipped() && ticks() % 10 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.6f, 0.15f);
+        else if (!game.dipped() && ticks() % 10 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("fire"), 1.6f, 0.15f);
         if (game.done()) conclude();
     }
 

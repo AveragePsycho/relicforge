@@ -149,7 +149,7 @@ public final class ClientCastFx {
                 POURS.removeIf(o -> o.tables.stream().anyMatch(tables::contains));
                 POURS.add(pour);
                 for (BlockPos f : pour.run.faucets)
-                    level.playLocalSound(f.getX() + 0.5, f.getY() + 0.3, f.getZ() + 0.5, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.BLOCKS, 0.6f, 0.9f, false);
+                    level.playLocalSound(f.getX() + 0.5, f.getY() + 0.3, f.getZ() + 0.5, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.6f, 0.9f, false);
             }
             default -> drain(p.hearth(), now, p.ticks());
         }
@@ -331,7 +331,7 @@ public final class ClientCastFx {
                     BlockPos c = s.cell;
                     level.addParticle(ParticleTypes.LAVA, c.getX() + 0.2 + level.random.nextDouble() * 0.6, s.y, c.getZ() + 0.2 + level.random.nextDouble() * 0.6, 0, 0, 0);
                     if (level.random.nextInt(4) == 0)
-                        level.playLocalSound(c.getX() + 0.5, s.y, c.getZ() + 0.5, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.35f, 0.7f + level.random.nextFloat() * 0.3f, false);
+                        level.playLocalSound(c.getX() + 0.5, s.y, c.getZ() + 0.5, com.jams.relicforge.registry.ModSounds.forge("drip"), SoundSource.BLOCKS, 0.35f, 0.7f + level.random.nextFloat() * 0.3f, false);
                 }
             }
         }
@@ -354,7 +354,7 @@ public final class ClientCastFx {
                     // Setting: steam off the mold, thinning as it cools.
                     level.addParticle(ParticleTypes.SMOKE, tb.getX() + 0.3 + level.random.nextDouble() * 0.4, tb.getY() + 0.97, tb.getZ() + 0.3 + level.random.nextDouble() * 0.4, 0, 0.03, 0);
                 }
-                if (since == p.ticks + 2) level.playLocalSound(tb.getX() + 0.5, tb.getY() + 1, tb.getZ() + 0.5, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.3f, 1.4f, false);
+                if (since == p.ticks + 2) level.playLocalSound(tb.getX() + 0.5, tb.getY() + 1, tb.getZ() + 0.5, com.jams.relicforge.registry.ModSounds.forge("hiss"), SoundSource.BLOCKS, 0.3f, 1.4f, false);
             }
         }
     }

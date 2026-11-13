@@ -90,13 +90,13 @@ public class GrindScreen extends WorkshopScreen {
         view.tick(game, x(), angle, pressing, bite(), scene());
         if (pressing && game.speed() > 0.05) {
             double q = bite();
-            if (q > 0.5) sound(SoundEvents.GRINDSTONE_USE, 1.2f + (float) game.speed() * 0.3f, 0.25f);
+            if (q > 0.5) sound(com.jams.relicforge.registry.ModSounds.forge("grind"), 1.2f + (float) game.speed() * 0.3f, 0.25f);
             else if (q < 0) sound(SoundEvents.ARMOR_EQUIP_CHAIN, 0.6f, 0.4f);
-            else if (ticks() % 3 == 0) sound(SoundEvents.GRINDSTONE_USE, 0.8f, 0.15f);
+            else if (ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("grind"), 0.8f, 0.15f);
         }
         if (game.blue() > lastBlue) {
             // Steel just went blue: a hiss and a jolt.
-            sound(SoundEvents.FIRE_EXTINGUISH, 1.6f, 0.4f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 1.6f, 0.4f);
             hit(0.3f);
         }
         lastBlue = game.blue();
@@ -127,7 +127,7 @@ public class GrindScreen extends WorkshopScreen {
             // The crank turns on alternate strokes; the same key twice does nothing.
             if (key != lastCrankKey && !game.mill.powered()) {
                 crank = Math.min(15, crank + 6);
-                sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.6f + (float) game.speed() * 0.4f, 0.15f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("treadle"), 0.6f + (float) game.speed() * 0.4f, 0.15f);
             }
             lastCrankKey = key;
             return true;
@@ -152,7 +152,7 @@ public class GrindScreen extends WorkshopScreen {
                     break;
                 }
             }
-            sound(SoundEvents.GRINDSTONE_USE, 0.7f, 0.3f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("grind"), 0.7f, 0.3f);
             return true;
         }
         return super.keyPressed(key, scan, mods);

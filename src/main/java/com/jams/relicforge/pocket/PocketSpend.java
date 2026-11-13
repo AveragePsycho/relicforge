@@ -4,7 +4,6 @@ import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.pocket.PocketPiles;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.item.RelicShardItem;
-import com.jams.relicforge.menu.RelicForgeMenu;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.PickerOpenPacket;
 import com.jams.relicforge.registry.ModItems;
@@ -32,7 +31,7 @@ public final class PocketSpend {
 
     /** Stations and other places that spend; the picker's context. */
     public static final String UPGRADE_TEMPERED = "upgrade_tempered", UPGRADE_RESONANT = "upgrade_resonant",
-            FLUX = "flux", ESSENCE = "essence", HEARTH = "hearth", FUSE = "fuse";
+            FLUX = "flux", ESSENCE = "essence", FUSE = "fuse";
     /** The stations a player can tell to remember (the others always ask). */
     public static final List<String> REMEMBERABLE = List.of(UPGRADE_TEMPERED, UPGRADE_RESONANT, FLUX, ESSENCE);
 
@@ -48,7 +47,6 @@ public final class PocketSpend {
             case UPGRADE_TEMPERED, ESSENCE -> s -> RelicShardItem.rarity(s).isPresent();
             case UPGRADE_RESONANT -> s -> RelicShardItem.rarity(s).filter(r -> r.atLeast(Rarity.RARE)).isPresent();
             case FLUX -> s -> s.is(ModItems.FORGE_FLUX.get());
-            case HEARTH -> s -> p.containerMenu instanceof RelicForgeMenu m && m.acceptsInput(s);
             default -> {
                 if (context.startsWith(FUSE + ":")) {
                     Rarity r = rarityOf(context);
@@ -159,26 +157,9 @@ public final class PocketSpend {
             RelicShardItem.fuse(p, shards);
             return;
         }
-        int moved = 0;
-        if (context.equals(HEARTH) && p.containerMenu instanceof RelicForgeMenu menu) {
-            for (Map.Entry<PocketKey, Long> e : picks.entrySet()) {
-                PocketKey key = e.getKey();
-                for (long left = e.getValue(); left > 0; ) {
-                    int c = (int) Math.min(left, key.view().getMaxStackSize());
-                    left -= c;
-                    ItemStack rest = menu.insertInputs(key.stack(c));
-                    moved += c - rest.getCount();
-                    p.getInventory().add(rest);          // what the inputs can't hold goes to the inventory...
-                    if (!rest.isEmpty()) pocket.piles().insert(key, rest.getCount(), false); // ...or back into its pile
-                }
-            }
-            menu.broadcastChanges();
-            pocket.markDirty();
-        } else {
-            moved = give(p, pocket, picks);
-            p.displayClientMessage(Component.translatable("message.relicforge.pocket.ready", moved,
-                    Component.translatable("pocket.relicforge.station." + context)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
-        }
+        int moved = give(p, pocket, picks);
+        p.displayClientMessage(Component.translatable("message.relicforge.pocket.ready", moved,
+                Component.translatable("pocket.relicforge.station." + context)).withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     /** Gives picked items to the inventory; whatever doesn't fit goes back into its pile. Returns how many were given. */

@@ -88,7 +88,7 @@ public class StitchScreen extends WorkshopScreen {
             double want = Math.min(1.5, Math.hypot(mouseX - grabX, mouseY - grabY) / PULL_PX);
             pullVel += (want - pull) * 0.35 - pullVel * 0.45;
             pull = Math.max(0, Math.min(1.5, pull + pullVel));
-            if (Math.abs(pullVel) > 0.02 && t % 3 == 0) sound(SoundEvents.WOOL_STEP, 0.9f + (float) pull * 0.7f, 0.2f);
+            if (Math.abs(pullVel) > 0.02 && t % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("thread"), 0.9f + (float) pull * 0.7f, 0.2f);
         }
         if (game.done() || t > StitchGame.MAX_TICKS) finish();
     }
@@ -112,7 +112,7 @@ public class StitchScreen extends WorkshopScreen {
         double tension = game.pull(held);
         log.add("P," + held);
         view.pulled(tension);
-        sound(SoundEvents.WOOL_HIT, (float) (0.8 + tension * 0.6), 0.5f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("stitch"), (float) (0.8 + tension * 0.6), 0.5f);
         if (game.done()) finish();
     }
 
@@ -147,7 +147,7 @@ public class StitchScreen extends WorkshopScreen {
             }
             log.removeIf(e -> e.startsWith("T,"));
             log.add(0, "T," + game.thread().ordinal());
-            sound(SoundEvents.WOOL_HIT, 1.3f, 0.4f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("stitch"), 1.3f, 0.4f);
             return true;
         }
         return super.keyPressed(key, scan, mods);

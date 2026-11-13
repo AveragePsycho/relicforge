@@ -90,16 +90,7 @@ public final class Survey {
         Stations.Reading r = Stations.read(level, core);
         int lvl = r == null ? 0 : r.level();
         card.add(title(Component.translatable("block.relicforge." + id), lvl));
-        if (spec == null) {
-            // A station on the old ladder (the Attunement Circle): its room's floor and the next fixture.
-            var room = Rooms.of(level, List.of(core), Set.of(), true);
-            int grade = Rooms.grade(level, room, List.of(core));
-            card.add(grade(grade));
-            card.add(roomLine(room));
-            floor(level, room, List.of(core), marks);
-            ladder(card, r);
-            return new WorkshopSurveyPacket(core, marks, card);
-        }
+        if (spec == null) return new WorkshopSurveyPacket(core, marks, card);
         Stations.Layout lay = Stations.layout(level, core, spec, true);
         Rig rig = lay.rig();
         // The body; its footing is the room's floor (workshop rooms, K1 A), drawn after everything else.
@@ -281,7 +272,7 @@ public final class Survey {
             }
         }
         // Tables near the kiln that no faucet reaches.
-        int reach = StationLevel.FIXTURE_REACH;
+        int reach = 4;
         Set<BlockPos> fedSet = new HashSet<>(fed);
         for (BlockPos p : BlockPos.betweenClosed(core.offset(-reach, -reach, -reach), core.offset(reach, reach, reach))) {
             if (level.getBlockEntity(p) instanceof CastingTableBlockEntity && !fedSet.contains(p))
@@ -330,19 +321,6 @@ public final class Survey {
                         name, pct, Component.translatable("workshop.relicforge.kilnstone." + id + ".does")).withStyle(kit(ForgeKit.MUTED)));
             }
         }
-    }
-
-    /** A station on the fixture ladder: the next level's fixture. */
-    private static void ladder(List<Component> card, @Nullable Stations.Reading r) {
-        if (r == null) return;
-        List<Stations.Fixture> fx = Stations.fixtures(r.kind());
-        for (int i = 0; i < fx.size() && i < r.fixtures().length; i++) {
-            if (r.fixtures()[i]) continue;
-            card.add(Component.translatable("workshop.relicforge.survey.next.fixture", i + 2,
-                    Component.translatable("workshop.relicforge.fixture." + fx.get(i).id()), fx.get(i).count()).withStyle(kit(ForgeKit.WARN)));
-            return;
-        }
-        if (r.level() >= StationLevel.MAX) card.add(Component.translatable("workshop.relicforge.survey.next.max").withStyle(kit(ForgeKit.GOOD)));
     }
 
     private static Component title(Component name, int level) {

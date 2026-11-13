@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BAB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:polished_deepslate"
+  },
+  "A": {
+   "item": "minecraft:amethyst_shard"
+  }
+ },
+ "result": {
+  "item": "relicforge:circle_floor",
+  "count": 2
+ }
+}

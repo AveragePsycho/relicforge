@@ -1,23 +1,10 @@
 package com.jams.relicforge.block;
 
-import com.jams.relicforge.RelicContent;
-import com.jams.relicforge.core.workshop.WorkshopTier;
-import com.jams.relicforge.menu.RelicForgeMenu;
 import com.jams.relicforge.registry.ModBlockEntities;
-import com.jams.relicforge.workshop.HearthPlan;
-import com.jams.relicforge.workshop.Workshop;
-import com.jams.relicforge.workshop.WorkshopService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,54 +16,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Hearth (depth pass, step 4; it was the forge station, whose mana dial retired with it).
- * Ten input slots and one output. It reads its contents as a {@link HearthPlan}, scans the
- * workshop around it every two seconds, and syncs both to the open screen; "Begin forging" turns
- * the contents into a workpiece in the output slot ({@link WorkshopService#start}).
+ * The Casting Forge: the kiln's controller. It holds the kiln's store of molten metal ({@link #kiln}). The slots are
+ * only what a Hearth from before rf767 still held when it became one; using the forge hands them back ({@link #giveBack}).
  */
-public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
-    public static final int INPUTS = 10;
-    public static final int OUTPUT = 10;
+public class RelicForgeBlockEntity extends BlockEntity {
+    /** The old Hearth's ten inputs and its output. */
     public static final int SLOTS = 11;
 
-    // ContainerData indices.
-    public static final int DATA_TIER = 0;
-    public static final int DATA_STATIONS = 1;
-    /** 0 ready; 1 + a {@link HearthPlan.Problem}'s index; or one of the codes below. */
-    public static final int DATA_STATUS = 2;
-    public static final int DATA_NEED_TIER = 3;
-    public static final int DATA_COUNT = 4;
-    public static final int STATUS_MISSING = 50, STATUS_TIER = 51, STATUS_OUTPUT = 52;
-
-    public static final int BUTTON_START = 0;
-
-    private static final int SCAN_TICKS = 40;
-
-    private final ItemStackHandler items = createHandler(this::onSlotChanged);
-    @Nullable private Workshop.Scan scan;
-    private int status = 1 + HearthPlan.Problem.EMPTY.ordinal();
-    private int needTier, tier;
-
-    private final ContainerData data = new ContainerData() {
+    private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
-        public int get(int index) {
-            return switch (index) {
-                case DATA_TIER -> tier;
-                case DATA_STATIONS -> scan == null ? 0 : scan.mask();
-                case DATA_STATUS -> status;
-                case DATA_NEED_TIER -> needTier;
-                default -> 0;
-            };
-        }
-
-        @Override
-        public void set(int index, int value) {
-            // Server is authoritative; the client copy is a SimpleContainerData.
-        }
-
-        @Override
-        public int getCount() {
-            return DATA_COUNT;
+        protected void onContentsChanged(int slot) {
+            setChanged();
         }
     };
 
@@ -84,82 +34,39 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         super(ModBlockEntities.RELIC_FORGE.get(), pos, state);
     }
 
-    /** Shared by the block entity and the client-side menu so slot rules match on both sides. */
-    public static ItemStackHandler createHandler(Runnable onChange) {
-        return new ItemStackHandler(SLOTS) {
-            @Override
-            protected void onContentsChanged(int slot) {
-                onChange.run();
-            }
+    // --- loaded charges in safekeeping (a crash mid-cast) -------------------------------------------------------
 
-            @Override
-            public boolean isItemValid(int slot, ItemStack stack) {
-                return slot < INPUTS && HearthPlan.accepts(stack);
-            }
-        };
-    }
+    /** One smith's loaded charge: the items taken off the shelves and the metal drawn molten from the store. */
+    private record Kept(List<ItemStack> items, java.util.Map<String, Integer> molten, java.util.Map<String, String> icons) {}
 
-    private final OutputHold hold = new OutputHold();
+    private final java.util.Map<java.util.UUID, Kept> kept = new java.util.LinkedHashMap<>();
+    /** Set when the forge is read from disk: whatever is kept then belongs to casts that no longer exist. */
+    private boolean stale;
 
-    /** Who may lift the output out for now (the starter's minute). */
-    public OutputHold hold() {
-        return hold;
-    }
-
-    public ItemStackHandler items() {
-        return items;
-    }
-
-    public ContainerData data() {
-        return data;
-    }
-
-    public List<ItemStack> inputs() {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < INPUTS; i++) if (!items.getStackInSlot(i).isEmpty()) out.add(items.getStackInSlot(i));
-        return out;
-    }
-
-    private void onSlotChanged() {
+    /** A cast was loaded from this kiln: hold a copy of its charge until the cast ends ({@link #release}). */
+    public void keep(java.util.UUID smith, List<ItemStack> items, java.util.Map<String, Integer> molten, java.util.Map<String, String> icons) {
+        List<ItemStack> copy = new ArrayList<>();
+        for (ItemStack s : items) if (!s.isEmpty()) copy.add(s.copy());
+        kept.put(smith, new Kept(copy, new java.util.LinkedHashMap<>(molten), new java.util.LinkedHashMap<>(icons)));
         setChanged();
-        refresh(false);
     }
 
-    /** Re-reads the contents (and, with {@code rescan}, the workshop around it) into the synced status. */
-    private void refresh(boolean rescan) {
-        if (!(level instanceof ServerLevel server)) return;
-        if (rescan || scan == null) scan = Workshop.scan(server, worldPosition);
-        HearthPlan plan = HearthPlan.of(inputs(), RelicContent.worldSalt(server.getServer()));
-        needTier = WorkshopTier.forRarity(plan.rarity()).ordinal();
-        // The altar only counts towards the tier when the work will use it.
-        tier = scan.tier(!plan.ok() || plan.elements().size() >= 2).ordinal();
-        if (!plan.ok()) status = 1 + plan.problem().ordinal();
-        else if (!scan.complete(plan.elements().size() >= 2)) status = STATUS_MISSING;
-        else if (!scan.tier(plan.elements().size() >= 2).makes(plan.rarity())) status = STATUS_TIER;
-        else if (!items.getStackInSlot(OUTPUT).isEmpty()) status = STATUS_OUTPUT;
-        else status = 0;
+    public void release(java.util.UUID smith) {
+        if (kept.remove(smith) != null) setChanged();
     }
 
-    public void handleButton(ServerPlayer player, int id) {
-        if (id != BUTTON_START || !(level instanceof ServerLevel server)) return;
-        if (!items.getStackInSlot(OUTPUT).isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.relicforge.forge.take_output"), true);
-            return;
+    /** After a restart: the molten metal of every cast that was cut off runs back into the store; the items wait for their smith. */
+    private void settleStale() {
+        stale = false;
+        boolean any = false;
+        for (java.util.Map.Entry<java.util.UUID, Kept> e : new ArrayList<>(kept.entrySet())) {
+            Kept k = e.getValue();
+            if (!k.molten().isEmpty()) kiln.putBack(k.molten(), k.icons());
+            if (k.items().isEmpty()) kept.remove(e.getKey());
+            else kept.put(e.getKey(), new Kept(k.items(), java.util.Map.of(), java.util.Map.of()));
+            any = true;
         }
-        // Only what the job uses goes in: an artifact takes three of its material, not the whole stack.
-        List<ItemStack> slots = new ArrayList<>();
-        for (int i = 0; i < INPUTS; i++) slots.add(items.getStackInSlot(i));
-        List<ItemStack> taken = HearthPlan.taken(slots);
-        ItemStack piece = WorkshopService.start(player, server, worldPosition, taken);
-        if (piece == null) return;
-        for (int i = 0; i < INPUTS; i++) {
-            ItemStack left = slots.get(i).copy();
-            left.shrink(taken.get(i).getCount());
-            items.setStackInSlot(i, left.isEmpty() ? ItemStack.EMPTY : left);
-        }
-        items.setStackInSlot(OUTPUT, piece);
-        hold.start(player);
-        refresh(true);
+        if (any) setChanged();
     }
 
     // --- rf769: the kiln's store of molten metal (liquids step 1) ----------------------------------------------
@@ -192,6 +99,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, RelicForgeBlockEntity be) {
+        if (be.stale) be.settleStale();
         com.jams.relicforge.workshop.Kilns.tick((ServerLevel) level, pos, be);
     }
 
@@ -199,7 +107,6 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
-        hold.save(tag);
         CompoundTag k = new CompoundTag();
         net.minecraft.nbt.ListTag molten = new net.minecraft.nbt.ListTag(), queue = new net.minecraft.nbt.ListTag();
         for (String m : kiln.encodeMolten()) molten.add(net.minecraft.nbt.StringTag.valueOf(m));
@@ -211,12 +118,28 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         k.putInt("Lava", kiln.lava);
         k.putDouble("Purity", kiln.purity);
         tag.put("Kiln", k);
+        if (!kept.isEmpty()) {
+            net.minecraft.nbt.ListTag all = new net.minecraft.nbt.ListTag();
+            kept.forEach((smith, held) -> {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("Smith", smith);
+                net.minecraft.nbt.ListTag its = new net.minecraft.nbt.ListTag();
+                for (ItemStack s : held.items()) its.add(s.save(new CompoundTag()));
+                t.put("Items", its);
+                CompoundTag m = new CompoundTag(), ic = new CompoundTag();
+                held.molten().forEach(m::putInt);
+                held.icons().forEach(ic::putString);
+                t.put("Molten", m);
+                t.put("Icons", ic);
+                all.add(t);
+            });
+            tag.put("Kept", all);
+        }
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        hold.load(tag);
         CompoundTag k = tag.getCompound("Kiln");
         List<String> molten = new ArrayList<>(), queue = new ArrayList<>();
         net.minecraft.nbt.ListTag ml = k.getList("Molten", net.minecraft.nbt.Tag.TAG_STRING), ql = k.getList("Queue", net.minecraft.nbt.Tag.TAG_STRING);
@@ -227,6 +150,20 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         kiln.burn = k.getInt("Burn");
         kiln.lava = k.getInt("Lava");
         kiln.purity = k.contains("Purity") ? k.getDouble("Purity") : com.jams.relicforge.core.workshop.KilnStore.COLD;
+        kept.clear();
+        net.minecraft.nbt.ListTag all = tag.getList("Kept", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (int i = 0; i < all.size(); i++) {
+            CompoundTag t = all.getCompound(i);
+            List<ItemStack> its = new ArrayList<>();
+            net.minecraft.nbt.ListTag il = t.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int j = 0; j < il.size(); j++) its.add(ItemStack.of(il.getCompound(j)));
+            java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+            java.util.Map<String, String> ic = new java.util.LinkedHashMap<>();
+            for (String key : t.getCompound("Molten").getAllKeys()) m.put(key, t.getCompound("Molten").getInt(key));
+            for (String key : t.getCompound("Icons").getAllKeys()) ic.put(key, t.getCompound("Icons").getString(key));
+            if (t.hasUUID("Smith")) kept.put(t.getUUID("Smith"), new Kept(its, m, ic));
+        }
+        stale = !kept.isEmpty();
         // Forges from before the workshop held five relics and an output: move them into the new layout.
         ItemStackHandler saved = new ItemStackHandler();
         saved.deserializeNBT(tag.getCompound("Items"));
@@ -235,17 +172,9 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
             for (int i = 0; i < SLOTS; i++) items.setStackInSlot(i, saved.getStackInSlot(i));
         } else {
             int old = saved.getSlots();
-            for (int i = 0; i < old - 1 && i < INPUTS; i++) items.setStackInSlot(i, saved.getStackInSlot(i));
-            if (old > 0) items.setStackInSlot(OUTPUT, saved.getStackInSlot(old - 1));
+            for (int i = 0; i < old - 1 && i < SLOTS - 1; i++) items.setStackInSlot(i, saved.getStackInSlot(i));
+            if (old > 0) items.setStackInSlot(SLOTS - 1, saved.getStackInSlot(old - 1));
         }
-        scan = null;
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        // The first tick scans: scanning here could pull in chunks at the edge of the loaded area.
-        scan = null;
     }
 
     /** rf767: hands back whatever an old Hearth still held (its inputs and output); true if there was any. */
@@ -258,6 +187,13 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
             if (!player.getInventory().add(stack)) player.drop(stack, false);
             any = true;
         }
+        // A cast cut off by a restart: what its smith had loaded comes back to them.
+        Kept mine = kept.get(player.getUUID());
+        if (mine != null && !stale && !com.jams.relicforge.workshop.CastingService.pending(player.getUUID())) {
+            kept.remove(player.getUUID());
+            for (ItemStack stack : mine.items()) if (!player.getInventory().add(stack.copy())) player.drop(stack.copy(), false);
+            any = true;
+        }
         if (any) setChanged();
         return any;
     }
@@ -268,17 +204,12 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
             ItemStack stack = items.getStackInSlot(i);
             if (!stack.isEmpty()) Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, stack);
         }
-    }
-
-    @Override
-    public Component getDisplayName() {
-        return Component.translatable("block.relicforge.relic_forge");
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
-        refresh(true);
-        return new RelicForgeMenu(containerId, inventory, this);
+        // Items kept from casts a restart cut off (a live cast's own charge is the cast's to return, not the block's).
+        for (java.util.Map.Entry<java.util.UUID, Kept> e : kept.entrySet()) {
+            if (com.jams.relicforge.workshop.CastingService.pending(e.getKey())) continue;
+            for (ItemStack stack : e.getValue().items())
+                Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, stack.copy());
+        }
+        kept.clear();
     }
 }

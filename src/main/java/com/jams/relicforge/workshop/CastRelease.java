@@ -100,7 +100,7 @@ public final class CastRelease {
         ItemStack rest = intoBelow(level, pos, cast);
         double top = pos.getY() + (level.getBlockEntity(pos) instanceof CastingTableBlockEntity ? 15 / 16.0 : 13 / 16.0);
         if (rest.isEmpty()) {
-            level.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.6f, 0.7f);
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("set"), SoundSource.BLOCKS, 0.6f, 0.7f);
             level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, top, pos.getZ() + 0.5, 4, 0.15, 0.02, 0.15, 0.01);
             return;
         }
@@ -117,8 +117,8 @@ public final class CastRelease {
         item.setPickUpDelay(8);
         level.addFreshEntity(item);
         // The knock: the mold rapped, a puff off the hot casting.
-        level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.7f, 1.5f);
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.25f, 1.6f);
+        level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("knock_out"), SoundSource.BLOCKS, 0.7f, 1.5f);
+        level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("hiss"), SoundSource.BLOCKS, 0.25f, 1.6f);
         level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, top, pos.getZ() + 0.5, 6, 0.18, 0.04, 0.18, 0.02);
     }
 

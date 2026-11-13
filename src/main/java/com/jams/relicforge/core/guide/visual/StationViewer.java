@@ -22,7 +22,7 @@ import java.util.Map;
  */
 public final class StationViewer extends Anim {
     /** Every station that builds out, in the order the workshop chapter meets them. */
-    public static final List<String> STATIONS = List.of("relic_forge", "forge_anvil", "quench_trough", "soul_font", "grindstone_mill",
+    public static final List<String> STATIONS = List.of("relic_forge", "forge_anvil", "quench_trough", "soul_font", "resonance_altar", "grindstone_mill",
             "armourers_stand", "balance_beam", "lathe", "stitching_frame", "fitters_bench", "jewellers_bench", "wire_bench", "inlay_bench");
     public static final String[] GRADES = {"crude", "tempered", "resonant"};
 
@@ -68,7 +68,7 @@ public final class StationViewer extends Anim {
     private static final Map<String, Integer> BODY_COLOUR = Map.ofEntries(
             Map.entry("anvil_bed", 0xFF4A4C52), Map.entry("quench_trough", 0xFF5A5E66), Map.entry("axle_frame", 0xFF8A6A40),
             Map.entry("planishing_floor", 0xFF7A7670), Map.entry("beam_span", 0xFF9A7A50), Map.entry("lathe_bed", 0xFF8A6A40),
-            Map.entry("frame_rail", 0xFF9A7A50), Map.entry("bench_section", 0xFF7A5A3A), Map.entry("font_rim", 0xFF5A5468),
+            Map.entry("frame_rail", 0xFF9A7A50), Map.entry("bench_section", 0xFF7A5A3A), Map.entry("font_rim", 0xFF5A5468), Map.entry("circle_floor", 0xFF4E4A5C),
             Map.entry("lapidary_board", 0xFF9A968E), Map.entry("draw_run", 0xFFB08A58), Map.entry("inlay_desk", 0xFF6A4E34),
             Map.entry("relic_forge", 0xFF6A625A));
 

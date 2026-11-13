@@ -142,6 +142,21 @@ public final class CastingService {
         Kilns.show(level, c.hearth, f, 20);
     }
 
+    /**
+     * A loaded charge is also written onto its Casting Forge, so a crash between the load and the pour can't eat it:
+     * after a restart the forge puts the molten metal back in its store and hands the items back to their smith
+     * ({@link com.jams.relicforge.block.RelicForgeBlockEntity#giveBack}).
+     */
+    private static void keep(ServerPlayer player, Charge c) {
+        var f = forge(player.serverLevel(), c.hearth);
+        if (f != null) f.keep(player.getUUID(), c.taken, c.molten, c.moltenIcons);
+    }
+
+    private static void release(ServerPlayer player, Charge c) {
+        var f = forge(player.serverLevel(), c.hearth);
+        if (f != null) f.release(player.getUUID());
+    }
+
     /** One meltable on a shelf: where it sits, what it is, and the melt level it needs. */
     public record Entry(int index, ShelfBlockEntity shelf, int slot, ItemStack stack, ArtifactMaterial material, int melt) {}
 
@@ -434,10 +449,11 @@ public final class CastingService {
         c.clutch.put(base, clutch.get(base));
         clutch.forEach(c.clutch::putIfAbsent);
         c.loaded = true;
+        keep(player, c);
         c.loadedAt = level.getGameTime();
         c.rgb = CastFx.colour(c.clutch);
         if (!c.allMolten()) CastFx.melt(level, c.hearth, total + (forge == null ? 0 : forge.kiln().units()), c.capacity, c.rgb);
-        level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, c.hearth, com.jams.relicforge.registry.ModSounds.forge("fire"), SoundSource.BLOCKS, 1f, 0.8f);
         StationFx.play(level, StationMove.PUMP, StationFx.colour(null), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
         return true;
     }
@@ -453,6 +469,7 @@ public final class CastingService {
         if (c == null || !c.loaded || !c.table.equals(msg.pos())) return;
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
         CHARGES.remove(player.getUUID());
+        release(player, c);
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         if (c.lean != null) {
@@ -466,8 +483,8 @@ public final class CastingService {
                 if (!half.isEmpty()) give(player, half);
             }
             Vec3 at = Vec3.atCenterOf(c.hearth).add(0, 0.6, 0);
-            level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
-            level.playSound(null, c.hearth, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 0.6f);
+            level.playSound(null, c.hearth, com.jams.relicforge.registry.ModSounds.forge("shatter"), SoundSource.BLOCKS, 0.7f, 1.3f);
+            level.playSound(null, c.hearth, com.jams.relicforge.registry.ModSounds.forge("quench"), SoundSource.BLOCKS, 1f, 0.6f);
             StationFx.play(level, StationMove.SHATTER, StationFx.colour(null), at);
             CastFx.drain(level, c.hearth);
             putBack(level, c, 0.5);
@@ -550,10 +567,10 @@ public final class CastingService {
                 other.set(0, ItemStack.EMPTY);
                 level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
             }
-            level.playSound(null, p, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.3f);
+            level.playSound(null, p, com.jams.relicforge.registry.ModSounds.forge("hiss"), SoundSource.BLOCKS, 0.6f, 1.3f);
         }
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
-        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
+        level.playSound(null, c.table, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.8f, 1.2f);
         level.playSound(null, c.table, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
         com.jams.relicforge.journey.Journeys.touch(player, "cast");
@@ -592,7 +609,7 @@ public final class CastingService {
         WorkpieceNbt.heatNow(piece, now);
         CastFx.pour(level, c.hearth, List.of(c.table), c.rgb);
         CastRelease.hold(level, c.table, piece, player);
-        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
+        level.playSound(null, c.table, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.8f, 1.2f);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
     }
@@ -602,6 +619,7 @@ public final class CastingService {
         Charge c = CHARGES.get(player.getUUID());
         if (c == null || !c.table.equals(msg.pos())) return;
         CHARGES.remove(player.getUUID());
+        release(player, c);
         if (c.loaded) slag(player, c);
     }
 
@@ -630,11 +648,13 @@ public final class CastingService {
     /** A player opening a new cast, or logging out, settles the old one: an unloaded kiln costs nothing. */
     private static void settle(ServerPlayer player) {
         Charge c = CHARGES.remove(player.getUUID());
+        if (c != null) release(player, c);
         if (c != null && c.loaded) slag(player, c);
     }
 
     public static void logout(ServerPlayer player) {
         Charge c = CHARGES.remove(player.getUUID());
+        if (c != null) release(player, c);
         if (c != null && c.loaded) {
             putBack(player.serverLevel(), c, 1);
             for (ItemStack s : c.taken) give(player, s.copy());
@@ -648,6 +668,11 @@ public final class CastingService {
     static boolean pending(BlockPos pos) {
         for (Charge c : CHARGES.values()) if (c.table.equals(pos) || c.extras.contains(pos)) return true;
         return false;
+    }
+
+    /** Whether this player has a cast open (loaded or not). */
+    public static boolean pending(UUID player) {
+        return CHARGES.containsKey(player);
     }
 
     public static boolean pending(UUID player, BlockPos pos) {
@@ -821,11 +846,12 @@ public final class CastingService {
         c.keystone = plan.kind() == JobKind.FUSION ? keystone : 0;
         c.phases = plan.kind() == JobKind.FUSION ? c.taken.size() : 1;
         c.loaded = true;
+        keep(player, c);
         c.loadedAt = level.getGameTime();
         // rf766: lumen, the colour of its rank, rising in the kiln.
         c.rgb = StationFx.colour(plan.rarity());
         CastFx.melt(level, c.hearth, Math.max(c.taken.size() * 2, 6), c.capacity, c.rgb);
-        level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, c.hearth, com.jams.relicforge.registry.ModSounds.forge("fire"), SoundSource.BLOCKS, 1f, 0.8f);
         level.playSound(null, c.hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 0.7f);
         StationFx.play(level, StationMove.PUMP, StationFx.colour(plan.rarity()), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
         return true;
@@ -849,7 +875,7 @@ public final class CastingService {
             give(player, com.jams.relicforge.item.RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(lowest), java.util.Set.of(),
                     Grading.shatterShards(n)));
             Vec3 at = Vec3.atCenterOf(c.hearth).add(0, 0.6, 0);
-            level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
+            level.playSound(null, c.hearth, com.jams.relicforge.registry.ModSounds.forge("shatter"), SoundSource.BLOCKS, 0.7f, 1.3f);
             level.playSound(null, c.hearth, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
             StationFx.play(level, StationMove.SHATTER, StationFx.colour(plan.rarity()), at);
             CastFx.drain(level, c.hearth);
@@ -926,7 +952,7 @@ public final class CastingService {
         CastFx.pour(level, c.hearth, List.of(c.table), StationFx.colour(w.rarity));
         CastRelease.hold(level, c.table, piece, player);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
-        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
+        level.playSound(null, c.table, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.6f, 1.4f);
         if (bloomed) {
             // The bloom: the lumen flashes into the next rank's colour with a rising chime. Nothing is said.
             level.playSound(null, c.table, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.2f);

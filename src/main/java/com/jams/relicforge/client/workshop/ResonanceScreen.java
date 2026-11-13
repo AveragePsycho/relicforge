@@ -34,7 +34,7 @@ public class ResonanceScreen extends WorkshopScreen {
 
     public ResonanceScreen(StageOpenPacket open) {
         super(open);
-        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed()).steady(stones(open.options())).twist(twist);
+        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed()).circle(open.rigOf()).steady(stones(open.options())).twist(twist);
         chimed = new boolean[game.rings()];
         panelH = 230;
     }
@@ -98,7 +98,7 @@ public class ResonanceScreen extends WorkshopScreen {
         for (int i = 0; i < game.rings(); i++) {
             boolean aligned = game.alignment(i) >= 0.85;
             if (aligned && !chimed[i]) {
-                sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f + i * 0.15f, 0.8f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("ring_true"), 0.9f + i * 0.15f, 0.8f);
                 fx(ForgeFxPacket.Kind.RING);
             }
             chimed[i] = aligned;
@@ -107,7 +107,7 @@ public class ResonanceScreen extends WorkshopScreen {
         int beat = ticks() % 24;
         if (beat % 6 == 0 && beat / 6 < game.rings()) {
             int i = beat / 6;
-            sound(SoundEvents.NOTE_BLOCK_CHIME.value(), (float) game.pitch(i), 0.25f + 0.25f * (float) game.alignment(i));
+            sound(com.jams.relicforge.registry.ModSounds.forge("ring"), (float) game.pitch(i), 0.25f + 0.25f * (float) game.alignment(i));
         }
         if (game.strain() > 0.6 && ticks() % 12 == 0) {
             hit(0.25f + (float) game.strain() * 0.4f);

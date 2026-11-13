@@ -112,7 +112,7 @@ public class AnvilScreen extends WorkshopScreen {
         choosing = false;
         for (Button b : patternButtons) removeWidget(b);
         patternButtons.clear();
-        sound(SoundEvents.ANVIL_PLACE, 1.2f, 0.4f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("strike_light"), 1.2f, 0.4f);
     }
 
     private double now(float partialTick) {
@@ -130,7 +130,7 @@ public class AnvilScreen extends WorkshopScreen {
         lastHeavy = heavy;
         record(game.strike(heavy));
         if (wrong && !hits.isEmpty() && hits.get(hits.size() - 1) != AnvilGame.Hit.MISS) {
-            sound(SoundEvents.CHAIN_HIT, 0.7f, 0.6f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("whiff"), 0.7f, 0.6f);
             wrongFlash = 10;
         }
     }
@@ -145,7 +145,7 @@ public class AnvilScreen extends WorkshopScreen {
         view.struck(h, lastHeavy, h == AnvilGame.Hit.PERFECT && game.perfectRun() >= 3, heat(), scene());
         switch (h) {
             case PERFECT -> {
-                sound(SoundEvents.ANVIL_USE, lastHeavy ? 1.1f : 1.5f, 0.6f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("strike"), lastHeavy ? 1.1f : 1.5f, 0.6f);
                 // The anvil rings from the third perfect strike in a row, higher each time.
                 if (game.perfectRun() >= 3) {
                     ringing = 30;
@@ -156,12 +156,12 @@ public class AnvilScreen extends WorkshopScreen {
                 fx(ForgeFxPacket.Kind.STRIKE_PERFECT);
             }
             case GOOD -> {
-                sound(SoundEvents.ANVIL_LAND, 1.7f, 0.4f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("strike_heavy"), 1.7f, 0.4f);
                 hit(0.5f);
                 fx(ForgeFxPacket.Kind.STRIKE_GOOD);
             }
             case MISS -> {
-                sound(SoundEvents.ANVIL_PLACE, 0.6f, 0.3f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("whiff"), 0.6f, 0.3f);
                 hit(0.2f);
                 fx(ForgeFxPacket.Kind.STRIKE_MISS);
             }

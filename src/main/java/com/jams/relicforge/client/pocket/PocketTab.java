@@ -3,7 +3,6 @@ package com.jams.relicforge.client.pocket;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.CoreScreen;
 import com.jams.relicforge.client.ModKeys;
-import com.jams.relicforge.client.RelicForgeScreen;
 import com.jams.relicforge.network.PocketActionPacket;
 import com.jams.relicforge.pocket.PocketSpend;
 import com.jams.relicforge.core.ui.ForgeFrame;
@@ -36,7 +35,7 @@ public final class PocketTab {
      * (whose top is busy and sits close to the screen's edge) and wherever there is no room above the window.
      */
     private static int[] rect(Screen s) {
-        if (!(s instanceof InventoryScreen || s instanceof CoreScreen || s instanceof RelicForgeScreen)) return null;
+        if (!(s instanceof InventoryScreen || s instanceof CoreScreen)) return null;
         AbstractContainerScreen<?> c = (AbstractContainerScreen<?>) s;
         if (s instanceof CoreScreen || c.getGuiTop() < H + 2) {
             return new int[] {c.getGuiLeft() + c.getXSize() - 1, c.getGuiTop() + 10, H, W};
@@ -75,8 +74,7 @@ public final class PocketTab {
         swirl(g, x + w / 2, y + h / 2 + (side ? 0 : 1), over ? 7 : 6, over);
         g.pose().popPose();
         if (over) {
-            Component tip = event.getScreen() instanceof RelicForgeScreen ? Component.translatable("screen.relicforge.pocket.tab_hearth")
-                    : Component.translatable("screen.relicforge.pocket.tab", ModKeys.POCKET.getTranslatedKeyMessage());
+            Component tip = Component.translatable("screen.relicforge.pocket.tab", ModKeys.POCKET.getTranslatedKeyMessage());
             g.renderTooltip(Minecraft.getInstance().font, tip, mx, my);
         }
     }
@@ -104,8 +102,7 @@ public final class PocketTab {
         if (r == null || event.getButton() != 0) return;
         double mx = event.getMouseX(), my = event.getMouseY();
         if (over(r, mx, my)) {
-            if (event.getScreen() instanceof RelicForgeScreen) ModNetwork.CHANNEL.sendToServer(PocketActionPacket.pick(PocketSpend.HEARTH));
-            else ModNetwork.CHANNEL.sendToServer(new OpenPocketPacket());
+            ModNetwork.CHANNEL.sendToServer(new OpenPocketPacket());
             event.setCanceled(true);
         }
     }
@@ -119,7 +116,7 @@ public final class PocketTab {
             if (ps.typing()) return;
             ps.onClose();
             event.setCanceled(true);
-        } else if (rect(s) != null && !(s instanceof RelicForgeScreen)) {
+        } else if (rect(s) != null) {
             ModNetwork.CHANNEL.sendToServer(new OpenPocketPacket());
             event.setCanceled(true);
         }

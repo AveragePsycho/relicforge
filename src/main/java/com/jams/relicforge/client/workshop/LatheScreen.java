@@ -113,9 +113,9 @@ public class LatheScreen extends WorkshopScreen {
         game.tick(new LatheGame.Input(pump, press, column(), aim(), chisel));
         pump = 0;
         view.tick(game, column(), aim(), press, scene());
-        if (press && game.spin() > 0.05 && ticks() % 3 == 0) sound(SoundEvents.AXE_STRIP, 1.4f + (float) game.spin() * 0.4f, 0.2f);
+        if (press && game.spin() > 0.05 && ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("lathe"), 1.4f + (float) game.spin() * 0.4f, 0.2f);
         if (game.catches() > lastCatches) {
-            sound(SoundEvents.SHIELD_BREAK, 0.7f, 0.6f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("shatter"), 0.7f, 0.6f);
             hit(0.8f);
         }
         lastCatches = game.catches();
@@ -140,7 +140,7 @@ public class LatheScreen extends WorkshopScreen {
         if (key == GLFW.GLFW_KEY_SPACE) {
             if (game != null && !turner.powered()) {
                 pump = 15;
-                sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.7f, 0.25f);
+                sound(com.jams.relicforge.registry.ModSounds.forge("treadle"), 0.7f, 0.25f);
             }
             return true;
         }

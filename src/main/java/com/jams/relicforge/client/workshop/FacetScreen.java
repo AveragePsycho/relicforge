@@ -81,7 +81,7 @@ public class FacetScreen extends WorkshopScreen {
         double shine = grinding ? game.shine(game.face(), holding, lap) : 0;
         view.tick(game, chiselAngle(), grinding, shine, faceAngle(game.face()), lap, scene());
         if (grinding) {
-            if (holding % 4 == 0) sound(SoundEvents.GRINDSTONE_USE, 1.4f + (float) Math.min(0.5, shine * 0.4), 0.12f);
+            if (holding % 4 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("grind"), 1.4f + (float) Math.min(0.5, shine * 0.4), 0.12f);
             if (shine > 1.25 || holding >= FacetGame.MAX_HOLD) release();
         }
     }
@@ -141,7 +141,7 @@ public class FacetScreen extends WorkshopScreen {
             hit(0.25f);
             view.struck(1, chiselAngle(), scene());
         } else {
-            sound(SoundEvents.AMETHYST_BLOCK_HIT, 1.3f, 0.8f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("cleave"), 1.3f, 0.8f);
             sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1f, 0.5f);
             view.struck(0, chiselAngle(), scene());
         }
@@ -155,7 +155,7 @@ public class FacetScreen extends WorkshopScreen {
         holding = 0;
         double q = game.grindOf(f);
         // The glint: what this face holds, rung out as it catches the light.
-        if (q >= 0.95) sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f + 0.1f * f, 0.8f);
+        if (q >= 0.95) sound(com.jams.relicforge.registry.ModSounds.forge("facet"), 1.2f + 0.1f * f, 0.8f);
         else sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 0.4f);
         view.polished(colour(f), q >= 0.95, faceAngle(f), scene());
         if (game.done()) finish();

@@ -91,6 +91,10 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.block.forge.BraceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(2.5f, 6.0f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 3),
                     new double[][]{{2, 0, 2, 14, 2, 14}, {6, 2, 6, 10, 14, 10}, {3, 14, 3, 13, 16, 13}}));
+    // The Attunement Circle rests on Circle Flagstones (the Resonance Altar's body), joined into one floor.
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> CIRCLE_FLOOR = BLOCKS.register("circle_floor",
+            () -> new com.jams.relicforge.block.forge.JoinedFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(2.5f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion()));
 
     /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> ANVIL_BED = BLOCKS.register("anvil_bed",

@@ -40,9 +40,8 @@ import java.util.function.Predicate;
  *   <li>The <b>Casting Forge</b> (the Hearth) needs a closed kiln chamber: a hollow of air behind or beside it, at most
  *       {@link #CHAMBER_MAX} blocks, walled all round. Three in four of its wall blocks set the grade, so a window or a
  *       bit of trim in the wall doesn't break it. The hollow's size is the kiln's capacity.</li>
- *   <li>Every other station stands on a <b>footing</b>: the block under it sets its grade.</li>
- *   <li><b>Fixtures</b> count anywhere within {@link StationLevel#FIXTURE_REACH} blocks of the core; one fixture may
- *       serve two stations. Decor that isn't part of a rule never breaks anything.</li>
+ *   <li>Every other station is a body and parts ({@link StationBody}) on a <b>footing</b>: its room's floor sets its
+ *       grade ({@link Rooms}). Decor that isn't part of a rule never breaks anything.</li>
  * </ul>
  *
  * Each scan also sets the core's tier property (its model) from its level, so a station visibly grows: levels 1-2 show
@@ -64,7 +63,7 @@ public final class Stations {
         return TagKey.create(Registries.BLOCK, RelicForge.id(path));
     }
 
-    /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
+    /** The stations that have levels of their own. */
     public enum Kind {
         CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
         JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH, QUENCH_TROUGH, FITTERS_BENCH;
@@ -92,14 +91,11 @@ public final class Stations {
         }
     }
 
-    /** One level's fixture: what counts, and how many of it. */
-    public record Fixture(String id, int count, Predicate<BlockState> counts) {}
-
-    /** What a station stands at now. {@code fixtures} is per level 2..5 whether that level's fixture is there. */
-    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig,
+    /** What a station stands at now. */
+    public record Reading(Kind kind, int grade, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig,
                           com.jams.relicforge.core.workshop.KilnStone.Mix stone, List<BlockPos> ice) {
-        public Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
-            this(kind, grade, fixtures, level, capacity, bellows, chamber, rig, com.jams.relicforge.core.workshop.KilnStone.Mix.NONE, List.of());
+        public Reading(Kind kind, int grade, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
+            this(kind, grade, level, capacity, bellows, chamber, rig, com.jams.relicforge.core.workshop.KilnStone.Mix.NONE, List.of());
         }
 
         /** Kiln stones: the kiln's quirk (plain for any other station). */
@@ -120,53 +116,6 @@ public final class Stations {
         public int relicLevel() {
             return Math.max(1, level);
         }
-    }
-
-    private static Predicate<BlockState> is(Block b) {
-        return s -> s.is(b);
-    }
-
-    private static boolean brace(BlockState s, StationTier atLeast) {
-        return s.getBlock() instanceof BraceBlock && s.getValue(StationTier.PROPERTY).ordinal() >= atLeast.ordinal();
-    }
-
-    /** The fixtures of levels 2, 3, 4 and 5 for each station. */
-    public static List<Fixture> fixtures(Kind kind) {
-        Fixture tempered = new Fixture("tempered_brace", 1, s -> brace(s, StationTier.TEMPERED));
-        Fixture resonant = new Fixture("resonant_brace", 1, s -> brace(s, StationTier.RESONANT));
-        return switch (kind) {
-            // rf775 (W3 A): the kiln has no ladder; its walls and the parts touching them set its level.
-            case CASTING_FORGE -> List.of();
-            case ANVIL -> List.of(new Fixture("brazier", 1, s -> s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)),
-                    new Fixture("hammer_rack", 1, is(ModBlocks.HAMMER_RACK.get())), tempered, resonant);
-            case SOUL_FONT -> List.of(new Fixture("candles", 2, s -> s.is(BlockTags.CANDLES)),
-                    new Fixture("soul_lanterns", 2, is(Blocks.SOUL_LANTERN)), tempered, resonant);
-            case RESONANCE_ALTAR -> List.of(new Fixture("amethyst", 1, is(Blocks.AMETHYST_CLUSTER)),
-                    new Fixture("candles", 2, s -> s.is(BlockTags.CANDLES)), tempered, resonant);
-            // rf750 step 2: the treadle (a grindstone to pedal) and the drip cooler (a water cauldron); from level 4 powered.
-            case GRINDSTONE_MILL -> List.of(new Fixture("treadle", 1, is(Blocks.GRINDSTONE)),
-                    new Fixture("drip_cooler", 1, is(Blocks.WATER_CAULDRON)), tempered, resonant);
-            case ARMOURERS_STAND -> List.of(new Fixture("anvil", 1, s -> s.is(BlockTags.ANVIL)),
-                    new Fixture("smithing_table", 1, is(Blocks.SMITHING_TABLE)), tempered, resonant);
-            case BALANCE_BEAM -> List.of(new Fixture("chains", 2, is(Blocks.CHAIN)),
-                    new Fixture("lantern", 1, s -> s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN)), tempered, resonant);
-            // rf753 step 3: a chisel chest (a barrel) and a flywheel (a stonecutter's wheel); from level 4 powered.
-            case LATHE -> List.of(new Fixture("chisel_chest", 1, is(Blocks.BARREL)),
-                    new Fixture("flywheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);
-            // A loom, then a spool rack (two blocks of wool: waxed thread forgives the pull).
-            case STITCHING_FRAME -> List.of(new Fixture("loom", 1, is(Blocks.LOOM)),
-                    new Fixture("spool_rack", 2, s -> s.is(BlockTags.WOOL)), tempered, resonant);
-            // Forging rework step 4: a loupe (tinted glass) shows the grain clearer and opens the recut; a stonecutter's wheel.
-            case JEWELLERS_BENCH -> List.of(new Fixture("loupe", 1, is(Blocks.TINTED_GLASS)),
-                    new Fixture("cutting_wheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);
-            case INLAY_BENCH -> List.of(new Fixture("bookshelves", 2, s -> s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF)),
-                    new Fixture("lectern", 1, is(Blocks.LECTERN)), tempered, resonant);
-            // The Wire Bench: a draw plate's extra die (a lightning rod's copper), then an annealing furnace.
-            case WIRE_BENCH -> List.of(new Fixture("draw_plate", 1, is(Blocks.LIGHTNING_ROD)),
-                    new Fixture("annealing_furnace", 1, is(Blocks.BLAST_FURNACE)), tempered, resonant);
-            // Expandable stations: these two never had a ladder; they read their body and parts only.
-            case QUENCH_TROUGH, FITTERS_BENCH -> List.of();
-        };
     }
 
     /** A block's grade: 5, 3 or 1 by its tag, else 0. A slab or stair grades as its stone (workshop rooms, K1 A). */
@@ -228,7 +177,7 @@ public final class Stations {
         StationBody.Spec spec = state.getBlock() instanceof WorkshopStationBlock b ? StationBody.of(b.station().id()) : null;
         if (spec != null) {
             Rig rig = body(level, core, spec);
-            Reading out = new Reading(kind, rig.grade(), new boolean[0], rig.level(), 0, 0, null, rig);
+            Reading out = new Reading(kind, rig.grade(), rig.level(), 0, 0, null, rig);
             show(level, core, state, out);
             return out;
         }
@@ -241,27 +190,14 @@ public final class Stations {
             // Kiln stones: the walls' families stretch or shrink what the hollow holds.
             var mix = k == null ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : k.mix();
             int capacity = k == null ? 0 : Math.max(1, (int) Math.round(k.hollow().size() * UNITS_PER_BLOCK * mix.quirk().room()));
-            Reading out = new Reading(kind, grade, new boolean[0], k == null ? 0 : rig.level(), capacity, rig.count("bellows"),
+            Reading out = new Reading(kind, grade, k == null ? 0 : rig.level(), capacity, rig.count("bellows"),
                     k == null ? null : k.start(), rig, mix, k == null ? List.of() : k.ice());
             show(level, core, state, out);
             return out;
         }
-        // Workshop rooms (K1 A): the room's floor, or the floor under and round the core in the open.
+        // Every station has a body now; a core with none on record reads its room's floor and nothing else.
         int grade = Rooms.grade(level, Rooms.of(level, List.of(core.immutable()), Set.of(), false), List.of(core.immutable()));
-        // The fixtures round the core, counted once each.
-        List<Fixture> fx = fixtures(kind);
-        int[] found = new int[fx.size()];
-        int r = StationLevel.FIXTURE_REACH;
-        for (BlockPos p : BlockPos.betweenClosed(core.offset(-r, -r, -r), core.offset(r, r, r))) {
-            if (p.equals(core)) continue;
-            BlockState s = level.getBlockState(p);
-            if (s.isAir()) continue;
-            for (int i = 0; i < fx.size(); i++) if (fx.get(i).counts().test(s)) found[i]++;
-        }
-        boolean[] have = new boolean[fx.size()];
-        for (int i = 0; i < fx.size(); i++) have[i] = found[i] >= fx.get(i).count();
-        int lvl = StationLevel.level(grade, have);
-        Reading out = new Reading(kind, grade, have, lvl, 0, 0, null, Rig.NONE);
+        Reading out = new Reading(kind, grade, StationBody.base(grade), 0, 0, null, Rig.NONE);
         show(level, core, state, out);
         return out;
     }
@@ -293,7 +229,7 @@ public final class Stations {
         return columns.size();
     }
 
-    /** Expandable stations: what the station at {@code pos} is built as, {@link Rig#NONE} for none or a ladder station. */
+    /** Expandable stations: what the station at {@code pos} is built as, {@link Rig#NONE} for none. */
     public static Rig rig(Level level, BlockPos pos) {
         Reading r = read(level, pos);
         return r == null ? Rig.NONE : r.rig();
@@ -441,6 +377,7 @@ public final class Stations {
             case "stitching_frame" -> s.is(BlockTags.WOOL) ? "spool_rack" : s.is(Blocks.LOOM) ? "loom" : null;
             case "fitters_bench" -> s.is(BlockTags.ANVIL) ? "vise" : null;
             case "soul_font" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.SOUL_LANTERN) ? "soul_lantern" : null;
+            case "resonance_altar" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.AMETHYST_CLUSTER) ? "amethyst" : null;
             // The relic thread's benches (E8). The angle plate is a daylight detector's dial.
             case "jewellers_bench" -> s.is(Blocks.TINTED_GLASS) ? "loupe" : s.is(Blocks.STONECUTTER) ? "cleaving_block"
                     : s.is(Blocks.IRON_BLOCK) ? "iron_lap" : s.is(BlockTags.WOOL) ? "felt_buff" : s.is(Blocks.DAYLIGHT_DETECTOR) ? "angle_plate" : null;

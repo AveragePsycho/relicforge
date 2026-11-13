@@ -354,7 +354,7 @@ public class CastScreen extends HeatScreen {
             meltsOut = List.of();
             phase = Phase.SKIM;
             meltButton.visible = false;
-            sound(SoundEvents.LAVA_AMBIENT, 1f, 0.8f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("pour"), 1f, 0.8f);
             return;
         }
         Map<String, Integer> c = clutch();
@@ -371,7 +371,7 @@ public class CastScreen extends HeatScreen {
         restart(order, Volatility.of(elements));
         phase = Phase.MELT;
         meltButton.visible = false;
-        sound(SoundEvents.BLASTFURNACE_FIRE_CRACKLE, 0.8f, 1f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("fire"), 0.8f, 1f);
     }
 
     private boolean loadClick(double mx, double my, int button) {
@@ -413,7 +413,7 @@ public class CastScreen extends HeatScreen {
             meltsOut = strengths;
             meltCard = card;
             phase = Phase.SKIM;
-            sound(SoundEvents.LAVA_AMBIENT, 1f, 0.8f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("pour"), 1f, 0.8f);
             return;
         }
         super.send(disaster, score, aux, lean, picks, strengths, medium, dips, runes, outcomeText, card);
@@ -467,8 +467,8 @@ public class CastScreen extends HeatScreen {
                 double missedBefore = pour.missed();
                 pour.tick(step[0] / (double) CastGame.TILT_STEPS, step[1] / (double) CastGame.X_STEPS);
                 castView.tickPour(pour, pour.tilt(), scene());
-                if (pour.flow() > 0 && ticks() % 4 == 0) sound(SoundEvents.LAVA_POP, 0.8f + (float) pour.tilt() * 0.4f, 0.3f);
-                if (pour.missed() > missedBefore + 1e-4 && ticks() % 3 == 0) sound(SoundEvents.LAVA_EXTINGUISH, 1.6f, 0.15f);
+                if (pour.flow() > 0 && ticks() % 4 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("drip"), 0.8f + (float) pour.tilt() * 0.4f, 0.3f);
+                if (pour.missed() > missedBefore + 1e-4 && ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("hiss"), 1.6f, 0.15f);
                 if (pour.done()) poured();
             }
         }
@@ -487,7 +487,7 @@ public class CastScreen extends HeatScreen {
             RelicContent.artifacts().material(id).ifPresent(mat -> castView.tint(mat.tint() & 0xFFFFFF));
             break;
         }
-        sound(SoundEvents.BUCKET_FILL_LAVA, 1f, 0.8f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("pour"), 1f, 0.8f);
     }
 
     private void poured() {
@@ -496,7 +496,7 @@ public class CastScreen extends HeatScreen {
         StageReport card = pour.report(pure);
         Component text = Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.cast"),
                 Math.round((pure + integrity) / 2 * 100) + "%");
-        sound(SoundEvents.LAVA_EXTINGUISH, 1.1f, 0.8f);
+        sound(com.jams.relicforge.registry.ModSounds.forge("quench"), 1.1f, 0.8f);
         super.send(false, purity, skimmedCount, "", List.of(), meltsOut, 0, List.of(), CastGame.encode(hand), text, card);
     }
 

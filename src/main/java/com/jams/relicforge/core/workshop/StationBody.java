@@ -81,6 +81,9 @@ public final class StationBody {
             spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), r("forge_shelf", 3)),
             // The font rests on its dais (font_rim, named Font Dais): a floor of them under it, or a stepped pyramid (1 + 9 + 25 under the font).
             under("soul_font", "font_rim", 36, r("candles", 4), r("soul_lantern", 4)),
+            // The Attunement Circle (the Resonance Altar's core): it rests on Circle Flagstones; candles steady it and
+            // amethyst makes its rings sing and clash louder (ResonanceGame.circle). Its standing stones are not parts.
+            under("resonance_altar", "circle_floor", 10, r("candles", 4), r("amethyst", 2)),
             // The relic thread's benches (E8): the Jeweller's Bench (FacetGame.Lapidary), the Wire Bench
             // (WireGame.Drawbench) and the Inlay Bench (RuneScript.Desk).
             spec("jewellers_bench", "lapidary_board", 3, p("loupe", 3), r("cleaving_block", 1), r("iron_lap", 1), r("felt_buff", 1),
@@ -121,7 +124,7 @@ public final class StationBody {
         return Map.entry(station, new Spec(station, body, max, List.copyOf(all), under));
     }
 
-    /** The station's body rules, or null for a station still on the fixture ladder. */
+    /** The station's body rules, or null for a block that isn't an expandable station. */
     public static Spec of(String station) {
         return SPECS.get(station);
     }

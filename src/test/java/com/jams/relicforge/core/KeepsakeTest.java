@@ -71,7 +71,7 @@ class KeepsakeTest {
                 if (java.util.Set.of("casting_table.json", "forge_chimney.json", "forge_shelf.json", "hammer_rack.json", "pattern_bench.json",
                         // rf758: the expandable stations' body blocks have no tier either.
                         "anvil_bed.json", "axle_frame.json", "planishing_floor.json", "beam_span.json", "lathe_bed.json",
-                        "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json",
+                        "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json", "circle_floor.json",
                         "lapidary_board.json", "draw_run.json", "inlay_desk.json",
                         "kiln_drain.json", "faucet.json", "output_spout.json", "kiln_tank.json", "kiln_duct.json", "casting_basin.json") // rf770/rf771: the kiln's parts
                         .contains(p.getFileName().toString())) continue;

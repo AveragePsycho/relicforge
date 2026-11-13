@@ -90,7 +90,7 @@ public class WireScreen extends WorkshopScreen {
             turning += (step - turning) * 0.45;
             force = (int) Math.round(Math.min(1, Math.abs(turning) / FULL_TURN) * WireGame.FORCE_STEPS);
             view.crank(crankAngle);
-            if (force > 0 && ticks() % 4 == 0) sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.8f + (float) Math.min(1, Math.abs(turning) / FULL_TURN) * 0.6f, 0.12f);
+            if (force > 0 && ticks() % 4 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("treadle"), 0.8f + (float) Math.min(1, Math.abs(turning) / FULL_TURN) * 0.6f, 0.12f);
         } else {
             lastAngle = Double.NaN;
             turning = 0;
@@ -102,14 +102,14 @@ public class WireScreen extends WorkshopScreen {
         game.tick(force, anneal);
         anneal = false;
         view.tick(game, pull, scene());
-        if (pull && game.tension() > 0.75 && ticks() % 3 == 0) sound(SoundEvents.CHAIN_STEP, 0.6f + (float) game.tension() * 0.3f, 0.35f);
-        else if (game.drawn() > before && ticks() % 5 == 0) sound(SoundEvents.CHAIN_HIT, 1.4f, 0.12f);
+        if (pull && game.tension() > 0.75 && ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("wire"), 0.6f + (float) game.tension() * 0.3f, 0.35f);
+        else if (game.drawn() > before && ticks() % 5 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("wire"), 1.4f, 0.12f);
         if (game.snaps() > lastSnaps) {
-            sound(SoundEvents.ITEM_BREAK, 0.8f, 0.8f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("shatter"), 0.8f, 0.8f);
             hit(0.4f);
         }
-        if (game.die() > lastDie) sound(SoundEvents.ANVIL_LAND, 1.8f, 0.2f);
-        if (game.annealing() && ticks() % 6 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.2f, 0.4f);
+        if (game.die() > lastDie) sound(com.jams.relicforge.registry.ModSounds.forge("die"), 1.8f, 0.2f);
+        if (game.annealing() && ticks() % 6 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("fire"), 1.2f, 0.4f);
         lastSnaps = game.snaps();
         lastDie = game.die();
         if (game.done()) finish();

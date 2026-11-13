@@ -10,6 +10,7 @@ outside. workshop.Stations reads the body under the core (core.workshop.StationB
 
   Font Dais (block id font_rim, kept so placed blocks stay): polished blackstone, a plinth and a cap moulding round the
   outside with a soul-fire band glowing under the cap, a stone pillar on each outer corner.
+  Circle Flagstone (the Attunement Circle's floor): polished deepslate, a line of amethyst under its kerb.
   Planishing Floor: a hammered steel deck over seared stone (the workshop set), an iron kerb with brass rivets round the
   outside.
 
@@ -135,6 +136,29 @@ def planish():
     return PLANISH_T, core, joined, edge, fill, post, run_n, run_w
 
 
+# ---- Circle Flagstone ---------------------------------------------------------------------------------------------------
+CIRCLE_T = {'deck': V + 'polished_deepslate', 'tile': V + 'deepslate_tiles', 'ring': V + 'amethyst_block', 'pillar': V + 'chiseled_deepslate'}
+
+
+def circle_profile(x0, x1):
+    """The outside of the circle's floor along north: deepslate tile side, an amethyst line under a polished kerb."""
+    return [box((x0, 0, 0.5), (x1, 11, 0.5), 'tile', faces=('north',)),
+            box((x0, 11, 0.5), (x1, 12.5, 0.5), 'ring', faces=('north',), shade=False),
+            box((x0, 12.5, 0), (x1, 16, 1), 'deck', faces=('north', 'up', 'down')),
+            box((x0, 0, 0.5), (x1, 0, 1), 'tile', faces=('down',))]
+
+
+def circle():
+    core = [box((1, 0, 1), (15, 16, 15), 'deck', faces=('up', 'down'))]
+    joined = [box((1, 0, 0), (15, 16, 1), 'deck', faces=('up', 'down'))]
+    edge = circle_profile(1, 15)
+    fill = [box((0, 0, 0), (1, 16, 1), 'deck', faces=('up', 'down'))]
+    post = [box((0, 0, 0), (1, 16, 1), 'pillar', faces=FACES)]
+    run_n = circle_profile(0, 1)
+    run_w = west(circle_profile(15, 16))
+    return CIRCLE_T, core, joined, edge, fill, post, run_n, run_w
+
+
 # ---- writing -----------------------------------------------------------------------------------------------------------
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -190,6 +214,7 @@ def main():
     textures()
     floor_block('font_rim', dais())
     floor_block('planishing_floor', planish())
+    floor_block('circle_floor', circle())
 
 
 if __name__ == '__main__':

@@ -4399,3 +4399,14 @@ swing dial show the blow; wire sags, trembles under strain and whips on a snap; 
 when overdrawn. Everything moves on damped springs and particles (sparks, shavings, filings, steam, embers), so the scenes
 settle like objects rather than snap like widgets. Readouts that stay are bench instruments (dials, rails, tallies, brass
 plates) in the Forge Kit colours.
+
+## rf806: one forging system, kept charges, the forge's own sounds (Jams 2026-11-13, workshop review items 1 to 3)
+
+The workshop had two systems side by side: the body/parts/rooms stations, and the remains of the Hearth (its screen, its
+six-block scan, a fixture ladder only the Resonance Altar still climbed). The remains are removed, and the Attunement
+Circle is built like every other station: it rests on Circle Flagstones (each forgives the rings a little more), candles
+anywhere in its room steady it, amethyst makes it sing and clash louder, and its standing stones still steady one ring
+each. A cast's loaded charge is written onto its Casting Forge until the cast ends, so only the pour itself can lose
+metal, never a crash. The forge has a sound family of its own (hammer, bellows, fire, pour, quench, grind, lathe, thread,
+wire, gem, ring, soul, set and knock-out), synthesised like the mod's other families, so the stations stop sounding like
+vanilla blocks.

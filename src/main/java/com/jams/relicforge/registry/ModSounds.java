@@ -72,6 +72,24 @@ public final class ModSounds {
         for (String n : JUICE_NAMES) JUICE.put(n, SOUNDS.register("juice." + n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("juice." + n))));
     }
 
+    /**
+     * The workshop's own sounds (tools/gen_forge_sounds.py): {@code relicforge:forge.<name>}, every one sounds.json
+     * declares under "forge.". The station games, the kiln and the pours play them in place of vanilla sounds.
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> FORGE = new LinkedHashMap<>();
+
+    static {
+        for (String n : com.jams.relicforge.entity.MobVoice.declared("forge.")) {
+            FORGE.put(n.substring("forge.".length()), SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(n))));
+        }
+    }
+
+    /** A workshop sound by name ({@code forge.<name>} in sounds.json). */
+    public static SoundEvent forge(String name) {
+        RegistryObject<SoundEvent> r = FORGE.get(name);
+        return r != null && r.isPresent() ? r.get() : SoundEvent.createVariableRangeEvent(RelicForge.id("forge." + name));
+    }
+
     /** A juice sound by name (one of {@link #JUICE_NAMES}). */
     public static SoundEvent juice(String name) {
         return JUICE.get(name).get();

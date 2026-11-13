@@ -5,8 +5,7 @@ import com.jams.relicforge.core.relic.Rarity;
 /**
  * rf750 (forging rework): a workshop station's level, 1 to 5. A station's level is the lower of two things: the grade
  * of what it's built from (its structure: 1 stone and brick, 3 Nether blocks, 5 obsidian and the like, each a block tag)
- * and the fixtures placed within {@link #FIXTURE_REACH} blocks of its core (each level needs its own fixture and every
- * lower one). Level 0 is a station whose structure doesn't hold (a kiln with a hole in it).
+ * and the parts built onto it ({@link StationBody#level}). Level 0 is a station whose structure doesn't hold (a kiln with a hole in it).
  *
  * <p>Each station spends its level on its own knobs (the kiln's heat ceiling, the anvil's swings, the font's rarity
  * cap); every one widens its games' windows a little, from 1.0 at level 1 to 1.5 at level 5 (today's Crude to
@@ -16,29 +15,6 @@ public final class StationLevel {
     private StationLevel() {}
 
     public static final int MIN = 1, MAX = 5;
-    /** How far from its core a fixture may stand and still count. */
-    public static final int FIXTURE_REACH = 4;
-
-    /** The structure grade a level needs: 1 for levels 1-2, 3 for 3-4, 5 for 5. */
-    public static int gradeFor(int level) {
-        return level <= 2 ? 1 : level <= 4 ? 3 : 5;
-    }
-
-    /**
-     * The level a station stands at: the highest level whose grade the structure meets and whose fixtures (and every
-     * lower level's) are all present. {@code fixtures[i]} is whether level {@code i + 2}'s fixture is there.
-     */
-    public static int level(int grade, boolean... fixtures) {
-        if (grade <= 0) return 0;
-        int level = 1;
-        for (int i = 0; i < fixtures.length && level < MAX; i++) {
-            int next = i + 2;
-            if (!fixtures[i] || grade < gradeFor(next)) break;
-            level = next;
-        }
-        return level;
-    }
-
     /** How much wider a station's timing windows are at {@code level}: 1.0 at 1, 1.5 at 5. */
     public static double window(int level) {
         return 1.0 + 0.125 * (clamp(level) - 1);

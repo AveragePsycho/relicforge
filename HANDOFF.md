@@ -13972,6 +13972,44 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf806: workshop review, items 1 to 3 (Jams 2026-11-13, "proceed with all of the missing elements starting with 1, 2 and 3")
+
+Not playtested. Whole-mod compile and the core tests pass. The sounds have not been heard by anyone: they are synthesised
+(`tools/gen_forge_sounds.py`) and need a listen; swap any that grate by editing its function and re-running.
+
+**1. One forging system.**
+- The old Hearth is gone for good: `RelicForgeScreen`, `RelicForgeMenu`, the `relic_forge` menu type, `WorkshopService.start`/`blocker`,
+  `Workshop.Scan`/`scan`, `Station.oldPath`, the Pocket's HEARTH spend and its tab on that screen. `RelicForgeBlockEntity` is the
+  Casting Forge only (kiln store); its 11 slots stay just so a pre-rf767 Hearth's contents still come back through `giveBack`.
+  `HearthPlan` stays: the casts use it to read inputs. `Workshop` keeps `RADIUS`, `hearthNear`, `tierAt`.
+- The fixture ladder is gone (`Stations.Fixture`/`fixtures`, `Reading.fixtures`, `StationLevel.level`/`gradeFor`/`FIXTURE_REACH`,
+  `Survey.ladder`, lang `workshop.relicforge.fixture.*`). Every station is body + parts + room now.
+- The Attunement Circle (core `resonance_altar`) is an expandable station: `under("resonance_altar", "circle_floor", 10,
+  r("candles", 4), r("amethyst", 2))`. New block **Circle Flagstone** (`circle_floor`, `JoinedFloorBlock`, models from
+  `tools/gen_station_floors.py`, recipe polished deepslate + amethyst shard + polished deepslate -> 2). `ResonanceGame.circle(Rig)`:
+  each flagstone under the altar +2% ring tolerance, each candle -12% strain, each amethyst +50% to what a held synergy is
+  worth and +15% clash drift ("sings and clashes louder", as at the Inlay Bench). Vanilla candles and amethyst clusters count
+  as the parts. Standing stones (`ring_stone` tag) are unchanged and are not parts. Ponder scene `build_resonance_altar` and the
+  StationViewer example come from the spec. **Changed for existing worlds:** an altar that was level 4-5 from braces, candles
+  and a cluster now needs a graded floor and parts counted by slots like every other station (the alchemy lab reads the same level).
+- Left: the Bellows Furnace is still the Reheating Forge under its old id (`Station.BELLOWS_FURNACE`); renaming needs a
+  `RetiredBlocks` remap and was not asked for.
+
+**2. A crash can't eat a loaded cast.** Logging out and a clean stop already returned the charge (`CastingService.logout`).
+A crash between the load and the pour lost it. Now `CastingService.keep/release` mirror a loaded charge onto its Casting
+Forge (`RelicForgeBlockEntity.keep`, NBT `Kept`: smith, items, molten units + icons). A forge read from disk with anything
+kept puts the molten metal back in its store on its first tick; the items wait and come back to their smith the next time
+they use that forge (`giveBack`), or drop if it is broken. Stage games (`WorkshopService.PENDING`) need nothing: the work
+stays in the hand.
+
+**3. Workshop sounds.** 31 events `relicforge:forge.<name>` (`ModSounds.forge(name)`, declared in sounds.json, subtitles
+`subtitles.relicforge.forge.*`): strike, strike_heavy, strike_light, whiff, bellows, fire, flare, pour, drip, quench, hiss,
+grind, file, lathe, treadle, thread, stitch, wire, die, cleave, facet, ring, ring_true, soul, set, knock_out, faucet, finish,
+shatter, chime, afterglow. Swapped in for the vanilla sound at about 110 call sites in the station screens,
+`WorkshopService`, `CastingService`, `Kilns`, `CastRelease`, `SoulFont`, `ClientCastFx`; pitch and volume arguments were
+kept, so a few may want retuning by ear. UI ticks, twists' chimes and the alchemy screens still use vanilla sounds.
+Kiln stones: amethyst walls chime while the kiln holds its stoke, nether brick walls tick after a pump (`Kilns.tell`).
+
 ## rf805: guide pages for the skim, the Wire Bench and the Jeweller's Bench (Jams 2026-11-11, "go ahead on adding the wire & jewelers bench & the dross skim")
 
 Not playtested. Rendered with `tools/guide_preview/render.sh workshop <n>` (21 skim, 29 wire, 30 facet).

@@ -126,10 +126,10 @@ public class PlanishScreen extends WorkshopScreen {
         if (target >= PlanishGame.RIVET) view.tapped(rivetX(target - PlanishGame.RIVET), rivetY(target - PlanishGame.RIVET), good, true);
         else view.tapped((int) Math.round(plX() + game.dents().get(target).x * plW()), (int) Math.round(plY() + game.dents().get(target).y * plH()), good, false);
         if (good) {
-            sound(target >= PlanishGame.RIVET ? SoundEvents.ANVIL_USE : SoundEvents.ANVIL_PLACE, target >= PlanishGame.RIVET ? 1.6f : 1.3f, 0.45f);
+            sound(com.jams.relicforge.registry.ModSounds.forge(target >= PlanishGame.RIVET ? "strike" : "strike_light"), target >= PlanishGame.RIVET ? 1.3f : 1.1f, 0.45f);
             hit(0.25f);
         } else {
-            sound(SoundEvents.CHAIN_HIT, 0.8f, 0.5f);
+            sound(com.jams.relicforge.registry.ModSounds.forge("whiff"), 0.8f, 0.5f);
             hit(0.5f);
         }
         if (game.done()) finish();

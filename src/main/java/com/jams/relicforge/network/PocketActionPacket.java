@@ -41,8 +41,6 @@ public record PocketActionPacket(int action, ItemStack key, int n, boolean flag,
         if (msg.action == PICK) {
             if (msg.text.startsWith(PocketSpend.FUSE + ":")) {
                 PocketSpend.ask(player, msg.text, com.jams.relicforge.core.generation.RelicGenerator.SHARDS_PER_RELIC);
-            } else if (msg.text.equals(PocketSpend.HEARTH)) {
-                PocketSpend.ask(player, msg.text, 0);
             }
             return;
         }

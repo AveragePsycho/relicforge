@@ -284,4 +284,25 @@ class ExpandableStationsTest {
         Rig round = Rig.decode(trough.encode());
         assertTrue(QuenchGame.Trough.of(round).hoist(), "the partner travels with the rig, so the replay matches");
     }
+
+    /** The Attunement Circle is an expandable station too: flagstones forgive, candles steady, amethyst sings and clashes louder. */
+    @Test
+    void theAttunementCircleReadsItsBodyAndParts() {
+        StationBody.Spec spec = StationBody.of("resonance_altar");
+        assertNotNull(spec);
+        assertTrue(spec.under());
+        assertTrue(spec.part("candles").room() && spec.part("amethyst").room());
+        Rig rig = StationBody.assemble(spec, 10, 5, java.util.List.of(), java.util.List.of("candles", "candles", "amethyst"));
+        assertEquals(4, rig.level());
+        var table = com.jams.relicforge.core.axis.DefaultAxisPool.synergies();
+        java.util.List<String> el = java.util.List.of("fire", "ice");
+        var bare = new com.jams.relicforge.core.workshop.ResonanceGame(el, table, 1, 7);
+        var built = new com.jams.relicforge.core.workshop.ResonanceGame(el, table, 1, 7).circle(rig);
+        assertEquals(bare.tolerance * 1.18, built.tolerance, 1e-9, "nine flagstones under the altar");
+        for (int t = 0; t < 120; t++) {
+            bare.tick();
+            built.tick();
+        }
+        assertTrue(built.strain() < bare.strain(), "candles slow the strain");
+    }
 }
