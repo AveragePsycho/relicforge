@@ -84,6 +84,12 @@ REFS = {
     'powder': 'white_concrete_powder', 'rune_plate': 'purpur_block', 'planish': 'iron_block',
     'inlay_tempered': 'iron_block', 'inlay_resonant': 'netherite_block', 'plaque_tempered': 'iron_block',
     'plaque_resonant': 'netherite_block', 'chip_tempered': 'diamond_block', 'chip_resonant': 'amethyst_block',
+    # phase B (lab equipment, conjured blocks, Backrooms provisions)
+    'lab_alloy_dark': 'netherite_block', 'lab_amber': 'shroomlight', 'lab_glow': 'sea_lantern', 'lab_belt': 'black_wool',
+    'lab_jar_0': 'glass', 'lab_jar_1': 'glass', 'lab_jar_2': 'glass', 'lab_jar_3': 'glass',
+    'masonry_force': 'quartz_bricks', 'cap_black': 'black_concrete', 'cap_blue': 'blue_concrete', 'chrome': 'iron_block',
+    'honey': 'honey_block_side', 'mint': 'white_concrete_powder', 'kraft_dark': 'stripped_oak_log',
+    'tin_dark': 'iron_block', 'carton_inside': 'birch_planks',
 }
 
 
@@ -96,7 +102,7 @@ def vanilla_sheet(before, after, van, label, out, only=None):
     W, H = 3 * (cell + 14) + 190, 40 + len(names) * row_h
     sheet = Image.new('RGB', (W, H), BG)
     d = ImageDraw.Draw(sheet)
-    d.text((10, 10), f'{label}: 0d333cc (before) | now | vanilla reference. rng tonal range, nb neighbour step, '
+    d.text((10, 10), f'{label}: before | now | vanilla reference. rng tonal range, nb neighbour step, '
                      f'big hard edges, flat dead-flat share', fill=HEAD)
     for i, n in enumerate(names):
         y = 34 + i * row_h
@@ -121,6 +127,47 @@ def vanilla_sheet(before, after, van, label, out, only=None):
             m = measure(p)
             txt = (f"rng {m['rng']:.0f} nb {m['nb']:.1f} big {m['big']:.2f} flat {m['flat']:.2f}" if m else 'see-through')
             d.text((x, y + 16 * sc + 3), (ref + ': ' if k == 2 else '') + txt, fill=MUTED)
+    sheet.save(out)
+    return out
+
+
+def triage_sheet(items, van, title, out):
+    """Plan 09's per-phase triage: each texture (first frame, large and tiled) beside its vanilla reference, the four
+    tone measures under each, and the proposed call (keep / fix) with its reason. items: (label, path, ref, call, why)."""
+    from texture_check import measure
+    sc, tile = 6, 2
+    cell = 16 * sc + 6 + 48 * tile
+    row_h = 16 * sc + 30
+    W, H = 2 * (cell + 14) + 520, 40 + len(items) * row_h
+    sheet = Image.new('RGB', (W, H), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((10, 10), title, fill=HEAD)
+    for i, (label, path, ref, call, why) in enumerate(items):
+        y = 34 + i * row_h
+        for k, p in enumerate((path, os.path.join(van, ref + '.png') if ref else None)):
+            if not p or not os.path.exists(p):
+                continue
+            im = Image.open(p).convert('RGBA')
+            frame = im.crop((0, 0, 16, 16))
+            x = 10 + k * (cell + 14)
+            sheet.paste((70, 70, 76), (x, y, x + 16 * sc, y + 16 * sc))
+            big = frame.resize((16 * sc, 16 * sc), Image.NEAREST)
+            sheet.paste(big, (x, y), big)
+            t = tiled(frame).resize((48 * tile, 48 * tile), Image.NEAREST)
+            sheet.paste((70, 70, 76), (x + 16 * sc + 6, y, x + cell, y + 48 * tile))
+            sheet.paste(t, (x + 16 * sc + 6, y), t)
+            m = measure(p)
+            txt = (f"rng {m['rng']:.0f} nb {m['nb']:.1f} big {m['big']:.2f} flat {m['flat']:.2f}" if m else 'see-through')
+            d.text((x, y + 16 * sc + 3), (('vanilla ' + ref + ': ') if k else '') + txt, fill=MUTED)
+        x = 10 + 2 * (cell + 14)
+        d.text((x, y + 4), label, fill=INK)
+        d.text((x, y + 22), call.upper(), fill=HEAD if call == 'fix' else MUTED)
+        words, line, ly = why.split(), '', y + 40
+        for w in words:
+            if len(line) + len(w) > 70:
+                d.text((x, ly), line, fill=INK); ly += 14; line = ''
+            line += w + ' '
+        d.text((x, ly), line, fill=INK)
     sheet.save(out)
     return out
 

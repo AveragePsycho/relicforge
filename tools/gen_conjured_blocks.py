@@ -230,14 +230,23 @@ def masonry(el, rnd):
         pits = np.array([[rnd.random() < 0.07 for _ in range(N)] for _ in range(N)])
         t.paint(pits & ~runs, hexrgb(0x3E4630))
     elif el == 'force':  # hewn white ashlar with chisel marks
+        # Plan 09 phase B (2026-11-15): painted softly beside vanilla's quartz bricks. The old chisel dots on a
+        # diagonal lattice read as static and the near-black joints as a grid; now the dressed faces carry broad soft
+        # patches, a few short chisel strokes, a lit top-left edge and a shadowed bottom-right, in pale joints.
         t = Tex(hexrgb(0xE4E3DE))
         m, ids, hi = bricks(8, 16, 8)
-        t.vary(per_id(rnd, ids, 0.03) + noise(rnd, 0.03))
-        chisel = np.zeros((N, N), bool)
+        t.vary(per_id(rnd, ids, 0.025) + smooth_noise(rnd, 0.045, 4) + noise(rnd, 0.012))
+        lo = np.zeros((N, N), bool)
         for y in range(N):
             for x in range(N):
-                if (x + y * 2) % 5 == 0 and rnd.random() < 0.5: chisel[y, x] = True
-        t.shade(chisel & ~m, 0.9); t.shade(hi, 1.06); t.paint(m, hexrgb(0x9D9C98))
+                if not m[y, x] and (m[(y + 1) % N, x] or m[y, (x + 1) % N]): lo[y, x] = True
+        chisel = np.zeros((N, N), bool)
+        for _ in range(7):
+            x, y = rnd.randrange(N), rnd.randrange(N)
+            for k in range(rnd.randint(2, 3)):
+                chisel[(y + k) % N, (x + k * 2 // 2) % N] = True
+        chisel &= ~m & ~hi & ~lo
+        t.shade(chisel, 0.93); t.shade(hi, 1.04); t.shade(lo, 0.9); t.paint(m, hexrgb(0xBEBBB3))
     elif el == 'psychic':  # dark violet bricks cut with glowing runes
         t = Tex(hexrgb(0x4A355E))
         m, ids, hi = bricks(8, 8, 4)

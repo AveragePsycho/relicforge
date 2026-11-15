@@ -12,6 +12,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 import zfight
+from pixel_kit import Tex, ramp
 
 ROOT = "src/main/resources/assets/relicforge"
 TEX = f"{ROOT}/textures/block"
@@ -343,21 +344,6 @@ def keys():
     return img
 
 
-def belt(frames=8):
-    """The belt: dark rubbery slats running along it (the texture's v), worn pale at the middle."""
-    img = Image.new("RGBA", (16, 16 * frames))
-    px = img.load()
-    for f in range(frames):
-        for y in range(16):
-            for x in range(16):
-                slat = (y + f * 2) % 4 == 0
-                c = (34, 32, 38) if slat else (58, 56, 62)
-                if 5 <= x <= 10 and not slat:
-                    c = shade(c, 1.15)
-                px[x, f * 16 + y] = rgba(c)
-    return img
-
-
 def teeth(frames=4):
     """A grinder roller: rows of steel teeth turning."""
     img = Image.new("RGBA", (16, 16 * frames))
@@ -435,25 +421,6 @@ def limb():
     return img
 
 
-def jars():
-    """Sample jar glass with a coloured fill, one per column of the strip (4 colours)."""
-    out = []
-    for i, c in enumerate(((150, 60, 70), (86, 150, 96), (90, 120, 190), (200, 170, 80))):
-        img = Image.new("RGBA", (16, 16))
-        px = img.load()
-        for y in range(16):
-            for x in range(16):
-                fill = y >= 5
-                col = shade(c, 0.8 + 0.25 * (x < 6)) if fill else (190, 205, 210)
-                px[x, y] = rgba(col)
-        for y in range(16):
-            px[3, y] = rgba(mix(px[3, y], (255, 255, 255), 0.45))
-        for x in range(16):
-            px[x, 0] = px[x, 1] = rgba((70, 66, 80))
-        out.append(img)
-    return out
-
-
 def slate():
     img = Image.new("RGBA", (16, 16))
     noise_fill(img, (52, 58, 64), 53, 0.05)
@@ -465,20 +432,135 @@ def slate():
     return img
 
 
+# ---------------------------------------------------------------------------------------------- plan 09 phase B: soft repaints
+# Plan 09 revision 2 (2026-11-15, Jams approved the triage): these eight were dead flat beside their vanilla references
+# (netherite block, shroomlight, sea lantern, black wool, glass). Painted in vanilla's soft manner: broad clumps a step up
+# and down with smaller ones inside, single pixels at their edges, light from the top left. Same names, sizes and frames.
+
+def soften(img, seed, k=0.07, big=(9, 9), small=(4, 4), skip=()):
+    """Lay soft clumps over a painted texture: each pixel moves up or down by k per step, a lit step leaning warm and a
+    dark one cool, so a flat fill gains vanilla's broad tonal patches while every seam and edge stays where it was.
+    `skip`: colours (rgb) to leave alone, such as the dark seams."""
+    t = Tex(seed=seed, fill=0, w=img.width, h=img.height)
+    t.clumps(big[0], 1, (8, 18), rel=True)
+    t.clumps(big[1], -1, (8, 18), rel=True)
+    t.clumps(small[0], 1, (3, 6), rel=True)
+    t.clumps(small[1], -1, (3, 6), rel=True)
+    t.scatter(5, 1, only=0)
+    t.scatter(5, -1, only=0)
+    out = img.copy()
+    px = out.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            c = px[x, y]
+            d = max(-2, min(2, t.get(x, y)))
+            if d == 0 or c[3] == 0 or c[:3] in skip:
+                continue
+            tone = mix(c, (255, 236, 200) if d > 0 else (40, 40, 90), 0.05 * abs(d))
+            px[x, y] = rgba(shade(tone, 1 + k * d), c[3])
+    return out
+
+
+def alloy_dark_soft():
+    """The darker alloy (the same plates as house_alloy's second cut, a third darker), with soft patches in the plates."""
+    img = Image.eval(alloy(2, 1), lambda v: int(v * 0.72))
+    img.putalpha(255)
+    return soften(img, 61, k=0.09, skip=(shade(SEAM, 0.72),))
+
+
+def glow_soft(colour, seed):
+    """A lit panel strip: brightest along the middle as before, now in soft clumps of light like a sea lantern's or a
+    shroomlight's, a few near-white flecks in the core and darker pockets toward the edges."""
+    R = [shade(colour, 0.66), shade(colour, 0.72), shade(colour, 0.79), shade(colour, 0.86), shade(colour, 0.93),
+         tuple(colour), mix(colour, (255, 255, 255), 0.14), mix(colour, (255, 255, 255), 0.3),
+         mix(colour, (255, 255, 240), 0.48), mix(colour, (255, 255, 240), 0.66)]
+    t = Tex(seed=seed, fill=4)
+    for y in range(16):
+        d = abs(y - 7.5)
+        t.hline(0, 15, y, 6 if d < 2 else 5 if d < 4 else 4 if d < 6 else 3)
+    t.clumps(8, 1, (8, 16), rel=True)
+    t.clumps(8, -1, (8, 16), rel=True)
+    t.clumps(4, 1, (3, 6), region=(0, 5, 15, 10), rel=True)
+    t.clumps(4, -1, (3, 6), region=(0, 0, 15, 3), rel=True)
+    t.clumps(3, -1, (3, 6), region=(0, 12, 15, 15), rel=True)
+    t.scatter(6, 9, only=(6, 7))
+    t.scatter(5, 2, only=(3, 4))
+    return t.image(R)
+
+
+def belt_soft(frames=8):
+    """The belt: one soft-worn length of dark rubber with a slat every four rows, worn paler down the middle; each frame
+    moves the whole length on two rows, so the wear runs with the slats."""
+    R = ramp((50, 48, 56), 10, shadow_hue=-0.04, light_hue=0.02, contrast=0.75, sat_shift=0.1)
+    t = Tex(seed=71, fill=5)
+    t.clumps(8, 1, (8, 18), rel=True)
+    t.clumps(8, -1, (8, 18), rel=True)
+    t.clumps(4, 1, (3, 6), region=(5, 0, 10, 15), rel=True)
+    t.scatter(6, 4, only=5)
+    t.scatter(6, 6, only=5)
+    for y in range(0, 16, 4):
+        for x in range(16):
+            t.set(x, y, max(0, t.get(x, y) - 3))
+        for x in range(16):
+            t.nudge(x, y + 1, 1, hi=9)
+    for y in range(16):
+        for x in range(5, 11):
+            if y % 4:
+                t.nudge(x, y, 1, hi=9)
+    one = t.image(R)
+    img = Image.new("RGBA", (16, 16 * frames))
+    for f in range(frames):
+        for y in range(16):
+            src = (y + f * 2) % 16
+            img.paste(one.crop((0, src, 16, src + 1)), (0, f * 16 + y))
+    return img
+
+
+def jars_soft():
+    """Sample jar glass with a coloured fill, four colours: the alloy rim, pale glass above the fill, the fill in soft
+    clumps lit on the left with a bright meniscus, a bubble or two, and the glass's highlight down one side."""
+    out = []
+    for i, c in enumerate(((150, 60, 70), (86, 150, 96), (90, 120, 190), (200, 170, 80))):
+        F = ramp(c, 10, contrast=0.7, sat_shift=0.12)
+        G = ramp((190, 205, 210), 10, shadow_hue=-0.02, light_hue=0.01, contrast=0.22, sat_shift=0.1)
+        Rim = ramp((70, 66, 80), 10, contrast=0.8)
+        t = Tex(seed=80 + i, fill=4, r=1)
+        t.rect(0, 5, 15, 15, 4, 0)
+        for y in range(5, 16):
+            for x in range(16):
+                t.set(x, y, 5 if x < 6 else 4 if x < 12 else 3, 0)
+        t.clumps(6, 1, (8, 16), region=(0, 6, 15, 15), rel=True)
+        t.clumps(6, -1, (8, 16), region=(0, 6, 15, 15), rel=True)
+        t.clumps(3, -1, (3, 5), region=(0, 12, 15, 15), rel=True)
+        t.hline(0, 15, 5, 7, 0)
+        for x in range(10, 16):
+            t.set(x, 5, 6, 0)
+        for (bx, by) in ((8 + i, 9 + i % 3), (12 - i, 13 - i % 2)):
+            t.set(bx, by, 8, 0)
+            t.set(bx + 1, by + 1, 3, 0)
+        t.clumps(3, 1, (3, 6), region=(0, 2, 15, 4), rel=True)
+        t.clumps(2, -1, (3, 6), region=(6, 2, 15, 4), rel=True)
+        t.hline(0, 15, 0, 5, 2)
+        t.hline(0, 15, 1, 3, 2)
+        for x in range(0, 16, 5):
+            t.set(x + i % 3, 0, 7, 2)
+        for y in range(2, 16):
+            t.set(3, y, 9 if y < 5 else 8, 0 if y >= 5 else 1)
+        t.set(4, 2, 7, 1)
+        out.append(t.image(F, G, Rim))
+    return out
+
+
 def all_textures():
     for v in range(1, 4):
         save(alloy(1, v), f"house_alloy_{v}")
     for i, name in enumerate(("house_alloy", "lab_alloy_dark")):
-        img = alloy(1 + i, 0 if i == 0 else 1)
-        if i:
-            img = Image.eval(img, lambda v: int(v * 0.72))
-            img.putalpha(255)
-        save(img, name)
+        save(alloy(1, 0) if i == 0 else alloy_dark_soft(), name)
     save(alloy_floor(), "house_alloy_floor")
     save(trim(), "house_alloy_trim")
-    save(glow_strip(), "lab_glow")
+    save(glow_soft(GLOW, 63), "lab_glow")
     save(glow_strip(8, GLOW, pulse=True), "lab_pulse", 2)
-    save(glow_strip(1, AMBER), "lab_amber")
+    save(glow_soft(AMBER, 64), "lab_amber")
     save(lamp(), "house_lamp")
     save(glass(), "lab_glass")
     save(fluid(), "lab_fluid", 3)
@@ -487,13 +569,13 @@ def all_textures():
     save(script(), "lab_script", 4)
     save(screen(), "lab_screen", 6)
     save(keys(), "lab_keys")
-    save(belt(), "lab_belt", 1)
+    save(belt_soft(), "lab_belt", 1)
     save(teeth(), "lab_teeth", 2)
     save(gauge(), "lab_gauge")
     save(tank(), "lab_tank")
     save(brass(), "lab_brass")
     save(limb(), "lab_limb")
-    for i, img in enumerate(jars()):
+    for i, img in enumerate(jars_soft()):
         save(img, f"lab_jar_{i}")
     save(slate(), "lab_slate")
 

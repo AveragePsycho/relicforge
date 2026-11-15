@@ -33,10 +33,6 @@ hotel_room_door_edge.png
 hotel_soot.png
 interstice/splicer_rod.png
 lab_gauge.png
-lab_jar_0.png
-lab_jar_1.png
-lab_jar_2.png
-lab_jar_3.png
 lab_screen.png
 library_cover_0.png
 library_cover_1.png
@@ -90,10 +86,7 @@ parked_car_under.png
 pendant_bulb_off.png
 pendant_bulb_on.png
 pipe_bracket.png
-provisions/cap_black.png
 provisions/emblem.png
-provisions/mint.png
-provisions/paper.png
 reading_glass_off.png
 reading_glass_on.png
 records_cabinet_side.png

@@ -14802,7 +14802,7 @@ Every row of the plan's motion table now moves. **Not playtested.**
 - **Previews**: `python3 tools/living_preview.py OUT b` (generic, from the spec); 17 GIFs in `previews/01b/`.
 - **Not verified**: anything in game; the anvil head's 0.4 px drop may read too small at a distance (one-line tuning in
   `LivingSpecs.ANVIL_DROP`); shader packs untested.
-## Texture quality, plan 09 phase A (2026-11-15, revision 2; not playtested; waiting on Jams's look approval)
+## Texture quality, plan 09 phase A (2026-11-15, revision 2; not playtested; Jams approved the look)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (revision 2: vanilla is the
 benchmark, colour count is not a measure). rf808's indexed repaint (4 to 10 colours in hard shapes) was rejected by
@@ -14825,6 +14825,19 @@ Jams ("the existing brass and carpet are better") and is gone.
   texture's vanilla reference) and `stations`; phase A's are `previews/09/rev2_*.png`.
 - Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` moves ~30 model coordinates (zfight drift that predates
   this pass); don't commit those.
+
+### rf813 plan 09 phase B (2026-11-15; Jams approved the triage; not playtested)
+
+Triage sheets `previews/09/phaseB_triage_{lab,conjured,provisions}.png`; Runeworks frames and relic benches have no block
+textures of their own. Soft repaints of the fix list, everything else kept byte for byte (the painters seed per texture):
+- `gen_lab_blocks.py`: `lab_alloy_dark` (`soften()`: soft clumps over the same plates), `lab_glow` / `lab_amber`
+  (`glow_soft`), `lab_belt` (`belt_soft`, one worn length rolled two rows a frame, 8 frames as before), `lab_jar_0..3`
+  (`jars_soft`). `lab_pulse` still uses `glow_strip`.
+- `gen_conjured_blocks.py`: `masonry_force` (soft faces, short chisel strokes, pale joints; ref quartz bricks).
+- `gen_backrooms_provisions.py`: `soft()` materials for cap_black, cap_blue, chrome, honey, mint, paper, kraft_dark,
+  tin_dark, carton_inside (the flat `plain()` fills are gone).
+- Allow-list 106 -> 99 (lab_jar_0..3, provisions cap_black/mint/paper). Sheets `previews/09/phaseB_*_before_now_vanilla.png`.
+- Rerunning `gen_conjured_blocks.py` drops the final newline from 7 relic_wall/rampart models; don't commit that.
 
 ## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
 
