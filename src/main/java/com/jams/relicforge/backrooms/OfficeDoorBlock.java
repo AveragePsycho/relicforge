@@ -26,6 +26,19 @@ import net.minecraft.world.phys.BlockHitResult;
  * hang their own doors (a stairwell's, a boiler room's, a changing room's) on this same block.
  */
 public class OfficeDoorBlock extends Block {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     /** The side the door is on; from behind it's just wallpaper ({@link #PATTERN}). */
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;

@@ -276,6 +276,19 @@ public final class InsideBlocks {
      * thread-local because {@link Block}'s constructor builds the state definition before a subclass's fields are set.
      */
     public static class Stated extends Block {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
         private static final ThreadLocal<net.minecraft.world.level.block.state.properties.Property<?>[]> PENDING = new ThreadLocal<>();
 
         public Stated(BlockBehaviour.Properties p, net.minecraft.world.level.block.state.properties.Property<?>... props) {

@@ -28,6 +28,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ({@link ArrayRuntime#front}).
  */
 public class RuneFieldBlock extends Block {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     /** The carved face it stands in front of (it's at the carved block plus this). */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;

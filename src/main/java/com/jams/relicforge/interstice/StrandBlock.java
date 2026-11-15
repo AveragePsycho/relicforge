@@ -13,6 +13,19 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * is the client's (sway, thrum, ripples: client.interstice.IntersticeClient). Cut with a pickaxe, they give strand fibre.
  */
 public class StrandBlock extends Block {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final EnumProperty<Direction.Axis> AXIS = EnumProperty.create("axis", Direction.Axis.class, Direction.Axis.X, Direction.Axis.Z);
     public static final IntegerProperty TWIST = IntegerProperty.create("twist", 0, 3);
 

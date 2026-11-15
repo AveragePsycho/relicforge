@@ -84,6 +84,18 @@ public final class ModSounds {
         }
     }
 
+    /**
+     * Plan 07 (block feel): the six own block sound sets (tools/gen_block_sounds.py), {@code relicforge:block.<set>.<kind>},
+     * every one sounds.json declares under "block."; registry.ModSoundTypes builds SoundTypes from them.
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> BLOCK = new LinkedHashMap<>();
+
+    static {
+        for (String n : com.jams.relicforge.entity.MobVoice.declared("block.")) {
+            BLOCK.put(n.substring("block.".length()), SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(n))));
+        }
+    }
+
     /** A workshop sound by name ({@code forge.<name>} in sounds.json). */
     public static SoundEvent forge(String name) {
         RegistryObject<SoundEvent> r = FORGE.get(name);

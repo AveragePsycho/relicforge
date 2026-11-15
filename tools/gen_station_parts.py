@@ -255,7 +255,7 @@ part('drip_cooler', 'drip_cooler', 'Drip Cooler', tex('copper', 'iron', 'water',
     box((7.25, 8, 0.5), (8.75, 9, 1.75), 'brass'),
     box((7.75, 6, 0.9), (8.25, 7, 1.4), 'water', shade=False),                              # the drip
     box((5, 0, 0), (11, 1, 3), 'dark'),                                                     # the drip tray
-], [I('cauldron'), I('copper_ingot')], colour='COLOR_ORANGE')
+], [I('cauldron'), I('copper_ingot')], colour='COLOR_ORANGE', sound='MOD:GLASSWARE')
 
 def _octagon_wheel():
     """Plan 01: the Water Wheel turns, so its rim is an octagon (eight bars, every corner inside the block at any turn)
@@ -450,7 +450,7 @@ part('loupe', 'loupe_stand', 'Loupe Stand', tex('brass', 'iron', 'dark', lens=W 
     box((7.5, 10.5, 3), (8.5, 11.25, 4), 'brass'),
     *ring_z(8, 7, 3.5, 3, 4, 'brass'),                                                      # the loupe's rim, hung from it
     box((5.5, 4.5, 3.25), (10.5, 9.5, 3.75), 'lens'),
-], [I('tinted_glass'), I('gold_ingot')], sound='GLASS', colour='COLOR_YELLOW')
+], [I('tinted_glass'), I('gold_ingot')], sound='MOD:BRASSWARE', colour='COLOR_YELLOW')
 part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'amethyst', 'chip'), [
     box((2, 0, 2), (14, 7, 14), 'marble'),                                                  # the block
     box((1.5, 7, 1.5), (14.5, 8, 14.5), 'marble'),
@@ -489,7 +489,7 @@ part('draw_plate', 'draw_plate', 'Draw Plate', tex('iron', 'face', 'dark', 'log'
     *[box((2.5 + i * 2.2, 7.5 - s, 6.4), (2.5 + i * 2.2 + s, 7.5, 6.5), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
     box((3.25, 10.25, 0), (3.75, 10.75, 6.5), 'copper'),                                    # wire coming through
     box((1, 15, 6), (15, 16, 10), 'dark'),
-], [I('lightning_rod'), I('iron_ingot')])
+], [I('lightning_rod'), I('iron_ingot')], sound='MOD:BRASSWARE')
 part('annealing_furnace', 'annealing_furnace', 'Annealing Furnace', tex('iron', 'dark', 'embers', 'coal', bricks='relicforge:block/kiln/brick', top='relicforge:block/kiln/brick_top'), [
     box((1, 0, 2), (15, 10, 15), 'bricks'), box((0.5, 10, 1.5), (15.5, 11.5, 15.5), 'top'),  # the body and its slab
     box((5, 2, 1.9), (11, 7, 2), 'embers', faces=('north',), shade=False),                  # the glowing mouth
@@ -519,7 +519,7 @@ part('ratchet', 'wire_ratchet', 'Wire Ratchet', tex('iron', 'dark', 'copper', 'p
     *[box((11, 8.5 + dy, 8 + dz), (12.5, 9.5 + dy, 9 + dz), 'iron') for dy, dz in ((3.5, -0.5), (-4.5, -0.5), (-0.5, 3.5), (-0.5, -4.5))],
     box((12.5, 11, 9.5), (13, 13, 10.5), 'brass', rot=('x', -45, (12.75, 11, 10))),          # the pawl
     box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((14.75, 12, 7.25), (16, 14.5, 8.75), 'log'),  # the crank
-], [I('tripwire_hook'), I('copper_ingot'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
+], [I('tripwire_hook'), I('copper_ingot'), I('iron_ingot')], sound='MOD:BRASSWARE', colour='WOOD', tool='axe')
 
 # The Inlay Bench's.
 part('bookshelf', 'rune_shelf', 'Rune Shelf', tex('planks', 'book_r', 'book_g', 'book_b', 'rune', 'pages', 'brass'), [
@@ -717,7 +717,8 @@ def java():
     for pid, p in PARTS.items():
         boxes = ', '.join('{' + ', '.join(num(v) for v in b) + '}' for b in shape(p['elements']))
         living = 'true' if living_split(p['elements'])[1] else 'false'
-        lines.append(f'        part("{pid}", "{p["block"]}", SoundType.{p["sound"]}, MapColor.{p["colour"]}, {p["light"]}, {living}, new double[][]{{{boxes}}});')
+        sound = f'ModSoundTypes.{p["sound"][4:]}' if p['sound'].startswith('MOD:') else f'SoundType.{p["sound"]}'
+        lines.append(f'        part("{pid}", "{p["block"]}", {sound}, MapColor.{p["colour"]}, {p["light"]}, {living}, new double[][]{{{boxes}}});')
     src = f'''package com.jams.relicforge.registry;
 
 import com.jams.relicforge.block.forge.StationPartBlock;

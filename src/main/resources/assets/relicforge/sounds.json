@@ -1590,5 +1590,125 @@
   "forge.afterglow": {
     "subtitle": "subtitles.relicforge.forge.afterglow",
     "sounds": ["relicforge:forge/afterglow"]
+  },
+  "block.seared.break": {
+    "subtitle": "subtitles.relicforge.block.seared.break",
+    "sounds": ["relicforge:block/seared/break1", "relicforge:block/seared/break2"]
+  },
+  "block.seared.step": {
+    "subtitle": "subtitles.relicforge.block.seared.step",
+    "sounds": ["relicforge:block/seared/step1", "relicforge:block/seared/step2", "relicforge:block/seared/step3"]
+  },
+  "block.seared.place": {
+    "subtitle": "subtitles.relicforge.block.seared.place",
+    "sounds": ["relicforge:block/seared/place1", "relicforge:block/seared/place2"]
+  },
+  "block.seared.hit": {
+    "subtitle": "subtitles.relicforge.block.seared.hit",
+    "sounds": ["relicforge:block/seared/hit1", "relicforge:block/seared/hit2", "relicforge:block/seared/hit3"]
+  },
+  "block.seared.fall": {
+    "subtitle": "subtitles.relicforge.block.seared.fall",
+    "sounds": ["relicforge:block/seared/fall1", "relicforge:block/seared/fall2"]
+  },
+  "block.brassware.break": {
+    "subtitle": "subtitles.relicforge.block.brassware.break",
+    "sounds": ["relicforge:block/brassware/break1", "relicforge:block/brassware/break2"]
+  },
+  "block.brassware.step": {
+    "subtitle": "subtitles.relicforge.block.brassware.step",
+    "sounds": ["relicforge:block/brassware/step1", "relicforge:block/brassware/step2", "relicforge:block/brassware/step3"]
+  },
+  "block.brassware.place": {
+    "subtitle": "subtitles.relicforge.block.brassware.place",
+    "sounds": ["relicforge:block/brassware/place1", "relicforge:block/brassware/place2"]
+  },
+  "block.brassware.hit": {
+    "subtitle": "subtitles.relicforge.block.brassware.hit",
+    "sounds": ["relicforge:block/brassware/hit1", "relicforge:block/brassware/hit2", "relicforge:block/brassware/hit3"]
+  },
+  "block.brassware.fall": {
+    "subtitle": "subtitles.relicforge.block.brassware.fall",
+    "sounds": ["relicforge:block/brassware/fall1", "relicforge:block/brassware/fall2"]
+  },
+  "block.office_carpet.break": {
+    "subtitle": "subtitles.relicforge.block.office_carpet.break",
+    "sounds": ["relicforge:block/office_carpet/break1", "relicforge:block/office_carpet/break2"]
+  },
+  "block.office_carpet.step": {
+    "subtitle": "subtitles.relicforge.block.office_carpet.step",
+    "sounds": ["relicforge:block/office_carpet/step1", "relicforge:block/office_carpet/step2", "relicforge:block/office_carpet/step3"]
+  },
+  "block.office_carpet.place": {
+    "subtitle": "subtitles.relicforge.block.office_carpet.place",
+    "sounds": ["relicforge:block/office_carpet/place1", "relicforge:block/office_carpet/place2"]
+  },
+  "block.office_carpet.hit": {
+    "subtitle": "subtitles.relicforge.block.office_carpet.hit",
+    "sounds": ["relicforge:block/office_carpet/hit1", "relicforge:block/office_carpet/hit2", "relicforge:block/office_carpet/hit3"]
+  },
+  "block.office_carpet.fall": {
+    "subtitle": "subtitles.relicforge.block.office_carpet.fall",
+    "sounds": ["relicforge:block/office_carpet/fall1", "relicforge:block/office_carpet/fall2"]
+  },
+  "block.ceiling_tile.break": {
+    "subtitle": "subtitles.relicforge.block.ceiling_tile.break",
+    "sounds": ["relicforge:block/ceiling_tile/break1", "relicforge:block/ceiling_tile/break2"]
+  },
+  "block.ceiling_tile.step": {
+    "subtitle": "subtitles.relicforge.block.ceiling_tile.step",
+    "sounds": ["relicforge:block/ceiling_tile/step1", "relicforge:block/ceiling_tile/step2", "relicforge:block/ceiling_tile/step3"]
+  },
+  "block.ceiling_tile.place": {
+    "subtitle": "subtitles.relicforge.block.ceiling_tile.place",
+    "sounds": ["relicforge:block/ceiling_tile/place1", "relicforge:block/ceiling_tile/place2"]
+  },
+  "block.ceiling_tile.hit": {
+    "subtitle": "subtitles.relicforge.block.ceiling_tile.hit",
+    "sounds": ["relicforge:block/ceiling_tile/hit1", "relicforge:block/ceiling_tile/hit2", "relicforge:block/ceiling_tile/hit3"]
+  },
+  "block.ceiling_tile.fall": {
+    "subtitle": "subtitles.relicforge.block.ceiling_tile.fall",
+    "sounds": ["relicforge:block/ceiling_tile/fall1", "relicforge:block/ceiling_tile/fall2"]
+  },
+  "block.chitin.break": {
+    "subtitle": "subtitles.relicforge.block.chitin.break",
+    "sounds": ["relicforge:block/chitin/break1", "relicforge:block/chitin/break2"]
+  },
+  "block.chitin.step": {
+    "subtitle": "subtitles.relicforge.block.chitin.step",
+    "sounds": ["relicforge:block/chitin/step1", "relicforge:block/chitin/step2", "relicforge:block/chitin/step3"]
+  },
+  "block.chitin.place": {
+    "subtitle": "subtitles.relicforge.block.chitin.place",
+    "sounds": ["relicforge:block/chitin/place1", "relicforge:block/chitin/place2"]
+  },
+  "block.chitin.hit": {
+    "subtitle": "subtitles.relicforge.block.chitin.hit",
+    "sounds": ["relicforge:block/chitin/hit1", "relicforge:block/chitin/hit2", "relicforge:block/chitin/hit3"]
+  },
+  "block.chitin.fall": {
+    "subtitle": "subtitles.relicforge.block.chitin.fall",
+    "sounds": ["relicforge:block/chitin/fall1", "relicforge:block/chitin/fall2"]
+  },
+  "block.glassware.break": {
+    "subtitle": "subtitles.relicforge.block.glassware.break",
+    "sounds": ["relicforge:block/glassware/break1", "relicforge:block/glassware/break2"]
+  },
+  "block.glassware.step": {
+    "subtitle": "subtitles.relicforge.block.glassware.step",
+    "sounds": ["relicforge:block/glassware/step1", "relicforge:block/glassware/step2", "relicforge:block/glassware/step3"]
+  },
+  "block.glassware.place": {
+    "subtitle": "subtitles.relicforge.block.glassware.place",
+    "sounds": ["relicforge:block/glassware/place1", "relicforge:block/glassware/place2"]
+  },
+  "block.glassware.hit": {
+    "subtitle": "subtitles.relicforge.block.glassware.hit",
+    "sounds": ["relicforge:block/glassware/hit1", "relicforge:block/glassware/hit2", "relicforge:block/glassware/hit3"]
+  },
+  "block.glassware.fall": {
+    "subtitle": "subtitles.relicforge.block.glassware.fall",
+    "sounds": ["relicforge:block/glassware/fall1", "relicforge:block/glassware/fall2"]
   }
 }

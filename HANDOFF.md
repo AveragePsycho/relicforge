@@ -14762,3 +14762,26 @@ The framework for workshop and lab blocks whose parts move, and three pilots. **
   LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
 - **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
   the GameTests run only on CI.
+
+## Create-tier 07: block feel (Jams 2026-11-15, plan `polish/create-tier-2026-11-15/07-block-feel.md`)
+
+Own block sounds, waterlogging for the workshop's odd-shaped blocks, and blocks that turn with a structure. **Not
+playtested; nobody has heard the sounds.**
+- **Sounds**: `tools/gen_block_sounds.py` synthesises six sets, `relicforge:block.<set>.<break|step|place|hit|fall>`
+  (step and hit three variants, the others two; 72 mono dry files under 0.6 s, steps at half level), with subtitles,
+  and rewrites its `block.` part of sounds.json and `subtitles.relicforge.block.*`. `ModSounds.BLOCK` registers them;
+  `registry/ModSoundTypes` holds the ForgeSoundTypes. Wired: SEARED (Casting Forge, Casting Table, Pour Channel, Kiln
+  Drain/Tank/Duct, Casting Basin, Output Spout, Chimney), BRASSWARE (Faucet, Draw Plate, Wire Ratchet, Loupe Stand),
+  OFFICE_CARPET (Backrooms carpet, ledge and stairs, Hotel carpet and stairs), CEILING_TILE (Backrooms ceiling, wallpaper,
+  cubicle partition, Hotel ceiling), CHITIN (Blight chitin, its stairs/slab/wall, comb), GLASSWARE (Alembic, Drip
+  Cooler). Station parts take `sound='MOD:<SET>'` in gen_station_parts.py. Timber stays WOOD, plain iron METAL.
+- **Waterlogging**: `ForgePartBlock` (so every station part, fixture and kiln part), `WorkshopStationBlock` and
+  `LabStationBlock` have WATERLOGGED (`block/Waterlog`: placed in a water source, keeps water ticking). Blocks on
+  `core/workshop/DryBlocks` (fire or their own liquid) refuse water (`canPlaceLiquid`). Blockstate files need no change.
+  `BraceBlock` declares it too. The GameTest log reports how many states this added.
+- **Rotation**: `block/Turn` turns and mirrors every direction and axis property; 17 classes that declared their own
+  facing on a plain Block now use it (Region Plaque, Office Door, Wallpaper, Fluorescent Panel, Blight Window, Strand,
+  Staff Lift, Incident Board, Clue, Containment Valve, House Sign, Records Cabinet, Rune Field, Fly Deck, Index
+  Cabinet, Vault Door, the Inside's Stated blocks). Vault wing rooms placed turned (WingBuilder) now turn these too.
+- **Tests**: `DryBlocksTest`; GameTests `BlockFeelGameTests.everyFacingBlockTurns` (four quarter turns come back, one
+  changes it) and `pickBlockGivesTheBlocksItem`. Both run only on CI.

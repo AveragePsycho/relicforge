@@ -16,6 +16,19 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * the other way.
  */
 public class WallpaperBlock extends Block {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final IntegerProperty PATTERN = IntegerProperty.create("pattern", 0, 2);
     public static final EnumProperty<Trim> TRIM = EnumProperty.create("trim", Trim.class);
 

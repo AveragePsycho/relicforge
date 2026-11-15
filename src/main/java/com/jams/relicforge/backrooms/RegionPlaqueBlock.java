@@ -28,6 +28,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * running along x. Placed by {@link RegionPlaques}; borders never move, so neither does it.
  */
 public class RegionPlaqueBlock extends BaseEntityBlock {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     /**
      * rf664: a small sign hung on two chains under the lintel instead of the lintel itself, for doorways whose lintel sits

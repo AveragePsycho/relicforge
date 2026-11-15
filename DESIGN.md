@@ -4439,3 +4439,10 @@ idle (slow, constant, out of step between neighbours: a water wheel in water), i
 small overshoot: a bellows pump), run (spins up, holds while beats keep coming, spins down slowly: a grinding wheel).
 Built so far: the Kiln Bellows, the Grindstone Mill's wheel and the Grinding Wheel, the Water Wheel. Blocks placed
 before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
+
+## Block feel (Create-tier plan 07, 2026-11-15)
+
+The mod's blocks sound like what they are made of: six own sound sets (seared brick, brass fittings, office carpet,
+ceiling tile, chitin, lab glass), synthesised dry so Sound Physics adds the room. Workshop parts, stations and lab
+blocks sit in water without an air pocket, except those that hold fire or their own liquid. Every block that faces a
+way turns with a structure or schematic. Timber benches keep vanilla wood sounds and plain iron vanilla metal.

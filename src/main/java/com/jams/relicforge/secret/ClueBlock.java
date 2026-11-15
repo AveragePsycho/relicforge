@@ -28,6 +28,19 @@ import org.jetbrains.annotations.Nullable;
  * Unbreakable, kept out of the Backrooms' rebuilds by their block entity.
  */
 public class ClueBlock extends BaseEntityBlock {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape NORTH = Block.box(3, 4, 15, 13, 12, 16), SOUTH = Block.box(3, 4, 0, 13, 12, 1),
             WEST = Block.box(15, 4, 3, 16, 12, 13), EAST = Block.box(0, 4, 3, 1, 12, 13), BELL = Block.box(5, 0, 5, 11, 5, 11);

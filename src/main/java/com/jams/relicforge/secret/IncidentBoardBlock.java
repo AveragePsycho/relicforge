@@ -31,6 +31,19 @@ import org.jetbrains.annotations.Nullable;
  * faces. Use it to open the cork screen.
  */
 public class IncidentBoardBlock extends BaseEntityBlock {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     /** rf663: joined to the board on that side (same group), so the frame there gives way to cork. Left/right as the viewer sees it. */
     public static final BooleanProperty UP = BooleanProperty.create("up"), DOWN = BooleanProperty.create("down"),
