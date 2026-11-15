@@ -733,18 +733,9 @@ def lang():
 
 
 def candle_top():
-    """workshop/candle_top.png: a candle's pooled top, cream round a glossier melted pool and the wick's dark spot."""
-    from PIL import Image
-    im = Image.new('RGBA', (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            n = ((x * 7 + y * 13) % 5) - 2
-            c = (236, 224, 196) if d > 5 else (214, 198, 160) if d > 1.5 else (90, 70, 50)
-            if 1.5 < d <= 5 and (x + y) % 6 == 0:
-                c = (246, 238, 214)  # a glint on the pool
-            im.putpixel((x, y), (c[0] + n, c[1] + n, c[2] + n, 255))
-    im.save(f'{A}/textures/block/workshop/candle_top.png')
+    """workshop/candle_top.png: a candle's pooled top. Painted by tools/kiln_textures.py since plan 09."""
+    import kiln_textures
+    kiln_textures.write_workshop({'candle_top'})
 
 
 def main():

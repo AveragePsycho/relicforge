@@ -441,8 +441,10 @@ ITEM_TEX.update(copper=copper, liquid=liquid, cinder=cinder, cinder_core=cinder_
 BLOCK_TEX.update(copper=copper, wax=wax, brew=brew, marble=marble, powder=powder)
 
 for name, fn in ITEM_TEX.items(): paint(ITEX, name, fn)
-for name, fn in BLOCK_TEX.items(): paint(BTEX, name, fn)
-paint_rgba(BTEX, 'glass', glass_alpha)
+# The workshop block materials are painted by tools/kiln_textures.py since plan 09 (indexed pixel art on the shared
+# ramps in tools/palette.py); BLOCK_TEX's functions above are kept only as the list of names this script owns.
+import kiln_textures
+kiln_textures.write_workshop(set(BLOCK_TEX) | {'glass'})
 
 # --- model building -----------------------------------------------------------------------------
 
