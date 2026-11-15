@@ -7,14 +7,16 @@ import com.jams.relicforge.backrooms.FluorescentPanelBlock;
 import com.jams.relicforge.backrooms.OfficeDeskBlock;
 import com.jams.relicforge.backrooms.OfficeFurnitureBlock;
 import com.jams.relicforge.backrooms.WallpaperBlock;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.core.visual.SceneVerb;
 import com.jams.relicforge.effect.LentBlocks;
 import com.jams.relicforge.entity.DepartmentHead;
 import com.jams.relicforge.realm.PlacedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -26,7 +28,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,7 +48,6 @@ import java.util.WeakHashMap;
  * round the room with a lesser Facsimile stepping out of each.
  */
 public final class LobbyRoom implements RoomMoves {
-    private static final DustParticleOptions HUM = new DustParticleOptions(new Vector3f(0.95f, 0.9f, 0.55f), 1.4f);
     /** Its tells' colours (polish 11): the panels' light, wallpaper, damp, the gap it steps through. */
     private static final int LIGHT = 0xF2E68C, PAPER = 0xE8C77A, WATER = 0x7FB8E0, VOID = 0xB070F0;
     /** Rearrange: walls this tall stand this long; Lights Out and Damp last this long. */
@@ -220,14 +220,21 @@ public final class LobbyRoom implements RoomMoves {
     public void tell(DepartmentHead h, ServerLevel sl, String move) {
         if (h.tickCount % 6 != 0) return;
         switch (move) {
-            case BossSheet.Moves.LIGHTS_OUT -> sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY(0.9), h.getZ(), 6, h.getBbWidth() * 0.4, 0.2, h.getBbWidth() * 0.4, 0.05);
-            case BossSheet.Moves.DAMP -> sl.sendParticles(ParticleTypes.DRIPPING_WATER, h.getX(), h.getY(0.7), h.getZ(), 6, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0);
-            case BossSheet.Moves.HUM -> sl.sendParticles(HUM, h.getX(), h.getY(0.6), h.getZ(), 6, h.getBbWidth() * 0.6, h.getBbHeight() * 0.3, h.getBbWidth() * 0.6, 0);
-            case BossSheet.Moves.NOCLIP -> sl.sendParticles(ParticleTypes.PORTAL, h.getX(), h.getY(0.5), h.getZ(), 12, h.getBbWidth() * 0.4, h.getBbHeight() * 0.4, h.getBbWidth() * 0.4, 0.2);
+            // its panels spark
+            case BossSheet.Moves.LIGHTS_OUT -> scene(sl, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, at(h, 0.9), h.getBbWidth() * 0.4f, 2);
+            // it drips
+            case BossSheet.Moves.DAMP -> scene(sl, SceneVerb.DRIP, SceneLook.DAMP_CARPET, at(h, 0.7), h.getBbWidth() * 0.5f, 3);
+            // a haze of light round it
+            case BossSheet.Moves.HUM -> scene(sl, SceneVerb.RISE, SceneLook.TUBE_LIGHT, at(h, 0.3), h.getBbWidth() * 0.6f, 3);
+            // it starts coming apart into the wall
+            case BossSheet.Moves.NOCLIP -> scene(sl, SceneVerb.SWIRL, SceneLook.TUBE_LIGHT, at(h, 0.5), h.getBbWidth() * 0.5f, 3);
             case BossSheet.Moves.REPLY_ALL -> {
+                // light leaking round the edge of each door it'll send through
                 State st = STATES.get(h);
-                if (st != null) for (int[] d : st.doors)
-                    sl.sendParticles(ParticleTypes.WAX_OFF, d[0] + 0.5 - d[3] * 0.4, d[1] + 1, d[2] + 0.5 - d[4] * 0.4, 2, d[3] != 0 ? 0.05 : 0.35, 0.6, d[4] != 0 ? 0.05 : 0.35, 0);
+                if (st != null) for (int[] d : st.doors) {
+                    Vec3 foot = new Vec3(d[0] + 0.5 - d[3] * 0.4, d[1], d[2] + 0.5 - d[4] * 0.4);
+                    SceneFx.play(sl, SceneVerb.TRAIL, SceneLook.TUBE_LIGHT, foot, foot.add(0, 2, 0), 0.3f, 2);
+                }
             }
             default -> {}
         }
@@ -316,7 +323,7 @@ public final class LobbyRoom implements RoomMoves {
             return;
         }
         // In the dark its own panels are all that's lit: a flicker on it now and then.
-        if (h.tickCount % 8 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY(0.85), h.getZ(), 3, h.getBbWidth() * 0.35, 0.15, h.getBbWidth() * 0.35, 0.02);
+        if (h.tickCount % 8 == 0) scene(sl, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, at(h, 0.85), h.getBbWidth() * 0.35f, 1);
         if (--st.huntWait > 0) return;
         List<Player> in = inRoom(h, sl);
         if (in.isEmpty()) {
@@ -346,7 +353,8 @@ public final class LobbyRoom implements RoomMoves {
         for (double back : new double[] {1.6, 2.4, 1.0, 3.2}) {
             Vec3 to = at.subtract(face.scale(back + h.getBbWidth() * 0.3));
             if (!sl.noCollision(h, h.getBoundingBox().move(to.subtract(from)))) continue;
-            sl.sendParticles(ParticleTypes.SMOKE, from.x, from.y + h.getBbHeight() * 0.5, from.z, 20, h.getBbWidth() * 0.4, h.getBbHeight() * 0.4, h.getBbWidth() * 0.4, 0.02);
+            // carpet dust where it stood
+            scene(sl, SceneVerb.PUFF, SceneLook.TUBE_LIGHT, from.add(0, h.getBbHeight() * 0.5, 0), h.getBbWidth() * 0.8f, 6);
             h.teleportTo(to.x, to.y, to.z);
             h.setYRot((float) Math.toDegrees(Math.atan2(-face.x, face.z)));
             h.yBodyRot = h.getYRot();
@@ -613,7 +621,8 @@ public final class LobbyRoom implements RoomMoves {
         }
         Vec3 at = new Vec3(f[0] + 0.5, f[3], f[2] + 0.5);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), at.x, at.y + 0.2, at.z, 30, 0.6, 0.2, 0.6, 0.15);
-        sl.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.1, at.z, 12, 0.6, 0, 0.6, 0);
+        // the water the tile held, splashed out round it
+        scene(sl, SceneVerb.RING, SceneLook.DAMP_CARPET, at.add(0, 0.1, 0), (float) FALL_RADIUS * 0.7f, 4);
         float hit = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * FALL_SCALE);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(FALL_RADIUS + 0.5, 2.5, FALL_RADIUS + 0.5))) {
             if (h.spares(e) || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
@@ -638,9 +647,19 @@ public final class LobbyRoom implements RoomMoves {
         if (st.holes.isEmpty()) return;
         for (BlockPos p : st.holes) {
             if (h.getRandom().nextInt(3) != 0) continue;
-            sl.sendParticles(ParticleTypes.DRIPPING_WATER, p.getX() + 0.2 + h.getRandom().nextDouble() * 0.6, p.getY() - 0.05,
-                    p.getZ() + 0.2 + h.getRandom().nextDouble() * 0.6, 1, 0, 0, 0, 0);
+            // one hole, one drip
+            scene(sl, SceneVerb.DRIP, SceneLook.DAMP_CARPET, new Vec3(p.getX() + 0.5, p.getY() - 0.05, p.getZ() + 0.5), 0.3f, 1);
         }
+    }
+
+    /** Plan 04: the Lobby's own effects (tube light, and the wet out of its ceiling and carpet), one cue each. */
+    private static void scene(ServerLevel sl, SceneVerb verb, SceneLook look, Vec3 a, float radius, int strength) {
+        SceneFx.play(sl, verb, look, a, a, radius, strength);
+    }
+
+    /** A point up its middle, {@code frac} of its height off its feet. */
+    private static Vec3 at(DepartmentHead h, double frac) {
+        return new Vec3(h.getX(), h.getY(frac), h.getZ());
     }
 
     // --- Reply All --------------------------------------------------------------------------------------------------
@@ -678,7 +697,8 @@ public final class LobbyRoom implements RoomMoves {
             Vec3 at = new Vec3(d[0] + 0.5, d[1], d[2] + 0.5);
             var f = h.brood(sl, at);
             if (f != null && h.getTarget() != null) f.setTarget(h.getTarget());
-            sl.sendParticles(ParticleTypes.CLOUD, at.x - d[3] * 0.4, at.y + 1, at.z - d[4] * 0.4, 8, 0.2, 0.6, 0.2, 0.01);
+            // dust shaken out of the door as it opens
+            scene(sl, SceneVerb.PUFF, SceneLook.TUBE_LIGHT, new Vec3(at.x - d[3] * 0.4, at.y + 1, at.z - d[4] * 0.4), 0.6f, 3);
             Tells.cue(sl, at, "lobby.reply_all_land");
         }
         st.doors.clear();
@@ -700,10 +720,11 @@ public final class LobbyRoom implements RoomMoves {
                     BlockState s = sl.getBlockState(p);
                     if (!(s.getBlock() instanceof BackroomsCarpetBlock) || s.getValue(BackroomsCarpetBlock.DAMP) == 2 || lent.lent(p)) continue;
                     lent.lendQuietly(sl, p, s.setValue(BackroomsCarpetBlock.DAMP, 2), due + h.getRandom().nextInt(20));
-                    if (h.getRandom().nextInt(6) == 0) sl.sendParticles(ParticleTypes.SPLASH, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 4, 0.3, 0, 0.3, 0);
                     break;
                 }
             }
+        // the soak spreading out to its edge
+        scene(sl, SceneVerb.RING, SceneLook.DAMP_CARPET, h.position(), r, 0);
         Tells.impact(h, h.position(), r, WATER, 0);
         Tells.cue(h, "lobby.damp_land");
     }
@@ -718,7 +739,8 @@ public final class LobbyRoom implements RoomMoves {
             p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 120, 0), h);
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0), h);
         }
-        sl.sendParticles(HUM, h.getX(), h.getY(0.4), h.getZ(), 40, r * 0.4, 0.3, r * 0.4, 0);
+        // the hum's light filling its reach
+        scene(sl, SceneVerb.RISE, SceneLook.TUBE_LIGHT, h.position().add(0, 0.3, 0), (float) r * 0.6f, 10);
         Tells.impact(h, h.position(), r, LIGHT, 0.3);
         Tells.cue(h, "lobby.hum_land");
     }
@@ -733,11 +755,13 @@ public final class LobbyRoom implements RoomMoves {
             Vec3 at = target.position().subtract(look.scale(back + h.getBbWidth() * 0.5));
             AABB box = h.getBoundingBox().move(at.subtract(from));
             if (!sl.noCollision(h, box)) continue;
-            sl.sendParticles(ParticleTypes.PORTAL, from.x, from.y + h.getBbHeight() * 0.5, from.z, 40, h.getBbWidth() * 0.4, h.getBbHeight() * 0.4, h.getBbWidth() * 0.4, 0.4);
+            // it folds out of where it stood...
+            scene(sl, SceneVerb.SWIRL, SceneLook.TUBE_LIGHT, from.add(0, h.getBbHeight() * 0.5, 0), h.getBbWidth() * 0.6f, 8);
             h.teleportTo(at.x, at.y, at.z);
             h.setYRot((float) Math.toDegrees(Math.atan2(-look.x, look.z)));
             h.yBodyRot = h.getYRot();
-            sl.sendParticles(ParticleTypes.PORTAL, at.x, at.y + h.getBbHeight() * 0.5, at.z, 40, h.getBbWidth() * 0.4, h.getBbHeight() * 0.4, h.getBbWidth() * 0.4, 0.4);
+            // ...and out of the wall behind them in a burst of tube light
+            scene(sl, SceneVerb.BURST, SceneLook.TUBE_LIGHT, at.add(0, h.getBbHeight() * 0.5, 0), h.getBbWidth() * 0.8f, 6);
             Tells.impact(h, at, 2.5, VOID, 0.2);
             Tells.cue(sl, at, "lobby.noclip_land");
             return;

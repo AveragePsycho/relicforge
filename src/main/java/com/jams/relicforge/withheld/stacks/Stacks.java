@@ -66,7 +66,7 @@ public final class Stacks {
     static final String CAME = "RelicforgeStacksCame";
 
     /** The room kits' version: a wing grown from an older one is regrown when it's next empty. */
-    static final int KIT = 2;
+    static final int KIT = 3;   // 3: create-tier plan 03, the Unwoven Knot's rooms re-dressed
 
     /** What a suite's wing looks like and puts in its rooms. */
     public interface Wing {

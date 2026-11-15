@@ -270,6 +270,11 @@ Every effect is built from three layers, all derived on the client from the reli
   sent with `Visuals.tinted` in a set colour.
   Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`, `Visuals.tinted`. Sky, enchant, body and ward moments use the
   world-works cues instead (rf254, `Visuals.works`, `WorksFx`).
+- World effects (plan 04, 2026-11-15): what the *world* does (Department Heads, Vault suites, Blight Works, secrets)
+  goes through one `PowerCue.SCENE` cue whose theme is a verb (`SceneVerb`, how it moves) times a look (`SceneLook`,
+  what the place is made of), drawn by `SceneVfx`. Server: `SceneFx.play`/`tint`, one line at the call site. No new
+  world code sends vanilla `ParticleTypes` except `BLOCK`/`ITEM` crumbs. Each place gets its own look; no two places
+  share one (`SceneLookTest`). Tells stay with `Tells`; relic powers stay on their own cues.
 
 ## Touch: charged strikes (built)
 
