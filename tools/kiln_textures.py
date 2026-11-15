@@ -148,6 +148,26 @@ def brass(seed=31):
     return t.image(P.BRASS)
 
 
+def brass_classic(seed=31):
+    """Brass as it was before plan 09 (Jams, 2026-11-15: the old brass reads closer to vanilla than the benchmark's):
+    a soft diagonal sheen across warm metal, a lit top edge, a dark bottom and right edge. Kept as painted then, so it
+    sits on the texture allow-list until the plan settles how brass should look."""
+    import random
+    rnd = random.Random(seed)
+    base, hi, lo = (196, 150, 64), (240, 204, 112), (128, 88, 36)
+    im = Image.new('RGBA', (N, N))
+    cl = lambda v: max(0, min(255, int(round(v))))
+    for y in range(N):
+        for x in range(N):
+            k = ((x + y) % 16) / 15.0
+            c = tuple(base[i] + (hi[i] - base[i]) * max(0, 1 - abs(k - 0.35) * 4) for i in range(3))
+            d = rnd.uniform(-6, 6)
+            im.putpixel((x, y), tuple(cl(v + d) for v in c) + (255,))
+    for i in range(N):
+        im.putpixel((i, 15), lo + (255,)); im.putpixel((15, i), lo + (255,)); im.putpixel((i, 0), hi + (255,))
+    return im
+
+
 def steel(seed=17, R=P.STEEL):
     """Forged steel for anvil bodies: a few broad hammered patches one step apart, hammer dimples (dark with a lit lip)."""
     t = Tex(seed, fill=2)
@@ -816,7 +836,7 @@ def kiln_textures():
         'iron': iron(21), 'iron_plate': iron_plate(22), 'band': band(23),
         'iron_tempered': iron(24, P.IRON_TEMPERED), 'band_tempered': band(25, P.IRON_TEMPERED),
         'iron_resonant': iron(26, P.IRON_RESONANT), 'band_resonant': band(27, P.IRON_RESONANT),
-        'brass': brass(31), 'grate': grate(), 'mouth': mouth(), 'glass': glass(rim=False), 'coal': coal(),
+        'brass': brass_classic(31), 'grate': grate(), 'mouth': mouth(), 'glass': glass(rim=False), 'coal': coal(),
         'door': door(41), 'door_tempered': door(42, P.IRON_TEMPERED), 'door_resonant': door(43, P.IRON_RESONANT),
         'glow': glow(), 'forge_door': forge_door(),
         'forge_door_tempered': forge_door(P.IRON_TEMPERED, P.BRASS, 10),
@@ -826,7 +846,7 @@ def kiln_textures():
 
 def workshop_textures():
     tex = {
-        'iron': iron(21), 'brass': brass(31), 'stone': dressed_stone(14), 'stone_dark': dressed_stone(16, P.STONE_DARK),
+        'iron': iron(21), 'brass': brass_classic(31), 'stone': dressed_stone(14), 'stone_dark': dressed_stone(16, P.STONE_DARK),
         'trim': trim(28), 'anvil': steel(17), 'anvil_face': steel_face(18),
         'planish': planish(), 'soul_band': soul_band(),
         'embers': embers(), 'coal': coal(52, sparks=True), 'fire': fire(), 'flame': flame(),

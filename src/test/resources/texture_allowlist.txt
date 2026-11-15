@@ -543,6 +543,7 @@ interstice/strand_school_1.png
 interstice/strand_school_2.png
 interstice/strand_school_3.png
 interstice/strand_school_end.png
+kiln/brass.png
 lab_alloy_dark.png
 lab_brass.png
 lab_fluid.png
@@ -946,3 +947,4 @@ whale_heap.png
 whale_heap_picked.png
 wing_lamp.png
 wing_lamp_lit.png
+workshop/brass.png
