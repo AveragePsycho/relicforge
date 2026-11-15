@@ -128,4 +128,11 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity>> HOUSE_CONSERVATOR =
             BLOCK_ENTITIES.register("house_conservator", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity::new,
                     ModBlocks.HOUSE_CONSERVATOR.get()).build(null));
+    /** Plan 01 (living blocks): a block whose parts move (registry.StationPartBlocks marks which); holds nothing, never ticks. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.living.LivingBlockEntity>> LIVING =
+            BLOCK_ENTITIES.register("living", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.living.LivingBlockEntity::new,
+                    StationPartBlocks.BLOCKS.values().stream().map(RegistryObject::get)
+                            .filter(b -> b instanceof com.jams.relicforge.block.living.LivingPartBlock)
+                            .toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 }

@@ -13,7 +13,8 @@ import java.util.function.Supplier;
  * it and plays it at the station.
  */
 public record ForgeFxPacket(BlockPos pos, Kind kind) {
-    public enum Kind { PUMP, STRIKE_PERFECT, STRIKE_GOOD, STRIKE_MISS, RING, RUNE, OVERHEAT }
+    /** Append only (plan 01): GRIND keeps the mill's wheel turning for everyone near it. */
+    public enum Kind { PUMP, STRIKE_PERFECT, STRIKE_GOOD, STRIKE_MISS, RING, RUNE, OVERHEAT, GRIND }
 
     public static void encode(ForgeFxPacket p, FriendlyByteBuf buf) {
         buf.writeBlockPos(p.pos);

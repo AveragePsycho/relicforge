@@ -273,7 +273,8 @@ public final class Kilns {
         // Kiln stones: firebrick and nether brick hold a pump longer, obsidian shorter.
         k.stokedUntil = level.getGameTime() + Math.round(KilnStore.STOKE_TICKS * be.kilnStone.quirk().stoke());
         level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("bellows"), SoundSource.BLOCKS, 0.4f, 1.4f);
-        level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
+        // Plan 01: the pump as a station moment, so the Kiln Bellows round the kiln squeeze with it for everyone near.
+        StationFx.play(level, com.jams.relicforge.core.visual.StationMove.PUMP, StationFx.colour(null), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.1, 0));
         // Co-op: a pump given while another smith's melt is on this kiln lifts that melt; the fire answers so both can tell.
         if (CastingService.helped(player, pos)) {
             level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("flare"), SoundSource.BLOCKS, 0.5f, 1.2f);
