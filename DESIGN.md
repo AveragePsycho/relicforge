@@ -4430,7 +4430,7 @@ vanilla blocks.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
 
-## RFNUM: decor from the places you have been (create-tier plan 05, phase A)
+## rf809: decor from the places you have been (create-tier plan 05, phase A)
 
 - **The place stays the place.** Backrooms, Annex, Archivist and Vault blocks stay unbreakable. Decor is a separate set
   of blocks that wears their textures, so a base can show where its builders have been without strip-mining a level.

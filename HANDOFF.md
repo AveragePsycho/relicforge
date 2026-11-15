@@ -14717,7 +14717,7 @@ Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-
   apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
 - **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
   No offline particle preview exists, so nothing here has been seen yet.
-## RFNUM: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+## rf809: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
 and worn variants, waits for Jams's OK on the previews). Not playtested.

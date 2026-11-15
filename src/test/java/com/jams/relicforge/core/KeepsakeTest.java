@@ -55,6 +55,7 @@ class KeepsakeTest {
         try (Stream<Path> files = Files.list(Path.of("src/main/resources/data/relicforge/loot_tables/blocks"))) {
             for (Path p : files.toList()) {
                 if (p.getFileName().toString().startsWith("blight_")) continue; // the Blight's plain blocks have no tier
+                if (p.getFileName().toString().startsWith("decor_")) continue; // decor (plan 05): building blocks, blown up like vanilla ones
                 if (p.getFileName().toString().equals("ledger_board.json")) continue; // nor has the Ledger board (rf228)
                 if (p.getFileName().toString().equals("incident_board.json")) continue; // nor the Incident Board (secrets step 3)
                 if (p.getFileName().toString().equals("breach_gate.json")) continue; // nor the Annex's Breach Gate (part 5)
