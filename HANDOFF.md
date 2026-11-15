@@ -14680,6 +14680,43 @@ Not playtested. Every wing regrows from the new kit the next time it's empty (`S
 - **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
   own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.
 
+## Create-tier plan 03, phase A: Vault rooms architecture kit, the Unwoven Knot (cradle) re-dressed (2026-11-15, Jams "all plans are green", not playtested)
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/03-vault-rooms.md`. Phase A only; phases B (the other six generated suites) and C (rigging + rf797's unbuilt ideas) wait on Jams's OK of the previews.
+- `tools/wing_architecture.py` (new): the kit, mixed into `gen_wing_rooms.Room`. `Roles` (field, trim, structure, accent, worn, rubble, shelf, sconce, glow, props, setpiece, per-room overrides) on `Wing(roles=...)`. A wing with roles gets `brick()` = a MASS stand-in and `lamp()` = a request; `Room.finish()` (called from both `all_rooms()`) runs `dress()`: walls (base course, band only where the wall is 9+ tall, cornice, copings on inner masses; no randomness), threshold (jambs + lintel one inside every non-secret socket, an end-rod sconce over it), pilasters (every 4 from the middle, rooms 9+ across, through door frames, from the floor or an upper floor), ceiling (flat <9, beamed 9-10, stepped 11-12, coffered 13+, trussed when 11+ across and 11+ tall), floor (border / runner from main sockets / inlay medallion with a froglight centre), the suite's set piece (11+ across), niches (every other bay of a socketless wall, not in arenas), lights (the room's lamps moved onto beam crossings and out of the ways, capped near one per 40 floor blocks), wear (the only randomness: ~6% worn field, 1-2 fallen ceiling blocks as rubble slabs, two cobweb corners), then `check()`.
+- Keep-clear zones: each socket's 3 x 3 way to the room's middle; two blocks in front of any element (relicforge blocks, ladders, doors, chests, barrels...), radius 2 round facing-less ones. `check()` fails the generator if a socket lost its opening, a way that was open is shut, the shell has a hole, or a stand-in is left. A puzzle's own pieces may already stand in a way (puzzle_strands' pillar field): that's allowed.
+- Cradle roles: field end stone bricks, trim purpur block, structure purpur pillar, floor now end stone bricks (was purpur), worn end stone, sconces end rods. Set pieces (`gen_wing_rooms.py`): hanging cradle (chain, hub, slab arms, four chains round a pearlescent froglight on a slab basket, 4+ over the floor), loom (warp chains between a cloth beam and a top beam in a pier bay; diagonal threads only outside puzzles/arenas), spools in a corner. Arenas: a cradle high in the middle + spools. puzzle_strands rooms get none (threads by the pegs would be a way across).
+- Only the 28 cradle files changed; every other suite's files are byte-identical, and reruns are byte-identical. `Stacks.KIT` 2 -> 3 so built wings regrow when empty.
+- Previews: `tools/wing_preview/textured.py` (new; real models/textures through `tools/workshop_preview.py`, near walls + ceiling off, sockets shown open, `--up` adds a view of the ceiling from below). `tools/wing_preview/render.py` now ghosts ceiling work and outlines faces. Sheets in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+- Verified: compile_check, WingKitsTest + WingBuilderTest (7 passed). Not playtested; lighting levels in game unchecked (corners are meant to be darker).
+## rf808: world effects phase A, the scene framework and the Custodian (plan 04, polish/create-tier-2026-11-15)
+
+Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-vfx.md`; phases B-E wait on Jams.
+
+- **One cue for the world**: `PowerCue.SCENE` (appended last). Theme = `SceneTheme.encode(verb, look, strength)` =
+  `verb + 16 * look + 1024 * strength` (largest 16,383, under the 65,000 the float allows). `SceneVerb` (12 of 16:
+  BURST, PUFF, JET, DRIP, RISE, RING, TRAIL, SPARKS, SHATTER, FLICKER, SWIRL, SEEP) and `SceneLook` (2 of 64) are
+  append-only: ordinals travel over the network. Strength 0 = the verb's default amount, 4 the same, 1 a quarter,
+  15 nearly four times (`SceneTheme.amount`).
+- **Server**: `cast/SceneFx.play(level, verb, look, a[, b, radius, strength])`, `SceneFx.tint(level, rgb, ...)` for
+  things with their own colour (a Hive's). At most one cue per source per tick; lasting things every 4-8 ticks.
+- **Client**: `client/vfx/SceneVfx` draws each verb generically from the look's record (body sprite + colours, accent
+  sprite + colours, scale, life, gravity, glows): body, accent, at most one light. FLICKER's second blink is queued on
+  the client tick. Counts go through `f.count` (vfxDensity and the vanilla Particles setting).
+- **Looks so far**: `TUBE_LIGHT` (arc / carpet-dust puff, F4F0C8 / B8A878, glows, life 8) and `DAMP_CARPET` (droplet /
+  puff, tea-coloured A89A66 / 8E8460, falls). DAMP_CARPET is an addition to the plan: the Lobby's water (Damp, the
+  falling ceiling, drips from the holes) read wrong as tube light and is not the Pool Rooms' clean water.
+- **Lobby (Custodian)**: every vanilla particle in `entity/boss/LobbyRoom` is now a scene cue (only `BLOCK` crumbs
+  left): tells' small dust (Lights Out flicker, Damp drip, Hum haze, Noclip swirl, Reply All light round the doors),
+  the hunt's flicker, carpet dust where it blinks out, the Hum's light over its reach, the Damp ring, the ceiling
+  tile's splash ring, drips from the holes, door dust on Reply All, Noclip swirl out and tube-light burst in. Tells,
+  timing and damage unchanged. The `HUM` dust colour constant is gone.
+- **Review command** (op): `/relicforge scene <verb> <look> [strength]` plays one 4 blocks ahead;
+  `/relicforge scene gallery <look>` plays all 12 verbs left to right 7 blocks ahead, 30 ticks apart, naming each in
+  the action bar (`command/SceneCommand`).
+- **Tests**: `SceneThemeTest` (every verb x look x strength survives the float), `SceneLookTest` (bodies at least 40
+  apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
+- **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
+  No offline particle preview exists, so nothing here has been seen yet.
 ## RFNUM: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
