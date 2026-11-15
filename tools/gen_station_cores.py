@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import gen_station_parts as gp  # noqa: E402
-from gen_station_parts import box, tub, rim, legs, disc_x, W, V  # noqa: E402
+from gen_station_parts import box, tub, rim, legs, disc_x, moving, W, V  # noqa: E402
 
 A = 'src/main/resources/assets/relicforge'
 TIERS = {'': ('trim', 'brass'), '_tempered': ('trim_tempered', 'plaque_tempered'), '_resonant': ('trim_resonant', 'plaque_resonant')}
@@ -39,13 +39,15 @@ def grindstone_mill(tier):
         box((2, 1.5, 4), (4, 3, 7), 'log'), box((2, 1.5, 9), (4, 3, 12), 'log'),                 # their feet
         box((12, 1.5, 4), (14, 3, 7), 'log'), box((12, 1.5, 9), (14, 3, 12), 'log'),
         box((1.5, 8.5, 6.5), (4.5, 10.5, 9.5), 'iron'), box((11.5, 8.5, 6.5), (14.5, 10.5, 9.5), 'iron'),   # bearings
-        box((1, 9, 7.5), (5.5, 10, 8.5), 'iron'), box((10.5, 9, 7.5), (15, 10, 8.5), 'iron'),   # the axle
-        *disc_x(5.5, 10.5, 9.5, 8, 5, 'stone', rim='dark'),                                     # the wheel
-        box((5.25, 8.5, 7), (5.5, 10.5, 9), 'iron'), box((10.5, 8.5, 7), (10.75, 10.5, 9), 'iron'),   # its washers
+        # Plan 01 (living blocks): axle, wheel and crank turn together while a smith grinds (core.living.LivingSpecs).
+        *moving('wheel',
+                box((1, 9, 7.5), (5.5, 10, 8.5), 'iron'), box((10.5, 9, 7.5), (15, 10, 8.5), 'iron'),   # the axle
+                disc_x(5.5, 10.5, 9.5, 8, 5, 'stone', rim='dark'),                                     # the wheel
+                box((5.25, 8.5, 7), (5.5, 10.5, 9), 'iron'), box((10.5, 8.5, 7), (10.75, 10.5, 9), 'iron'),   # washers
+                box((15, 9, 7.75), (16, 13.5, 8.75), 'iron'),                                           # the crank
+                box((15, 12.5, 8.75), (16, 13.5, 11.5), 'log')),
         *tub((4.5, 1.5, 3.25), (11.5, 5, 12.75), 'planks', t=0.75),                            # the trough under it
         box((5.25, 4, 4), (10.75, 4.1, 12), 'water', faces=('up',)),
-        box((15, 9, 7.75), (16, 13.5, 8.75), 'iron'),                                           # the crank
-        box((15, 12.5, 8.75), (16, 13.5, 11.5), 'log'),
         box((4.5, 10, 1.75), (11.5, 10.75, 2.75), 'iron'),                                      # the tool rest
         box((5, 2, 2), (6, 10, 2.75), 'iron'), box((10, 2, 2), (11, 10, 2.75), 'iron'),
     ]
@@ -205,8 +207,12 @@ SINGLE = {'pattern_bench': pattern_bench, 'forge_shelf': forge_shelf}
 
 def main():
     for name, fn in TIERED.items():
+        living = False
         for tier in TIERS:
-            gp.write(f'{A}/models/block/{name}{tier}.json', gp.model(*fn(tier)))
+            # A moving part (plan 01) is the same in every tier, written once under the base name.
+            living = gp.write_living(f'{name}{tier}', *fn(tier), f'{A}/models/block', part_name=name) or living
+        if living:
+            gp.write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}__whole'})
     for name, fn in SINGLE.items():
         gp.write(f'{A}/models/block/{name}.json', gp.model(*fn()))
 

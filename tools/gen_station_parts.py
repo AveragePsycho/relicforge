@@ -82,6 +82,41 @@ def ring_z(cx, cy, r, z0, z1, tex, t=1.0):
             box((cx - r, cy - r + t, z0), (cx - r + t, cy + r - t, z1), tex), box((cx + r - t, cy - r + t, z0), (cx + r, cy + r - t, z1), tex)]
 
 
+def moving(name, *els):
+    """Plan 01 (living blocks): marks elements as the moving part `name`. The block's model leaves them out; they go in
+    block/<id>__<name> (drawn by client.living.LivingRenderer, pivots in core.living.LivingSpecs) and block/<id>__whole."""
+    out = []
+    for e in els:
+        for el in (e if isinstance(e, list) else [e]):
+            el['_part'] = name
+            out.append(el)
+    return out
+
+
+def living_split(elements):
+    """(static elements, {part name: its elements}) for elements marked by moving()."""
+    static, parts = [], {}
+    for el in elements:
+        if '_part' in el:
+            parts.setdefault(el['_part'], []).append(el)
+        else:
+            static.append(el)
+    return static, parts
+
+
+def write_living(name, textures, elements, models_dir, part_name=None):
+    """Writes block/<name> (static), block/<name>__<part> and block/<name>__whole; returns True if anything moves.
+    part_name: the name the part models go under (a tiered station's tiers share the base name's parts)."""
+    static, parts = living_split(elements)
+    write(f'{models_dir}/{name}.json', model(textures, static))
+    if not parts:
+        return False
+    for pn, els in parts.items():
+        write(f'{models_dir}/{part_name or name}__{pn}.json', model(textures, els))
+    write(f'{models_dir}/{name}__whole.json', model(textures, elements))
+    return True
+
+
 T = {  # shared texture names
     'iron': W + 'iron', 'dark': W + 'stone_dark', 'stone': W + 'stone', 'planks': W + 'planks', 'log': W + 'log_side',
     'log_top': W + 'log_top', 'trim': W + 'trim', 'brass': W + 'brass', 'copper': W + 'copper', 'leather': W + 'leather',
@@ -195,10 +230,11 @@ part('hoist', 'quench_hoist', 'Quench Hoist', tex('log', 'log_top', 'planks', 'i
 part('wheel', 'grinding_wheel', 'Grinding Wheel', tex('log', 'log_top', 'planks', 'iron', 'stone', grit=V + 'tuff'), [
     box((0.5, 0, 4), (15.5, 2, 12), 'planks'),                                              # the sill
     box((1, 2, 6), (3.5, 11, 10), 'log', up='log_top'), box((12.5, 2, 6), (15, 11, 10), 'log', up='log_top'),
-    box((0.5, 8.75, 7.25), (15.5, 10.25, 8.75), 'iron'),                                    # the axle
-    *disc_x(5.5, 10.5, 9.5, 8, 6.5, 'grit'),                                                # the stone
-    box((5.25, 8.75, 7.25), (10.75, 10.25, 8.75), 'iron'),
-    box((15.5, 8.75, 7.25), (16, 13, 8.75), 'iron'), box((15.5, 12, 7.25), (16, 13, 11), 'iron'),  # the crank
+    *moving('wheel',                                                                        # turns while a smith grinds
+            box((0.5, 8.75, 7.25), (15.5, 10.25, 8.75), 'iron'),                            # the axle
+            disc_x(5.5, 10.5, 9.5, 8, 6.5, 'grit'),                                         # the stone
+            box((5.25, 8.75, 7.25), (10.75, 10.25, 8.75), 'iron'),
+            box((15.5, 8.75, 7.25), (16, 13, 8.75), 'iron'), box((15.5, 12, 7.25), (16, 13, 11), 'iron')),  # the crank
 ], [I('grindstone'), I('sandstone')], sound='STONE', colour='STONE')
 
 part('treadle', 'treadle', 'Treadle', tex('planks', 'log', 'iron', 'dark', 'leather'), [
@@ -221,17 +257,30 @@ part('drip_cooler', 'drip_cooler', 'Drip Cooler', tex('copper', 'iron', 'water',
     box((5, 0, 0), (11, 1, 3), 'dark'),                                                     # the drip tray
 ], [I('cauldron'), I('copper_ingot')], colour='COLOR_ORANGE')
 
+def _octagon_wheel():
+    """Plan 01: the Water Wheel turns, so its rim is an octagon (eight bars, every corner inside the block at any turn)
+    with eight paddles round it, all at 0 or 45 degrees about the axle."""
+    c = (8, 8, 8)
+    els = []
+    for rot in (None, ('z', 45, c)):
+        els += [box((5.25, 13.25, 6.5), (10.75, 14.75, 9.5), 'planks', rot=rot),     # rim bars, top and bottom
+                box((5.25, 1.25, 6.5), (10.75, 2.75, 9.5), 'planks', rot=rot),
+                box((1.25, 5.25, 6.5), (2.75, 10.75, 9.5), 'planks', rot=rot),       # and the sides
+                box((13.25, 5.25, 6.5), (14.75, 10.75, 9.5), 'planks', rot=rot),
+                box((6.5, 14.75, 5), (9.5, 15.75, 11), 'planks', rot=rot),          # paddles
+                box((6.5, 0.25, 5), (9.5, 1.25, 11), 'planks', rot=rot),
+                box((0.25, 6.5, 5), (1.25, 9.5, 11), 'planks', rot=rot),
+                box((14.75, 6.5, 5), (15.75, 9.5, 11), 'planks', rot=rot),
+                box((7.25, 2.75, 7.25), (8.75, 13.25, 8.75), 'log', rot=rot),       # spokes
+                box((2.75, 7.25, 7.25), (13.25, 8.75, 8.75), 'log', rot=rot)]
+    return els
+
+
 part('water_wheel', 'water_wheel', 'Water Wheel', tex('planks', 'log', 'log_top', 'iron', 'dark'), [
-    *ring_z(8, 8, 7.5, 6.5, 9.5, 'planks', t=1.5),                                          # the rim
-    box((2.5, 2.5, 6.5), (13.5, 4, 9.5), 'planks', rot=('z', 45, (8, 8, 8))),               # diagonal rim pieces
-    box((2.5, 12, 6.5), (13.5, 13.5, 9.5), 'planks', rot=('z', 45, (8, 8, 8))),
-    box((7.25, 1, 7.25), (8.75, 15, 8.75), 'log'), box((1, 7.25, 7.25), (15, 8.75, 8.75), 'log'),  # spokes
-    box((7.25, 1, 7.25), (8.75, 15, 8.75), 'log', rot=('z', 45, (8, 8, 8))),
-    box((1, 7.25, 7.25), (15, 8.75, 8.75), 'log', rot=('z', 45, (8, 8, 8))),
-    box((6, 6, 5.5), (10, 10, 10.5), 'iron'),                                               # the hub
-    box((7.25, 7.25, 0), (8.75, 8.75, 16), 'dark'),                                         # the axle
-    box((6.5, 0, 5), (9.5, 1, 11), 'planks'), box((6.5, 15, 5), (9.5, 16, 11), 'planks'),   # paddles
-    box((0, 6.5, 5), (1, 9.5, 11), 'planks'), box((15, 6.5, 5), (16, 9.5, 11), 'planks'),
+    *moving('wheel',                                                                        # turns while water touches it
+            _octagon_wheel(),
+            box((6, 6, 5.5), (10, 10, 10.5), 'iron')),                                      # the hub
+    box((7.25, 7.25, 0), (8.75, 8.75, 16), 'dark'),                                         # the axle (still: its bearings)
 ], [G('planks'), G('planks'), I('iron_ingot'), I('water_bucket')], sound='WOOD', colour='WOOD', tool='axe')
 
 # The Armourer's Stand's three stakes and the rivet set.
@@ -511,13 +560,18 @@ part('amethyst', 'amethyst_focus', 'Amethyst Focus', tex('brass', 'dark', 'ameth
 ], [I('amethyst_cluster'), I('gold_nugget')], sound='AMETHYST', colour='COLOR_PURPLE', light=5)
 
 
+BELLOWS_PLEATS = (4.5, 6.875, 9.25, 11.625, 14)  # matches core.living.LivingSpecs
+
 # rf775 (W7 A): the kiln's own bellows, set against its wall (the old Bellows Furnace is the Reheating Forge now).
 part('bellows', 'kiln_bellows', 'Kiln Bellows', tex('planks', 'leather', 'iron', 'brass', 'dark'), [
     box((2, 0, 2), (14, 2, 14), 'planks'),                                                  # the board it rests on
-    box((3, 2, 4), (13, 3, 15), 'planks'), box((3, 7, 4), (13, 8, 15), 'planks'),           # the two cheeks
-    box((3.5, 3, 4.5), (12.5, 7, 14), 'leather'),                                           # the hide between them
+    box((3, 2, 4), (13, 3, 15), 'planks'),                                                  # the bottom cheek
+    *moving('board', box((3, 7, 4), (13, 8, 15), 'planks'),                                 # the top cheek, hinged at the nozzle
+            box((7, 8, 13), (9, 9, 16), 'brass'), box((6, 9, 15), (10, 10.5, 16), 'planks')),  # its handle
+    # The hide between them in four pleats (core.living.LivingSpecs.BELLOWS_PLEATS), each squashing to meet the board.
+    *[moving(f'bag{i}', box((3.5 + (i % 2) * 0.25, 3, z0), (12.5 - (i % 2) * 0.25, 7, z1), 'leather'))[0]
+      for i, (z0, z1) in enumerate(zip(BELLOWS_PLEATS, BELLOWS_PLEATS[1:]))],
     box((6, 3, 0), (10, 6, 4), 'iron'), box((6.5, 3.5, -0.5), (9.5, 5.5, 0), 'dark'),       # the nozzle into the wall
-    box((7, 8, 13), (9, 9, 16), 'brass'), box((6, 9, 15), (10, 10.5, 16), 'planks'),        # the handle
 ], [I('leather'), G('planks'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
 
 # ---- the body blocks, the hammer rack and the chimney (models only; their blocks already exist) --------------
@@ -627,7 +681,8 @@ def model(textures, elements):
     t = dict(textures)
     t['particle'] = next(iter(textures.values()))
     import copy
-    return zfight.tidy({'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': copy.deepcopy(elements)})
+    els = [{k: v for k, v in copy.deepcopy(el).items() if not k.startswith('_')} for el in elements]
+    return zfight.tidy({'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': els})
 
 
 def facing_states(name):
@@ -661,10 +716,12 @@ def java():
     lines = []
     for pid, p in PARTS.items():
         boxes = ', '.join('{' + ', '.join(num(v) for v in b) + '}' for b in shape(p['elements']))
-        lines.append(f'        part("{pid}", "{p["block"]}", SoundType.{p["sound"]}, MapColor.{p["colour"]}, {p["light"]}, new double[][]{{{boxes}}});')
+        living = 'true' if living_split(p['elements'])[1] else 'false'
+        lines.append(f'        part("{pid}", "{p["block"]}", SoundType.{p["sound"]}, MapColor.{p["colour"]}, {p["light"]}, {living}, new double[][]{{{boxes}}});')
     src = f'''package com.jams.relicforge.registry;
 
 import com.jams.relicforge.block.forge.StationPartBlock;
+import com.jams.relicforge.block.living.LivingPartBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
@@ -695,9 +752,13 @@ public final class StationPartBlocks {{
                 () -> new BlockItem(block.get(), new Item.Properties()))));
     }}
 
-    private static void part(String part, String id, SoundType sound, MapColor colour, int light, double[][] shape) {{
-        BLOCKS.put(part, ModBlocks.BLOCKS.register(id, () -> new StationPartBlock(BlockBehaviour.Properties.of().mapColor(colour)
-                .strength(1.5f, 4.0f).sound(sound).noOcclusion().lightLevel(s -> light), shape, part)));
+    /** living: a part that moves (plan 01), drawn by its block entity's renderer (block.living.LivingPartBlock). */
+    private static void part(String part, String id, SoundType sound, MapColor colour, int light, boolean living, double[][] shape) {{
+        BLOCKS.put(part, ModBlocks.BLOCKS.register(id, () -> {{
+            BlockBehaviour.Properties props = BlockBehaviour.Properties.of().mapColor(colour)
+                    .strength(1.5f, 4.0f).sound(sound).noOcclusion().lightLevel(s -> light);
+            return living ? new LivingPartBlock(props, shape, part) : new StationPartBlock(props, shape, part);
+        }}));
     }}
 }}
 '''
@@ -733,27 +794,18 @@ def lang():
 
 
 def candle_top():
-    """workshop/candle_top.png: a candle's pooled top, cream round a glossier melted pool and the wick's dark spot."""
-    from PIL import Image
-    im = Image.new('RGBA', (16, 16))
-    for x in range(16):
-        for y in range(16):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            n = ((x * 7 + y * 13) % 5) - 2
-            c = (236, 224, 196) if d > 5 else (214, 198, 160) if d > 1.5 else (90, 70, 50)
-            if 1.5 < d <= 5 and (x + y) % 6 == 0:
-                c = (246, 238, 214)  # a glint on the pool
-            im.putpixel((x, y), (c[0] + n, c[1] + n, c[2] + n, 255))
-    im.save(f'{A}/textures/block/workshop/candle_top.png')
+    """workshop/candle_top.png: a candle's pooled top. Painted by tools/kiln_textures.py since plan 09."""
+    import kiln_textures
+    kiln_textures.write_workshop({'candle_top'})
 
 
 def main():
     candle_top()
     for pid, p in PARTS.items():
         b = p['block']
-        write(f'{A}/models/block/{b}.json', model(p['textures'], p['elements']))
+        living = write_living(b, p['textures'], p['elements'], f'{A}/models/block')
         write(f'{A}/blockstates/{b}.json', facing_states(b))
-        write(f'{A}/models/item/{b}.json', {'parent': f'relicforge:block/{b}'})
+        write(f'{A}/models/item/{b}.json', {'parent': f'relicforge:block/{b}' + ('__whole' if living else '')})
         write(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{
             'type': 'minecraft:item', 'name': f'relicforge:{b}'}]}]})
         write(f'{D}/recipes/{b}.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': p['recipe'],
