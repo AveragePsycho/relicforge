@@ -536,7 +536,8 @@ part('ratchet', 'wire_ratchet', 'Wire Ratchet', tex('iron', 'dark', 'copper', 'p
             disc_x(11, 12.5, 8.5, 8, 4, 'iron'),                                            # the ratchet wheel
             [box((11, 8 + dy, 7.5 + dz), (12.5, 9 + dy, 8.5 + dz), 'iron') for dy, dz in ((4, 0), (-4, 0), (0, 4), (0, -4))],
             box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((14.75, 12, 7.25), (16, 14.5, 8.75), 'log')),  # the crank
-    box((12.5, 13, 9.5), (13, 15, 10.5), 'brass', rot=('x', -45, (12.75, 13, 10))),          # the pawl, on the tooth
+    box((12.4, 9.5, 8.75), (13, 13.25, 9.75), 'brass'),                                      # the pawl, on the post's top, its
+    box((11.2, 12.55, 8.6), (13.1, 13.3, 9.9), 'brass'),                                     # nose resting on the wheel's rim
 ], [I('tripwire_hook'), I('copper_ingot'), I('iron_ingot')], sound='MOD:BRASSWARE', colour='WOOD', tool='axe')
 
 # The Inlay Bench's.
