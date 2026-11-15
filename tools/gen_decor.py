@@ -181,18 +181,15 @@ SOOT = (40, 34, 32)
 
 
 def sooted_brick(seed=15, k=0.42):
-    """The workshop's seared brick (kiln_textures.brick, plan 09's indexed pixel art) with soot settled on it: every brick
-    shows its soot streaks (soot=1), and each ramp colour is pulled toward soot by the same amount, so the texture stays
-    indexed on one ramp (the brick's, a step under) and tiles exactly as the clean brick does."""
-    import palette as P
-    im = kt.brick(seed, soot=1.0)
-    clean = {tuple(c[:3]) for c in list(P.SEARED) + list(P.MORTAR)}
+    """The workshop's seared brick (kiln_textures.brick, kept as painted at 0d333cc under plan 09 revision 2) with soot
+    settled on it: every pixel pulled toward soot by the same amount, so it keeps the brick's soft tones and tiles
+    exactly as the clean brick does."""
+    im = kt.brick(seed)
     px = im.load()
     for y in range(16):
         for x in range(16):
             c = px[x, y]
-            d = k if tuple(c[:3]) in clean else k * 0.8
-            px[x, y] = tuple(int(round(c[i] * (1 - d) + SOOT[i] * d)) for i in range(3)) + (c[3],)
+            px[x, y] = tuple(int(round(c[i] * (1 - k) + SOOT[i] * k)) for i in range(3)) + (c[3],)
     return im
 
 

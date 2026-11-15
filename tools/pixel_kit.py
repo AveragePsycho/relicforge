@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Pixel kit (plan 09, 2026-11-15): paint 16 x 16 block textures the way a pixel artist does, in code.
+"""Pixel kit (plan 09, 2026-11-15): paint 16 x 16 block textures as steps on hue-shifted tone ramps, in code.
 
-A texture is INDEXED: every pixel is a step on one of a few short hue-shifted ramps (tools/palette.py), or clear.
-Variation comes from CLUMPS (blobs of 3 to 12 px one step apart), never per-pixel random noise. Structure (seams,
-bevels, rivets, chips, scratches) is drawn on purpose with named ramp steps. Light comes from the top left.
-Deterministic: every random choice comes from the Tex's own seeded random.Random.
+Revision 2 of plan 09: vanilla is the benchmark, so paint SOFTLY with it: ramps of 8 to 12 close steps at low
+contrast (ramp(base, 10, contrast=...)), broad clumps a step up and down with smaller ones inside them and a few single
+pixels at their edges, no large flat areas, no hard bands. Light comes from the top left. Deterministic: every random
+choice comes from the Tex's own seeded random.Random. kiln_textures.py's SOFT painters are the reference.
 
-  from pixel_kit import Tex
-  from palette import IRON
-  t = Tex(seed=1, fill=2)          # every pixel starts on step 2 of ramp 0
-  t.clumps(6, 3, (5, 10))          # broad lighter patches
-  t.bevel(0, 0, 15, 15, 4, 0)      # a raised plate's edge
-  t.image(IRON).save(path)
+  from pixel_kit import Tex, ramp
+  R = ramp((72, 72, 82), 10, contrast=1.0)
+  t = Tex(seed=1, fill=5)                           # every pixel starts on step 5 of ramp 0
+  t.clumps(9, 1, (8, 18), rel=True)                 # broad patches a step lighter
+  t.clumps(9, -1, (8, 18), rel=True)                # and a step darker
+  t.image(R).save(path)
 """
 import colorsys, random
 from PIL import Image

@@ -14762,40 +14762,30 @@ The framework for workshop and lab blocks whose parts move, and three pilots. **
   LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
 - **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
   the GameTests run only on CI.
-## Texture quality, plan 09 phase A (2026-11-15, not playtested; waiting on Jams's look approval)
+## Texture quality, plan 09 phase A (2026-11-15, revision 2; not playtested; waiting on Jams's look approval)
 
-Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (supersedes section 4 of the
-create-tier style guide). Phase A repaints the workshop and kiln materials; phases B-D (other families) wait for Jams.
-- **Kit**: `tools/pixel_kit.py` (`Tex`: clumps, streaks, bevel/inset, rivet, dent, line, `strip`; CLEAR = see-through)
-  and `tools/palette.py` (one hue-shifted ramp per material, darkest first; `python3 tools/palette.py out.png` swatches
-  them). A painter imports a ramp and paints steps; it never writes a colour.
-- **Owner**: `tools/kiln_textures.py` paints all 72 `textures/block/workshop/*` and `textures/block/kiln/*` (same names,
-  sizes and layouts as before; no model changed). `gen_item_models.py`, `gen_station_tiers.py`, `gen_station_floors.py`
-  and `gen_station_parts.py` call `kiln_textures.write_workshop(names)` for the names they used to paint;
-  `gen_kiln_look.py` calls `write_all()`. Deterministic.
-- **Guard**: `TextureQualityTest` fails on a block texture over 12 colours (strips 12 a frame, 16 in all; `*_glow`
-  exempt) unless it is in `src/test/resources/texture_allowlist.txt` (945 today), and fails when a listed texture now
-  passes or no longer exists, so the list only shrinks. `python3 tools/texture_check.py [folders]` reports colours,
-  gradient runs (more than 3 same-way ramp steps) and off-palette colours; `--write-allowlist` regenerates the list.
-- **Sheets**: `python3 tools/texture_sheet.py textures <before> <after> <label> out.png` and
-  `VANILLA=<assets root> python3 tools/texture_sheet.py stations out.png`; phase A's are in
-  `/mnt/project-files/polish/create-tier-2026-11-15/previews/09/`.
-- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` on master moves a few model coordinates (zfight nudges
-  that drifted before this pass); this pass did not commit those.
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (revision 2: vanilla is the
+benchmark, colour count is not a measure). rf808's indexed repaint (4 to 10 colours in hard shapes) was rejected by
+Jams ("the existing brass and carpet are better") and is gone.
+- **Kept**: 65 of the 72 workshop and kiln textures are byte-identical to `0d333cc`. Their painters are copied
+  unchanged into `tools/kiln_textures.py` (from the old kiln_textures, `gen_item_models.py`, `gen_station_tiers.py`,
+  `gen_station_floors.py`, `gen_station_parts.py`; `gen_item_models`' `coal` is `shop_coal` there), so a rerun gives the
+  same bytes. When unsure, keep.
+- **Repainted softly** (`SOFT` in `kiln_textures.py`): kiln `iron`, `iron_tempered`, `iron_resonant`, workshop `iron`,
+  `anvil`, `anvil_face`, `ink`. They were flat fill with faint noise (tonal range 5 to 18). Now broad soft patches on a
+  10-step hue-shifted ramp (`pixel_kit.ramp`), reference vanilla `anvil` / `anvil_top` / `black_concrete_powder`.
+- **Owner**: `kiln_textures.py` paints all 72; the station generators call `kiln_textures.write_workshop(names)`,
+  `gen_kiln_look.py` calls `write_all()`. `tools/pixel_kit.py` stays (soft painting helpers); `palette.py` was removed.
+  `gen_decor.py`'s sooted brick now darkens the kept brick evenly (plan 05's decor textures were redrawn to match).
+- **Guard**: `TextureQualityTest` fails only on an opaque 16 px block texture with a tonal range under 10 or over 70%
+  dead-flat neighbours, unless listed in `src/test/resources/texture_allowlist.txt` (106 today, none workshop or kiln;
+  shrink-only). `python3 tools/texture_check.py [folders | tex.png ref.png | --write-allowlist]` reports the four
+  vanilla measures (rng, nb, big, flat) for a person to judge beside the reference.
+- **Sheets**: `tools/texture_sheet.py vanilla <before> <now> <vanilla block dir> <label> out.png` (REFS names each
+  texture's vanilla reference) and `stations`; phase A's are `previews/09/rev2_*.png`.
+- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` moves ~30 model coordinates (zfight drift that predates
+  this pass); don't commit those.
 
-Material table additions (plan 09's table, materials defined in phase A):
-
-| Material | Ramp | Signature |
-| --- | --- | --- |
-| Forged steel (anvil bodies) | `STEEL` | Broad hammered patches, 2 or 3 dimples dark above with a lit lip |
-| Polished steel (anvil faces, planish) | `STEEL_BRIGHT` | A hard sheen band across the face, a darker echo, fine scratches |
-| Tier metal | `TEMPERED`, `RESONANT`, `STRAP_TEMPERED` | Same layouts as crude, the tier's ramp; Resonant straps are gilt (`BRASS`) |
-| Copper | `COPPER` + `VERDIGRIS` | Dimples, rolled edge, verdigris creeping in one corner |
-| Burlap | `BURLAP` | 2 x 2 over-under weave, a slub, one stain low down |
-| Book cloth | `CLOTH_RED/BLUE/GREEN` + `BRASS` | Rubbed border, gilt bands at rows 3 and 12, a worn corner |
-| Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
-| Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
-| Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
 ## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
 
 - Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead

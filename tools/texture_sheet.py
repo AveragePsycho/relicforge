@@ -3,6 +3,9 @@
 
   python3 tools/texture_sheet.py textures <before dir> <after dir> <label> out.png
       every PNG in <after dir> beside the same file in <before dir>: large, and tiled 3 x 3, with its colour count.
+  python3 tools/texture_sheet.py vanilla <before dir> <after dir> <vanilla block dir> <label> out.png
+      plan 09 rev 2: before | now | the material's vanilla reference (REFS below), each large and tiled, with the four
+      tone measures (tools/texture_check.py) under each.
   python3 tools/texture_sheet.py stations out.png [title]
       the workshop and kiln stations rendered with today's textures (tools/workshop_preview.py, needs VANILLA).
 """
@@ -61,6 +64,67 @@ def texture_sheet(before, after, label, out, cols=3):
     return out
 
 
+# The vanilla reference each workshop and kiln texture is judged beside (plan 09 rev 2's material table).
+REFS = {
+    'iron': 'anvil', 'iron_plate': 'iron_block', 'iron_tempered': 'anvil', 'iron_resonant': 'anvil', 'band': 'anvil',
+    'band_tempered': 'anvil', 'band_resonant': 'anvil', 'trim': 'iron_block', 'trim_tempered': 'iron_block',
+    'trim_resonant': 'netherite_block', 'anvil': 'anvil', 'anvil_face': 'anvil_top', 'anvil_tempered': 'iron_block',
+    'anvil_resonant': 'netherite_block', 'anvil_face_tempered': 'iron_block', 'anvil_face_resonant': 'netherite_block',
+    'door': 'iron_door_bottom', 'door_tempered': 'iron_door_bottom', 'door_resonant': 'iron_door_bottom',
+    'forge_door': 'iron_door_bottom', 'forge_door_tempered': 'iron_door_bottom', 'forge_door_resonant': 'iron_door_bottom',
+    'grate': 'iron_bars', 'brass': 'copper_block', 'copper': 'copper_block', 'strap_tempered': 'iron_block',
+    'strap_resonant': 'gold_block', 'brick': 'bricks', 'brick_alt': 'bricks', 'brick_top': 'nether_bricks',
+    'stone': 'stone_bricks', 'stone_dark': 'deepslate_bricks', 'mouth': 'furnace_front', 'glow': 'magma',
+    'embers': 'magma', 'coal': 'coal_block', 'fire': 'fire_0', 'flame': 'fire_0', 'soul_band': 'soul_fire_0',
+    'planks': 'spruce_planks', 'log_side': 'spruce_log', 'log_top': 'spruce_log_top', 'leather': 'brown_wool',
+    'glass': 'glass', 'water': 'water_still', 'ink': 'black_concrete_powder', 'paper': 'birch_planks',
+    'pages': 'bookshelf', 'book_red': 'red_wool', 'book_blue': 'blue_wool', 'book_green': 'green_wool',
+    'sack': 'hay_block_side', 'cork': 'mushroom_stem', 'candle': 'white_candle', 'candle_top': 'white_wool',
+    'wax': 'red_concrete_powder', 'brew': 'amethyst_block', 'amethyst': 'amethyst_block', 'marble': 'calcite',
+    'powder': 'white_concrete_powder', 'rune_plate': 'purpur_block', 'planish': 'iron_block',
+    'inlay_tempered': 'iron_block', 'inlay_resonant': 'netherite_block', 'plaque_tempered': 'iron_block',
+    'plaque_resonant': 'netherite_block', 'chip_tempered': 'diamond_block', 'chip_resonant': 'amethyst_block',
+}
+
+
+def vanilla_sheet(before, after, van, label, out, only=None):
+    from texture_check import measure
+    names = sorted(f for f in os.listdir(after) if f.endswith('.png') and (only is None or f[:-4] in only))
+    sc, tile = 6, 2
+    cell = 16 * sc + 6 + 48 * tile
+    row_h = 16 * sc + 44
+    W, H = 3 * (cell + 14) + 190, 40 + len(names) * row_h
+    sheet = Image.new('RGB', (W, H), BG)
+    d = ImageDraw.Draw(sheet)
+    d.text((10, 10), f'{label}: 0d333cc (before) | now | vanilla reference. rng tonal range, nb neighbour step, '
+                     f'big hard edges, flat dead-flat share', fill=HEAD)
+    for i, n in enumerate(names):
+        y = 34 + i * row_h
+        ref = REFS.get(n[:-4])
+        d.text((10, y + 30), n[:-4], fill=INK)
+        same = os.path.exists(os.path.join(before, n)) and \
+            open(os.path.join(before, n), 'rb').read() == open(os.path.join(after, n), 'rb').read()
+        d.text((10, y + 46), 'kept' if same else 'repainted', fill=MUTED if same else HEAD)
+        for k, p in enumerate((os.path.join(before, n), os.path.join(after, n),
+                               os.path.join(van, ref + '.png') if ref else None)):
+            if not p or not os.path.exists(p):
+                continue
+            im = Image.open(p).convert('RGBA')
+            frame = im.crop((0, 0, 16, 16))
+            x = 190 + k * (cell + 14)
+            sheet.paste((70, 70, 76), (x, y, x + 16 * sc, y + 16 * sc))
+            big = frame.resize((16 * sc, 16 * sc), Image.NEAREST)
+            sheet.paste(big, (x, y), big)
+            t = tiled(frame).resize((48 * tile, 48 * tile), Image.NEAREST)
+            sheet.paste((70, 70, 76), (x + 16 * sc + 6, y, x + cell, y + 48 * tile))
+            sheet.paste(t, (x + 16 * sc + 6, y), t)
+            m = measure(p)
+            txt = (f"rng {m['rng']:.0f} nb {m['nb']:.1f} big {m['big']:.2f} flat {m['flat']:.2f}" if m else 'see-through')
+            d.text((x, y + 16 * sc + 3), (ref + ': ' if k == 2 else '') + txt, fill=MUTED)
+    sheet.save(out)
+    return out
+
+
 STATIONS = [
     ('forge_anvil', {}), ('quench_trough', {}), ('bellows_furnace', {}), ('soul_font', {}), ('grindstone_mill', {}),
     ('armourers_stand', {}), ('balance_beam', {}), ('lathe', {}), ('stitching_frame', {}), ('fitters_bench', {}),
@@ -102,5 +166,7 @@ def station_sheet(out, title='stations'):
 if __name__ == '__main__':
     if sys.argv[1] == 'textures':
         print(texture_sheet(*sys.argv[2:6]))
+    elif sys.argv[1] == 'vanilla':
+        print(vanilla_sheet(*sys.argv[2:7]))
     elif sys.argv[1] == 'stations':
         print(station_sheet(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'stations'))

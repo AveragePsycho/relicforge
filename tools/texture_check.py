@@ -1,59 +1,69 @@
 #!/usr/bin/env python3
-"""Texture quality check (plan 09, 2026-11-15). For every block texture: its colour count, the longest run of
-same-direction ramp steps along any row or column (a gradient), and whether its colours all come from the ramps in
-tools/palette.py. The colour limit is what TextureQualityTest enforces; the other two are reported for the painter.
+"""How close is a block texture to vanilla's manner? (plan 09, revision 2, 2026-11-15)
 
-  python3 tools/texture_check.py [folder under textures/block ...]   report (worst first), all block textures if none
+Colour count is NOT the measure (vanilla wool has 42 colours, vanilla copper 8, and both look right). What vanilla
+textures share is tone. Four measures on luminance, all wrapping at the border (so they see tiling), taken on the
+first 16 x 16 frame of every fully opaque block texture:
+
+  rng   tonal range, 95th minus 5th percentile. Too low = featureless mud (old blackened iron was 11; vanilla iron 57).
+  nb    mean step between neighbouring pixels. Too low = flat fill or airbrushed; too high = static or harsh.
+  big   share of neighbour pairs more than 24 apart. Harsh edges: fine on structure (mortar, seams), bad in a field.
+  flat  share of neighbour pairs under 1.5 apart. Dead-flat areas: the "vector art" look.
+
+The numbers find candidates; the eye decides, beside the vanilla reference. TextureQualityTest enforces only the two
+faults that are never right in an opaque block texture: rng under 10, flat over 0.70.
+
+  python3 tools/texture_check.py [folder under textures/block ...]   report, worst first (all block textures if none)
+  python3 tools/texture_check.py <texture.png> <vanilla reference.png> one texture against its reference
   python3 tools/texture_check.py --write-allowlist                     rewrite src/test/resources/texture_allowlist.txt
                                                                        from today's offenders (only ever shrink it)
-Rules, the same as the test: a 16 x 16 texture may hold 12 colours; an animated strip (16 x 16n) 12 a frame and 16 in
-all. Fully clear pixels do not count. Glow layers (names ending _glow) are exempt; GUI, entity, item and font textures
-are not block textures and are not checked.
 """
 import os, sys
 from PIL import Image
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
 BLOCK = 'src/main/resources/assets/relicforge/textures/block'
 ALLOW = 'src/test/resources/texture_allowlist.txt'
-MAX_FRAME, MAX_STRIP, MAX_RUN = 12, 16, 3
+# Middle 80% of vanilla 1.20.1's 531 opaque full-block textures.
+BAND = {'rng': (18, 142), 'nb': (4.4, 32), 'big': (0.0, 0.46), 'flat': (0.16, 0.49)}
+MIN_RANGE, MAX_FLAT = 10, 0.70                                     # the two enforced faults
 
 
-def frames(im):
-    w, h = im.size
-    if h > w and h % w == 0:
-        return [im.crop((0, i * w, w, (i + 1) * w)) for i in range(h // w)]
-    return [im]
-
-
-def colours(im):
-    return {p for p in im.getdata() if p[3] > 0} if hasattr(im, 'getdata') else set()
-
-
-def pixels(im):
-    w, h = im.size
-    px = im.load()
-    return {px[x, y] for y in range(h) for x in range(w) if px[x, y][3] > 0}
-
-
-def problems(path):
-    """[] when the texture passes the colour rule, else reasons."""
+def measure(path):
+    """The four measures, or None for a texture that is not a fully opaque 16 px block texture."""
     im = Image.open(path).convert('RGBA')
-    fs = frames(im)
+    if im.size[0] != 16 or im.size[1] % 16:
+        return None
+    im = im.crop((0, 0, 16, 16)); px = im.load()
+    if any(px[x, y][3] < 255 for x in range(16) for y in range(16)):
+        return None
+    L = [[0.299 * px[x, y][0] + 0.587 * px[x, y][1] + 0.114 * px[x, y][2] for x in range(16)] for y in range(16)]
+    fl = sorted(v for r in L for v in r)
+    nb = [abs(L[y][x] - L[y][(x + 1) % 16]) for y in range(16) for x in range(16)] + \
+         [abs(L[y][x] - L[(y + 1) % 16][x]) for y in range(16) for x in range(16)]
+    return {'rng': round(fl[-13] - fl[12], 1), 'nb': round(sum(nb) / len(nb), 1),
+            'big': round(sum(d > 24 for d in nb) / len(nb), 2), 'flat': round(sum(d < 1.5 for d in nb) / len(nb), 2)}
+
+
+def verdict(m, ref=None):
+    """Faults against vanilla's bands (a measure near the reference's own value passes): for a person to look at."""
     out = []
-    worst = max(len(pixels(f)) for f in fs)
-    if worst > MAX_FRAME:
-        out.append(f'{worst} colours' + (' in a frame' if len(fs) > 1 else ''))
-    if len(fs) > 1:
-        total = len(pixels(im))
-        if total > MAX_STRIP:
-            out.append(f'{total} colours in the strip')
+    for k, (lo, hi) in BAND.items():
+        if lo <= m[k] <= hi:
+            continue
+        if ref and abs(m[k] - ref[k]) <= max(0.35 * ref[k], (hi - lo) * 0.1):
+            continue
+        out.append('%s %s %s' % (k, 'low' if m[k] < lo else 'high', m[k]))
     return out
 
 
-def exempt(rel):
-    return os.path.splitext(os.path.basename(rel))[0].endswith('_glow')
+def enforced(m):
+    """The faults TextureQualityTest fails on."""
+    out = []
+    if m['rng'] < MIN_RANGE:
+        out.append(f"tonal range {m['rng']} under {MIN_RANGE}")
+    if m['flat'] > MAX_FLAT:
+        out.append(f"{m['flat']} of neighbours dead flat, over {MAX_FLAT}")
+    return out
 
 
 def all_textures(folders=None):
@@ -63,73 +73,39 @@ def all_textures(folders=None):
             for f in sorted(files):
                 if f.endswith('.png'):
                     p = os.path.join(d, f)
-                    rel = os.path.relpath(p, BLOCK).replace(os.sep, '/')
-                    if not exempt(rel):
-                        yield rel, p
-
-
-def ramp_index():
-    import palette
-    idx = {}
-    for name, r in palette.all_ramps().items():
-        for i, c in enumerate(r):
-            idx.setdefault(tuple(c), (name, i))
-    return idx
-
-
-def longest_run(im, idx):
-    """The longest run of steps in one direction on one ramp, along any row or column of any frame."""
-    best = 0
-    for f in frames(im):
-        w, h = f.size
-        px = f.load()
-        lines = [[px[x, y] for x in range(w)] for y in range(h)] + [[px[x, y] for y in range(h)] for x in range(w)]
-        for line in lines:
-            run, d0 = 0, 0
-            for a, b in zip(line, line[1:]):
-                ra, rb = idx.get(a[:3]), idx.get(b[:3])
-                if a[3] == 0 or b[3] == 0 or not ra or not rb or ra[0] != rb[0] or ra[1] == rb[1]:
-                    run, d0 = 0, 0
-                    continue
-                d = 1 if rb[1] > ra[1] else -1
-                run = run + 1 if d == d0 else 1
-                d0 = d
-                best = max(best, run)
-    return best
+                    yield os.path.relpath(p, BLOCK).replace(os.sep, '/'), p
 
 
 def report(folders=None):
-    idx = ramp_index()
-    rows = []
-    for rel, p in all_textures(folders):
-        im = Image.open(p).convert('RGBA')
-        cs = pixels(im)
-        off = sum(1 for c in cs if c[:3] not in idx)
-        rows.append((max(len(pixels(f)) for f in frames(im)), longest_run(im, idx), off, rel, problems(p)))
-    rows.sort(key=lambda r: (-r[0], r[3]))
-    bad = [r for r in rows if r[4]]
-    for n, run, off, rel, why in rows:
-        flag = 'FAIL' if why else ('grad' if run > MAX_RUN else ('    ' if off == 0 else 'offp'))
-        print(f'{flag} {n:4d} colours  run {run}  off-palette {off:3d}  {rel}')
-    print(f'\n{len(rows)} textures, {len(bad)} over the colour limit; '
-          f'{sum(1 for r in rows if r[1] > MAX_RUN)} with a gradient run over {MAX_RUN}; '
-          f'{sum(1 for r in rows if r[2] == 0)} fully on palette.py ramps')
-    return bad
+    rows = [(rel, m) for rel, p in all_textures(folders) for m in [measure(p)] if m]
+    rows.sort(key=lambda r: (not enforced(r[1]), not verdict(r[1]), r[0]))
+    for rel, m in rows:
+        e, v = enforced(m), verdict(m)
+        flag = 'FAIL' if e else ('look' if v else '  ok')
+        print(f"{flag}  rng {m['rng']:6.1f}  nb {m['nb']:5.1f}  big {m['big']:4.2f}  flat {m['flat']:4.2f}  {rel}"
+              + ('  ' + '; '.join(e or v) if e or v else ''))
+    print(f'\n{len(rows)} opaque textures; {sum(1 for _, m in rows if enforced(m))} fail the test rules; '
+          f'{sum(1 for _, m in rows if verdict(m))} outside vanilla\'s bands (look at them beside their reference)')
 
 
 def write_allowlist():
-    bad = [rel for rel, p in all_textures() if problems(p)]
+    bad = sorted(rel for rel, p in all_textures() for m in [measure(p)] if m and enforced(m))
+    os.makedirs(os.path.dirname(ALLOW), exist_ok=True)
     with open(ALLOW, 'w') as f:
-        f.write('# Block textures over plan 09\'s colour limit (12 a texture; strips 12 a frame, 16 in all), generated by\n'
-                '# python3 tools/texture_check.py --write-allowlist. TextureQualityTest fails when a texture NOT listed\n'
-                '# here breaks the limit, and when a listed one now passes: repaint, then take its line out. Only shrinks.\n')
-        for rel in sorted(bad):
+        f.write('# Opaque block textures with a tonal range under 10 or over 70% dead-flat neighbours (plan 09 rev 2),\n'
+                '# generated by python3 tools/texture_check.py --write-allowlist. TextureQualityTest fails when a texture\n'
+                '# NOT listed here has either fault, and when a listed one no longer does: take its line out. Only shrinks.\n')
+        for rel in bad:
             f.write(rel + '\n')
     print(f'{len(bad)} textures written to {ALLOW}')
 
 
 if __name__ == '__main__':
-    if '--write-allowlist' in sys.argv:
+    a = sys.argv[1:]
+    if '--write-allowlist' in a:
         write_allowlist()
+    elif a and a[0].endswith('.png'):
+        m = measure(a[0]); r = measure(a[1]) if len(a) > 1 else None
+        print(m, verdict(m, r) or 'ok', ('reference ' + str(r)) if r else '')
     else:
-        report([a for a in sys.argv[1:] if not a.startswith('-')] or None)
+        report(a or None)
