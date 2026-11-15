@@ -14679,3 +14679,42 @@ Not playtested. Every wing regrows from the new kit the next time it's empty (`S
   pieces), `WaymarkRulesTest`.
 - **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
   own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.
+
+## RFNUM: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
+and worn variants, waits for Jams's OK on the previews). Not playtested.
+
+- **What it is.** Building blocks from the places a player has been. The place blocks stay unbreakable; decor blocks
+  are new ids (`decor_*`) reusing the place textures. 30 blocks and 2 Swatch items:
+  - Workshop (no Swatch): Seared Brick (4 bricks + coal, shapeless, 4), Sooted Seared Brick (4 Seared Brick + coal),
+    Seared Tile (stonecutter); each with stairs, slab, wall.
+  - Lobby: Yellowed Wallpaper and Yellowed Lattice Wallpaper (stonecutter between them), Office Carpet + Thin Office
+    Carpet, Ceiling Tile (+ stairs, slab, wall), Light Panel.
+  - Pool Rooms: Pool Tile and Pool Tile Trim (stonecutter between them; both with stairs, slab, wall), Pool Light.
+- **Swatches** (`block/decor/SwatchItem`): a ring of 8 plain blocks (oak planks, white wool, smooth stone, quartz block)
+  round a place's Swatch makes 8 decor blocks and gives the Swatch back (crafting remainder). Lamps: glass + glowstone
+  (Light Panel) or glass + sea lantern (Pool Light) round the Swatch, 4. Sources (`block/decor/Swatches`): a level's
+  Department Head hands one to everyone who struck it, on every kill (`DepartmentHead.dropCustomDeathLoot`, after the
+  Stacks deed); a Lost Property on that level holds one 5% of the time (`LostPropertyBlock.use`). No chat line.
+  Swatches can't be copied; a recipe (Swatch + book) is one line if Jams wants that.
+- **Blocks.** `DecorPanelBlock` (wallpaper: `part` = base/mid/crown/single from the same block above and below; skirting
+  at the foot, crown at the top, both on a lone block). `LightPanelBlock` (FACING from the clicked face, light 15, a
+  redstone signal switches it off with a 4-tick delay). `PoolLightBlock` (the same plus waterlogging and a housing
+  shape turned per facing). Stairs, slabs, walls and the thin carpet are vanilla classes.
+- **Generators.** `tools/gen_decor.py` owns the table (`DECOR`) and writes blockstates, models, loot (slabs drop 2 when
+  double), recipes under `data/relicforge/recipes/decor/`, tags (mineable pickaxe/axe, wool, wool_carpets, stairs,
+  slabs, walls, block and item), lang, `registry/DecorBlocks.java` and `core/decor/DecorPalette.java`. It also paints
+  `textures/block/decor/` (Sooted Seared Brick and two variants, three more Seared Tiles from `kiln_textures.brick`),
+  which the tiling test needed: seared tile repeated the same four tones every block. Seared Brick, Sooted and Seared
+  Tile pick a random variant per position. `tools/gen_swatches.py` writes the Swatch item models (a sample book: cloth
+  boards in the place's wall colour, page block, lifted front board, three fanned 4x3 px chips, a brass clasp) and
+  `textures/item/swatch/`.
+- **Tab**: "Relic Forge: Decor" (`ModCreativeTabs.DECOR`).
+- **Sounds**: nearest vanilla sets (deepslate bricks/tiles, wood, wool, stone, calcite, glass), marked `TODO(plan 07)`.
+- **Previews**: `python3 tools/decor_preview.py <dir>` (tiling walls 6x4 and floors 6x6, a room corner per place from
+  above and from below, the Swatches, the lamps lit and off), in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/05-decor-palette/`. `workshop_preview.Scene` now picks a
+  random-variant model per position (stable hash) instead of always the first.
+- **Tests**: `core/decor/DecorTableTest` (files, tags, lang, a recipe path from plain blocks and Swatches for every block,
+  Swatch levels, no secret place). Registrations use literal ids so `RegistryIdsTest` sees them.

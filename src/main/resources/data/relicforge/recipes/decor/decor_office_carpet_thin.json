@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CC"
+ ],
+ "key": {
+  "C": {
+   "item": "relicforge:decor_office_carpet"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_office_carpet_thin",
+  "count": 3
+ }
+}

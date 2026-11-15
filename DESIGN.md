@@ -4424,3 +4424,14 @@ vanilla blocks.
   bore, so a kiln reads as one build. Plain stone keeps the seared brick.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
+
+## RFNUM: decor from the places you have been (create-tier plan 05, phase A)
+
+- **The place stays the place.** Backrooms, Annex, Archivist and Vault blocks stay unbreakable. Decor is a separate set
+  of blocks that wears their textures, so a base can show where its builders have been without strip-mining a level.
+- **Earned in the place, shared freely.** Each place has a Swatch, from its Department Head (one to every striker, every
+  kill) or now and then its Lost Property. Crafting never uses it up, so one Swatch can be lent around a server and a
+  late joiner is never locked out. The Workshop's seared brick needs none: the workshop is the player's own place.
+- **No secrets.** Nothing from the Archivist, the Annex, the Research Floor, Off-Plan or any Vault becomes decor.
+- **Clean by default.** Decor uses the cleanest variant of each place texture; worn looks will be separate blocks
+  (phase B), so the builder chooses the mood.

@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_pool_tile_trim"
+ },
+ "result": "relicforge:decor_pool_tile_trim_slab",
+ "count": 2
+}

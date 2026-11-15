@@ -102,8 +102,9 @@ def matches(when, props):
     return all(str(props.get(k, '')) in str(v).split('|') for k, v in when.items())
 
 
-def state_models(block, props):
-    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file."""
+def state_models(block, props, pos=None):
+    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file. A random-variant list
+    picks one by weight from a hash of {pos} (stable per position, like the game; the first one without a pos)."""
     p = _path(block, 'blockstates', 'json')
     bs = json.load(open(p))
     props = dict({'wall': 'seared'}, **props)   # kiln drains and ducts: seared brick unless a wall stone is named
@@ -118,7 +119,7 @@ def state_models(block, props):
         if best is None:
             best = next(iter(bs['variants'].values()))
         if isinstance(best, list):
-            best = best[0]
+            best = pick(best, pos)
         out.append((best['model'], best.get('x', 0), best.get('y', 0)))
     else:
         for part in bs['multipart']:
@@ -130,6 +131,20 @@ def state_models(block, props):
     return out
 
 
+def pick(choices, pos):
+    if pos is None:
+        return choices[0]
+    h = (int(pos[0]) * 73856093) ^ (int(pos[1]) * 19349663) ^ (int(pos[2]) * 83492791)
+    h = (h * 2654435761) & 0xFFFFFFFF
+    total = sum(c.get('weight', 1) for c in choices)
+    r = h % total
+    for c in choices:
+        r -= c.get('weight', 1)
+        if r < 0:
+            return c
+    return choices[-1]
+
+
 class Scene:
     def __init__(self):
         self.blocks = []  # (pos, [(model, x, y)])
@@ -138,7 +153,7 @@ class Scene:
     def put(self, pos, block, **props):
         if ':' not in block:
             block = 'minecraft:' + block
-        self.blocks.append((pos, state_models(block, props)))
+        self.blocks.append((pos, state_models(block, props, pos)))
         return self
 
     def put_model(self, pos, model, x=0, y=0):

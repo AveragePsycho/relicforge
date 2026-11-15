@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "relicforge:block/kiln/brick_top",
+  "top": "relicforge:block/kiln/brick_top",
+  "side": "relicforge:block/kiln/brick_top"
+ }
+}

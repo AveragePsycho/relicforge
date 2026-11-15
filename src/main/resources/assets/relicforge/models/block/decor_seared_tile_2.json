@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "relicforge:block/decor/seared_tile_2"
+ }
+}

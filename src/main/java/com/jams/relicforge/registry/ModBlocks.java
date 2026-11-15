@@ -1012,5 +1012,6 @@ public final class ModBlocks {
 
     static {
         StationPartBlocks.blocks(); // rf765: every station part's own block
+        DecorBlocks.blocks(); // plan 05: the decor palette
     }
 }

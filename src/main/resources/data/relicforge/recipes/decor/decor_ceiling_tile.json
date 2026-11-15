@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:smooth_stone"
+  },
+  "S": {
+   "item": "relicforge:swatch_lobby"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_ceiling_tile",
+  "count": 8
+ }
+}
