@@ -25,10 +25,14 @@ public final class LivingGameTests {
         BlockPos at = t.absolutePos(new BlockPos(4, 2, 4));
         if (!(t.getLevel().getBlockEntity(at) instanceof LivingBlockEntity)) t.fail("a placed Kiln Bellows has a living block entity");
         t.getLevel().removeBlockEntity(at);
-        if (t.getLevel().getBlockEntity(at) != null) t.fail("the block entity is gone, as in a world saved before");
-        int healed = LivingHeal.heal(t.getLevel().getChunkAt(at));
+        // Level.getBlockEntity would make a fresh one on the spot; CHECK only looks, as a chunk loaded from an old save has none.
+        var chunk = t.getLevel().getChunkAt(at);
+        if (chunk.getBlockEntity(at, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) != null)
+            t.fail("the block entity is gone, as in a world saved before");
+        int healed = LivingHeal.heal(chunk);
         if (healed < 1) t.fail("the heal found the bare bellows, healed " + healed);
-        if (!(t.getLevel().getBlockEntity(at) instanceof LivingBlockEntity)) t.fail("the heal gives it back its living block entity");
+        if (!(chunk.getBlockEntity(at, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) instanceof LivingBlockEntity))
+            t.fail("the heal gives it back its living block entity");
         t.succeed();
     }
 
