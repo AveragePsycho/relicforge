@@ -26,18 +26,23 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_fly_loft_rooms as fly  # noqa: E402
 from gen_fly_loft_rooms import st, AIR  # noqa: E402
+from wing_architecture import Architecture, Roles, MASS, DIRS, bays, slab  # noqa: E402
 
 BASE = os.path.join('src', 'main', 'resources', 'data', 'relicforge', 'structures', 'withheld')
 
 
 class Wing:
-    def __init__(self, suite, walls, floor, ceiling, light, deco, hang=True):
+    """A wing's palette. `roles` (tools/wing_architecture.py) converts it to the architecture kit; without them its
+    walls are the old random mix of `walls`."""
+    def __init__(self, suite, walls, floor, ceiling, light, deco, hang=True, roles=None):
         self.suite, self.walls, self.floor, self.ceiling, self.light, self.deco, self.hang = suite, walls, floor, ceiling, light, deco, hang
+        self.roles = roles
 
 
-class Room(fly.Room):
+class Room(Architecture, fly.Room):
     def __init__(self, wing, name, sx, sy, sz, seed):
         self.wing = wing
+        self.lamps = []
         super().__init__(name, sx, sy, sz, seed)
         for x in range(1, sx - 1):
             for z in range(1, sz - 1):
@@ -47,6 +52,8 @@ class Room(fly.Room):
         self.cells.update({})
 
     def brick(self):
+        if self.wing.roles:
+            return MASS       # coursed by dress()
         r, acc = self.rng.random(), 0
         for s, w in self.wing.walls:
             acc += w
@@ -55,8 +62,11 @@ class Room(fly.Room):
         return self.wing.walls[0][0]
 
     def lamp(self, x, z, drop=1):
-        """A light hung from the ceiling (or set in it, for wings whose lights are ceiling panels)."""
-        if self.wing.hang:
+        """A light hung from the ceiling (or set in it, for wings whose lights are ceiling panels). A converted wing
+        only notes it: dress() hangs it once the beams are in."""
+        if self.wing.roles:
+            self.lamps.append((x, z, drop))
+        elif self.wing.hang:
             self.chain(x, z, self.sy - 2, self.sy - 1 - drop, lantern=True)
         else:
             self.set(x, self.sy - 1, z, self.wing.light)
@@ -69,6 +79,11 @@ class Room(fly.Room):
         for x, z in spots[:n]:
             if self.cells[x, y, z] == AIR:
                 self.set(x, y, z, self.rng.choice(self.wing.deco))
+
+    def finish(self):
+        if self.wing.roles:
+            self.dress()
+        return self
 
     def write_to(self):
         out = os.path.join(BASE, self.wing.suite)
@@ -331,6 +346,104 @@ def drawers(w):
     return [r]
 
 
+# ---- the Unwoven Knot's set pieces (cradle: a weaver's hall under an End island) ----------------------------------
+
+def pillar(axis):
+    return st('purpur_pillar', axis=axis)
+
+
+def hanging_cradle(r, x, z):
+    """Chains from the ceiling to a hub and a cross of slab arms, four chains down from the arms, a froglight held
+    between them on a slab cradle. Hung high: its basket is at least four over the floor and out of every way."""
+    top = r.sy - 2
+    while top > 1 and r.cells[x, top, z] != AIR:   # under a beam
+        top -= 1
+    yc = top - 3
+    if yc - 1 < 4:
+        return False
+    arms = [(x + dx, z + dz) for dx, dz in DIRS.values()]
+    cells = [(x, h, z, st('chain', axis='y')) for h in range(yc + 3, top + 1)]
+    cells.append((x, yc + 2, z, pillar('y')))
+    for ax, az in arms:
+        cells += [(ax, yc + 2, az, slab('purpur_slab', 'top')), (ax, yc + 1, az, st('chain', axis='y')),
+                  (ax, yc, az, st('chain', axis='y')), (ax, yc - 1, az, slab('purpur_slab', 'top'))]
+    cells += [(x, yc + 1, z, st('chain', axis='y')), (x, yc, z, st('pearlescent_froglight', axis='y')),
+              (x, yc - 1, z, slab('purpur_slab', 'top'))]
+    if r.put_all(cells):
+        r.lit.append((x, z))
+        return True
+    return False
+
+
+def loom(r, lattice):
+    """A loom against a wall, in the widest bay between two piers away from the doors: a cloth beam along the floor,
+    a top beam under the cornice, warp chains hung between them. `lattice` crosses them with diagonal threads (not in
+    puzzle rooms or arenas, where the threads would make a ladder)."""
+    doors = r.socket_walls()
+    best = None
+    for name, at, (ix, iz), (ax, az), n in r.walls_of():
+        ps = r.piers.get(name, [])
+        for p, q in zip(ps, ps[1:]):
+            if q - p - 1 < 2 or any(p - 1 <= a <= q + 1 for a, _, _ in doors[name]):
+                continue
+            key = (q - p, name, p)
+            if best is None or key > best[0]:
+                best = (key, at, (ix, iz), (ax, az), p, q)
+    if not best:
+        return False
+    _, at, (ix, iz), (ax, az), p, q = best
+    top = r.sy - 3
+    axis = 'x' if ax else 'z'
+    cells = []
+    for a in range(p + 1, q):
+        wx, wz = at(a)
+        x, z = wx + ix, wz + iz
+        cells += [(x, 1, z, pillar(axis)), (x, top, z, pillar(axis))]
+        for y in range(2, top):
+            woven = lattice and ((a + y) % 3 == 0 or (a - y) % 3 == 0)
+            cells.append((x, y, z, st('chain', axis=axis) if woven else st('chain', axis='y')))
+    return r.put_all(cells)
+
+
+def spools(r):
+    """Bolts of thread stacked in a corner: two spools on their sides, a third laid across them."""
+    for cx, cz, sx, sz in ((1, 1, 1, 1), (r.sx - 2, r.sz - 2, -1, -1), (r.sx - 2, 1, -1, 1), (1, r.sz - 2, 1, -1)):
+        floor = 1
+        while floor < r.sy - 2 and r.cells[cx, floor, cz] != AIR:
+            floor += 1
+        cells = []
+        for i in (0, 1):
+            for j in (0, 1):
+                cells.append((cx + sx * i, floor, cz + sz * j, pillar('x')))
+            cells.append((cx, floor + 1, cz + sz * i, pillar('x')))
+        cells += [(cx + sx * 2, floor, cz + sz * j, st('end_rod', facing='east' if sx > 0 else 'west')) for j in (0, 1)]
+        if all(r.cells.get((x, y - 1, z), AIR) != AIR for x, y, z, _ in cells if y == floor) and r.put_all(cells):
+            return True
+    return False
+
+
+def cradle_setpiece(r):
+    """One or two a large room: a hanging cradle where the ceiling is high enough, else a loom, else spools."""
+    puzzle = r.name.startswith('puzzle')
+    if r.name.startswith('arena'):
+        hanging_cradle(r, r.sx // 2, r.sz // 2)
+        spools(r)
+        return
+    if puzzle and r.name.startswith('puzzle_strands'):
+        return      # the pillar field is the set piece; threads near the pegs would be a way across
+    if r.sy >= 10 and hanging_cradle(r, r.sx // 2, r.sz // 2):
+        return
+    if not loom(r, lattice=not puzzle):
+        spools(r)
+
+
+CRADLE = Roles(field=st('end_stone_bricks'), trim=st('purpur_block'), structure=pillar, accent=st('purpur_block'),
+               worn=st('end_stone'), rubble='end_stone_brick_slab', shelf='purpur_slab',
+               sconce=lambda f: st('end_rod', facing=f), glow=st('pearlescent_froglight', axis='y'),
+               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece,
+               rooms={'puzzle_lamps': {'sconces': False}})
+
+
 # ---- the wings ----------------------------------------------------------------------------------------------------
 
 def mod(n):
@@ -343,8 +456,9 @@ WINGS = [
           hang=False), signoff),
     (Wing('pipework', [(st('polished_blackstone_bricks'), 0.5), (st('blackstone'), 0.3), (st('basalt', axis='y'), 0.2)],
           st('smooth_basalt'), st('blackstone'), st('shroomlight'), [barrel(), st('magma_block'), st('chain', axis='y')]), valves),
-    (Wing('cradle', [(st('end_stone_bricks'), 0.6), (st('purpur_block'), 0.3), (st('end_stone'), 0.1)], st('purpur_block'),
-          st('end_stone_bricks'), st('pearlescent_froglight'), [st('purpur_pillar', axis='y'), st('end_rod', facing='up')]), strands),
+    (Wing('cradle', [(st('end_stone_bricks'), 0.6), (st('purpur_block'), 0.3), (st('end_stone'), 0.1)], st('end_stone_bricks'),
+          st('end_stone_bricks'), st('pearlescent_froglight'), [st('purpur_pillar', axis='y'), st('end_rod', facing='up')],
+          roles=CRADLE), strands),
     (Wing('ballast', [(st('waxed_weathered_cut_copper'), 0.5), (st('waxed_cut_copper'), 0.3), (st('iron_block'), 0.2)],
           st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')]), ballast),
     (Wing('ablative', [(st('polished_deepslate'), 0.5), (st('deepslate_tiles'), 0.3), (st('iron_block'), 0.2)], st('deepslate_tiles'),
@@ -363,7 +477,7 @@ WINGS = [
 def all_rooms():
     out = []
     for i, (w, puzzles) in enumerate(WINGS):
-        out.append((w, common(w, 1000 * (i + 2)) + puzzles(w)))
+        out.append((w, [r.finish() for r in common(w, 1000 * (i + 2)) + puzzles(w)]))
     return out
 
 
