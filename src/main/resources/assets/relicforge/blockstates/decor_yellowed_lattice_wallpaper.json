@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "part=base": {
+   "model": "relicforge:block/decor_yellowed_lattice_wallpaper_base"
+  },
+  "part=mid": {
+   "model": "relicforge:block/decor_yellowed_lattice_wallpaper_mid"
+  },
+  "part=crown": {
+   "model": "relicforge:block/decor_yellowed_lattice_wallpaper_crown"
+  },
+  "part=single": {
+   "model": "relicforge:block/decor_yellowed_lattice_wallpaper_single"
+  }
+ }
+}

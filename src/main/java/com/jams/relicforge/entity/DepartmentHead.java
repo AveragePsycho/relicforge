@@ -1718,6 +1718,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         }
         // Transcendent (4A): a fresh deed of the Stacks for everyone who struck it, and their Crew there.
         com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.STACKS, damage.keySet(), position());
+        // Decor (plan 05): its level's Swatch to everyone who struck it, on every kill, so late joiners can catch up.
+        com.jams.relicforge.block.decor.Swatches.handOut(sl, sheet().level(), damage.keySet());
         // rf292: two of its material on a first kill (one for the next Requisition, one towards a Fixtures piece, three
         // forge one); rf473: one on a rematch, so a rematch only pays for the next. Audit 2026-10-25 (P1, Q5 A): each
         // first-timer gets their own two, into their inventory as the relics are; a rematch's one goes to the top share.

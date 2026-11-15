@@ -46,6 +46,12 @@ def load_model(ref):
     return out
 
 
+# Overworld sites (2026-11-15): biome tints for tinted faces (grass and leaves in a temperate forest), by texture.
+TINT = {'minecraft:block/grass_block_top': (0.57, 0.74, 0.35), 'minecraft:block/grass_block_side_overlay': (0.57, 0.74, 0.35),
+        'minecraft:block/grass': (0.57, 0.74, 0.35), 'minecraft:block/oak_leaves': (0.47, 0.67, 0.19),
+        'minecraft:block/spruce_leaves': (0.38, 0.6, 0.38), 'minecraft:block/vine': (0.47, 0.67, 0.19)}
+
+
 def texture(ref):
     if ref in _tex:
         return _tex[ref]
@@ -102,8 +108,9 @@ def matches(when, props):
     return all(str(props.get(k, '')) in str(v).split('|') for k, v in when.items())
 
 
-def state_models(block, props):
-    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file."""
+def state_models(block, props, pos=None):
+    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file. A random-variant list
+    picks one by weight from a hash of {pos} (stable per position, like the game; the first one without a pos)."""
     p = _path(block, 'blockstates', 'json')
     bs = json.load(open(p))
     props = dict({'wall': 'seared'}, **props)   # kiln drains and ducts: seared brick unless a wall stone is named
@@ -118,7 +125,7 @@ def state_models(block, props):
         if best is None:
             best = next(iter(bs['variants'].values()))
         if isinstance(best, list):
-            best = best[0]
+            best = pick(best, pos)
         out.append((best['model'], best.get('x', 0), best.get('y', 0)))
     else:
         for part in bs['multipart']:
@@ -128,6 +135,20 @@ def state_models(block, props):
                     a = a[0]
                 out.append((a['model'], a.get('x', 0), a.get('y', 0)))
     return out
+
+
+def pick(choices, pos):
+    if pos is None:
+        return choices[0]
+    h = (int(pos[0]) * 73856093) ^ (int(pos[1]) * 19349663) ^ (int(pos[2]) * 83492791)
+    h = (h * 2654435761) & 0xFFFFFFFF
+    total = sum(c.get('weight', 1) for c in choices)
+    r = h % total
+    for c in choices:
+        r -= c.get('weight', 1)
+        if r < 0:
+            return c
+    return choices[-1]
 
 
 def _whole(ref):
@@ -161,7 +182,7 @@ class Scene:
         as items and the guide show it; whole=False draws only the static model (put_model adds the moving parts)."""
         if ':' not in block:
             block = 'minecraft:' + block
-        models = state_models(block, props)
+        models = state_models(block, props, pos)
         if whole:
             models = [(_whole(m), x, y) for m, x, y in models]
         self.blocks.append((pos, models))
@@ -200,6 +221,7 @@ class Scene:
                         tex = resolve_tex(m['textures'], spec['texture'])
                         if tex.startswith('#'):
                             continue
+                        tint = TINT.get(tex if ':' in tex else 'minecraft:' + tex) if 'tintindex' in spec else None
                         sel = FACE_CORNERS[face]
                         pts = []
                         for s in sel:
@@ -222,7 +244,10 @@ class Scene:
                         sh = 0.5 * max(0, -n[1]) + 1.0 * max(0, n[1]) + 0.8 * abs(n[2]) + 0.6 * abs(n[0])
                         sh = sh / max(1e-6, abs(n[0]) + abs(n[1]) + abs(n[2]))
                         lit = el.get('shade', True) is False
-                        out.append((pts, n, texture(tex), uv, rot, 1.0 if lit else sh, lit))
+                        img = texture(tex)
+                        if tint is not None:
+                            img = img * np.array([tint[0], tint[1], tint[2], 1.0], np.float32)
+                        out.append((pts, n, img, uv, rot, 1.0 if lit else sh, lit))
         return out
 
     def render(self, path=None, yaw=225, pitch=30, px=96, size=None, bg=(28, 28, 33), ss=2, label=None, centre=None):

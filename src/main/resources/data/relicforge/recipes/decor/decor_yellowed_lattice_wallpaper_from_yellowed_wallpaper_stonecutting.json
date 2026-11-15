@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_yellowed_wallpaper"
+ },
+ "result": "relicforge:decor_yellowed_lattice_wallpaper",
+ "count": 1
+}

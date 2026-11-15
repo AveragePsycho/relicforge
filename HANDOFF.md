@@ -14796,6 +14796,98 @@ Material table additions (plan 09's table, materials defined in phase A):
 | Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
 | Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
 | Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
+## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
+
+- Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead
+  Works are phase B, after Jams's OK).
+- `core/site/SitePlan` (a block list with states and loot-container tags) and `core/site/SitePlans.smithy(v)`: the
+  smithy is built whole (`smithyIntact`), then `ruin(intact, corner, seed)` drops one roof corner and half a side wall
+  (a diagonal tear, the wall in a slope), lays the rubble under the gap and creeps moss in from that side. Three
+  variants: fallen corner, Quench Trough or shelf, cobblestone or brick infill. Deterministic.
+- `Schematic.bytes(...)` factored out of `Schematic.of(BuildDemo)` (Ponder files unchanged, `BuildDemoTest` passes byte
+  for byte); `Schematic.of(SitePlan)` writes a template with block entity tags (the barrel's `LootTable`).
+- Generator: `tools/sites/run.sh` (+ `Sites.java`) writes `data/relicforge/structures/sites/abandoned_smithy_<n>.nbt`.
+  Previews: `tools/sites/preview.py` (grass/leaf tint added to `tools/workshop_preview.py`).
+- Data: `worldgen/structure/abandoned_smithy.json` (jigsaw, beard_thin), `worldgen/template_pool/sites/abandoned_smithy.json`,
+  `worldgen/structure_set/abandoned_smithy.json` (spacing 34, separation 12, salt 1150115001),
+  `tags/worldgen/biome/has_structure/abandoned_smithy.json`, `loot_tables/chests/site_smithy.json`.
+- `SitePlanTest`: intact smithy is a closed workshop room on a stone floor (the anvil's bed touches it, the hammer rack is in
+  its room); the ruin is open and differs only inside `SitePlans.inCollapse`; stations survive; moss under a quarter of
+  blocks; relicforge blocks have blockstates; templates and pool in step.
+- Template is 15 x 13 x 13 (the chimney makes it one taller than the plan's 12).
+- Check in game: `/locate structure relicforge:abandoned_smithy`, `/place structure relicforge:abandoned_smithy`.
+- Known: the Reheating Forge (`bellows_furnace`) always gives light 13 and flame particles, so the "cold" smithy glows.
+  The dome wall feature runs at `top_layer_modification`, after structures, so a smithy that rolls within the wall's
+  apron band (about 180 blocks inside the wall) gets cut by it; rare at the default radius, not guarded.
+## rf810: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+
+(Its commit says rf809; the overworld sites thread took rf809 at the same time.)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
+and worn variants, waits for Jams's OK on the previews). Not playtested.
+
+- **What it is.** Building blocks from the places a player has been. The place blocks stay unbreakable; decor blocks
+  are new ids (`decor_*`) reusing the place textures. 30 blocks and 2 Swatch items:
+  - Workshop (no Swatch): Seared Brick (4 bricks + coal, shapeless, 4), Sooted Seared Brick (4 Seared Brick + coal),
+    Seared Tile (stonecutter); each with stairs, slab, wall.
+  - Lobby: Yellowed Wallpaper and Yellowed Lattice Wallpaper (stonecutter between them), Office Carpet + Thin Office
+    Carpet, Ceiling Tile (+ stairs, slab, wall), Light Panel.
+  - Pool Rooms: Pool Tile and Pool Tile Trim (stonecutter between them; both with stairs, slab, wall), Pool Light.
+- **Swatches** (`block/decor/SwatchItem`): a ring of 8 plain blocks (oak planks, white wool, smooth stone, quartz block)
+  round a place's Swatch makes 8 decor blocks and gives the Swatch back (crafting remainder). Lamps: glass + glowstone
+  (Light Panel) or glass + sea lantern (Pool Light) round the Swatch, 4. Sources (`block/decor/Swatches`): a level's
+  Department Head hands one to everyone who struck it, on every kill (`DepartmentHead.dropCustomDeathLoot`, after the
+  Stacks deed); a Lost Property on that level holds one 5% of the time (`LostPropertyBlock.use`). No chat line.
+  Swatches can't be copied; a recipe (Swatch + book) is one line if Jams wants that.
+- **Blocks.** `DecorPanelBlock` (wallpaper: `part` = base/mid/crown/single from the same block above and below; skirting
+  at the foot, crown at the top, both on a lone block). `LightPanelBlock` (FACING from the clicked face, light 15, a
+  redstone signal switches it off with a 4-tick delay). `PoolLightBlock` (the same plus waterlogging and a housing
+  shape turned per facing). Stairs, slabs, walls and the thin carpet are vanilla classes.
+- **Generators.** `tools/gen_decor.py` owns the table (`DECOR`) and writes blockstates, models, loot (slabs drop 2 when
+  double), recipes under `data/relicforge/recipes/decor/`, tags (mineable pickaxe/axe, wool, wool_carpets, stairs,
+  slabs, walls, block and item), lang, `registry/DecorBlocks.java` and `core/decor/DecorPalette.java`. It also paints
+  `textures/block/decor/` (Sooted Seared Brick and two variants, three more Seared Tiles from `kiln_textures.brick`),
+  which the tiling test needed: seared tile repeated the same four tones every block. Seared Brick, Sooted and Seared
+  Tile pick a random variant per position. `tools/gen_swatches.py` writes the Swatch item models (a sample book: cloth
+  boards in the place's wall colour, page block, lifted front board, three fanned 4x3 px chips, a brass clasp) and
+  `textures/item/swatch/`.
+- **Tab**: "Relic Forge: Decor" (`ModCreativeTabs.DECOR`).
+- **Sounds**: nearest vanilla sets (deepslate bricks/tiles, wood, wool, stone, calcite, glass), marked `TODO(plan 07)`.
+- **Previews**: `python3 tools/decor_preview.py <dir>` (tiling walls 6x4 and floors 6x6, a room corner per place from
+  above and from below, the Swatches, the lamps lit and off), in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/05-decor-palette/`. `workshop_preview.Scene` now picks a
+  random-variant model per position (stable hash) instead of always the first.
+- **Tests**: `core/decor/DecorTableTest` (files, tags, lang, a recipe path from plain blocks and Swatches for every block,
+  Swatch levels, no secret place). Registrations use literal ids so `RegistryIdsTest` sees them.
+## Recipe viewer, phase A (create-tier plan 02, 2026-11-15; not playtested)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/02-recipe-viewer.md`. One JEI plugin, which EMI (the pack runs
+both) shows too. Phase A is the plumbing and the Crushing Wheel; phase B (the other Works, kiln melt and alloys,
+casting, reagents, grit, the per-player reagent reveal) waits for Jams's OK on the look.
+
+- **Dependency**: `build.gradle` compiles against JEI's common and forge API jars (`jei_version=15.56.0.205` in
+  `gradle.properties`, maven.blamejared.com) and runs the full JEI in dev runs; `-PnoJei` leaves it out (CI's GameTest
+  job uses it, so that job proves the mod boots with no viewer). `mods.toml`: `jei` optional, client side. JEI is never
+  bundled. `src/jeiapi/java` holds stand-ins for `tools/compile_check.sh` only (the cloud sandbox can't reach JEI's
+  maven); Gradle never compiles them, so CI proves they match (`src/jeiapi/README.md`).
+- **Code**: `compat/jei/RelicforgeJeiPlugin` (`@JeiPlugin`; nothing else names a JEI type), `WorksCategory` (one class
+  for every Works module, phase B adds the other five ops), `WorksView`, `ViewerRows` (client side: the server's process
+  data from `RelicContent.processes()`, plus the ore rule from the client's furnace recipes and tags, the way
+  `WorksOps.oreMetal` decides it). Pure: `core/viewer/ViewerRecipes` (rows from a `ProcessBook`; `oreCrush` gives 1.5
+  grit as one sure slot and one at 50%, and Deed III's one dust), `core/viewer/ViewerCard` (the picture). Test:
+  `ViewerRecipesTest`.
+- **Look**: `ViewerCard` draws the whole category with fills: `ForgeFrame.inset` (new: the window's face with no shadow
+  outside its box, so nothing spills onto the next recipe), slots cut into the wood, a rune-cut groove whose light runs
+  from input to outputs over 40 ticks (JEI's tick timer), holds, and fades, chances under the outputs in muted ink, and a
+  small Rich flask (tooltip `jei.relicforge.rich`) on Deed III rows. Catalysts: stone bricks (a Crude frame block) and
+  the Artifact Awl.
+- **Preview**: `tools/ui_preview/viewer_preview.sh` (ViewerPreview + ModelIcon, a small offline model renderer for the
+  mod's 3D items) writes `build/viewer_preview/works_crush.png` and `.gif`; copies in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/02-recipe-viewer/`.
+- **Not checked**: anything in game. Whether EMI draws a grey panel behind the walnut one. Grit has no JEI subtype
+  interpreter yet, so "uses" of iron grit also lists other metals' grit rows (phase B). On a dedicated server the rows
+  are built from the data the server sent at login; a later `/reload` doesn't rebuild JEI's list.
+
 
 
 ## rf809: the settings screen (plan 08 part 2, create-tier 2026-11-15)

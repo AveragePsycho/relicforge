@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_seared_tile"
+   },
+   {
+    "model": "relicforge:block/decor_seared_tile_1"
+   },
+   {
+    "model": "relicforge:block/decor_seared_tile_2"
+   },
+   {
+    "model": "relicforge:block/decor_seared_tile_3"
+   }
+  ]
+ }
+}

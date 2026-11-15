@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_seared_brick"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_seared_brick_stairs",
+  "count": 4
+ }
+}

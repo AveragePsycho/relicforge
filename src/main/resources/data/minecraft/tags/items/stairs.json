@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:decor_seared_brick_stairs",
+    "relicforge:decor_sooted_seared_brick_stairs",
+    "relicforge:decor_seared_tile_stairs",
+    "relicforge:decor_ceiling_tile_stairs",
+    "relicforge:decor_pool_tile_stairs",
+    "relicforge:decor_pool_tile_trim_stairs"
+  ]
+}

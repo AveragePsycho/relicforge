@@ -16,9 +16,22 @@ public final class ForgeFrame {
      * {@code seed}), a brass inner outline with a lit top edge, and brass studs in the corners.
      */
     public static void window(StackCellArt.Filler g, int x, int y, int w, int h, long seed) {
+        g.fill(x + 3, y + 4, x + w + 3, y + h + 4, 0x70000000);
+        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, EDGE);
+        body(g, x, y, w, h, seed);
+    }
+
+    /**
+     * {@link #window}'s face alone, drawn inside the box with no edge or shadow outside it: for a panel another screen
+     * places (a recipe viewer's category), where nothing may spill over its neighbours.
+     */
+    public static void inset(StackCellArt.Filler g, int x, int y, int w, int h, long seed) {
+        g.fill(x, y, x + w, y + h, EDGE);
+        body(g, x + 1, y + 1, w - 2, h - 2, seed);
+    }
+
+    private static void body(StackCellArt.Filler g, int x, int y, int w, int h, long seed) {
         int r = x + w, b = y + h;
-        g.fill(x + 3, y + 4, r + 3, b + 4, 0x70000000);
-        g.fill(x - 1, y - 1, r + 1, b + 1, EDGE);
         wood(g, x, y, w, h);
         for (int i = 0; i < Math.max(2, h / 16); i++) {
             seed = seed * 6364136223846793005L + 1442695040888963407L;

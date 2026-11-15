@@ -1,0 +1,15 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_sooted_seared_brick"
+   },
+   {
+    "model": "relicforge:block/decor_sooted_seared_brick_1"
+   },
+   {
+    "model": "relicforge:block/decor_sooted_seared_brick_2"
+   }
+  ]
+ }
+}
