@@ -1,5 +1,6 @@
 # Compiles the mod and runs the core JUnit suite on every push and pull request to master.
-# A second job starts a GameTest server and runs the in-game tests (gametest/, the workshop's so far).
+# A second job starts a GameTest server and runs the in-game tests (gametest/, the workshop's so far), without JEI
+# (-PnoJei), so it also proves the mod loads with no recipe viewer installed.
 name: CI
 
 on:
@@ -74,7 +75,7 @@ jobs:
           cache-read-only: true
 
       - name: In-game tests (GameTest server)
-        run: bash ./gradlew runGameTestServer --stacktrace
+        run: bash ./gradlew runGameTestServer -PnoJei --stacktrace
 
       - name: Server log
         if: failure()

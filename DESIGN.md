@@ -4424,3 +4424,12 @@ vanilla blocks.
   bore, so a kiln reads as one build. Plain stone keeps the seared brick.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
+
+## The recipe viewer (create-tier plan 02, phase A, 2026-11-15)
+
+With JEI installed (and EMI, which shows JEI's categories), the recipe and uses keys open the mod's own categories,
+drawn in the Forge Kit's walnut and brass. Phase A has the Crushing Wheel: every raw ore and ore block a furnace smelts
+to an ingot (1 grit sure, a second at 50%; worked Rich, 1 dust) and every crush data recipe, with chances under the
+outputs. The viewer shows only what a player learns by working a thing once; no secret content, no info pages of text.
+The mod runs the same with no viewer installed. The rest (the other Works, kiln, casting, reagents) is phase B.
+

@@ -16338,5 +16338,7 @@
   "relicforge.ponder.frame_ticker.text_1": "A Ticker is one frame block with its rune on any open face. Its writ runs across the frame blocks around it.",
   "relicforge.ponder.frame_ticker.text_2": "Tally with the Signal mark reads the redstone at the mark's block, and Ring sends it out again. These glyphs need a Tempered frame or better.",
   "relicforge.ponder.frame_ticker.text_3": "The quill leaves the seal heading up the wall, or north on a top face. Left and Right turn it to keep it on the frame.",
-  "relicforge.ponder.frame_ticker.text_4": "It works no items. Its writ only reads and sends signals, such as redstone."
+  "relicforge.ponder.frame_ticker.text_4": "It works no items. Its writ only reads and sends signals, such as redstone.",
+  "jei.relicforge.works_crush": "Crushing Wheel",
+  "jei.relicforge.rich": "Deed III: works only with a Rich flask."
 }

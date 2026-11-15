@@ -14679,3 +14679,32 @@ Not playtested. Every wing regrows from the new kit the next time it's empty (`S
   pieces), `WaymarkRulesTest`.
 - **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
   own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.
+
+## Recipe viewer, phase A (create-tier plan 02, 2026-11-15; not playtested)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/02-recipe-viewer.md`. One JEI plugin, which EMI (the pack runs
+both) shows too. Phase A is the plumbing and the Crushing Wheel; phase B (the other Works, kiln melt and alloys,
+casting, reagents, grit, the per-player reagent reveal) waits for Jams's OK on the look.
+
+- **Dependency**: `build.gradle` compiles against JEI's common and forge API jars (`jei_version=15.56.0.205` in
+  `gradle.properties`, maven.blamejared.com) and runs the full JEI in dev runs; `-PnoJei` leaves it out (CI's GameTest
+  job uses it, so that job proves the mod boots with no viewer). `mods.toml`: `jei` optional, client side. JEI is never
+  bundled. `src/jeiapi/java` holds stand-ins for `tools/compile_check.sh` only (the cloud sandbox can't reach JEI's
+  maven); Gradle never compiles them, so CI proves they match (`src/jeiapi/README.md`).
+- **Code**: `compat/jei/RelicforgeJeiPlugin` (`@JeiPlugin`; nothing else names a JEI type), `WorksCategory` (one class
+  for every Works module, phase B adds the other five ops), `WorksView`, `ViewerRows` (client side: the server's process
+  data from `RelicContent.processes()`, plus the ore rule from the client's furnace recipes and tags, the way
+  `WorksOps.oreMetal` decides it). Pure: `core/viewer/ViewerRecipes` (rows from a `ProcessBook`; `oreCrush` gives 1.5
+  grit as one sure slot and one at 50%, and Deed III's one dust), `core/viewer/ViewerCard` (the picture). Test:
+  `ViewerRecipesTest`.
+- **Look**: `ViewerCard` draws the whole category with fills: `ForgeFrame.inset` (new: the window's face with no shadow
+  outside its box, so nothing spills onto the next recipe), slots cut into the wood, a rune-cut groove whose light runs
+  from input to outputs over 40 ticks (JEI's tick timer), holds, and fades, chances under the outputs in muted ink, and a
+  small Rich flask (tooltip `jei.relicforge.rich`) on Deed III rows. Catalysts: stone bricks (a Crude frame block) and
+  the Artifact Awl.
+- **Preview**: `tools/ui_preview/viewer_preview.sh` (ViewerPreview + ModelIcon, a small offline model renderer for the
+  mod's 3D items) writes `build/viewer_preview/works_crush.png` and `.gif`; copies in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/02-recipe-viewer/`.
+- **Not checked**: anything in game. Whether EMI draws a grey panel behind the walnut one. Grit has no JEI subtype
+  interpreter yet, so "uses" of iron grit also lists other metals' grit rows (phase B). On a dedicated server the rows
+  are built from the data the server sent at login; a later `/reload` doesn't rebuild JEI's list.
