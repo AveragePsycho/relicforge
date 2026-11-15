@@ -14717,6 +14717,7 @@ Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-
   apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
 - **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
   No offline particle preview exists, so nothing here has been seen yet.
+
 ## rf809: the settings screen (plan 08 part 2, create-tier 2026-11-15)
 
 Every client option can now be changed in game. Not playtested.
