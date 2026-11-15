@@ -4424,3 +4424,12 @@ vanilla blocks.
   bore, so a kiln reads as one build. Plain stone keeps the seared brick.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
+
+## rf809: overworld sites (create-tier plan 06, phase A)
+
+The overworld gets small, common ruins that teach by being looked at, with no text. The first is the **Abandoned Smithy**
+(about one per 500 blocks in forests, taiga, plains, meadows and hills): a timber and stone smithy with a brick chimney,
+its Reheating Forge under the hood, a Forge Anvil on its bed in front, a hammer rack on the back wall, a Quench Trough or
+a shelf on the dry side and a barrel in the dry corner. One roof corner and half a side wall have fallen in. Mended, it is
+a closed workshop room on a stone floor, so the stations work. Everything in it may be taken; the barrel holds raw iron
+and copper, coal, flint, sometimes a station part and a Common shard or two. Templates come from `core/site/SitePlans`.

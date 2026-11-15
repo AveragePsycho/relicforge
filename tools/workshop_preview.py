@@ -46,6 +46,12 @@ def load_model(ref):
     return out
 
 
+# Overworld sites (2026-11-15): biome tints for tinted faces (grass and leaves in a temperate forest), by texture.
+TINT = {'minecraft:block/grass_block_top': (0.57, 0.74, 0.35), 'minecraft:block/grass_block_side_overlay': (0.57, 0.74, 0.35),
+        'minecraft:block/grass': (0.57, 0.74, 0.35), 'minecraft:block/oak_leaves': (0.47, 0.67, 0.19),
+        'minecraft:block/spruce_leaves': (0.38, 0.6, 0.38), 'minecraft:block/vine': (0.47, 0.67, 0.19)}
+
+
 def texture(ref):
     if ref in _tex:
         return _tex[ref]
@@ -165,6 +171,7 @@ class Scene:
                         tex = resolve_tex(m['textures'], spec['texture'])
                         if tex.startswith('#'):
                             continue
+                        tint = TINT.get(tex if ':' in tex else 'minecraft:' + tex) if 'tintindex' in spec else None
                         sel = FACE_CORNERS[face]
                         pts = []
                         for s in sel:
@@ -183,7 +190,10 @@ class Scene:
                         sh = 0.5 * max(0, -n[1]) + 1.0 * max(0, n[1]) + 0.8 * abs(n[2]) + 0.6 * abs(n[0])
                         sh = sh / max(1e-6, abs(n[0]) + abs(n[1]) + abs(n[2]))
                         lit = el.get('shade', True) is False
-                        out.append((pts, n, texture(tex), uv, rot, 1.0 if lit else sh, lit))
+                        img = texture(tex)
+                        if tint is not None:
+                            img = img * np.array([tint[0], tint[1], tint[2], 1.0], np.float32)
+                        out.append((pts, n, img, uv, rot, 1.0 if lit else sh, lit))
         return out
 
     def render(self, path=None, yaw=225, pitch=30, px=96, size=None, bg=(28, 28, 33), ss=2, label=None):

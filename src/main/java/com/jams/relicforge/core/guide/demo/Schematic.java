@@ -38,6 +38,15 @@ public final class Schematic {
             String[] joins = joins(at, id, b.x(), b.y(), b.z(), b.facing());
             blocks.add(new int[]{b.x(), b.y(), b.z(), state(palette, states, id, id.startsWith("relicforge:") ? b.facing() : -1, joins)});
         }
+        return bytes(size, states, blocks, null);
+    }
+
+    /**
+     * Overworld sites (plan 06): a structure file's bytes from a palette ({@code states}: id, then property name and value
+     * pairs), its blocks ({@code x, y, z, palette index}) and, for each block, its block entity's string tags as name and
+     * value pairs ({@code nbt}, null for none at all; an entry null for a block without one). No entities.
+     */
+    public static byte[] bytes(int[] size, List<String[]> states, List<int[]> blocks, List<String[]> nbt) {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(bytes))) {
@@ -75,11 +84,23 @@ public final class Schematic {
                 name(out, "blocks");
                 out.writeByte(10);
                 out.writeInt(blocks.size());
-                for (int[] b : blocks) {
+                for (int i = 0; i < blocks.size(); i++) {
+                    int[] b = blocks.get(i);
                     intList(out, "pos", new int[]{b[0], b[1], b[2]});
                     out.writeByte(3);
                     name(out, "state");
                     out.writeInt(b[3]);
+                    String[] tags = nbt == null ? null : nbt.get(i);
+                    if (tags != null) {
+                        out.writeByte(10);
+                        name(out, "nbt");
+                        for (int t = 0; t + 1 < tags.length; t += 2) {
+                            out.writeByte(8);
+                            name(out, tags[t]);
+                            name(out, tags[t + 1]);
+                        }
+                        out.writeByte(0);
+                    }
                     out.writeByte(0);
                 }
                 out.writeByte(0);
@@ -88,6 +109,37 @@ public final class Schematic {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Overworld sites (plan 06): a site's template, as the structure file the jigsaw places
+     * ({@code data/relicforge/structures/sites/<name>.nbt}). No base plate; blocks in the plan's order, palette in the order
+     * states are first met, a loot container's tags on its block. Air is written (it clears the land); voids are not.
+     */
+    public static byte[] of(com.jams.relicforge.core.site.SitePlan plan) {
+        Map<String, Integer> palette = new LinkedHashMap<>();
+        List<String[]> states = new ArrayList<>();
+        List<int[]> blocks = new ArrayList<>();
+        List<String[]> nbt = new ArrayList<>();
+        for (com.jams.relicforge.core.site.SitePlan.Block b : plan.blocks()) {
+            String[] s = b.state();
+            int at = palette.computeIfAbsent(String.join(",", s), k -> {
+                states.add(s);
+                return states.size() - 1;
+            });
+            blocks.add(new int[]{b.x(), b.y(), b.z(), at});
+            if (b.nbt().isEmpty()) nbt.add(null);
+            else {
+                String[] tags = new String[2 * b.nbt().size()];
+                int i = 0;
+                for (Map.Entry<String, String> e : b.nbt().entrySet()) {
+                    tags[i++] = e.getKey();
+                    tags[i++] = e.getValue();
+                }
+                nbt.add(tags);
+            }
+        }
+        return bytes(plan.size(), states, blocks, nbt);
     }
 
     private static final String[] SIDES = {"north", "east", "south", "west", "up", "down"};

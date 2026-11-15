@@ -1,0 +1,33 @@
+{
+  "name": "relicforge:sites/abandoned_smithy",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "projection": "rigid",
+        "location": "relicforge:sites/abandoned_smithy_0",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "projection": "rigid",
+        "location": "relicforge:sites/abandoned_smithy_1",
+        "processors": "minecraft:empty"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "projection": "rigid",
+        "location": "relicforge:sites/abandoned_smithy_2",
+        "processors": "minecraft:empty"
+      }
+    }
+  ]
+}
