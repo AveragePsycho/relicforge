@@ -50,6 +50,8 @@ final class GuideBlocks {
             ps.translate(p.x(), p.y(), p.z());
             MultiBufferSource tinted = p.tint() == 1f ? buffers : rt -> new Tinted(buffers.getBuffer(rt), p.tint());
             dispatcher.renderSingleBlock(state, ps, tinted, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            // Plan 01: a living block's moving parts are not in its block model; draw them at rest.
+            com.jams.relicforge.client.living.LivingRenderer.drawAtRest(state, ps, tinted, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             ps.popPose();
         }
         buffers.endBatch();

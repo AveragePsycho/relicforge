@@ -4430,6 +4430,15 @@ vanilla blocks.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
 
+## Living workshop blocks (Create-tier plan 01, phase A, 2026-11-15)
+
+Workshop and lab blocks move when they work, for everyone near, from the same station moments that already draw their
+particles. A moving part is its own model, taken out of the block's model and drawn by a block entity renderer about a
+real axle or hinge; motion is client-only, cosmetic and never saved, and the server never ticks for it. Three kinds:
+idle (slow, constant, out of step between neighbours: a water wheel in water), impulse (fast attack, slow settle, one
+small overshoot: a bellows pump), run (spins up, holds while beats keep coming, spins down slowly: a grinding wheel).
+Built so far: the Kiln Bellows, the Grindstone Mill's wheel and the Grinding Wheel, the Water Wheel. Blocks placed
+before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
 ## rf809: decor from the places you have been (create-tier plan 05, phase A)
 
 - **The place stays the place.** Backrooms, Annex, Archivist and Vault blocks stay unbreakable. Decor is a separate set

@@ -58,6 +58,9 @@ public final class ClientRegistration {
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
         // rf750 (forging rework): what the shelves, casting tables and Soul Fonts hold.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SHELF.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        // Plan 01 (living blocks): moving parts of the workshop's blocks (the part blocks and the station cores).
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.LIVING.get(), com.jams.relicforge.client.living.LivingRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.WORKSHOP_STATION.get(), com.jams.relicforge.client.living.LivingRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.CASTING_TABLE.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SOUL_FONT.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.KILN_TANK.get(), com.jams.relicforge.client.workshop.KilnTankRenderer::new); // rf779d
@@ -129,6 +132,7 @@ public final class ClientRegistration {
     @SubscribeEvent
     public static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(com.jams.relicforge.client.blight.RotorRenderer.RING);
+        com.jams.relicforge.client.living.LivingRenderer.register(event); // plan 01: living blocks' moving parts
         com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
 
     }

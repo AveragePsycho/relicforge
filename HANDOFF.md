@@ -14717,6 +14717,85 @@ Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-
   apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
 - **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
   No offline particle preview exists, so nothing here has been seen yet.
+## Create-tier 01 phase A: living workshop blocks (Jams 2026-11-15, plan `polish/create-tier-2026-11-15/01-living-blocks.md`)
+
+The framework for workshop and lab blocks whose parts move, and three pilots. **Not playtested.**
+- **Pilots**: the Kiln Bellows (a pump brings its board down 18 degrees about the hinge at the nozzle in 3 ticks, the
+  bag's four pleats squash to meet it, back over 14 ticks with one 3 degree swing past level); the Grindstone Mill's
+  wheel and the Grinding Wheel part (axle, stone and crank run at 24 degrees a tick while a smith grinds, up in 10 ticks,
+  down in 40, front of the wheel coming down to the tool rest; two embers a tick off the rim above half speed); the
+  Water Wheel (1.5 degrees a tick while water touches it, checked every 40 ticks, a drop off the top paddle every 15 to
+  25 ticks; still when dry). The Water Wheel was rebuilt as an octagon rim with eight paddles so no corner leaves the
+  block at any turn.
+- **Core** `core/living/`: `PartSpec` (model, pivot in pixels, axis, motion TURN/SWING/SLIDE/SQUASH, kind
+  IDLE/IMPULSE/RUN, the `StationMove`s it hears, amount, attack/settle ticks, overshoot, wet), `PartState` (`kick`,
+  `sustain`, `idle`, `tick`, `value(partial)`; impulses ease to full then settle on a `Spring` fitted to the settle
+  ticks and overshoot by `PartState.fit`), `LivingSpec` (+ `Emit`: rim sparks or drips), `LivingSpecs` (the table, by
+  block id path). Test `LivingMotionTest` (7).
+- **Models**: `gen_station_parts.py` and `gen_station_cores.py` mark moving elements with `moving(name, ...)`;
+  `write_living` writes `block/<id>` (static, parts taken out), `block/<id>__<part>` (part alone, at rest) and
+  `block/<id>__whole` (items, guide, previews). Tiered stations share one part model under the base name
+  (`grindstone_mill__wheel`). Item models point at `__whole`.
+- **Blocks**: `block/living/LivingBlockEntity` (holds nothing, never ticks; type `ModBlockEntities.LIVING`, valid for
+  every `LivingPartBlock`), `LivingPartBlock extends StationPartBlock implements EntityBlock` (the generator emits it for
+  parts with moving elements), `LivingHeal` (on chunk load, next tick: every living block saved without a block entity
+  gets one; `heal(chunk)`). Station cores keep `StationBlockEntity`.
+- **Client** `client/living/ClientLiving` (states by position, made when first drawn, stepped within 48 blocks, frozen
+  beyond, dropped when the block goes or the level unloads; `cue(move, at)` kicks listeners within 5 blocks, called at
+  the top of `StationVfx.play`), `LivingRenderer` (one renderer for `LIVING` and `WORKSHOP_STATION`: facing turn, then
+  the part about its pivot; lit and shaded like a block via `tesselateWithoutAO`; at rest in the guide, Ponder and
+  beyond 48 blocks; view distance 256), `client/vfx/LivingVfx` (own `ember` and `droplet` sprites, density setting).
+  `GuideBlocks` draws parts at rest (`LivingRenderer.drawAtRest`).
+- **Beats**: `StationMove.GRIND` and `ForgeFxPacket.Kind.GRIND` appended (append only, ordinals travel). `GrindScreen`
+  sends it every 10 ticks while the wheel turns; the server plays a quiet `grind` to everyone but the grinder and sends
+  the cue. A RUN part takes each beat as 15 more ticks. Kiln stoking (`Kilns.stoke`) now sends a PUMP cue instead of
+  vanilla flame particles, so the bellows squeeze when the kiln is pumped. Any STRIKE_* beat swings the smith's arm for
+  onlookers.
+- **Previews**: `tools/living_preview.py OUT` (GIFs from the real core rules via `tools/living_preview/LivingDump.java`);
+  `workshop_preview.Scene.put` draws living blocks `__whole` (`whole=False` for the static one), `put_model(...,
+  move=...)` poses a part, `point()` draws sparks; `preview_models` and `forge_preview` use `__whole`. GIFs in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/01/`.
+- **Tests**: `LivingMotionTest`; GameTests `LivingGameTests` (a placed bellows has its block entity, a stripped one is
+  healed; every living part block has one).
+- **Phase B** (after Jams's OK): the rest of the plan's table (treadle, flywheel, lathe, anvil heads, hoist, beam,
+  heddles, ratchets, laps, altar ring, lab mortar, drips and fires), appending TURN, TREAD, DIP, STITCH, DRAW, FACET,
+  LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
+- **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
+  the GameTests run only on CI.
+## Texture quality, plan 09 phase A (2026-11-15, not playtested; waiting on Jams's look approval)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (supersedes section 4 of the
+create-tier style guide). Phase A repaints the workshop and kiln materials; phases B-D (other families) wait for Jams.
+- **Kit**: `tools/pixel_kit.py` (`Tex`: clumps, streaks, bevel/inset, rivet, dent, line, `strip`; CLEAR = see-through)
+  and `tools/palette.py` (one hue-shifted ramp per material, darkest first; `python3 tools/palette.py out.png` swatches
+  them). A painter imports a ramp and paints steps; it never writes a colour.
+- **Owner**: `tools/kiln_textures.py` paints all 72 `textures/block/workshop/*` and `textures/block/kiln/*` (same names,
+  sizes and layouts as before; no model changed). `gen_item_models.py`, `gen_station_tiers.py`, `gen_station_floors.py`
+  and `gen_station_parts.py` call `kiln_textures.write_workshop(names)` for the names they used to paint;
+  `gen_kiln_look.py` calls `write_all()`. Deterministic.
+- **Guard**: `TextureQualityTest` fails on a block texture over 12 colours (strips 12 a frame, 16 in all; `*_glow`
+  exempt) unless it is in `src/test/resources/texture_allowlist.txt` (945 today), and fails when a listed texture now
+  passes or no longer exists, so the list only shrinks. `python3 tools/texture_check.py [folders]` reports colours,
+  gradient runs (more than 3 same-way ramp steps) and off-palette colours; `--write-allowlist` regenerates the list.
+- **Sheets**: `python3 tools/texture_sheet.py textures <before> <after> <label> out.png` and
+  `VANILLA=<assets root> python3 tools/texture_sheet.py stations out.png`; phase A's are in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/09/`.
+- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` on master moves a few model coordinates (zfight nudges
+  that drifted before this pass); this pass did not commit those.
+
+Material table additions (plan 09's table, materials defined in phase A):
+
+| Material | Ramp | Signature |
+| --- | --- | --- |
+| Forged steel (anvil bodies) | `STEEL` | Broad hammered patches, 2 or 3 dimples dark above with a lit lip |
+| Polished steel (anvil faces, planish) | `STEEL_BRIGHT` | A hard sheen band across the face, a darker echo, fine scratches |
+| Tier metal | `TEMPERED`, `RESONANT`, `STRAP_TEMPERED` | Same layouts as crude, the tier's ramp; Resonant straps are gilt (`BRASS`) |
+| Copper | `COPPER` + `VERDIGRIS` | Dimples, rolled edge, verdigris creeping in one corner |
+| Burlap | `BURLAP` | 2 x 2 over-under weave, a slub, one stain low down |
+| Book cloth | `CLOTH_RED/BLUE/GREEN` + `BRASS` | Rubbed border, gilt bands at rows 3 and 12, a worn corner |
+| Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
+| Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
+| Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
 ## rf809: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places

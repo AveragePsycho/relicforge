@@ -180,24 +180,19 @@ LOST_PROPERTY_CHANCE = 0.05   # a Lost Property opened on a Swatch's level holds
 SOOT = (40, 34, 32)
 
 
-def sooted_brick(seed=15, soot_seed=5150):
-    """The workshop's seared brick (kiln_textures.brick) with soot settled on it: each brick takes its own amount, so a
-    wall reads as fired and used without a pattern repeating per block. Mortar goes darker still."""
-    im = kt.brick(seed)
+def sooted_brick(seed=15, k=0.42):
+    """The workshop's seared brick (kiln_textures.brick, plan 09's indexed pixel art) with soot settled on it: every brick
+    shows its soot streaks (soot=1), and each ramp colour is pulled toward soot by the same amount, so the texture stays
+    indexed on one ramp (the brick's, a step under) and tiles exactly as the clean brick does."""
+    import palette as P
+    im = kt.brick(seed, soot=1.0)
+    clean = {tuple(c[:3]) for c in list(P.SEARED) + list(P.MORTAR)}
     px = im.load()
-    rnd = random.Random(soot_seed)
-    amount = {}
     for y in range(16):
-        r = y // 4
-        off = 4 if r % 2 else 0
         for x in range(16):
-            key = (r, ((x - off) % 16) // 8)
-            if key not in amount:
-                amount[key] = rnd.uniform(0.3, 0.62)
             c = px[x, y]
-            k = amount[key] if c[:3] != kt.MORTAR else 0.5
-            n = rnd.uniform(-3, 3)
-            px[x, y] = tuple(kt.clamp(c[i] * (1 - k) + SOOT[i] * k + n) for i in range(3)) + (255,)
+            d = k if tuple(c[:3]) in clean else k * 0.8
+            px[x, y] = tuple(int(round(c[i] * (1 - d) + SOOT[i] * d)) for i in range(3)) + (c[3],)
     return im
 
 
@@ -205,8 +200,8 @@ def textures():
     """decor/: the sooted brick and its two variants, and three more seared tiles (kiln_textures.brick top=True with
     other seeds) so a tiled floor or wall doesn't repeat the same four tones every block."""
     os.makedirs(f'{A}/textures/block/decor', exist_ok=True)
-    for i, (seed, soot) in enumerate(((15, 5150), (16, 5151), (17, 5152))):
-        sooted_brick(seed, soot).save(f'{A}/textures/block/decor/sooted_seared_brick{"_" + str(i) if i else ""}.png')
+    for i, seed in enumerate((15, 16, 17)):
+        sooted_brick(seed).save(f'{A}/textures/block/decor/sooted_seared_brick{"_" + str(i) if i else ""}.png')
     for i, seed in enumerate((31, 32, 33), 1):
         kt.brick(seed, top=True).save(f'{A}/textures/block/decor/seared_tile_{i}.png')
 

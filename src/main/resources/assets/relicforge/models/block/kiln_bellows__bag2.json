@@ -1,0 +1,46 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "planks": "relicforge:block/workshop/planks",
+  "leather": "relicforge:block/workshop/leather",
+  "iron": "relicforge:block/workshop/iron",
+  "brass": "relicforge:block/workshop/brass",
+  "dark": "relicforge:block/workshop/stone_dark",
+  "particle": "relicforge:block/workshop/planks"
+ },
+ "elements": [
+  {
+   "from": [
+    3.5,
+    3,
+    9.25
+   ],
+   "to": [
+    12.5,
+    7,
+    11.625
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leather"
+    },
+    "south": {
+     "texture": "#leather"
+    },
+    "east": {
+     "texture": "#leather"
+    },
+    "west": {
+     "texture": "#leather"
+    },
+    "up": {
+     "texture": "#leather"
+    },
+    "down": {
+     "texture": "#leather"
+    }
+   }
+  }
+ ]
+}

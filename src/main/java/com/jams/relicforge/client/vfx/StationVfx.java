@@ -21,6 +21,7 @@ final class StationVfx {
             GOLD = 0xFFE7A0, WHITE_GOLD = 0xFFF6DC, BREW = 0x7FE0B0;
 
     static void play(Fx f, Vec3 a, Vec3 b, float r, StationMove move, int rgb) {
+        com.jams.relicforge.client.living.ClientLiving.cue(move, a); // plan 01: the moving parts near it answer the beat
         int rank = rgb == 0 ? GOLD : rgb;
         switch (move) {
             case PUMP -> embers(f, a, 5, 0.04f, rank);

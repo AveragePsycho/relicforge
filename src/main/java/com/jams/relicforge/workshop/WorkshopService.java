@@ -1423,7 +1423,15 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
             case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), com.jams.relicforge.registry.ModSounds.forge("ring_true"), 0.8f, 1.2f, StationMove.RING, rgb);
             case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, StationMove.RUNE, rgb);
             case OVERHEAT -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("drip"), 0.7f, 0.9f, StationMove.OVERHEAT, rgb);
+            case GRIND -> {
+                // Plan 01: the mill's wheel keeps turning for onlookers; the grinder already hears the wheel in the screen.
+                level.playSound(player, msg.pos(), com.jams.relicforge.registry.ModSounds.forge("grind"), SoundSource.BLOCKS, 0.3f, 1.1f);
+                StationFx.play(level, StationMove.GRIND, rgb, c);
+            }
         }
+        // Plan 01: onlookers see the smith's arm come down with the blow.
+        if (msg.kind() == ForgeFxPacket.Kind.STRIKE_PERFECT || msg.kind() == ForgeFxPacket.Kind.STRIKE_GOOD
+                || msg.kind() == ForgeFxPacket.Kind.STRIKE_MISS) player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
     }
 
     /** The rank of the work in the player's hand at a stage, or null. */

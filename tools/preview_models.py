@@ -171,10 +171,13 @@ if __name__ == '__main__':
     front = {'rotation': [20, 160, 0], 'scale': [0.8, 0.8, 0.8]}
 
     def block_model(name, tier=None):
+        # Plan 01 (living blocks): a moving block's whole model (its parts at rest) where there is one.
+        def best(n):
+            return f'relicforge:block/{n}__whole' if os.path.exists(f'{ROOT}/models/block/{n}__whole.json') else f'relicforge:block/{n}'
         if tier and os.path.exists(f'{ROOT}/models/block/{name}_{tier}.json'):
-            return resolve(load(f'relicforge:block/{name}_{tier}'))
+            return resolve(load(best(f'{name}_{tier}')))
         if tier: print(f'missing block/{name}_{tier}.json, using base model', file=sys.stderr)
-        return resolve(load(f'relicforge:block/{name}'))
+        return resolve(load(best(name)))
 
     rows = [(name, block_model(name), block_model(name, 'tempered'), block_model(name, 'resonant')) for name in BLOCKS]
     # One frame for the whole sheet so sizes compare across stations; ends up around fit 0.7 for y=24 gems.
