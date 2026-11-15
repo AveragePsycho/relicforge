@@ -1,5 +1,6 @@
 package com.jams.relicforge.client;
 
+import com.jams.relicforge.core.ui.SettingsArt;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Client-only settings, in config/relicforge-client.toml. */
@@ -213,6 +214,181 @@ public final class ClientConfig {
             .defineInRange("crewY", 0.4, 0.0, 1.0);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    // --- the settings screen (plan 08) ------------------------------------------------------------
+
+    /**
+     * One option as the settings screen ({@code client/ui/SettingsScreen}) shows it: the value, the tab it sits on, how a
+     * number reads and how far one step moves it. Its control follows its type (a lever for a BooleanValue, a slider for
+     * a DoubleValue or IntValue, a cycling plaque for an EnumValue); a slider's range is the spec's own.
+     */
+    public record Option(ForgeConfigSpec.ConfigValue<?> value, SettingsArt.Tab tab, SettingsArt.Unit unit, double step) {
+        public String name() {
+            java.util.List<String> path = value.getPath();
+            return path.get(path.size() - 1);
+        }
+
+        private ForgeConfigSpec.ValueSpec spec() {
+            return SPEC.getSpec().get(value.getPath());
+        }
+
+        /** The label's lang key, the spec's translation key (the footer's tooltip is this plus ".tooltip"). */
+        public String label() {
+            return spec().getTranslationKey();
+        }
+
+        public SettingsArt.Kind kind() {
+            if (value instanceof ForgeConfigSpec.BooleanValue) return SettingsArt.Kind.TOGGLE;
+            if (value instanceof ForgeConfigSpec.EnumValue<?>) return SettingsArt.Kind.CYCLE;
+            return SettingsArt.Kind.SLIDER;
+        }
+
+        public double min() {
+            ForgeConfigSpec.Range<?> r = spec().getRange();
+            return r == null ? 0 : ((Number) r.getMin()).doubleValue();
+        }
+
+        public double max() {
+            ForgeConfigSpec.Range<?> r = spec().getRange();
+            return r == null ? 1 : ((Number) r.getMax()).doubleValue();
+        }
+
+        /** The value now, or its default before the config has loaded. */
+        public Object current() {
+            if (!SPEC.isLoaded()) return value.getDefault();
+            try {
+                return value.get();
+            } catch (IllegalStateException notLoadedYet) {
+                return value.getDefault();
+            }
+        }
+
+        /** An enum option's choices, in declared order. */
+        private Enum<?>[] choices() {
+            return ((Enum<?>) value.getDefault()).getDeclaringClass().getEnumConstants();
+        }
+
+        /** The choices' lang keys: {@code screen.relicforge.settings.choice.<name>.<choice>}. */
+        public java.util.List<String> choiceKeys() {
+            if (kind() != SettingsArt.Kind.CYCLE) return java.util.List.of();
+            java.util.List<String> out = new java.util.ArrayList<>();
+            for (Enum<?> e : choices()) out.add("screen.relicforge.settings.choice." + name() + "." + e.name().toLowerCase(java.util.Locale.ROOT));
+            return out;
+        }
+
+        private double asNumber(Object v) {
+            if (v instanceof Boolean b) return b ? 1 : 0;
+            if (v instanceof Enum<?> e) return e.ordinal();
+            return ((Number) v).doubleValue();
+        }
+
+        /** The option as a row to draw; {@code lever} is where a toggle's lever is drawn now (0 off to 1 on). */
+        public SettingsArt.Row row(float lever) {
+            SettingsArt.Kind k = kind();
+            double min = k == SettingsArt.Kind.SLIDER ? min() : 0, max = k == SettingsArt.Kind.SLIDER ? max() : 1;
+            return new SettingsArt.Row(name(), label(), k, asNumber(current()), min, max, step, asNumber(value.getDefault()), unit,
+                    choiceKeys(), lever);
+        }
+
+        /** Sets the option at once (not yet saved): a toggle on at 0.5 and up, a slider to the number, a cycle to that choice. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public void set(double v) {
+            Object to;
+            if (value instanceof ForgeConfigSpec.BooleanValue) to = v >= 0.5;
+            else if (value instanceof ForgeConfigSpec.IntValue) to = (int) Math.round(v);
+            else if (value instanceof ForgeConfigSpec.EnumValue<?>) {
+                Enum<?>[] all = choices();
+                to = all[Math.floorMod((int) Math.round(v), all.length)];
+            } else to = v;
+            if (to.equals(current()) || !SPEC.isLoaded()) return;
+            try {
+                ((ForgeConfigSpec.ConfigValue) value).set(to);
+            } catch (RuntimeException notLoadedYet) {
+                // no config to write into yet
+            }
+        }
+
+        /** Back to how the mod ships. */
+        public void reset() {
+            set(asNumber(value.getDefault()));
+        }
+    }
+
+    private static Option toggle(ForgeConfigSpec.BooleanValue v, SettingsArt.Tab tab) {
+        return new Option(v, tab, SettingsArt.Unit.TIMES, 1);
+    }
+
+    private static Option slider(ForgeConfigSpec.ConfigValue<?> v, SettingsArt.Tab tab, SettingsArt.Unit unit, double step) {
+        return new Option(v, tab, unit, step);
+    }
+
+    /**
+     * Every option, in the order the settings screen shows it, each on its tab. A new option shows up in game by being
+     * added here; {@code SettingsListTest} fails while one is missing.
+     */
+    public static final java.util.List<Option> OPTIONS;
+
+    static {
+        SettingsArt.Tab fx = SettingsArt.Tab.EFFECTS, sound = SettingsArt.Tab.SOUND, sky = SettingsArt.Tab.SKY,
+                hud = SettingsArt.Tab.HUD, forge = SettingsArt.Tab.FORGING;
+        SettingsArt.Unit times = SettingsArt.Unit.TIMES, percent = SettingsArt.Unit.PERCENT, share = SettingsArt.Unit.SHARE,
+                blocks = SettingsArt.Unit.BLOCKS, px = SettingsArt.Unit.PIXELS;
+        OPTIONS = java.util.List.of(
+                slider(VFX_DENSITY, fx, times, 0.1),
+                toggle(PHYSICAL_VFX, fx),
+                toggle(SCREEN_DISTORTION, fx),
+                slider(SCREEN_EFFECTS, fx, times, 0.1),
+                slider(PAIN_FEEDBACK, fx, percent, 0.05),
+                toggle(HIT_FEEDBACK, fx),
+                toggle(HIT_STOP, fx),
+                toggle(DROP_BEAMS, fx),
+                toggle(STATIC_GRAIN, fx),
+                new Option(WRIT_VFX, fx, times, 1),
+
+                slider(BACKROOMS_HUM, sound, percent, 0.05),
+                slider(PLANT_DRONE, sound, percent, 0.05),
+                slider(INTERSTICE_HUM, sound, percent, 0.05),
+                slider(FEEDBACK_VOLUME, sound, percent, 0.05),
+                slider(WRIT_SOUND, sound, percent, 0.05),
+
+                toggle(INDOOR_SKY, sky),
+                toggle(INDOOR_SKY_UNDER_SHADERS, sky),
+                slider(SHADER_SKY_CONTRAST, sky, times, 0.05),
+                slider(SHADER_SKY_BRIGHTNESS, sky, times, 0.05),
+                toggle(WALL_LOD, sky),
+                slider(INTERSTICE_RIPPLES, sky, percent, 0.05),
+                toggle(INTERSTICE_SWAY, sky),
+                toggle(LOOKING_GLASS_FLIP, sky),
+
+                toggle(SHOW_OWN_STACKS, hud),
+                toggle(SHOW_CREATURE_STACKS, hud),
+                slider(CREATURE_STACK_RANGE, hud, blocks, 1),
+                slider(CORNER_HUD_OFFSET, hud, px, 1),
+                slider(MINIMAP_SIZE, hud, px, 4),
+                toggle(MINIMAP_RIGHT, hud),
+                toggle(SHOW_TITLES, hud),
+                toggle(SHOW_CREW, hud),
+                slider(CREW_X, hud, share, 0.01),
+                slider(CREW_Y, hud, share, 0.01),
+                toggle(ADVANCEMENT_BINDER, hud),
+
+                slider(FORGE_WINDOW, forge, times, 0.05),
+                toggle(FORGE_SKIP, forge));
+    }
+
+    /** The options on one tab, in screen order. */
+    public static java.util.List<Option> options(SettingsArt.Tab tab) {
+        return OPTIONS.stream().filter(o -> o.tab() == tab).toList();
+    }
+
+    /** Writes the settings file (when the settings screen closes). */
+    public static void save() {
+        try {
+            SPEC.save();
+        } catch (RuntimeException notLoadedYet) {
+            // nothing to save into yet
+        }
+    }
 
     public static boolean showCrew() {
         try {

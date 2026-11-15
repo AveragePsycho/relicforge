@@ -92,6 +92,8 @@ public class RelicForge {
         com.jams.relicforge.archivist.inside.InsideContent.init(); // inside the Archivist: ring one's generator, keeper and boarding seat
         com.jams.relicforge.clay.ClayContent.init(); // the Clay Art cornerstone's clay figures
         context.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT)
+            com.jams.relicforge.client.ui.SettingsScreen.register(context); // plan 08: the Mods list's Config button
         context.registerConfig(ModConfig.Type.SERVER, com.jams.relicforge.config.ServerConfig.SPEC); // per world: Backrooms, Annex, spawning
     }
 

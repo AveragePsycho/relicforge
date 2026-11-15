@@ -26,6 +26,19 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  * tick finds someone near again.
  */
 public class FluorescentPanelBlock extends Block implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
     public static final DirectionProperty FACING = BlockStateProperties.FACING;

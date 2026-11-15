@@ -29,14 +29,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * it faces its placer, has a tier, and upgrades with a diamond or netherite; using it with the brew in hand runs its
  * stage ({@link LabService}).
  */
-public class LabStationBlock extends HorizontalDirectionalBlock {
+public class LabStationBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
     private final LabStation station;
     private final VoxelShape[] shapes = new VoxelShape[4];
 
     public LabStationBlock(LabStation station, Properties properties, double[][] boxes) {
         super(properties);
         this.station = station;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StationTier.PROPERTY, StationTier.CRUDE));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StationTier.PROPERTY, StationTier.CRUDE).setValue(com.jams.relicforge.block.Waterlog.WATERLOGGED, false));
         for (Direction d : Direction.Plane.HORIZONTAL) shapes[d.get2DDataValue()] = WorkshopStationBlock.shape(boxes, d);
     }
 
@@ -46,13 +46,33 @@ public class LabStationBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, StationTier.PROPERTY);
+        builder.add(FACING, StationTier.PROPERTY, com.jams.relicforge.block.Waterlog.WATERLOGGED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return com.jams.relicforge.block.Waterlog.placed(defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()), context);
     }
+
+    // Plan 07 (block feel): waterlogging (block.Waterlog); blocks on core.workshop.DryBlocks refuse water.
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockState state) {
+        return com.jams.relicforge.block.Waterlog.fluid(state);
+    }
+
+    @Override
+    public boolean canPlaceLiquid(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state, net.minecraft.world.level.material.Fluid fluid) {
+        return !com.jams.relicforge.block.Waterlog.dry(this) && net.minecraft.world.level.block.SimpleWaterloggedBlock.super.canPlaceLiquid(level, pos, state, fluid);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public BlockState updateShape(BlockState state, Direction dir, BlockState other, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+        com.jams.relicforge.block.Waterlog.tick(state, level, pos);
+        return super.updateShape(state, dir, other, level, pos, otherPos);
+    }
+
 
     @Override
     public BlockState rotate(BlockState state, Rotation rotation) {

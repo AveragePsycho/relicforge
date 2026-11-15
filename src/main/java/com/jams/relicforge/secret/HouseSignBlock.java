@@ -20,6 +20,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the wall behind it, {@link #FACING} the way it faces. Nothing to bump into; it is drawn by its block entity.
  */
 public class HouseSignBlock extends BaseEntityBlock {
+
+    // Plan 07 (block feel): turns with a structure or schematic (block.Turn).
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+        return com.jams.relicforge.block.Turn.rotate(state, rotation);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.block.Mirror mirror) {
+        return com.jams.relicforge.block.Turn.mirror(state, mirror);
+    }
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape NORTH = Block.box(1, 2, 15, 15, 14, 16), SOUTH = Block.box(1, 2, 0, 15, 14, 1),
             WEST = Block.box(15, 2, 1, 16, 14, 15), EAST = Block.box(0, 2, 1, 1, 14, 15);

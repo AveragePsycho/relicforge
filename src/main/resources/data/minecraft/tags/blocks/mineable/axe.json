@@ -37,6 +37,8 @@
     "relicforge:wire_ratchet",
     "relicforge:rune_shelf",
     "relicforge:rune_book_stand",
-    "relicforge:kiln_bellows"
+    "relicforge:kiln_bellows",
+    "relicforge:decor_yellowed_wallpaper",
+    "relicforge:decor_yellowed_lattice_wallpaper"
   ]
 }

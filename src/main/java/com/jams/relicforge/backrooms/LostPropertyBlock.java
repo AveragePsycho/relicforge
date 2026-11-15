@@ -118,6 +118,8 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
             ItemStack sundry = com.jams.relicforge.sundry.SundryNbt.toStack(g);
             if (!player.getInventory().add(sundry)) player.drop(sundry, false);
         }
+        // Decor (plan 05): now and then the place's Swatch, left behind by someone who had one.
+        com.jams.relicforge.block.decor.Swatches.lostProperty(sl, floor.level(), player);
         player.displayClientMessage(Component.translatable("lost_property.relicforge." + floor.level())
                 .withStyle(s -> s.withColor(floor.colour()).withItalic(true)), true);
         return InteractionResult.CONSUME;

@@ -26,7 +26,7 @@ public final class ModBlocks {
             () -> new RelicForgeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(2.0f, 6.0f) // bare hands break and drop it (about 3 s); a pickaxe is faster
-                    .sound(SoundType.AMETHYST)
+                    .sound(ModSoundTypes.SEARED) // plan 07: the kiln family's own fired brick
                     .noOcclusion()
                     .lightLevel(state -> 12),
                     new double[][]{{0, 0, 0, 16, 16, 16}})); // rf767: the Casting Forge, a block of the kiln's wall
@@ -73,7 +73,7 @@ public final class ModBlocks {
                     new double[][]{{0, 0, 13, 16, 16, 16}, {0, 0, 4, 2, 16, 13}, {14, 0, 4, 16, 16, 13}, {0, 6, 4, 16, 7.5, 13}, {0, 0, 4, 16, 1.5, 13}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.CastingTableBlock> CASTING_TABLE = BLOCKS.register("casting_table",
             () -> new com.jams.relicforge.block.forge.CastingTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    .strength(2.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(),
                     new double[][]{{1, 0, 1, 4, 10, 4}, {12, 0, 1, 15, 10, 4}, {1, 0, 12, 4, 10, 15}, {12, 0, 12, 15, 10, 15}, {0, 10, 0, 16, 13, 16}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.PatternBenchBlock> PATTERN_BENCH = BLOCKS.register("pattern_bench",
             () -> new com.jams.relicforge.block.forge.PatternBenchBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
@@ -81,7 +81,7 @@ public final class ModBlocks {
                     new double[][]{{0, 0, 1, 16, 12, 15}, {2, 12, 3, 9, 14, 11}, {10, 12, 2, 15, 16, 7}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.ChimneyBlock> CHIMNEY = BLOCKS.register("forge_chimney",
             () -> new com.jams.relicforge.block.forge.ChimneyBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    .strength(2.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(),
                     new double[][]{{2, 0, 2, 14, 16, 14}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> HAMMER_RACK = BLOCKS.register("hammer_rack",
             () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
@@ -147,37 +147,37 @@ public final class ModBlocks {
 
     public static final RegistryObject<com.jams.relicforge.block.forge.PourChannelBlock> POUR_CHANNEL = BLOCKS.register("pour_channel",
             () -> new com.jams.relicforge.block.forge.PourChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion()));
+                    .strength(2.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion()));
 
     /** rf770 (liquids step 2): the kiln's way out (tools/gen_kiln_parts.py writes their models). */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnDrainBlock> KILN_DRAIN = BLOCKS.register("kiln_drain",
             () -> new com.jams.relicforge.block.forge.KilnDrainBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion(), // its bore is set into it
+                    .strength(3.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(), // its bore is set into it
                     new double[][]{{0, 0, 0, 16, 16, 16}}));
     /** rf771: the kiln's fuel store, its window lit when lava stands in it. */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnTankBlock> KILN_TANK = BLOCKS.register("kiln_tank",
             () -> new com.jams.relicforge.block.forge.KilnTankBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion()
+                    .strength(3.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion()
                     .lightLevel(st -> st.getValue(com.jams.relicforge.block.forge.KilnTankBlock.LAVA)
                             && st.getValue(com.jams.relicforge.block.forge.KilnTankBlock.FILL) > 0 ? 10 : 0),
                     new double[][]{{0, 0, 0, 16, 16, 16}}));
     /** rf772: joins another hollow to the kiln; the Casting Basin casts a block from the pour. */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnDuctBlock> KILN_DUCT = BLOCKS.register("kiln_duct",
             () -> new com.jams.relicforge.block.forge.KilnDuctBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion(),
+                    .strength(3.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(),
                     new double[][]{{0, 0, 0, 16, 16, 16}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> CASTING_BASIN = BLOCKS.register("casting_basin",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(2.5f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),
+                    .strength(2.5f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(),
                     new double[][]{{1, 0, 1, 15, 3, 15}, {0, 3, 0, 16, 14, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.BASIN));
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> FAUCET = BLOCKS.register("faucet",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(2.0f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),
+                    .strength(2.0f, 6.0f).sound(ModSoundTypes.BRASSWARE).noOcclusion(),
                     new double[][]{{4, 4, 14, 12, 12, 16}, {5, 4, 3, 11, 9, 14}, {5, 12, 7, 11, 13, 12}},
                     com.jams.relicforge.block.forge.KilnPartBlock.Role.FAUCET));
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> OUTPUT_SPOUT = BLOCKS.register("output_spout",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(2.0f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),
+                    .strength(2.0f, 6.0f).sound(ModSoundTypes.SEARED).noOcclusion(),
                     new double[][]{{4, 10, 4, 12, 16, 12}, {6, 4, 6, 10, 10, 10}, {7, 0, 7, 9, 4, 9}},
                     com.jams.relicforge.block.forge.KilnPartBlock.Role.SPOUT));
 
@@ -204,7 +204,7 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> CRUCIBLE = lab(com.jams.relicforge.block.LabStation.CRUCIBLE,
             SoundType.METAL, 2.0f, 9, new double[][]{{1, 0, 1, 15, 2.5, 15}, {2.5, 2.5, 2.5, 13.5, 12.5, 13.5}});
     public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> ALEMBIC = lab(com.jams.relicforge.block.LabStation.ALEMBIC,
-            SoundType.GLASS, 1.5f, 6, new double[][]{{1, 0, 3, 9, 14, 11}, {9, 0, 5, 15, 9, 11}});
+            ModSoundTypes.GLASSWARE, 1.5f, 6, new double[][]{{1, 0, 3, 9, 14, 11}, {9, 0, 5, 15, 9, 11}});
     public static final RegistryObject<com.jams.relicforge.block.LabStationBlock> SEALING_BENCH = lab(com.jams.relicforge.block.LabStation.SEALING_BENCH,
             SoundType.WOOD, 1.5f, 3, new double[][]{{0.5, 0, 1.5, 15.5, 10, 14.5}, {2, 10, 3, 14, 14, 12}});
 
@@ -356,17 +356,17 @@ public final class ModBlocks {
     }
 
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsCarpetBlock> BACKROOMS_CARPET = BLOCKS.register("backrooms_carpet",
-            () -> new com.jams.relicforge.backrooms.BackroomsCarpetBlock(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+            () -> new com.jams.relicforge.backrooms.BackroomsCarpetBlock(backrooms(MapColor.COLOR_BROWN, ModSoundTypes.OFFICE_CARPET)));
     public static final RegistryObject<com.jams.relicforge.backrooms.CeilingTileBlock> BACKROOMS_CEILING = BLOCKS.register("backrooms_ceiling",
-            () -> new com.jams.relicforge.backrooms.CeilingTileBlock(backrooms(MapColor.SAND, SoundType.STONE)));
+            () -> new com.jams.relicforge.backrooms.CeilingTileBlock(backrooms(MapColor.SAND, ModSoundTypes.CEILING_TILE)));
     /** A floor hung in mid-air: carpet on top, ceiling tiles underneath. */
     public static final RegistryObject<Block> BACKROOMS_LEDGE = BLOCKS.register("backrooms_ledge",
-            () -> new Block(backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+            () -> new Block(backrooms(MapColor.COLOR_BROWN, ModSoundTypes.OFFICE_CARPET)));
     public static final RegistryObject<com.jams.relicforge.backrooms.WallpaperBlock> BACKROOMS_WALLPAPER = BLOCKS.register("backrooms_wallpaper",
-            () -> new com.jams.relicforge.backrooms.WallpaperBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.WOOD)));
+            () -> new com.jams.relicforge.backrooms.WallpaperBlock(backrooms(MapColor.COLOR_YELLOW, ModSoundTypes.CEILING_TILE)));
     public static final RegistryObject<net.minecraft.world.level.block.StairBlock> BACKROOMS_STAIRS = BLOCKS.register("backrooms_stairs",
             () -> new net.minecraft.world.level.block.StairBlock(() -> BACKROOMS_LEDGE.get().defaultBlockState(),
-                    backrooms(MapColor.COLOR_BROWN, SoundType.WOOL)));
+                    backrooms(MapColor.COLOR_BROWN, ModSoundTypes.OFFICE_CARPET)));
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> FLUORESCENT_PANEL = BLOCKS.register("fluorescent_panel",
             // rf469: not solid, so light reaches into it; the recessed lens and the frame's inner walls are lit by it instead of
             // by an opaque block's zero (a dead panel showed pitch black with bright slivers at its corners).
@@ -375,7 +375,7 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.backrooms.OfficeDoorBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
     /** rf136: the cubicle farm's partitions and the furniture left on it (and in the flooded room). */
     public static final RegistryObject<com.jams.relicforge.backrooms.CubiclePartitionBlock> CUBICLE_PARTITION = BLOCKS.register("cubicle_partition",
-            () -> new com.jams.relicforge.backrooms.CubiclePartitionBlock(backrooms(MapColor.COLOR_LIGHT_GRAY, SoundType.WOOL).noOcclusion()));
+            () -> new com.jams.relicforge.backrooms.CubiclePartitionBlock(backrooms(MapColor.COLOR_LIGHT_GRAY, ModSoundTypes.CEILING_TILE).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDeskBlock> OFFICE_DESK = BLOCKS.register("office_desk",
             () -> new com.jams.relicforge.backrooms.OfficeDeskBlock(backrooms(MapColor.WOOD, SoundType.WOOD).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFurnitureBlock> OFFICE_CHAIR = BLOCKS.register("office_chair",
@@ -478,18 +478,18 @@ public final class ModBlocks {
             fixture("glass_railing", com.jams.relicforge.backrooms.BackroomsFixtureBlock.Kind.RAILING, MapColor.NONE, SoundType.GLASS);
 
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_CARPET =
-            variant("hotel_carpet", MapColor.COLOR_RED, SoundType.WOOL);
+            variant("hotel_carpet", MapColor.COLOR_RED, ModSoundTypes.OFFICE_CARPET);
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_WALL =
             variant("hotel_wall", MapColor.COLOR_RED, SoundType.WOOD);
     public static final RegistryObject<com.jams.relicforge.backrooms.BackroomsVariantBlock> HOTEL_CEILING = BLOCKS.register("hotel_ceiling",
-            () -> new com.jams.relicforge.backrooms.BackroomsVariantBlock(backrooms(MapColor.QUARTZ, SoundType.STONE)
+            () -> new com.jams.relicforge.backrooms.BackroomsVariantBlock(backrooms(MapColor.QUARTZ, ModSoundTypes.CEILING_TILE)
                     .lightLevel(s -> s.getValue(com.jams.relicforge.backrooms.BackroomsVariantBlock.VARIANT) == 3 ? 14 : 0))); // 3: the atrium's laylight (rf172)
     public static final RegistryObject<com.jams.relicforge.backrooms.CagedLampBlock> SCONCE = BLOCKS.register("hotel_sconce",
             () -> new com.jams.relicforge.backrooms.CagedLampBlock(backrooms(MapColor.GOLD, SoundType.LANTERN).noOcclusion().noCollission()));
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> CHANDELIER = BLOCKS.register("chandelier",
             () -> new com.jams.relicforge.backrooms.FluorescentPanelBlock(backrooms(MapColor.QUARTZ, SoundType.GLASS), 15));
     public static final RegistryObject<net.minecraft.world.level.block.StairBlock> HOTEL_STAIRS =
-            levelStairs("hotel_stairs", HOTEL_CARPET, MapColor.COLOR_RED, SoundType.WOOL);
+            levelStairs("hotel_stairs", HOTEL_CARPET, MapColor.COLOR_RED, ModSoundTypes.OFFICE_CARPET);
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> HOTEL_DOOR =
             levelDoor("hotel_door", MapColor.COLOR_BROWN, SoundType.WOOD);
     public static final RegistryObject<com.jams.relicforge.backrooms.OfficeDoorBlock> ELEVATOR_DOOR =
@@ -705,11 +705,11 @@ public final class ModBlocks {
     /** Black chitin, the Heart's chamber walls. */
     public static final RegistryObject<Block> BLIGHT_CHITIN = BLOCKS.register("blight_chitin",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(3f, 6f)
-                    .sound(SoundType.BASALT).requiresCorrectToolForDrops()));
+                    .sound(ModSoundTypes.CHITIN).requiresCorrectToolForDrops()));
     /** Comb: chitin cells with the Hive's light in them. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightLitBlock> BLIGHT_COMB = BLOCKS.register("blight_comb",
             () -> new com.jams.relicforge.blight.block.BlightLitBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
-                    .strength(2f, 4f).sound(SoundType.SCULK).lightLevel(s -> 5)));
+                    .strength(2f, 4f).sound(ModSoundTypes.CHITIN).lightLevel(s -> 5)));
     /** Veins creeping over a territory; they grow into air and take nothing. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightVeinBlock> BLIGHT_VEIN = BLOCKS.register("blight_vein",
             () -> new com.jams.relicforge.blight.block.BlightVeinBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
@@ -805,11 +805,11 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.blight.block.BlightLitBlock(blightWork(SoundType.NETHERITE_BLOCK, 4f).lightLevel(s -> 2)));
     /** Chitin stairs, slabs and walls, in the small plates. */
     public static final RegistryObject<net.minecraft.world.level.block.StairBlock> BLIGHT_CHITIN_STAIRS = BLOCKS.register("blight_chitin_stairs",
-            () -> new net.minecraft.world.level.block.StairBlock(() -> BLIGHT_CHITIN.get().defaultBlockState(), blightWork(SoundType.BASALT, 3f)));
+            () -> new net.minecraft.world.level.block.StairBlock(() -> BLIGHT_CHITIN.get().defaultBlockState(), blightWork(ModSoundTypes.CHITIN, 3f)));
     public static final RegistryObject<net.minecraft.world.level.block.SlabBlock> BLIGHT_CHITIN_SLAB = BLOCKS.register("blight_chitin_slab",
-            () -> new net.minecraft.world.level.block.SlabBlock(blightWork(SoundType.BASALT, 3f)));
+            () -> new net.minecraft.world.level.block.SlabBlock(blightWork(ModSoundTypes.CHITIN, 3f)));
     public static final RegistryObject<net.minecraft.world.level.block.WallBlock> BLIGHT_CHITIN_WALL = BLOCKS.register("blight_chitin_wall",
-            () -> new net.minecraft.world.level.block.WallBlock(blightWork(SoundType.BASALT, 3f).forceSolidOn()));
+            () -> new net.minecraft.world.level.block.WallBlock(blightWork(ModSoundTypes.CHITIN, 3f).forceSolidOn()));
     /** A ribbed pillar, on any axis. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightPillarBlock> BLIGHT_PILLAR = BLOCKS.register("blight_pillar",
             () -> new com.jams.relicforge.blight.block.BlightPillarBlock(blightWork(SoundType.BASALT, 4f).lightLevel(s -> 2)));
@@ -1012,5 +1012,6 @@ public final class ModBlocks {
 
     static {
         StationPartBlocks.blocks(); // rf765: every station part's own block
+        DecorBlocks.blocks(); // plan 05: the decor palette
     }
 }

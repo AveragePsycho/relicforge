@@ -139,6 +139,7 @@ repositories {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com/'
     }
+    // JEI lives on the same maven (BlameJared's).
     // Ponder and Flywheel (bundled, see jarJar above)
     maven {
         name = 'CreateMod'
@@ -163,11 +164,15 @@ dependencies {
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+    // JEI (create-tier plan 02): compat/jei's categories, which EMI shows too. Compiled against JEI's API only; the
+    // full JEI runs in the dev client. Never bundled: players get it from the pack. src/jeiapi holds stand-ins for
+    // offline compile checks only (tools/compile_check.sh), so every Gradle build proves they match JEI's API.
+    // -PnoJei leaves JEI out of the dev runs (CI's GameTest server boots without it, proving the mod loads alone).
+    compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")) { transitive = false }
+    compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")) { transitive = false }
+    if (!project.hasProperty('noJei')) {
+        runtimeOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")) { transitive = false }
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

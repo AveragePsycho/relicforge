@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_pool_tile_trim"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_pool_tile_trim_stairs",
+  "count": 4
+ }
+}

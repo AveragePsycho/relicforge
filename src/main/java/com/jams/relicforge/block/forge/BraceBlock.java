@@ -24,12 +24,12 @@ import net.minecraft.world.phys.BlockHitResult;
 public class BraceBlock extends ForgePartBlock {
     public BraceBlock(Properties properties, double[][] boxes) {
         super(properties, boxes);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StationTier.PROPERTY, StationTier.CRUDE));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StationTier.PROPERTY, StationTier.CRUDE).setValue(com.jams.relicforge.block.Waterlog.WATERLOGGED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, StationTier.PROPERTY);
+        builder.add(FACING, StationTier.PROPERTY, com.jams.relicforge.block.Waterlog.WATERLOGGED);
     }
 
     @Override
