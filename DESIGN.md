@@ -4447,7 +4447,7 @@ its Reheating Forge under the hood, a Forge Anvil on its bed in front, a hammer 
 a shelf on the dry side and a barrel in the dry corner. One roof corner and half a side wall have fallen in. Mended, it is
 a closed workshop room on a stone floor, so the stations work. Everything in it may be taken; the barrel holds raw iron
 and copper, coal, flint, sometimes a station part and a Common shard or two. Templates come from `core/site/SitePlans`.
-## rf809: decor from the places you have been (create-tier plan 05, phase A)
+## rf810: decor from the places you have been (create-tier plan 05, phase A)
 
 - **The place stays the place.** Backrooms, Annex, Archivist and Vault blocks stay unbreakable. Decor is a separate set
   of blocks that wears their textures, so a base can show where its builders have been without strip-mining a level.

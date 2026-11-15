@@ -14819,7 +14819,9 @@ Material table additions (plan 09's table, materials defined in phase A):
 - Known: the Reheating Forge (`bellows_furnace`) always gives light 13 and flame particles, so the "cold" smithy glows.
   The dome wall feature runs at `top_layer_modification`, after structures, so a smithy that rolls within the wall's
   apron band (about 180 blocks inside the wall) gets cut by it; rare at the default radius, not guarded.
-## rf809: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+## rf810: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+
+(Its commit says rf809; the overworld sites thread took rf809 at the same time.)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
 and worn variants, waits for Jams's OK on the previews). Not playtested.
