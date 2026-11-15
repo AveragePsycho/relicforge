@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:white_wool"
+  },
+  "S": {
+   "item": "relicforge:swatch_lobby"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_office_carpet",
+  "count": 8
+ }
+}

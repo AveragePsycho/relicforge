@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GGG",
+  "GSG",
+  "GDG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "D": {
+   "item": "minecraft:glowstone"
+  },
+  "S": {
+   "item": "relicforge:swatch_lobby"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_light_panel",
+  "count": 4
+ }
+}

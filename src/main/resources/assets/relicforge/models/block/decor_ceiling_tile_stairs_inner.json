@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "relicforge:block/backrooms_ceiling",
+  "top": "relicforge:block/backrooms_ceiling",
+  "side": "relicforge:block/backrooms_ceiling"
+ }
+}

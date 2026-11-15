@@ -100,6 +100,15 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         return new int[] {leftPos + CoreMenu.RING_X - w / 2, topPos + BUTTON_Y, w, BUTTON_H};
     }
 
+    /** The brass cog in the window's top right corner (plan 08): opens the settings. As {x, y, w, h}. */
+    private int[] settingsButton() {
+        int n = com.jams.relicforge.core.ui.SettingsArt.COG_SIZE;
+        return new int[] {leftPos + imageWidth - n - 9, topPos + 5, n, n};
+    }
+
+    /** Whether the cog was hovered last frame, so hovering onto it ticks once. */
+    private boolean cogHot;
+
     private static boolean in(double mx, double my, int[] r) {
         return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
     }
@@ -283,6 +292,15 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             }
             return true;
         }
+        if (button == 0 && in(mouseX, mouseY, settingsButton())) {
+            // Plan 08: close the core properly (as the sheet does), then open the settings over the game.
+            play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+            if (minecraft != null && minecraft.player != null) {
+                minecraft.player.closeContainer();
+                minecraft.setScreen(new com.jams.relicforge.client.ui.SettingsScreen(null));
+            }
+            return true;
+        }
         if (button == 0 && in(mouseX, mouseY, characterButton())) {
             // The character sheet (depth pass, step 2): close the core properly, then open the sheet.
             play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
@@ -326,6 +344,10 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             return;
         }
         renderTooltip(g, mouseX, mouseY);
+        if (in(mouseX, mouseY, settingsButton())) {
+            g.renderTooltip(font, Component.translatable("screen.relicforge.core.settings"), mouseX, mouseY);
+            return;
+        }
         int unused = unusedOfferings();
         if (in(mouseX, mouseY, sacrificeButton()) && unused > 0) {
             g.renderTooltip(font, Component.translatable("screen.relicforge.core.unused", unused), mouseX, mouseY);
@@ -390,6 +412,11 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         boolean busy = animating();
         plate(g, sac, Component.translatable("screen.relicforge.core.sacrifice"), canSacrifice(), !busy && in(mouseX, mouseY, sac));
         plate(g, sheet, Component.translatable("screen.relicforge.character.open"), !busy, !busy && in(mouseX, mouseY, sheet));
+        int[] cog = settingsButton();
+        boolean hot = !busy && in(mouseX, mouseY, cog);
+        if (hot && !cogHot) UiSounds.tick(0, 1);
+        cogHot = hot;
+        com.jams.relicforge.core.ui.SettingsArt.cog(com.jams.relicforge.client.guide.GuiCanvas.fills(g), cog[0], cog[1], hot);
     }
 
     /** Where the emblem tray sits: a column off the window's left side (inside it on a narrow screen). */
@@ -641,7 +668,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         g.drawCenteredString(font, title, w / 2, 8, ForgeFrame.BRASS_LIGHT);
         int tw = font.width(title) / 2 + 8;
         ForgeFrame.rule(g::fill, 10, w / 2 - tw, 12);
-        ForgeFrame.rule(g::fill, w / 2 + tw, w - 10, 12);
+        ForgeFrame.rule(g::fill, w / 2 + tw, w - 12 - com.jams.relicforge.core.ui.SettingsArt.COG_SIZE - 4, 12); // stops short of the cog
 
         int cx = DIVIDER + 8, cw = w - 10 - cx, ax = CoreMenu.ALTAR_X + 8;
         heading(g, Component.translatable("screen.relicforge.core.altar"), cx, 22, cw);

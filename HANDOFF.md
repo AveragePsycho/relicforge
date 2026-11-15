@@ -14762,6 +14762,163 @@ The framework for workshop and lab blocks whose parts move, and three pilots. **
   LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
 - **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
   the GameTests run only on CI.
+## Texture quality, plan 09 phase A (2026-11-15, not playtested; waiting on Jams's look approval)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (supersedes section 4 of the
+create-tier style guide). Phase A repaints the workshop and kiln materials; phases B-D (other families) wait for Jams.
+- **Kit**: `tools/pixel_kit.py` (`Tex`: clumps, streaks, bevel/inset, rivet, dent, line, `strip`; CLEAR = see-through)
+  and `tools/palette.py` (one hue-shifted ramp per material, darkest first; `python3 tools/palette.py out.png` swatches
+  them). A painter imports a ramp and paints steps; it never writes a colour.
+- **Owner**: `tools/kiln_textures.py` paints all 72 `textures/block/workshop/*` and `textures/block/kiln/*` (same names,
+  sizes and layouts as before; no model changed). `gen_item_models.py`, `gen_station_tiers.py`, `gen_station_floors.py`
+  and `gen_station_parts.py` call `kiln_textures.write_workshop(names)` for the names they used to paint;
+  `gen_kiln_look.py` calls `write_all()`. Deterministic.
+- **Guard**: `TextureQualityTest` fails on a block texture over 12 colours (strips 12 a frame, 16 in all; `*_glow`
+  exempt) unless it is in `src/test/resources/texture_allowlist.txt` (945 today), and fails when a listed texture now
+  passes or no longer exists, so the list only shrinks. `python3 tools/texture_check.py [folders]` reports colours,
+  gradient runs (more than 3 same-way ramp steps) and off-palette colours; `--write-allowlist` regenerates the list.
+- **Sheets**: `python3 tools/texture_sheet.py textures <before> <after> <label> out.png` and
+  `VANILLA=<assets root> python3 tools/texture_sheet.py stations out.png`; phase A's are in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/09/`.
+- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` on master moves a few model coordinates (zfight nudges
+  that drifted before this pass); this pass did not commit those.
+
+Material table additions (plan 09's table, materials defined in phase A):
+
+| Material | Ramp | Signature |
+| --- | --- | --- |
+| Forged steel (anvil bodies) | `STEEL` | Broad hammered patches, 2 or 3 dimples dark above with a lit lip |
+| Polished steel (anvil faces, planish) | `STEEL_BRIGHT` | A hard sheen band across the face, a darker echo, fine scratches |
+| Tier metal | `TEMPERED`, `RESONANT`, `STRAP_TEMPERED` | Same layouts as crude, the tier's ramp; Resonant straps are gilt (`BRASS`) |
+| Copper | `COPPER` + `VERDIGRIS` | Dimples, rolled edge, verdigris creeping in one corner |
+| Burlap | `BURLAP` | 2 x 2 over-under weave, a slub, one stain low down |
+| Book cloth | `CLOTH_RED/BLUE/GREEN` + `BRASS` | Rubbed border, gilt bands at rows 3 and 12, a worn corner |
+| Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
+| Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
+| Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
+## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
+
+- Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead
+  Works are phase B, after Jams's OK).
+- `core/site/SitePlan` (a block list with states and loot-container tags) and `core/site/SitePlans.smithy(v)`: the
+  smithy is built whole (`smithyIntact`), then `ruin(intact, corner, seed)` drops one roof corner and half a side wall
+  (a diagonal tear, the wall in a slope), lays the rubble under the gap and creeps moss in from that side. Three
+  variants: fallen corner, Quench Trough or shelf, cobblestone or brick infill. Deterministic.
+- `Schematic.bytes(...)` factored out of `Schematic.of(BuildDemo)` (Ponder files unchanged, `BuildDemoTest` passes byte
+  for byte); `Schematic.of(SitePlan)` writes a template with block entity tags (the barrel's `LootTable`).
+- Generator: `tools/sites/run.sh` (+ `Sites.java`) writes `data/relicforge/structures/sites/abandoned_smithy_<n>.nbt`.
+  Previews: `tools/sites/preview.py` (grass/leaf tint added to `tools/workshop_preview.py`).
+- Data: `worldgen/structure/abandoned_smithy.json` (jigsaw, beard_thin), `worldgen/template_pool/sites/abandoned_smithy.json`,
+  `worldgen/structure_set/abandoned_smithy.json` (spacing 34, separation 12, salt 1150115001),
+  `tags/worldgen/biome/has_structure/abandoned_smithy.json`, `loot_tables/chests/site_smithy.json`.
+- `SitePlanTest`: intact smithy is a closed workshop room on a stone floor (the anvil's bed touches it, the hammer rack is in
+  its room); the ruin is open and differs only inside `SitePlans.inCollapse`; stations survive; moss under a quarter of
+  blocks; relicforge blocks have blockstates; templates and pool in step.
+- Template is 15 x 13 x 13 (the chimney makes it one taller than the plan's 12).
+- Check in game: `/locate structure relicforge:abandoned_smithy`, `/place structure relicforge:abandoned_smithy`.
+- Known: the Reheating Forge (`bellows_furnace`) always gives light 13 and flame particles, so the "cold" smithy glows.
+  The dome wall feature runs at `top_layer_modification`, after structures, so a smithy that rolls within the wall's
+  apron band (about 180 blocks inside the wall) gets cut by it; rare at the default radius, not guarded.
+## rf810: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+
+(Its commit says rf809; the overworld sites thread took rf809 at the same time.)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
+and worn variants, waits for Jams's OK on the previews). Not playtested.
+
+- **What it is.** Building blocks from the places a player has been. The place blocks stay unbreakable; decor blocks
+  are new ids (`decor_*`) reusing the place textures. 30 blocks and 2 Swatch items:
+  - Workshop (no Swatch): Seared Brick (4 bricks + coal, shapeless, 4), Sooted Seared Brick (4 Seared Brick + coal),
+    Seared Tile (stonecutter); each with stairs, slab, wall.
+  - Lobby: Yellowed Wallpaper and Yellowed Lattice Wallpaper (stonecutter between them), Office Carpet + Thin Office
+    Carpet, Ceiling Tile (+ stairs, slab, wall), Light Panel.
+  - Pool Rooms: Pool Tile and Pool Tile Trim (stonecutter between them; both with stairs, slab, wall), Pool Light.
+- **Swatches** (`block/decor/SwatchItem`): a ring of 8 plain blocks (oak planks, white wool, smooth stone, quartz block)
+  round a place's Swatch makes 8 decor blocks and gives the Swatch back (crafting remainder). Lamps: glass + glowstone
+  (Light Panel) or glass + sea lantern (Pool Light) round the Swatch, 4. Sources (`block/decor/Swatches`): a level's
+  Department Head hands one to everyone who struck it, on every kill (`DepartmentHead.dropCustomDeathLoot`, after the
+  Stacks deed); a Lost Property on that level holds one 5% of the time (`LostPropertyBlock.use`). No chat line.
+  Swatches can't be copied; a recipe (Swatch + book) is one line if Jams wants that.
+- **Blocks.** `DecorPanelBlock` (wallpaper: `part` = base/mid/crown/single from the same block above and below; skirting
+  at the foot, crown at the top, both on a lone block). `LightPanelBlock` (FACING from the clicked face, light 15, a
+  redstone signal switches it off with a 4-tick delay). `PoolLightBlock` (the same plus waterlogging and a housing
+  shape turned per facing). Stairs, slabs, walls and the thin carpet are vanilla classes.
+- **Generators.** `tools/gen_decor.py` owns the table (`DECOR`) and writes blockstates, models, loot (slabs drop 2 when
+  double), recipes under `data/relicforge/recipes/decor/`, tags (mineable pickaxe/axe, wool, wool_carpets, stairs,
+  slabs, walls, block and item), lang, `registry/DecorBlocks.java` and `core/decor/DecorPalette.java`. It also paints
+  `textures/block/decor/` (Sooted Seared Brick and two variants, three more Seared Tiles from `kiln_textures.brick`),
+  which the tiling test needed: seared tile repeated the same four tones every block. Seared Brick, Sooted and Seared
+  Tile pick a random variant per position. `tools/gen_swatches.py` writes the Swatch item models (a sample book: cloth
+  boards in the place's wall colour, page block, lifted front board, three fanned 4x3 px chips, a brass clasp) and
+  `textures/item/swatch/`.
+- **Tab**: "Relic Forge: Decor" (`ModCreativeTabs.DECOR`).
+- **Sounds**: nearest vanilla sets (deepslate bricks/tiles, wood, wool, stone, calcite, glass), marked `TODO(plan 07)`.
+- **Previews**: `python3 tools/decor_preview.py <dir>` (tiling walls 6x4 and floors 6x6, a room corner per place from
+  above and from below, the Swatches, the lamps lit and off), in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/05-decor-palette/`. `workshop_preview.Scene` now picks a
+  random-variant model per position (stable hash) instead of always the first.
+- **Tests**: `core/decor/DecorTableTest` (files, tags, lang, a recipe path from plain blocks and Swatches for every block,
+  Swatch levels, no secret place). Registrations use literal ids so `RegistryIdsTest` sees them.
+## Recipe viewer, phase A (create-tier plan 02, 2026-11-15; not playtested)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/02-recipe-viewer.md`. One JEI plugin, which EMI (the pack runs
+both) shows too. Phase A is the plumbing and the Crushing Wheel; phase B (the other Works, kiln melt and alloys,
+casting, reagents, grit, the per-player reagent reveal) waits for Jams's OK on the look.
+
+- **Dependency**: `build.gradle` compiles against JEI's common and forge API jars (`jei_version=15.56.0.205` in
+  `gradle.properties`, maven.blamejared.com) and runs the full JEI in dev runs; `-PnoJei` leaves it out (CI's GameTest
+  job uses it, so that job proves the mod boots with no viewer). `mods.toml`: `jei` optional, client side. JEI is never
+  bundled. `src/jeiapi/java` holds stand-ins for `tools/compile_check.sh` only (the cloud sandbox can't reach JEI's
+  maven); Gradle never compiles them, so CI proves they match (`src/jeiapi/README.md`).
+- **Code**: `compat/jei/RelicforgeJeiPlugin` (`@JeiPlugin`; nothing else names a JEI type), `WorksCategory` (one class
+  for every Works module, phase B adds the other five ops), `WorksView`, `ViewerRows` (client side: the server's process
+  data from `RelicContent.processes()`, plus the ore rule from the client's furnace recipes and tags, the way
+  `WorksOps.oreMetal` decides it). Pure: `core/viewer/ViewerRecipes` (rows from a `ProcessBook`; `oreCrush` gives 1.5
+  grit as one sure slot and one at 50%, and Deed III's one dust), `core/viewer/ViewerCard` (the picture). Test:
+  `ViewerRecipesTest`.
+- **Look**: `ViewerCard` draws the whole category with fills: `ForgeFrame.inset` (new: the window's face with no shadow
+  outside its box, so nothing spills onto the next recipe), slots cut into the wood, a rune-cut groove whose light runs
+  from input to outputs over 40 ticks (JEI's tick timer), holds, and fades, chances under the outputs in muted ink, and a
+  small Rich flask (tooltip `jei.relicforge.rich`) on Deed III rows. Catalysts: stone bricks (a Crude frame block) and
+  the Artifact Awl.
+- **Preview**: `tools/ui_preview/viewer_preview.sh` (ViewerPreview + ModelIcon, a small offline model renderer for the
+  mod's 3D items) writes `build/viewer_preview/works_crush.png` and `.gif`; copies in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/02-recipe-viewer/`.
+- **Not checked**: anything in game. Whether EMI draws a grey panel behind the walnut one. Grit has no JEI subtype
+  interpreter yet, so "uses" of iron grit also lists other metals' grit rows (phase B). On a dedicated server the rows
+  are built from the data the server sent at login; a later `/reload` doesn't rebuild JEI's list.
+
+
+
+## rf809: the settings screen (plan 08 part 2, create-tier 2026-11-15)
+
+Every client option can now be changed in game. Not playtested.
+- **Reach:** the Mods list's Config button (`SettingsScreen.register`, called from the `RelicForge` constructor on a
+  client only) and a 13 px brass cog in the Spatial Core window's top right (closes the core, as the sheet button does).
+  No key binding.
+- **Built from the spec:** `ClientConfig.OPTIONS` lists every option in screen order with its tab, unit and step;
+  `ClientConfig.Option` reads the type (lever for `BooleanValue`, slider for `DoubleValue`/`IntValue` with the spec's own
+  range, cycling plaque for `EnumValue`), sets values at once (`value.set`) and the file is saved when the screen goes
+  (`removed()` -> `ClientConfig.save()`). **A new client option must be added to `OPTIONS`** with a label key
+  (`relicforge.configgui.client.<name>`), a `.tooltip` key and, for an enum, `screen.relicforge.settings.choice.<name>.<choice>`
+  keys; `SettingsListTest` fails until it is.
+- **Drawing:** `core/ui/SettingsArt` (Instrument family: `ForgeFrame` window, `ForgeKit` colours). Five tabs (Effects,
+  Sound, Sky and world, HUD, Forging) with 9x9 pixel icons, 20 px rows (8 show, then the list scrolls), a footer with the
+  hovered option's tooltip, Defaults (open tab only) behind a Reset / Keep confirm. Levers slide over 4 ticks.
+- **Input:** click or Enter/Space flips a lever or cycles a plaque (right-click cycles back); sliders take a drag, the
+  wheel over the track and Left/Right (Shift: 5 steps); Up/Down move the focus; Tab/Shift+Tab switch tabs; Escape and
+  the inventory key close. Sounds through `UiSounds` (click on press, a tick on hover entry, rising ticks as a slider
+  moves). `isPauseScreen()` is false.
+- **Lang:** labels shortened to 2 to 4 words where they were longer (the old `.comment` text in the toml is unchanged),
+  a `.tooltip` for all 36, `screen.relicforge.settings.*`, `screen.relicforge.core.settings`.
+- **Preview:** `tools/ui_preview/settings_preview.sh [outDir] [scale]` renders the five tabs and the confirm from the
+  real `OPTIONS`; stills in `/mnt/project-files/polish/create-tier-2026-11-15/previews/08-screens-and-config/`.
+- **Tests:** `SettingsListTest` (every `ConfigValue` in `ClientConfig` is in `OPTIONS` once, ranges, defaults on a step,
+  lang), `SettingsArtTest` (fits 480x270, hit-testing, snapping, units, lang).
+- **Not seen:** the screen in game (font widths differ a little from the preview's), the cog on the real Core screen,
+  and whether each option's effect shows live behind the screen (most read the config every frame; some, like the dome
+  sky, may only change on the next rebuild).
+- **Next (plan 08 part 1):** `ScreenRulesTest` and the house rules for the other screens, after Jams's OK.
 
 ## Create-tier 07: block feel (Jams 2026-11-15, plan `polish/create-tier-2026-11-15/07-block-feel.md`)
 

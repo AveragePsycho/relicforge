@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "relicforge:blight_chitin_wall"
+    "relicforge:blight_chitin_wall",
+    "relicforge:decor_seared_brick_wall",
+    "relicforge:decor_sooted_seared_brick_wall",
+    "relicforge:decor_seared_tile_wall",
+    "relicforge:decor_ceiling_tile_wall",
+    "relicforge:decor_pool_tile_wall",
+    "relicforge:decor_pool_tile_trim_wall"
   ]
 }

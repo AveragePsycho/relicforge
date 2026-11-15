@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "relicforge:block/decor_pool_tile_trim_slab"
+  },
+  "type=top": {
+   "model": "relicforge:block/decor_pool_tile_trim_slab_top"
+  },
+  "type=double": {
+   "model": "relicforge:block/decor_pool_tile_trim"
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:quartz_block"
+  },
+  "S": {
+   "item": "relicforge:swatch_pool_rooms"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_pool_tile",
+  "count": 8
+ }
+}
