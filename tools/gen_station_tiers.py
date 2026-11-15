@@ -168,23 +168,16 @@ def cork(x, y, n):
     return 176 + v, 132 + v, 88 + v
 
 def write_textures():
+    """The tier metals and prop materials are painted by tools/kiln_textures.py since plan 09; this writes this
+    script's names through it and removes the retired ones."""
+    import kiln_textures
+    names = {f'{k}_{t}' for t in TIERS for k in METAL + ('strap', 'inlay', 'plaque', 'chip')}
+    names |= {'pages', 'book_red', 'book_blue', 'book_green', 'sack', 'candle', 'flame', 'cork'}
+    kiln_textures.write_workshop(names)
     for tier in TIERS:
-        for kind in METAL: paint(f'{kind}_{tier}', metal_fn(tier, kind))
-        paint(f'strap_{tier}', strap_fn(tier))
-        paint(f'inlay_{tier}', inlay_fn(tier))
-        paint(f'plaque_{tier}', plaque_fn(tier))
-        paint(f'chip_{tier}', chip_fn(tier))
         for old in RETIRED:
             p = f'{BTEX}/{old}_{tier}.png'
             if os.path.exists(p): os.remove(p)
-    paint('pages', pages)
-    paint('book_red', tex_book((128, 36, 32)))
-    paint('book_blue', tex_book((40, 58, 112)))
-    paint('book_green', tex_book((38, 92, 58)))
-    paint('sack', tex_sack)
-    paint('candle', tex_candle)
-    paint('flame', flame)
-    paint('cork', cork)
 
 # --- model pieces -------------------------------------------------------------------------------
 

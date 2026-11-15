@@ -217,7 +217,11 @@ public enum PowerCue {
 
     // --- audit 2026-10-25 finding 11: the forge, the lab and the grand works in the world ------------------------
     /** A station's moment (theme a {@link StationMove}, colour the work's rank): a the station, b see the move, radius see the move. */
-    STATION;
+    STATION,
+
+    // --- plan 04 (2026-11-15): the world's own moments (bosses, Vaults, Blight, secrets) --------------------------
+    /** A world effect (theme a core.visual.SceneTheme: verb, look, strength; colour 0 the look's own): a, b, radius as the verb says. */
+    SCENE;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

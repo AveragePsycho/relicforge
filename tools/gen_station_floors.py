@@ -56,35 +56,10 @@ def west(els):
 
 # ---- textures --------------------------------------------------------------------------------------------------------
 def textures():
-    """Hammered steel for the planishing deck; a soul-fire band (animated) for the dais."""
-    rnd = random.Random(786)
-    im = Image.new('RGBA', (16, 16))
-    for x in range(16):
-        for y in range(16):
-            v = 104 + rnd.randint(-5, 5)
-            im.putpixel((x, y), (v - 6, v - 2, v + 6, 255))
-    for _ in range(9):  # hammer dimples: a lit rim up-left, a shadow down-right
-        cx, cy = rnd.randrange(16), rnd.randrange(16)
-        for dx, dy, d in ((-1, -1, 22), (0, -1, 16), (-1, 0, 16), (1, 1, -20), (0, 1, -12), (1, 0, -12), (0, 0, -6)):
-            x, y = (cx + dx) % 16, (cy + dy) % 16
-            r, g, b, a = im.getpixel((x, y))
-            im.putpixel((x, y), (max(0, min(255, r + d)), max(0, min(255, g + d)), max(0, min(255, b + d)), a))
-    im.save(f'{A}/textures/block/workshop/planish.png')
-
-    frames = 4
-    band = Image.new('RGBA', (16, 16 * frames))
-    for f in range(frames):
-        for x in range(16):
-            flick = rnd.randint(-18, 18)
-            for y in range(16):
-                t = abs(y - 7.5) / 8  # bright at the middle line
-                base = 1 - t
-                r = int(40 + 50 * base + flick * 0.3)
-                g = int(150 + 90 * base + flick)
-                b = int(170 + 80 * base + flick)
-                band.putpixel((x, f * 16 + y), (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), 255))
-    band.save(f'{A}/textures/block/workshop/soul_band.png')
-    write(f'{A}/textures/block/workshop/soul_band.png.mcmeta', {'animation': {'frametime': 4, 'interpolate': True}})
+    """Hammered steel for the planishing deck; a soul-fire band (animated) for the dais. Painted by
+    tools/kiln_textures.py since plan 09."""
+    import kiln_textures
+    kiln_textures.write_workshop({'planish', 'soul_band'})
 
 
 # ---- Font Dais ----------------------------------------------------------------------------------------------------------

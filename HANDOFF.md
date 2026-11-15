@@ -14680,6 +14680,122 @@ Not playtested. Every wing regrows from the new kit the next time it's empty (`S
 - **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
   own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.
 
+## Create-tier plan 03, phase A: Vault rooms architecture kit, the Unwoven Knot (cradle) re-dressed (2026-11-15, Jams "all plans are green", not playtested)
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/03-vault-rooms.md`. Phase A only; phases B (the other six generated suites) and C (rigging + rf797's unbuilt ideas) wait on Jams's OK of the previews.
+- `tools/wing_architecture.py` (new): the kit, mixed into `gen_wing_rooms.Room`. `Roles` (field, trim, structure, accent, worn, rubble, shelf, sconce, glow, props, setpiece, per-room overrides) on `Wing(roles=...)`. A wing with roles gets `brick()` = a MASS stand-in and `lamp()` = a request; `Room.finish()` (called from both `all_rooms()`) runs `dress()`: walls (base course, band only where the wall is 9+ tall, cornice, copings on inner masses; no randomness), threshold (jambs + lintel one inside every non-secret socket, an end-rod sconce over it), pilasters (every 4 from the middle, rooms 9+ across, through door frames, from the floor or an upper floor), ceiling (flat <9, beamed 9-10, stepped 11-12, coffered 13+, trussed when 11+ across and 11+ tall), floor (border / runner from main sockets / inlay medallion with a froglight centre), the suite's set piece (11+ across), niches (every other bay of a socketless wall, not in arenas), lights (the room's lamps moved onto beam crossings and out of the ways, capped near one per 40 floor blocks), wear (the only randomness: ~6% worn field, 1-2 fallen ceiling blocks as rubble slabs, two cobweb corners), then `check()`.
+- Keep-clear zones: each socket's 3 x 3 way to the room's middle; two blocks in front of any element (relicforge blocks, ladders, doors, chests, barrels...), radius 2 round facing-less ones. `check()` fails the generator if a socket lost its opening, a way that was open is shut, the shell has a hole, or a stand-in is left. A puzzle's own pieces may already stand in a way (puzzle_strands' pillar field): that's allowed.
+- Cradle roles: field end stone bricks, trim purpur block, structure purpur pillar, floor now end stone bricks (was purpur), worn end stone, sconces end rods. Set pieces (`gen_wing_rooms.py`): hanging cradle (chain, hub, slab arms, four chains round a pearlescent froglight on a slab basket, 4+ over the floor), loom (warp chains between a cloth beam and a top beam in a pier bay; diagonal threads only outside puzzles/arenas), spools in a corner. Arenas: a cradle high in the middle + spools. puzzle_strands rooms get none (threads by the pegs would be a way across).
+- Only the 28 cradle files changed; every other suite's files are byte-identical, and reruns are byte-identical. `Stacks.KIT` 2 -> 3 so built wings regrow when empty.
+- Previews: `tools/wing_preview/textured.py` (new; real models/textures through `tools/workshop_preview.py`, near walls + ceiling off, sockets shown open, `--up` adds a view of the ceiling from below). `tools/wing_preview/render.py` now ghosts ceiling work and outlines faces. Sheets in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+- Verified: compile_check, WingKitsTest + WingBuilderTest (7 passed). Not playtested; lighting levels in game unchecked (corners are meant to be darker).
+## rf808: world effects phase A, the scene framework and the Custodian (plan 04, polish/create-tier-2026-11-15)
+
+Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-vfx.md`; phases B-E wait on Jams.
+
+- **One cue for the world**: `PowerCue.SCENE` (appended last). Theme = `SceneTheme.encode(verb, look, strength)` =
+  `verb + 16 * look + 1024 * strength` (largest 16,383, under the 65,000 the float allows). `SceneVerb` (12 of 16:
+  BURST, PUFF, JET, DRIP, RISE, RING, TRAIL, SPARKS, SHATTER, FLICKER, SWIRL, SEEP) and `SceneLook` (2 of 64) are
+  append-only: ordinals travel over the network. Strength 0 = the verb's default amount, 4 the same, 1 a quarter,
+  15 nearly four times (`SceneTheme.amount`).
+- **Server**: `cast/SceneFx.play(level, verb, look, a[, b, radius, strength])`, `SceneFx.tint(level, rgb, ...)` for
+  things with their own colour (a Hive's). At most one cue per source per tick; lasting things every 4-8 ticks.
+- **Client**: `client/vfx/SceneVfx` draws each verb generically from the look's record (body sprite + colours, accent
+  sprite + colours, scale, life, gravity, glows): body, accent, at most one light. FLICKER's second blink is queued on
+  the client tick. Counts go through `f.count` (vfxDensity and the vanilla Particles setting).
+- **Looks so far**: `TUBE_LIGHT` (arc / carpet-dust puff, F4F0C8 / B8A878, glows, life 8) and `DAMP_CARPET` (droplet /
+  puff, tea-coloured A89A66 / 8E8460, falls). DAMP_CARPET is an addition to the plan: the Lobby's water (Damp, the
+  falling ceiling, drips from the holes) read wrong as tube light and is not the Pool Rooms' clean water.
+- **Lobby (Custodian)**: every vanilla particle in `entity/boss/LobbyRoom` is now a scene cue (only `BLOCK` crumbs
+  left): tells' small dust (Lights Out flicker, Damp drip, Hum haze, Noclip swirl, Reply All light round the doors),
+  the hunt's flicker, carpet dust where it blinks out, the Hum's light over its reach, the Damp ring, the ceiling
+  tile's splash ring, drips from the holes, door dust on Reply All, Noclip swirl out and tube-light burst in. Tells,
+  timing and damage unchanged. The `HUM` dust colour constant is gone.
+- **Review command** (op): `/relicforge scene <verb> <look> [strength]` plays one 4 blocks ahead;
+  `/relicforge scene gallery <look>` plays all 12 verbs left to right 7 blocks ahead, 30 ticks apart, naming each in
+  the action bar (`command/SceneCommand`).
+- **Tests**: `SceneThemeTest` (every verb x look x strength survives the float), `SceneLookTest` (bodies at least 40
+  apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
+- **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
+  No offline particle preview exists, so nothing here has been seen yet.
+## Create-tier 01 phase A: living workshop blocks (Jams 2026-11-15, plan `polish/create-tier-2026-11-15/01-living-blocks.md`)
+
+The framework for workshop and lab blocks whose parts move, and three pilots. **Not playtested.**
+- **Pilots**: the Kiln Bellows (a pump brings its board down 18 degrees about the hinge at the nozzle in 3 ticks, the
+  bag's four pleats squash to meet it, back over 14 ticks with one 3 degree swing past level); the Grindstone Mill's
+  wheel and the Grinding Wheel part (axle, stone and crank run at 24 degrees a tick while a smith grinds, up in 10 ticks,
+  down in 40, front of the wheel coming down to the tool rest; two embers a tick off the rim above half speed); the
+  Water Wheel (1.5 degrees a tick while water touches it, checked every 40 ticks, a drop off the top paddle every 15 to
+  25 ticks; still when dry). The Water Wheel was rebuilt as an octagon rim with eight paddles so no corner leaves the
+  block at any turn.
+- **Core** `core/living/`: `PartSpec` (model, pivot in pixels, axis, motion TURN/SWING/SLIDE/SQUASH, kind
+  IDLE/IMPULSE/RUN, the `StationMove`s it hears, amount, attack/settle ticks, overshoot, wet), `PartState` (`kick`,
+  `sustain`, `idle`, `tick`, `value(partial)`; impulses ease to full then settle on a `Spring` fitted to the settle
+  ticks and overshoot by `PartState.fit`), `LivingSpec` (+ `Emit`: rim sparks or drips), `LivingSpecs` (the table, by
+  block id path). Test `LivingMotionTest` (7).
+- **Models**: `gen_station_parts.py` and `gen_station_cores.py` mark moving elements with `moving(name, ...)`;
+  `write_living` writes `block/<id>` (static, parts taken out), `block/<id>__<part>` (part alone, at rest) and
+  `block/<id>__whole` (items, guide, previews). Tiered stations share one part model under the base name
+  (`grindstone_mill__wheel`). Item models point at `__whole`.
+- **Blocks**: `block/living/LivingBlockEntity` (holds nothing, never ticks; type `ModBlockEntities.LIVING`, valid for
+  every `LivingPartBlock`), `LivingPartBlock extends StationPartBlock implements EntityBlock` (the generator emits it for
+  parts with moving elements), `LivingHeal` (on chunk load, next tick: every living block saved without a block entity
+  gets one; `heal(chunk)`). Station cores keep `StationBlockEntity`.
+- **Client** `client/living/ClientLiving` (states by position, made when first drawn, stepped within 48 blocks, frozen
+  beyond, dropped when the block goes or the level unloads; `cue(move, at)` kicks listeners within 5 blocks, called at
+  the top of `StationVfx.play`), `LivingRenderer` (one renderer for `LIVING` and `WORKSHOP_STATION`: facing turn, then
+  the part about its pivot; lit and shaded like a block via `tesselateWithoutAO`; at rest in the guide, Ponder and
+  beyond 48 blocks; view distance 256), `client/vfx/LivingVfx` (own `ember` and `droplet` sprites, density setting).
+  `GuideBlocks` draws parts at rest (`LivingRenderer.drawAtRest`).
+- **Beats**: `StationMove.GRIND` and `ForgeFxPacket.Kind.GRIND` appended (append only, ordinals travel). `GrindScreen`
+  sends it every 10 ticks while the wheel turns; the server plays a quiet `grind` to everyone but the grinder and sends
+  the cue. A RUN part takes each beat as 15 more ticks. Kiln stoking (`Kilns.stoke`) now sends a PUMP cue instead of
+  vanilla flame particles, so the bellows squeeze when the kiln is pumped. Any STRIKE_* beat swings the smith's arm for
+  onlookers.
+- **Previews**: `tools/living_preview.py OUT` (GIFs from the real core rules via `tools/living_preview/LivingDump.java`);
+  `workshop_preview.Scene.put` draws living blocks `__whole` (`whole=False` for the static one), `put_model(...,
+  move=...)` poses a part, `point()` draws sparks; `preview_models` and `forge_preview` use `__whole`. GIFs in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/01/`.
+- **Tests**: `LivingMotionTest`; GameTests `LivingGameTests` (a placed bellows has its block entity, a stripped one is
+  healed; every living part block has one).
+- **Phase B** (after Jams's OK): the rest of the plan's table (treadle, flywheel, lathe, anvil heads, hoist, beam,
+  heddles, ratchets, laps, altar ring, lab mortar, drips and fires), appending TURN, TREAD, DIP, STITCH, DRAW, FACET,
+  LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
+- **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
+  the GameTests run only on CI.
+## Texture quality, plan 09 phase A (2026-11-15, not playtested; waiting on Jams's look approval)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (supersedes section 4 of the
+create-tier style guide). Phase A repaints the workshop and kiln materials; phases B-D (other families) wait for Jams.
+- **Kit**: `tools/pixel_kit.py` (`Tex`: clumps, streaks, bevel/inset, rivet, dent, line, `strip`; CLEAR = see-through)
+  and `tools/palette.py` (one hue-shifted ramp per material, darkest first; `python3 tools/palette.py out.png` swatches
+  them). A painter imports a ramp and paints steps; it never writes a colour.
+- **Owner**: `tools/kiln_textures.py` paints all 72 `textures/block/workshop/*` and `textures/block/kiln/*` (same names,
+  sizes and layouts as before; no model changed). `gen_item_models.py`, `gen_station_tiers.py`, `gen_station_floors.py`
+  and `gen_station_parts.py` call `kiln_textures.write_workshop(names)` for the names they used to paint;
+  `gen_kiln_look.py` calls `write_all()`. Deterministic.
+- **Guard**: `TextureQualityTest` fails on a block texture over 12 colours (strips 12 a frame, 16 in all; `*_glow`
+  exempt) unless it is in `src/test/resources/texture_allowlist.txt` (945 today), and fails when a listed texture now
+  passes or no longer exists, so the list only shrinks. `python3 tools/texture_check.py [folders]` reports colours,
+  gradient runs (more than 3 same-way ramp steps) and off-palette colours; `--write-allowlist` regenerates the list.
+- **Sheets**: `python3 tools/texture_sheet.py textures <before> <after> <label> out.png` and
+  `VANILLA=<assets root> python3 tools/texture_sheet.py stations out.png`; phase A's are in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/09/`.
+- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` on master moves a few model coordinates (zfight nudges
+  that drifted before this pass); this pass did not commit those.
+
+Material table additions (plan 09's table, materials defined in phase A):
+
+| Material | Ramp | Signature |
+| --- | --- | --- |
+| Forged steel (anvil bodies) | `STEEL` | Broad hammered patches, 2 or 3 dimples dark above with a lit lip |
+| Polished steel (anvil faces, planish) | `STEEL_BRIGHT` | A hard sheen band across the face, a darker echo, fine scratches |
+| Tier metal | `TEMPERED`, `RESONANT`, `STRAP_TEMPERED` | Same layouts as crude, the tier's ramp; Resonant straps are gilt (`BRASS`) |
+| Copper | `COPPER` + `VERDIGRIS` | Dimples, rolled edge, verdigris creeping in one corner |
+| Burlap | `BURLAP` | 2 x 2 over-under weave, a slub, one stain low down |
+| Book cloth | `CLOTH_RED/BLUE/GREEN` + `BRASS` | Rubbed border, gilt bands at rows 3 and 12, a worn corner |
+| Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
+| Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
+| Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
 ## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
 
 - Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead

@@ -343,7 +343,7 @@ def all_wings():
 
 
 def all_rooms():
-    return [(w, more(w, 5000 + 100 * i)) for i, w in enumerate(all_wings())]
+    return [(w, [r.finish() for r in more(w, 5000 + 100 * i)]) for i, w in enumerate(all_wings())]
 
 
 if __name__ == '__main__':

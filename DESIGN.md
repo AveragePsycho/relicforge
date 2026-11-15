@@ -270,6 +270,11 @@ Every effect is built from three layers, all derived on the client from the reli
   sent with `Visuals.tinted` in a set colour.
   Server API: `Visuals.cue`, `Visuals.resource`, `Visuals.proc`, `Visuals.tinted`. Sky, enchant, body and ward moments use the
   world-works cues instead (rf254, `Visuals.works`, `WorksFx`).
+- World effects (plan 04, 2026-11-15): what the *world* does (Department Heads, Vault suites, Blight Works, secrets)
+  goes through one `PowerCue.SCENE` cue whose theme is a verb (`SceneVerb`, how it moves) times a look (`SceneLook`,
+  what the place is made of), drawn by `SceneVfx`. Server: `SceneFx.play`/`tint`, one line at the call site. No new
+  world code sends vanilla `ParticleTypes` except `BLOCK`/`ITEM` crumbs. Each place gets its own look; no two places
+  share one (`SceneLookTest`). Tells stay with `Tells`; relic powers stay on their own cues.
 
 ## Touch: charged strikes (built)
 
@@ -4425,6 +4430,15 @@ vanilla blocks.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
 
+## Living workshop blocks (Create-tier plan 01, phase A, 2026-11-15)
+
+Workshop and lab blocks move when they work, for everyone near, from the same station moments that already draw their
+particles. A moving part is its own model, taken out of the block's model and drawn by a block entity renderer about a
+real axle or hinge; motion is client-only, cosmetic and never saved, and the server never ticks for it. Three kinds:
+idle (slow, constant, out of step between neighbours: a water wheel in water), impulse (fast attack, slow settle, one
+small overshoot: a bellows pump), run (spins up, holds while beats keep coming, spins down slowly: a grinding wheel).
+Built so far: the Kiln Bellows, the Grindstone Mill's wheel and the Grinding Wheel, the Water Wheel. Blocks placed
+before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
 ## rf809: overworld sites (create-tier plan 06, phase A)
 
 The overworld gets small, common ruins that teach by being looked at, with no text. The first is the **Abandoned Smithy**
