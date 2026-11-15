@@ -33,7 +33,12 @@ public enum StationMove {
     /** A piece risen in the Engine (a the crucible floor, b the frame, radius the crucible height). */
     RISEN,
     /** A Transcendence (a the crucible floor, b the frame, radius the ladder's height): the white-gold crown. */
-    TRANSCENDED;
+    TRANSCENDED,
+    /**
+     * Plan 01 (living blocks), appended only (the ordinal travels as a cue theme): a smith grinding at the mill, sent every
+     * 10 ticks while the wheel turns; it keeps the mill's wheel running (core.living) and throws nothing of its own.
+     */
+    GRIND;
 
     public static StationMove of(int i) {
         StationMove[] all = values();

@@ -46,6 +46,12 @@ def load_model(ref):
     return out
 
 
+# Overworld sites (2026-11-15): biome tints for tinted faces (grass and leaves in a temperate forest), by texture.
+TINT = {'minecraft:block/grass_block_top': (0.57, 0.74, 0.35), 'minecraft:block/grass_block_side_overlay': (0.57, 0.74, 0.35),
+        'minecraft:block/grass': (0.57, 0.74, 0.35), 'minecraft:block/oak_leaves': (0.47, 0.67, 0.19),
+        'minecraft:block/spruce_leaves': (0.38, 0.6, 0.38), 'minecraft:block/vine': (0.47, 0.67, 0.19)}
+
+
 def texture(ref):
     if ref in _tex:
         return _tex[ref]
@@ -102,8 +108,9 @@ def matches(when, props):
     return all(str(props.get(k, '')) in str(v).split('|') for k, v in when.items())
 
 
-def state_models(block, props):
-    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file."""
+def state_models(block, props, pos=None):
+    """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file. A random-variant list
+    picks one by weight from a hash of {pos} (stable per position, like the game; the first one without a pos)."""
     p = _path(block, 'blockstates', 'json')
     bs = json.load(open(p))
     props = dict({'wall': 'seared'}, **props)   # kiln drains and ducts: seared brick unless a wall stone is named
@@ -118,7 +125,7 @@ def state_models(block, props):
         if best is None:
             best = next(iter(bs['variants'].values()))
         if isinstance(best, list):
-            best = best[0]
+            best = pick(best, pos)
         out.append((best['model'], best.get('x', 0), best.get('y', 0)))
     else:
         for part in bs['multipart']:
@@ -130,26 +137,75 @@ def state_models(block, props):
     return out
 
 
+def pick(choices, pos):
+    if pos is None:
+        return choices[0]
+    h = (int(pos[0]) * 73856093) ^ (int(pos[1]) * 19349663) ^ (int(pos[2]) * 83492791)
+    h = (h * 2654435761) & 0xFFFFFFFF
+    total = sum(c.get('weight', 1) for c in choices)
+    r = h % total
+    for c in choices:
+        r -= c.get('weight', 1)
+        if r < 0:
+            return c
+    return choices[-1]
+
+
+def _whole(ref):
+    """block/<x>__whole for a living block's model (plan 01), else the model itself."""
+    ns, p = ref.split(':') if ':' in ref else ('minecraft', ref)
+    return f'{ns}:{p}__whole' if ns == 'relicforge' and os.path.exists(_path(f'{ns}:{p}__whole', 'models', 'json')) else ref
+
+
+def _moved(q, move):
+    """A model point (pixels) moved as a living part: scaled and turned about its pivot, then offset."""
+    axis, deg, pivot, offset, scale = (list(move) + [None] * 5)[:5]
+    pv = np.array(pivot if pivot is not None else (8, 8, 8), float)
+    q = q - pv
+    if scale is not None:
+        q = q * np.array(scale, float)
+    if axis and deg:
+        q = rot_mat(axis, deg) @ q
+    q = q + pv
+    if offset is not None:
+        q = q + np.array(offset, float)
+    return q
+
+
 class Scene:
     def __init__(self):
         self.blocks = []  # (pos, [(model, x, y)])
         self.extra = []
 
-    def put(self, pos, block, **props):
+    def put(self, pos, block, whole=True, **props):
+        """A block by id and properties. A living block (plan 01) draws as block/<model>__whole, its moving parts at rest,
+        as items and the guide show it; whole=False draws only the static model (put_model adds the moving parts)."""
         if ':' not in block:
             block = 'minecraft:' + block
-        self.blocks.append((pos, state_models(block, props)))
+        models = state_models(block, props, pos)
+        if whole:
+            models = [(_whole(m), x, y) for m, x, y in models]
+        self.blocks.append((pos, models))
         return self
 
-    def put_model(self, pos, model, x=0, y=0):
-        self.blocks.append((pos, [(model, x, y)]))
+    def put_model(self, pos, model, x=0, y=0, move=None):
+        """A model at a block position, turned by blockstate x/y. move = (axis, degrees, pivot, offset, scale): the moving
+        part's pose in model pixels before the blockstate turn (core.living rules), as client.living.LivingRenderer does it."""
+        self.blocks.append((pos, [(model, x, y, move)]))
+        return self
+
+    def point(self, at, rgb, r=1.5):
+        """A dot in world space (a spark, a drop), r in screen pixels, drawn after the blocks against the depth buffer."""
+        self.extra.append((np.array(at, float), rgb, r))
         return self
 
     def faces(self):
         """World-space faces: (p0 top-left, p1 top-right, p2 bottom-left, normal, texture array, uv, shade, lit)."""
         out = []
         for pos, models in self.blocks:
-            for ref, bx, by in models:
+            for spec in models:
+                ref, bx, by = spec[:3]
+                move = spec[3] if len(spec) > 3 else None
                 m = load_model(ref)
                 if not m['elements']:
                     continue
@@ -165,17 +221,22 @@ class Scene:
                         tex = resolve_tex(m['textures'], spec['texture'])
                         if tex.startswith('#'):
                             continue
+                        tint = TINT.get(tex if ':' in tex else 'minecraft:' + tex) if 'tintindex' in spec else None
                         sel = FACE_CORNERS[face]
                         pts = []
                         for s in sel:
                             q = np.array([t[i] if s[i] else f[i] for i in range(3)])
                             if ER is not None:
                                 q = ER @ (q - eo) + eo
+                            if move is not None:
+                                q = _moved(q, move)
                             q = R @ (q - 8) + 8
                             pts.append(q / 16.0 + np.array(pos, float))
                         n = np.array(NORMALS[face], float)
                         if ER is not None:
                             n = ER @ n
+                        if move is not None and move[0] and move[1]:
+                            n = rot_mat(move[0], move[1]) @ n
                         n = R @ n
                         uv = spec.get('uv') or default_uv(face, f, t)
                         rot = spec.get('rotation', 0)
@@ -183,16 +244,20 @@ class Scene:
                         sh = 0.5 * max(0, -n[1]) + 1.0 * max(0, n[1]) + 0.8 * abs(n[2]) + 0.6 * abs(n[0])
                         sh = sh / max(1e-6, abs(n[0]) + abs(n[1]) + abs(n[2]))
                         lit = el.get('shade', True) is False
-                        out.append((pts, n, texture(tex), uv, rot, 1.0 if lit else sh, lit))
+                        img = texture(tex)
+                        if tint is not None:
+                            img = img * np.array([tint[0], tint[1], tint[2], 1.0], np.float32)
+                        out.append((pts, n, img, uv, rot, 1.0 if lit else sh, lit))
         return out
 
-    def render(self, path=None, yaw=225, pitch=30, px=96, size=None, bg=(28, 28, 33), ss=2, label=None):
+    def render(self, path=None, yaw=225, pitch=30, px=96, size=None, bg=(28, 28, 33), ss=2, label=None, centre=None):
+        """centre: the world point at the middle of the picture (fixed, for animation frames); else the scene's middle."""
         Rv = rot_mat('x', pitch) @ rot_mat('y', yaw)
         view = Rv.T[:, 2] * -1  # direction the camera looks
         faces = self.faces()
         # bounds
         allp = np.array([p for fc in faces for p in fc[0]]) if faces else np.zeros((1, 3))
-        cen = (allp.min(0) + allp.max(0)) / 2
+        cen = np.array(centre, float) if centre is not None else (allp.min(0) + allp.max(0)) / 2
         sp = (Rv @ (allp - cen).T).T
         k = px * ss
         if size is None:
@@ -252,6 +317,16 @@ class Scene:
             reg = img[y0:y1, x0:x1]
             reg[ok] = col[ok]
             zb[y0:y1, x0:x1][ok] = z[ok]
+        for at, rgb, r in self.extra:
+            P = Rv @ (at - cen)
+            cx, cy = P[0] * k + w / 2, -P[1] * k + h / 2
+            rr = r * ss
+            x0, x1 = int(max(0, cx - rr)), int(min(w, cx + rr + 1))
+            y0, y1 = int(max(0, cy - rr)), int(min(h, cy + rr + 1))
+            for yy in range(y0, y1):
+                for xx in range(x0, x1):
+                    if (xx + 0.5 - cx) ** 2 + (yy + 0.5 - cy) ** 2 <= rr * rr and P[2] > zb[yy, xx] - 1e-5:
+                        img[yy, xx] = rgb
         im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
         if ss > 1:
             im = im.resize((w // ss, h // ss), Image.LANCZOS)

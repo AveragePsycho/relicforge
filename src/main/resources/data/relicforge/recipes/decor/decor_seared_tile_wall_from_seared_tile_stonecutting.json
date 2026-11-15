@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_seared_tile"
+ },
+ "result": "relicforge:decor_seared_tile_wall",
+ "count": 1
+}

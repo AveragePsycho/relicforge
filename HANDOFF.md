@@ -14717,6 +14717,148 @@ Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-
   apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
 - **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
   No offline particle preview exists, so nothing here has been seen yet.
+## Create-tier 01 phase A: living workshop blocks (Jams 2026-11-15, plan `polish/create-tier-2026-11-15/01-living-blocks.md`)
+
+The framework for workshop and lab blocks whose parts move, and three pilots. **Not playtested.**
+- **Pilots**: the Kiln Bellows (a pump brings its board down 18 degrees about the hinge at the nozzle in 3 ticks, the
+  bag's four pleats squash to meet it, back over 14 ticks with one 3 degree swing past level); the Grindstone Mill's
+  wheel and the Grinding Wheel part (axle, stone and crank run at 24 degrees a tick while a smith grinds, up in 10 ticks,
+  down in 40, front of the wheel coming down to the tool rest; two embers a tick off the rim above half speed); the
+  Water Wheel (1.5 degrees a tick while water touches it, checked every 40 ticks, a drop off the top paddle every 15 to
+  25 ticks; still when dry). The Water Wheel was rebuilt as an octagon rim with eight paddles so no corner leaves the
+  block at any turn.
+- **Core** `core/living/`: `PartSpec` (model, pivot in pixels, axis, motion TURN/SWING/SLIDE/SQUASH, kind
+  IDLE/IMPULSE/RUN, the `StationMove`s it hears, amount, attack/settle ticks, overshoot, wet), `PartState` (`kick`,
+  `sustain`, `idle`, `tick`, `value(partial)`; impulses ease to full then settle on a `Spring` fitted to the settle
+  ticks and overshoot by `PartState.fit`), `LivingSpec` (+ `Emit`: rim sparks or drips), `LivingSpecs` (the table, by
+  block id path). Test `LivingMotionTest` (7).
+- **Models**: `gen_station_parts.py` and `gen_station_cores.py` mark moving elements with `moving(name, ...)`;
+  `write_living` writes `block/<id>` (static, parts taken out), `block/<id>__<part>` (part alone, at rest) and
+  `block/<id>__whole` (items, guide, previews). Tiered stations share one part model under the base name
+  (`grindstone_mill__wheel`). Item models point at `__whole`.
+- **Blocks**: `block/living/LivingBlockEntity` (holds nothing, never ticks; type `ModBlockEntities.LIVING`, valid for
+  every `LivingPartBlock`), `LivingPartBlock extends StationPartBlock implements EntityBlock` (the generator emits it for
+  parts with moving elements), `LivingHeal` (on chunk load, next tick: every living block saved without a block entity
+  gets one; `heal(chunk)`). Station cores keep `StationBlockEntity`.
+- **Client** `client/living/ClientLiving` (states by position, made when first drawn, stepped within 48 blocks, frozen
+  beyond, dropped when the block goes or the level unloads; `cue(move, at)` kicks listeners within 5 blocks, called at
+  the top of `StationVfx.play`), `LivingRenderer` (one renderer for `LIVING` and `WORKSHOP_STATION`: facing turn, then
+  the part about its pivot; lit and shaded like a block via `tesselateWithoutAO`; at rest in the guide, Ponder and
+  beyond 48 blocks; view distance 256), `client/vfx/LivingVfx` (own `ember` and `droplet` sprites, density setting).
+  `GuideBlocks` draws parts at rest (`LivingRenderer.drawAtRest`).
+- **Beats**: `StationMove.GRIND` and `ForgeFxPacket.Kind.GRIND` appended (append only, ordinals travel). `GrindScreen`
+  sends it every 10 ticks while the wheel turns; the server plays a quiet `grind` to everyone but the grinder and sends
+  the cue. A RUN part takes each beat as 15 more ticks. Kiln stoking (`Kilns.stoke`) now sends a PUMP cue instead of
+  vanilla flame particles, so the bellows squeeze when the kiln is pumped. Any STRIKE_* beat swings the smith's arm for
+  onlookers.
+- **Previews**: `tools/living_preview.py OUT` (GIFs from the real core rules via `tools/living_preview/LivingDump.java`);
+  `workshop_preview.Scene.put` draws living blocks `__whole` (`whole=False` for the static one), `put_model(...,
+  move=...)` poses a part, `point()` draws sparks; `preview_models` and `forge_preview` use `__whole`. GIFs in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/01/`.
+- **Tests**: `LivingMotionTest`; GameTests `LivingGameTests` (a placed bellows has its block entity, a stripped one is
+  healed; every living part block has one).
+- **Phase B** (after Jams's OK): the rest of the plan's table (treadle, flywheel, lathe, anvil heads, hoist, beam,
+  heddles, ratchets, laps, altar ring, lab mortar, drips and fires), appending TURN, TREAD, DIP, STITCH, DRAW, FACET,
+  LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
+- **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
+  the GameTests run only on CI.
+## Texture quality, plan 09 phase A (2026-11-15, not playtested; waiting on Jams's look approval)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (supersedes section 4 of the
+create-tier style guide). Phase A repaints the workshop and kiln materials; phases B-D (other families) wait for Jams.
+- **Kit**: `tools/pixel_kit.py` (`Tex`: clumps, streaks, bevel/inset, rivet, dent, line, `strip`; CLEAR = see-through)
+  and `tools/palette.py` (one hue-shifted ramp per material, darkest first; `python3 tools/palette.py out.png` swatches
+  them). A painter imports a ramp and paints steps; it never writes a colour.
+- **Owner**: `tools/kiln_textures.py` paints all 72 `textures/block/workshop/*` and `textures/block/kiln/*` (same names,
+  sizes and layouts as before; no model changed). `gen_item_models.py`, `gen_station_tiers.py`, `gen_station_floors.py`
+  and `gen_station_parts.py` call `kiln_textures.write_workshop(names)` for the names they used to paint;
+  `gen_kiln_look.py` calls `write_all()`. Deterministic.
+- **Guard**: `TextureQualityTest` fails on a block texture over 12 colours (strips 12 a frame, 16 in all; `*_glow`
+  exempt) unless it is in `src/test/resources/texture_allowlist.txt` (945 today), and fails when a listed texture now
+  passes or no longer exists, so the list only shrinks. `python3 tools/texture_check.py [folders]` reports colours,
+  gradient runs (more than 3 same-way ramp steps) and off-palette colours; `--write-allowlist` regenerates the list.
+- **Sheets**: `python3 tools/texture_sheet.py textures <before> <after> <label> out.png` and
+  `VANILLA=<assets root> python3 tools/texture_sheet.py stations out.png`; phase A's are in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/09/`.
+- Note: rerunning `gen_item_models.py` / `gen_station_tiers.py` on master moves a few model coordinates (zfight nudges
+  that drifted before this pass); this pass did not commit those.
+
+Material table additions (plan 09's table, materials defined in phase A):
+
+| Material | Ramp | Signature |
+| --- | --- | --- |
+| Forged steel (anvil bodies) | `STEEL` | Broad hammered patches, 2 or 3 dimples dark above with a lit lip |
+| Polished steel (anvil faces, planish) | `STEEL_BRIGHT` | A hard sheen band across the face, a darker echo, fine scratches |
+| Tier metal | `TEMPERED`, `RESONANT`, `STRAP_TEMPERED` | Same layouts as crude, the tier's ramp; Resonant straps are gilt (`BRASS`) |
+| Copper | `COPPER` + `VERDIGRIS` | Dimples, rolled edge, verdigris creeping in one corner |
+| Burlap | `BURLAP` | 2 x 2 over-under weave, a slub, one stain low down |
+| Book cloth | `CLOTH_RED/BLUE/GREEN` + `BRASS` | Rubbed border, gilt bands at rows 3 and 12, a worn corner |
+| Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
+| Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
+| Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
+## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
+
+- Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead
+  Works are phase B, after Jams's OK).
+- `core/site/SitePlan` (a block list with states and loot-container tags) and `core/site/SitePlans.smithy(v)`: the
+  smithy is built whole (`smithyIntact`), then `ruin(intact, corner, seed)` drops one roof corner and half a side wall
+  (a diagonal tear, the wall in a slope), lays the rubble under the gap and creeps moss in from that side. Three
+  variants: fallen corner, Quench Trough or shelf, cobblestone or brick infill. Deterministic.
+- `Schematic.bytes(...)` factored out of `Schematic.of(BuildDemo)` (Ponder files unchanged, `BuildDemoTest` passes byte
+  for byte); `Schematic.of(SitePlan)` writes a template with block entity tags (the barrel's `LootTable`).
+- Generator: `tools/sites/run.sh` (+ `Sites.java`) writes `data/relicforge/structures/sites/abandoned_smithy_<n>.nbt`.
+  Previews: `tools/sites/preview.py` (grass/leaf tint added to `tools/workshop_preview.py`).
+- Data: `worldgen/structure/abandoned_smithy.json` (jigsaw, beard_thin), `worldgen/template_pool/sites/abandoned_smithy.json`,
+  `worldgen/structure_set/abandoned_smithy.json` (spacing 34, separation 12, salt 1150115001),
+  `tags/worldgen/biome/has_structure/abandoned_smithy.json`, `loot_tables/chests/site_smithy.json`.
+- `SitePlanTest`: intact smithy is a closed workshop room on a stone floor (the anvil's bed touches it, the hammer rack is in
+  its room); the ruin is open and differs only inside `SitePlans.inCollapse`; stations survive; moss under a quarter of
+  blocks; relicforge blocks have blockstates; templates and pool in step.
+- Template is 15 x 13 x 13 (the chimney makes it one taller than the plan's 12).
+- Check in game: `/locate structure relicforge:abandoned_smithy`, `/place structure relicforge:abandoned_smithy`.
+- Known: the Reheating Forge (`bellows_furnace`) always gives light 13 and flame particles, so the "cold" smithy glows.
+  The dome wall feature runs at `top_layer_modification`, after structures, so a smithy that rolls within the wall's
+  apron band (about 180 blocks inside the wall) gets cut by it; rare at the default radius, not guarded.
+## rf810: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
+
+(Its commit says rf809; the overworld sites thread took rf809 at the same time.)
+
+Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places
+and worn variants, waits for Jams's OK on the previews). Not playtested.
+
+- **What it is.** Building blocks from the places a player has been. The place blocks stay unbreakable; decor blocks
+  are new ids (`decor_*`) reusing the place textures. 30 blocks and 2 Swatch items:
+  - Workshop (no Swatch): Seared Brick (4 bricks + coal, shapeless, 4), Sooted Seared Brick (4 Seared Brick + coal),
+    Seared Tile (stonecutter); each with stairs, slab, wall.
+  - Lobby: Yellowed Wallpaper and Yellowed Lattice Wallpaper (stonecutter between them), Office Carpet + Thin Office
+    Carpet, Ceiling Tile (+ stairs, slab, wall), Light Panel.
+  - Pool Rooms: Pool Tile and Pool Tile Trim (stonecutter between them; both with stairs, slab, wall), Pool Light.
+- **Swatches** (`block/decor/SwatchItem`): a ring of 8 plain blocks (oak planks, white wool, smooth stone, quartz block)
+  round a place's Swatch makes 8 decor blocks and gives the Swatch back (crafting remainder). Lamps: glass + glowstone
+  (Light Panel) or glass + sea lantern (Pool Light) round the Swatch, 4. Sources (`block/decor/Swatches`): a level's
+  Department Head hands one to everyone who struck it, on every kill (`DepartmentHead.dropCustomDeathLoot`, after the
+  Stacks deed); a Lost Property on that level holds one 5% of the time (`LostPropertyBlock.use`). No chat line.
+  Swatches can't be copied; a recipe (Swatch + book) is one line if Jams wants that.
+- **Blocks.** `DecorPanelBlock` (wallpaper: `part` = base/mid/crown/single from the same block above and below; skirting
+  at the foot, crown at the top, both on a lone block). `LightPanelBlock` (FACING from the clicked face, light 15, a
+  redstone signal switches it off with a 4-tick delay). `PoolLightBlock` (the same plus waterlogging and a housing
+  shape turned per facing). Stairs, slabs, walls and the thin carpet are vanilla classes.
+- **Generators.** `tools/gen_decor.py` owns the table (`DECOR`) and writes blockstates, models, loot (slabs drop 2 when
+  double), recipes under `data/relicforge/recipes/decor/`, tags (mineable pickaxe/axe, wool, wool_carpets, stairs,
+  slabs, walls, block and item), lang, `registry/DecorBlocks.java` and `core/decor/DecorPalette.java`. It also paints
+  `textures/block/decor/` (Sooted Seared Brick and two variants, three more Seared Tiles from `kiln_textures.brick`),
+  which the tiling test needed: seared tile repeated the same four tones every block. Seared Brick, Sooted and Seared
+  Tile pick a random variant per position. `tools/gen_swatches.py` writes the Swatch item models (a sample book: cloth
+  boards in the place's wall colour, page block, lifted front board, three fanned 4x3 px chips, a brass clasp) and
+  `textures/item/swatch/`.
+- **Tab**: "Relic Forge: Decor" (`ModCreativeTabs.DECOR`).
+- **Sounds**: nearest vanilla sets (deepslate bricks/tiles, wood, wool, stone, calcite, glass), marked `TODO(plan 07)`.
+- **Previews**: `python3 tools/decor_preview.py <dir>` (tiling walls 6x4 and floors 6x6, a room corner per place from
+  above and from below, the Swatches, the lamps lit and off), in
+  `/mnt/project-files/polish/create-tier-2026-11-15/previews/05-decor-palette/`. `workshop_preview.Scene` now picks a
+  random-variant model per position (stable hash) instead of always the first.
+- **Tests**: `core/decor/DecorTableTest` (files, tags, lang, a recipe path from plain blocks and Swatches for every block,
+  Swatch levels, no secret place). Registrations use literal ids so `RegistryIdsTest` sees them.
 ## Recipe viewer, phase A (create-tier plan 02, 2026-11-15; not playtested)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/02-recipe-viewer.md`. One JEI plugin, which EMI (the pack runs

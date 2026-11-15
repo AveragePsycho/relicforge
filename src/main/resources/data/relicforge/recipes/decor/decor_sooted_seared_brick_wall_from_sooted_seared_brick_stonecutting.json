@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_sooted_seared_brick"
+ },
+ "result": "relicforge:decor_sooted_seared_brick_wall",
+ "count": 1
+}

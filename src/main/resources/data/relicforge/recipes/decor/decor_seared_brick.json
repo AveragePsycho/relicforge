@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:bricks"
+  },
+  {
+   "item": "minecraft:bricks"
+  },
+  {
+   "item": "minecraft:bricks"
+  },
+  {
+   "item": "minecraft:bricks"
+  },
+  {
+   "tag": "minecraft:coals"
+  }
+ ],
+ "result": {
+  "item": "relicforge:decor_seared_brick",
+  "count": 4
+ }
+}

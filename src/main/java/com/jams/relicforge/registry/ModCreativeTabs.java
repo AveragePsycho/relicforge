@@ -319,4 +319,18 @@ public final class ModCreativeTabs {
                 }
             })
             .build());
+
+    /**
+     * Decor (create-tier plan 05): the building blocks from the places a player has been, each place's Swatch first,
+     * then its blocks with their stairs, slabs and walls.
+     */
+    public static final RegistryObject<CreativeModeTab> DECOR = TABS.register("decor", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.relicforge.decor"))
+            .withTabsBefore(ARTIFACTS.getId())
+            .icon(() -> new net.minecraft.world.item.ItemStack(DecorBlocks.ITEMS.get("decor_yellowed_wallpaper").get()))
+            .displayItems((parameters, output) -> {
+                DecorBlocks.SWATCHES.values().forEach(i -> output.accept(i.get()));
+                DecorBlocks.ITEMS.values().forEach(i -> output.accept(i.get()));
+            })
+            .build());
 }

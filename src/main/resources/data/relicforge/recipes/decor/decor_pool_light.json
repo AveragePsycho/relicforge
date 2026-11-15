@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GGG",
+  "GSG",
+  "GLG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "L": {
+   "item": "minecraft:sea_lantern"
+  },
+  "S": {
+   "item": "relicforge:swatch_pool_rooms"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_pool_light",
+  "count": 4
+ }
+}

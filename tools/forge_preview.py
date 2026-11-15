@@ -47,7 +47,9 @@ def main(out):
     cells = []
     for n in NAMES:
         try:
-            mo = default_uvs(pm.resolve(pm.load(f"relicforge:block/{n}")))
+            # Plan 01: a living block shows whole (its moving parts at rest).
+            whole = os.path.exists(f"src/main/resources/assets/relicforge/models/block/{n}__whole.json")
+            mo = default_uvs(pm.resolve(pm.load(f"relicforge:block/{n}" + ("__whole" if whole else ""))))
         except Exception as e:  # a model that won't load shows as a gap
             print(n, e)
             continue
