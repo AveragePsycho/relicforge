@@ -4424,3 +4424,12 @@ vanilla blocks.
   bore, so a kiln reads as one build. Plain stone keeps the seared brick.
 - **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
   look at. Nothing is pushed.
+
+## rf809: the settings screen (plan 08, create-tier 2026-11-15)
+
+Relic Forge's client settings have their own screen, reached from the Mods list's Config button and from a brass cog
+on the Spatial Core screen. It is an Instrument screen (walnut and brass): five tabs (Effects, Sound, Sky and world,
+HUD, Forging), one row per option with a lever, a slider in the option's own units ("x1.5", "50%", "24 blocks",
+"80 px") or a cycling plaque, and a footer that says what the hovered option does. Changes apply at once and are saved
+when the screen closes; Defaults resets only the open tab, after a confirm. Every client option appears there, from
+`ClientConfig.OPTIONS`. Server options stay in the server's toml (per world, the owner's call).

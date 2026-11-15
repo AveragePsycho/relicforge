@@ -14679,3 +14679,33 @@ Not playtested. Every wing regrows from the new kit the next time it's empty (`S
   pieces), `WaymarkRulesTest`.
 - **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
   own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.
+
+## rf809: the settings screen (plan 08 part 2, create-tier 2026-11-15)
+
+Every client option can now be changed in game. Not playtested.
+- **Reach:** the Mods list's Config button (`SettingsScreen.register`, called from the `RelicForge` constructor on a
+  client only) and a 13 px brass cog in the Spatial Core window's top right (closes the core, as the sheet button does).
+  No key binding.
+- **Built from the spec:** `ClientConfig.OPTIONS` lists every option in screen order with its tab, unit and step;
+  `ClientConfig.Option` reads the type (lever for `BooleanValue`, slider for `DoubleValue`/`IntValue` with the spec's own
+  range, cycling plaque for `EnumValue`), sets values at once (`value.set`) and the file is saved when the screen goes
+  (`removed()` -> `ClientConfig.save()`). **A new client option must be added to `OPTIONS`** with a label key
+  (`relicforge.configgui.client.<name>`), a `.tooltip` key and, for an enum, `screen.relicforge.settings.choice.<name>.<choice>`
+  keys; `SettingsListTest` fails until it is.
+- **Drawing:** `core/ui/SettingsArt` (Instrument family: `ForgeFrame` window, `ForgeKit` colours). Five tabs (Effects,
+  Sound, Sky and world, HUD, Forging) with 9x9 pixel icons, 20 px rows (8 show, then the list scrolls), a footer with the
+  hovered option's tooltip, Defaults (open tab only) behind a Reset / Keep confirm. Levers slide over 4 ticks.
+- **Input:** click or Enter/Space flips a lever or cycles a plaque (right-click cycles back); sliders take a drag, the
+  wheel over the track and Left/Right (Shift: 5 steps); Up/Down move the focus; Tab/Shift+Tab switch tabs; Escape and
+  the inventory key close. Sounds through `UiSounds` (click on press, a tick on hover entry, rising ticks as a slider
+  moves). `isPauseScreen()` is false.
+- **Lang:** labels shortened to 2 to 4 words where they were longer (the old `.comment` text in the toml is unchanged),
+  a `.tooltip` for all 36, `screen.relicforge.settings.*`, `screen.relicforge.core.settings`.
+- **Preview:** `tools/ui_preview/settings_preview.sh [outDir] [scale]` renders the five tabs and the confirm from the
+  real `OPTIONS`; stills in `/mnt/project-files/polish/create-tier-2026-11-15/previews/08-screens-and-config/`.
+- **Tests:** `SettingsListTest` (every `ConfigValue` in `ClientConfig` is in `OPTIONS` once, ranges, defaults on a step,
+  lang), `SettingsArtTest` (fits 480x270, hit-testing, snapping, units, lang).
+- **Not seen:** the screen in game (font widths differ a little from the preview's), the cog on the real Core screen,
+  and whether each option's effect shows live behind the screen (most read the config every frame; some, like the dome
+  sky, may only change on the next rebuild).
+- **Next (plan 08 part 1):** `ScreenRulesTest` and the house rules for the other screens, after Jams's OK.
