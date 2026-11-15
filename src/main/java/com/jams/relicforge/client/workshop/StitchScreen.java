@@ -97,6 +97,7 @@ public class StitchScreen extends WorkshopScreen {
         if (game == null || finished() || game.driven() || game.done()) return;
         boolean good = game.drive(t);
         log.add("N," + t);
+        fx(com.jams.relicforge.network.ForgeFxPacket.Kind.STITCH); // plan 01 phase B: the needle and the loom's beater come down with it
         int[] h = com.jams.relicforge.core.workshop.view.StitchView.hide(scene());
         double gap = h[2] / (double) (game.holes() + 1);
         view.drove(good, h[0] + (game.hole() + 1) * gap, h[1] + h[3] / 2.0);
@@ -111,6 +112,7 @@ public class StitchScreen extends WorkshopScreen {
         pull = pullVel = 0;
         double tension = game.pull(held);
         log.add("P," + held);
+        fx(com.jams.relicforge.network.ForgeFxPacket.Kind.STITCH);
         view.pulled(tension);
         sound(com.jams.relicforge.registry.ModSounds.forge("stitch"), (float) (0.8 + tension * 0.6), 0.5f);
         if (game.done()) finish();

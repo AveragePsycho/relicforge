@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/forge_anvil",
+ "parent": "relicforge:block/forge_anvil__whole",
  "display": {
   "gui": {
    "rotation": [

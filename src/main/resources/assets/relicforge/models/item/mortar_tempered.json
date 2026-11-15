@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/mortar_tempered",
+ "parent": "relicforge:block/mortar_tempered__whole",
  "display": {
   "gui": {
    "rotation": [

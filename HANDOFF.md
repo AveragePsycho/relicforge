@@ -14762,6 +14762,46 @@ The framework for workshop and lab blocks whose parts move, and three pilots. **
   LAB_GRIND, LAB_DRIP to `StationMove` in that order after GRIND.
 - **Not verified**: anything in game (motion, lighting of moving parts under shaders, the heal on a real old world);
   the GameTests run only on CI.
+
+## Create-tier 01 phase B: the rest of the living blocks (Jams OK'd phase A's GIFs, 2026-11-15)
+
+Every row of the plan's motion table now moves. **Not playtested.**
+- **Moving parts** (`core.living.LivingSpecs`): Treadle pedal rocks 12 degrees each side once a second (its pitman rod
+  rides with it) on GRIND, TURN, STITCH, TREAD; Flywheel 18 degrees a tick, up 20, down 60 (rebuilt with an octagon
+  rim, as the Water Wheel); Lathe spindle and work 30 degrees a tick, up 6, down 25, a curl of oak `rock` every 3 ticks
+  at speed; Forge Anvil and Anvil Bed head drops 0.4 px (perfect 0.6, a miss 0.2), settles in 6; Quench Hoist hook
+  and chain down 6 px over 8 ticks while dipped, up over 12 (at once on FINISH; its thinner chain runs up inside the
+  links, pulley and jib so it pays out with no gap); Balance Beam tips up to 6 degrees to a random side per file
+  stroke, level in 30 with two swings; Stitching Frame needle and Frame Loom beater down 1.5 px and back per stitch;
+  Wire Ratchet drum, wheel and crank step 22.5 degrees a beat with a snappy stop; Draw Plate has no wheel, so its wire
+  tugs 1 px out and springs back; Iron Lap and Felt Buff discs 20 degrees a tick, down 30; Resonance Altar rings step 45
+  degrees per ring on a heavy spring; lab Mortar pestle circles once a second. Alembic and Drip Cooler drop a droplet
+  from the spout every 30 to 50 ticks (and one on each LAB_DRIP beat). Crucible and Athanor use the mod's own flame,
+  ember, bubble and puff sprites (`LivingVfx.lab*`) instead of vanilla's.
+- **Core**: `PartSpec` gains `period` (RUN SWING/SLIDE rock there and back; 0 holds the part out while it runs),
+  `gain` (per-moment strength), `stops` (moments that end a run), `randomSide`, and motion `STEP` (a ratchet: each beat
+  moves the spring's target a step; wraps after a full turn). `PartState.kick(g)`, `release()`. `LivingSpec.tiered`:
+  tiered stations draw `<id><tier>__<part>` (each tier recolours its part); `Emit` gains SHAVINGS and SPOUT_DRIPS.
+  `LivingMotionTest` 13 tests.
+- **Beats** appended (append only): `StationMove` and `ForgeFxPacket.Kind` TURN, TREAD, DIP, STITCH, DRAW, FACET,
+  LAB_GRIND, LAB_DRIP in the plan's order, then FILE (the beam had no beat; added after the plan's list). Sent every 10
+  ticks while working by Lathe (TURN, TREAD while pumping), Grind (TREAD while pedalling), Quench (DIP), Wire (DRAW),
+  Facet (FACET), alchemy Grind (LAB_GRIND); on each stitch (STITCH), each drop in Distil (LAB_DRIP), each file stroke at
+  most every 8 ticks (FILE). The server plays the work's sound quietly to everyone but the worker (`WorkshopService.beat`).
+- **Blocks**: marker `block.living.LivingBlock`; the `LIVING` block entity type is valid for every block marked so.
+  New `LivingForgePartBlock` (Anvil Bed) and `LivingLabStationBlock` (Mortar, Alembic). `LivingHeal` heals any
+  `LivingBlock`. Station cores (anvil, altar, lathe, beam, frame, mill) draw through `StationBlockEntity` as before.
+  `gen_station_parts.LIVING_STILL` makes the Drip Cooler a living part with nothing that moves.
+- **Generators**: `gen_station_parts.py` (treadle, flywheel, hoist, loom, laps, draw plate, ratchet, anvil bed body),
+  `gen_station_cores.py` (lathe, beam, frame; every tier now writes its own parts, the mill too),
+  `gen_item_models.py` (`Model.part` marks boxes; `split_living`: forge anvil head, altar rings, mortar pestle; items
+  point at `__whole`), `gen_station_tiers.py` (`part_models`, `recolour`: each tier's parts and `__whole`). Rerunning
+  `gen_item_models.py` still drifts ~25 unrelated models (known, pre-existing); only the living stations' files were kept.
+- **Renderer**: picks the tier's part model; tints parts drawn outside the world (the guide) with the block's colour.
+- **GameTest** `everyLivingBlockHasABlockEntityThatDrawsIt` (every spec's block, 21) replaces the part-only one.
+- **Previews**: `python3 tools/living_preview.py OUT b` (generic, from the spec); 17 GIFs in `previews/01b/`.
+- **Not verified**: anything in game; the anvil head's 0.4 px drop may read too small at a distance (one-line tuning in
+  `LivingSpecs.ANVIL_DROP`); shader packs untested.
 ## Texture quality, plan 09 phase A (2026-11-15, revision 2; not playtested; waiting on Jams's look approval)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/09-texture-and-block-quality.md` (revision 2: vanilla is the

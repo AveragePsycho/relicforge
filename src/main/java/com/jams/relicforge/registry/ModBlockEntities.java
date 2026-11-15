@@ -132,7 +132,7 @@ public final class ModBlockEntities {
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.living.LivingBlockEntity>> LIVING =
             BLOCK_ENTITIES.register("living", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.living.LivingBlockEntity::new,
-                    StationPartBlocks.BLOCKS.values().stream().map(RegistryObject::get)
-                            .filter(b -> b instanceof com.jams.relicforge.block.living.LivingPartBlock)
+                    net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValues().stream()
+                            .filter(b -> b instanceof com.jams.relicforge.block.living.LivingBlock)
                             .toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 }

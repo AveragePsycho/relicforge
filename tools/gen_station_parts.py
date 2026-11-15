@@ -220,9 +220,13 @@ part('hoist', 'quench_hoist', 'Quench Hoist', tex('log', 'log_top', 'planks', 'i
     box((7, 13.5, 1), (9, 15.5, 12), 'planks'),                                             # the jib
     box((7.5, 10, 9.5), (8.5, 13.5, 12), 'planks', rot=('x', 45, (8, 13.5, 12))),           # its brace
     box((6.75, 12, 2), (9.25, 13.5, 4.5), 'brass'),                                         # the pulley
-    box((7.5, 10, 2.75), (8.5, 12, 3.75), 'iron'), box((7.6, 8, 2.85), (8.4, 10, 3.65), 'dark'),  # the chain
-    box((7.5, 6, 2.75), (8.5, 8, 3.75), 'iron'), box((7.6, 4.5, 2.85), (8.4, 6, 3.65), 'dark'),
-    box((6.5, 3, 2.75), (9.5, 4.5, 3.75), 'iron'), box((6.5, 1.75, 2.75), (7.5, 3, 3.75), 'iron'),  # the hook
+    box((7.5, 10.5, 2.75), (8.5, 12, 3.75), 'iron'), box((7.6, 9.25, 2.85), (8.4, 10.5, 3.65), 'dark'),  # the chain's top links
+    # Plan 01: the hook comes down 6 px while the work is dipped (core.living.LivingSpecs.HOIST_DROP). Its own chain is
+    # thinner and runs up inside the links above, the pulley and the jib, so 6 px of it pays out with no gap.
+    *moving('hook',
+            box((7.7, 9.24, 2.95), (8.3, 15.4, 3.55), 'dark'),                                # the chain that pays out
+            box((7.5, 8.5, 2.75), (8.5, 9.24, 3.75), 'iron'),                                 # its last link
+            box((6.5, 7.5, 2.75), (9.5, 8.5, 3.75), 'iron'), box((6.5, 6.25, 2.75), (7.5, 7.5, 3.75), 'iron')),  # the hook
     box((5.5, 1, 10.5), (6, 9, 11), 'iron'),                                                # the haul rope's cleat
 ], [I('chain'), G('logs'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
 
@@ -240,10 +244,12 @@ part('wheel', 'grinding_wheel', 'Grinding Wheel', tex('log', 'log_top', 'planks'
 part('treadle', 'treadle', 'Treadle', tex('planks', 'log', 'iron', 'dark', 'leather'), [
     box((1, 0, 1), (15, 1, 15), 'dark'),                                                    # the floor frame
     box((2, 1, 2), (4, 3, 4), 'log'), box((12, 1, 2), (14, 3, 4), 'log'),                   # the pivot blocks
-    box((3, 2, 2), (13, 3, 14), 'planks', rot=('x', -22.5, (8, 2.5, 3))),                   # the pedal, tipped up
-    box((4, 2.75, 4), (12, 3.5, 12), 'leather', rot=('x', -22.5, (8, 2.5, 3))),
-    box((7.5, 5, 12.5), (8.5, 15, 13.5), 'iron'),                                           # the pitman rod
-    box((7.25, 14.5, 12), (8.75, 16, 14), 'iron'),
+    *moving('pedal',                                                                        # rocks while the work runs
+            box((3, 2, 2), (13, 3, 14), 'planks', rot=('x', -22.5, (8, 2.5, 3))),            # the pedal, tipped up
+            box((4, 2.75, 4), (12, 3.5, 12), 'leather', rot=('x', -22.5, (8, 2.5, 3)))),
+    *moving('rod',                                                                          # rides with the pedal's end
+            box((7.5, 5, 12.5), (8.5, 14, 13.5), 'iron')),                                  # the pitman rod
+    box((7.25, 12, 12), (8.75, 16, 14), 'iron'),                                            # its guide, the rod's top inside it
 ], [G('wooden_pressure_plates'), I('iron_nugget'), I('leather')], sound='WOOD', colour='WOOD', tool='axe')
 
 part('drip_cooler', 'drip_cooler', 'Drip Cooler', tex('copper', 'iron', 'water', 'brass', 'dark'), [
@@ -345,15 +351,23 @@ part('tool_rest', 'tool_rest', 'Tool Rest', tex('iron', 'dark', 'face', 'planks'
     box((2, 11.5, 6), (10, 12.25, 7), 'iron'), box((10, 11.5, 5.75), (14, 12.5, 7.25), 'log'),  # a gouge laid on it
 ], [I('barrel'), I('iron_ingot')])
 
+def _flywheel():
+    """Plan 01: the Flywheel's wheel turns about its hub, so its heavy rim is an octagon (eight bars at 0 and 45 degrees,
+    every corner inside the block at any turn) with spokes at 0 and 45 degrees."""
+    c = (8, 8.75, 8)
+    els = []
+    for rot in (None, ('z', 45, c)):
+        els += [box((5.5, 13.75, 9.5), (10.5, 15.25, 12), 'iron', rot=rot), box((5.5, 2.25, 9.5), (10.5, 3.75, 12), 'iron', rot=rot),
+                box((1.5, 6.25, 9.5), (3, 11.25, 12), 'iron', rot=rot), box((13, 6.25, 9.5), (14.5, 11.25, 12), 'iron', rot=rot),
+                box((7.25, 3.75, 10), (8.75, 13.75, 11.5), 'dark', rot=rot), box((3, 8, 10), (13, 9.5, 11.5), 'dark', rot=rot)]
+    return els + [box((6.5, 7.25, 9.4), (9.5, 10.25, 12.6), 'iron')]                         # the hub
+
+
 part('flywheel', 'flywheel', 'Flywheel', tex('iron', 'dark', 'planks', 'log', 'log_top'), [
     box((1, 0, 4), (15, 2, 12), 'planks'),                                                  # the bed
     box((1, 2, 6.5), (3, 9.5, 9.5), 'log', up='log_top'),                                   # the bearing post
     box((0.5, 8, 7.25), (10, 9.5, 8.75), 'dark'),                                           # the shaft
-    *ring_z(8, 8.75, 6.5, 9.5, 12, 'iron', t=1.5),                                          # the heavy rim
-    box((3.25, 3.5, 9.5), (12.75, 5, 12), 'iron', rot=('z', 45, (8, 8.75, 8))),
-    box((3.25, 12.5, 9.5), (12.75, 14, 12), 'iron', rot=('z', 45, (8, 8.75, 8))),
-    box((7.25, 2.5, 10), (8.75, 15, 11.5), 'dark'), box((1.75, 8, 10), (14.25, 9.5, 11.5), 'dark'),  # spokes
-    box((6.5, 7.25, 9.5), (9.5, 10.25, 12.5), 'iron'),                                      # the hub
+    *moving('wheel', _flywheel()),                                                          # turns with the work
 ], [I('stonecutter'), I('iron_block')])
 
 # The Stitching Frame's.
@@ -375,7 +389,7 @@ part('loom', 'frame_loom', 'Frame Loom', tex('planks', 'log', 'log_top', 'iron',
     box((1, 3, 8.5), (15, 5, 11.5), 'planks'),                                              # the cloth beam
     box((3, 5, 9.5), (13, 7.5, 10.5), 'cloth'),                                             # woven cloth
     *[box((3.5 + i * 1.5, 7.5, 9.75), (4 + i * 1.5, 13, 10.25), 'thread') for i in range(7)],          # the warp threads
-    box((2.5, 9, 7.5), (13.5, 10, 9), 'planks'),                                            # the beater
+    *moving('beater', box((2.5, 9, 7.5), (13.5, 10, 9), 'planks')),                          # the beater, down with each stitch
     box((4, 3.5, 3), (12, 4.5, 6), 'planks'), box((6, 4.5, 3.5), (10, 5.25, 5.5), 'cloth'),  # the shuttle on the bench
 ], [I('loom'), I('string')], sound='WOOD', colour='WOOD', tool='axe')
 
@@ -460,15 +474,17 @@ part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron',
 ], [I('stonecutter'), I('calcite')], sound='STONE', colour='QUARTZ')
 part('iron_lap', 'iron_lap', 'Iron Lap', tex('planks', 'iron', 'face', 'brass', 'dark', 'log'), [
     box((2, 0, 2), (14, 5, 14), 'planks'), box((2.5, 5, 2.5), (13.5, 6, 13.5), 'dark'),      # the case
-    *disc_y(6, 7.5, 8, 8, 6.5, 'iron'), box((2.5, 7.49, 2.5), (13.5, 7.51, 13.5), 'face', faces=('up',)),
-    box((7, 7.5, 7), (9, 8.5, 9), 'brass'),                                                 # the spindle nut
+    *moving('disc',                                                                         # spins while a facet is held to it
+            disc_y(6, 7.5, 8, 8, 6.5, 'iron'), box((3.5, 7.49, 3.5), (12.5, 7.51, 12.5), 'face', faces=('up',)),
+            box((7, 7.5, 7), (9, 8.5, 9), 'brass')),                                        # the spindle nut
     box((14, 2, 7), (15.5, 3, 9), 'iron'), box((15, 3, 7.5), (16, 7, 8.5), 'iron'),          # the crank
     box((14.5, 6, 7), (16, 7.5, 9), 'log'),
 ], [I('iron_block'), I('flint')])
 part('felt_buff', 'felt_buff', 'Felt Buff', tex('planks', 'iron', 'brass', 'dark', 'log', felt=V + 'white_wool', rouge=V + 'red_terracotta'), [
     box((2, 0, 2), (14, 5, 14), 'planks'), box((2.5, 5, 2.5), (13.5, 6, 13.5), 'dark'),
-    *disc_y(6, 7.25, 8, 8, 6, 'iron'), *disc_y(7.25, 9, 8, 8, 5.5, 'felt'),                  # the felt-faced wheel
-    box((7, 9, 7), (9, 9.75, 9), 'brass'),
+    *moving('disc',                                                                         # spins while a facet is held to it
+            disc_y(6, 7.25, 8, 8, 6, 'iron'), disc_y(7.25, 9, 8, 8, 5.5, 'felt'),           # the felt-faced wheel
+            box((7, 9, 7), (9, 9.75, 9), 'brass')),
     box((11.5, 6, 11.5), (14, 7.5, 14), 'brass'), box((12, 7.5, 12), (13.5, 8, 13.5), 'rouge'),  # a cake of rouge
 ], [G('wool'), I('iron_ingot')], sound='WOOL', colour='WOOL', tool='axe')
 part('angle_plate', 'angle_plate', 'Angle Plate', tex('brass', 'dark', 'iron', 'ink'), [
@@ -487,7 +503,7 @@ part('draw_plate', 'draw_plate', 'Draw Plate', tex('iron', 'face', 'dark', 'log'
     *[box((2.5 + i * 2.2, 11.5 - s, 6.4), (2.5 + i * 2.2 + s, 11.5, 6.5), 'ink')             # its holes, finer each one
       for i, s in enumerate((1.5, 1.25, 1, 0.75, 0.5, 0.5))],
     *[box((2.5 + i * 2.2, 7.5 - s, 6.4), (2.5 + i * 2.2 + s, 7.5, 6.5), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
-    box((3.25, 10.25, 0), (3.75, 10.75, 6.5), 'copper'),                                    # wire coming through
+    *moving('wire', box((3.25, 10.25, 1), (3.75, 10.75, 7.5), 'copper')),                    # wire coming through, tugged with each draw
     box((1, 15, 6), (15, 16, 10), 'dark'),
 ], [I('lightning_rod'), I('iron_ingot')], sound='MOD:BRASSWARE')
 part('annealing_furnace', 'annealing_furnace', 'Annealing Furnace', tex('iron', 'dark', 'embers', 'coal', bricks='relicforge:block/kiln/brick', top='relicforge:block/kiln/brick_top'), [
@@ -513,12 +529,14 @@ part('tallow_pot', 'tallow_pot', 'Tallow Pot', tex('iron', 'dark', 'wax', 'flame
 part('ratchet', 'wire_ratchet', 'Wire Ratchet', tex('iron', 'dark', 'copper', 'planks', 'log', 'log_top', 'brass'), [
     box((1, 0, 3), (15, 2, 13), 'planks'),
     box((1, 2, 6), (3, 11, 10), 'log', up='log_top'), box((13, 2, 6), (15, 11, 10), 'log', up='log_top'),
-    box((3, 6, 5), (11, 11, 11), 'copper'), box((3, 5.5, 5.5), (11, 11.5, 10.5), 'copper'),   # the drum, wound with wire
-    box((0.5, 8, 7.5), (16, 9, 8.5), 'iron'),                                               # the axle
-    *disc_x(11, 12.5, 8.5, 8, 4, 'iron'),                                                   # the ratchet wheel
-    *[box((11, 8.5 + dy, 8 + dz), (12.5, 9.5 + dy, 9 + dz), 'iron') for dy, dz in ((3.5, -0.5), (-4.5, -0.5), (-0.5, 3.5), (-0.5, -4.5))],
-    box((12.5, 11, 9.5), (13, 13, 10.5), 'brass', rot=('x', -45, (12.75, 11, 10))),          # the pawl
-    box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((14.75, 12, 7.25), (16, 14.5, 8.75), 'log'),  # the crank
+    # Plan 01: drum, axle, ratchet wheel and crank click round a tooth with each draw; the pawl stays.
+    *moving('drum',
+            box((3, 6, 5.5), (11, 11, 10.5), 'copper'), box((3, 5.5, 6), (11, 11.5, 10), 'copper'),  # the drum, wound with wire
+            box((0.5, 8, 7.5), (16, 9, 8.5), 'iron'),                                       # the axle
+            disc_x(11, 12.5, 8.5, 8, 4, 'iron'),                                            # the ratchet wheel
+            [box((11, 8 + dy, 7.5 + dz), (12.5, 9 + dy, 8.5 + dz), 'iron') for dy, dz in ((4, 0), (-4, 0), (0, 4), (0, -4))],
+            box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((14.75, 12, 7.25), (16, 14.5, 8.75), 'log')),  # the crank
+    box((12.5, 13, 9.5), (13, 15, 10.5), 'brass', rot=('x', -45, (12.75, 13, 10))),          # the pawl, on the tooth
 ], [I('tripwire_hook'), I('copper_ingot'), I('iron_ingot')], sound='MOD:BRASSWARE', colour='WOOD', tool='axe')
 
 # The Inlay Bench's.
@@ -580,7 +598,7 @@ BODIES = {
     'anvil_bed': (tex('dark', 'iron', 'face', 'brass', 'trim'), [
         box((0, 0, 1), (16, 1.5, 15), 'dark'), box((0.5, 1.5, 2), (15.5, 7, 14), 'dark'),
         box((0, 7, 1.5), (16, 8, 14.5), 'trim'),
-        box((0, 8, 2), (16, 10.5, 14), 'iron', up='face'),
+        *moving('head', box((0, 8, 2), (16, 10.5, 14), 'iron', up='face')),                  # the face, down under a blow
         box((2, 2.5, 1.9), (3, 3.5, 2), 'brass', faces=('north',)), box((13, 2.5, 1.9), (14, 3.5, 2), 'brass', faces=('north',)),
         box((2, 2.5, 14), (3, 3.5, 14.1), 'brass', faces=('south',)), box((13, 2.5, 14), (14, 3.5, 14.1), 'brass', faces=('south',)),
     ]),
@@ -712,11 +730,16 @@ def num(v):
     return str(int(v)) if v == int(v) else str(v)
 
 
+# Plan 01: parts that throw something off on their own with nothing that moves (the Drip Cooler's drop), so they get a
+# block entity like the moving ones (core.living.LivingSpecs).
+LIVING_STILL = {'drip_cooler'}
+
+
 def java():
     lines = []
     for pid, p in PARTS.items():
         boxes = ', '.join('{' + ', '.join(num(v) for v in b) + '}' for b in shape(p['elements']))
-        living = 'true' if living_split(p['elements'])[1] else 'false'
+        living = 'true' if living_split(p['elements'])[1] or p['block'] in LIVING_STILL else 'false'
         sound = f'ModSoundTypes.{p["sound"][4:]}' if p['sound'].startswith('MOD:') else f'SoundType.{p["sound"]}'
         lines.append(f'        part("{pid}", "{p["block"]}", {sound}, MapColor.{p["colour"]}, {p["light"]}, {living}, new double[][]{{{boxes}}});')
     src = f'''package com.jams.relicforge.registry;
@@ -812,7 +835,8 @@ def main():
         write(f'{D}/recipes/{b}.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': p['recipe'],
                                         'result': {'item': f'relicforge:{b}'}})
     for name, (textures, elements) in BODIES.items():
-        write(f'{A}/models/block/{name}.json', model(textures, elements))
+        if write_living(name, textures, elements, f'{A}/models/block'):
+            write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}__whole'})
     # The Casting Forge (relic_forge) is drawn by tools/gen_kiln_look.py since the workshop look pass.
     java()
     tags()

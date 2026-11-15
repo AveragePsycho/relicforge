@@ -27,7 +27,7 @@ public class LatheScreen extends WorkshopScreen {
     private FittingSlot slot;
     private Button done;
     private double mouseX, mouseY;
-    private int pump, lastCatches;
+    private int pump, lastCatches, pumpedAt = -100;
     private final com.jams.relicforge.core.workshop.view.LatheView view = new com.jams.relicforge.core.workshop.view.LatheView(open.seed());
     private final LatheGame.Turner turner;
     private LatheGame.Chisel chisel = LatheGame.Chisel.GOUGE;
@@ -111,7 +111,11 @@ public class LatheScreen extends WorkshopScreen {
         if (game == null || finished() || game.done()) return;
         boolean press = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         game.tick(new LatheGame.Input(pump, press, column(), aim(), chisel));
+        if (pump > 0) pumpedAt = ticks();
         pump = 0;
+        // Plan 01 phase B: the lathe's spindle turns for onlookers, and the treadle rocks while the smith pumps it.
+        if (game.spin() > 0.05 && ticks() % 10 == 0) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.TURN);
+        if (ticks() - pumpedAt < 10 && ticks() % 10 == 5) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.TREAD);
         view.tick(game, column(), aim(), press, scene());
         if (press && game.spin() > 0.05 && ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("lathe"), 1.4f + (float) game.spin() * 0.4f, 0.2f);
         if (game.catches() > lastCatches) {

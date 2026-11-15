@@ -81,6 +81,7 @@ public class FacetScreen extends WorkshopScreen {
         double shine = grinding ? game.shine(game.face(), holding, lap) : 0;
         view.tick(game, chiselAngle(), grinding, shine, faceAngle(game.face()), lap, scene());
         if (grinding) {
+            if (holding % 10 == 1) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.FACET); // plan 01 phase B: the lap spins for onlookers
             if (holding % 4 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("grind"), 1.4f + (float) Math.min(0.5, shine * 0.4), 0.12f);
             if (shine > 1.25 || holding >= FacetGame.MAX_HOLD) release();
         }

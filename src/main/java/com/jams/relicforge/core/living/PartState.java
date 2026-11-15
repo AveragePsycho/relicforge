@@ -16,6 +16,10 @@ import java.util.Map;
  * <li>RUN: each beat keeps it running a while ({@link #sustain}); it spins up, holds, and spins down with the speed
  * easing out.</li>
  * <li>IDLE: turns while {@link #idle}(true) (a water wheel in water), from a phase picked by its position.</li>
+ * <li>STEP (an IMPULSE motion): each beat moves the spring's target on one step, so a ratchet clicks round and stops
+ * with a small swing past each tooth.</li>
+ * <li>RUN parts that SWING or SLIDE rock there and back once a period while they run (a treadle), or with no period
+ * are held out while they run (a hoist's hook, lowered while the work is under).</li>
  * </ul>
  */
 public final class PartState {
@@ -26,10 +30,10 @@ public final class PartState {
     // IMPULSE
     private final Spring spring;
     private int attackLeft;
-    private double from;
+    private double from, to = 1, steps;
     private double v, lastV;
     // RUN and IDLE
-    private double f, angle, lastAngle;
+    private double f, lastF, angle, lastAngle;
     private int runLeft;
     private boolean on;
 
@@ -46,14 +50,33 @@ public final class PartState {
 
     /** A beat: an IMPULSE part swings again from where it is; a RUN part keeps running {@link #RUN_HOLD} more ticks. */
     public void kick() {
+        kick(1);
+    }
+
+    /**
+     * A beat {@code g} times as hard (negative: the other way). An IMPULSE part swings to {@code g} of full from where
+     * it is (a STEP part moves on one step that way); a RUN part keeps running {@link #RUN_HOLD} more ticks.
+     */
+    public void kick(double g) {
         switch (spec.kind()) {
             case IMPULSE -> {
-                from = v;
-                attackLeft = spec.attack();
+                if (spec.motion() == PartSpec.Motion.STEP) {
+                    steps += Math.signum(g);
+                    spring.to(steps);
+                } else {
+                    from = v;
+                    to = g;
+                    attackLeft = spec.attack();
+                }
             }
             case RUN -> sustain(RUN_HOLD);
             case IDLE -> { }
         }
+    }
+
+    /** Ends a RUN part's run now (it spins down or comes back from here). */
+    public void release() {
+        runLeft = 0;
     }
 
     /** Keeps a RUN part going for at least this many more ticks. */
@@ -70,11 +93,25 @@ public final class PartState {
         switch (spec.kind()) {
             case IMPULSE -> {
                 lastV = v;
-                if (attackLeft > 0) {
+                if (spec.motion() == PartSpec.Motion.STEP) {
+                    spring.tick();
+                    v = spring.pos;
+                    if (Math.abs(v - steps) < 1e-4 && Math.abs(spring.vel) < 1e-4) spring.set(v = steps);
+                    // Once round, back to the start: the same pose, so nothing jumps.
+                    int round = (int) Math.round(360 / Math.max(1e-9, Math.abs(spec.amount())));
+                    if (round > 0 && Math.abs(steps) >= round) {
+                        double shift = round * Math.signum(steps);
+                        steps -= shift;
+                        spring.pos -= shift;
+                        spring.target -= shift;
+                        v -= shift;
+                        lastV -= shift;
+                    }
+                } else if (attackLeft > 0) {
                     int a = spec.attack();
                     double t = (a - attackLeft + 1) / (double) a;
-                    v = from + (1 - from) * Math.sin(t * Math.PI / 2);
-                    if (--attackLeft == 0) spring.set(1);
+                    v = from + (to - from) * Math.sin(t * Math.PI / 2);
+                    if (--attackLeft == 0) spring.set(to);
                 } else {
                     spring.to(0);
                     spring.tick();
@@ -85,10 +122,13 @@ public final class PartState {
             case RUN, IDLE -> {
                 boolean go = spec.kind() == PartSpec.Kind.RUN ? runLeft > 0 : on;
                 if (runLeft > 0) runLeft--;
+                lastF = f;
                 f = go ? Math.min(1, f + 1.0 / spec.attack()) : Math.max(0, f - 1.0 / spec.settle());
                 if (f < 1e-9) f = 0;
                 lastAngle = angle;
-                angle += speed();
+                if (spec.motion() == PartSpec.Motion.TURN) angle += speed();
+                else if (spec.period() > 0 && (f > 0 || lastF > 0)) angle += 360.0 / spec.period();
+                else if (f == 0 && lastF == 0) angle = lastAngle = 0;
                 if (Math.abs(angle) > 3600) {
                     double wrap = 360 * Math.floor(angle / 360);
                     angle -= wrap;
@@ -111,14 +151,19 @@ public final class PartState {
     /** The pose between ticks: degrees (TURN, SWING), pixels (SLIDE) or share of height lost (SQUASH). */
     public double value(float partial) {
         if (spec.motion() == PartSpec.Motion.TURN) return lastAngle + (angle - lastAngle) * partial;
+        if (spec.kind() != PartSpec.Kind.IMPULSE) {
+            double share = smooth(lastF + (f - lastF) * partial) * spec.amount();
+            if (spec.period() == 0) return share;
+            return share * Math.sin(Math.toRadians(lastAngle + (angle - lastAngle) * partial));
+        }
         return (lastV + (v - lastV) * partial) * spec.amount();
     }
 
     /** True when nothing is moving (it can be drawn from the static pose and need not tick). */
     public boolean atRest() {
         return switch (spec.kind()) {
-            case IMPULSE -> attackLeft == 0 && v == 0 && lastV == 0;
-            case RUN, IDLE -> f == 0 && runLeft == 0 && !on && angle == lastAngle;
+            case IMPULSE -> attackLeft == 0 && v == lastV && v == (spec.motion() == PartSpec.Motion.STEP ? steps : 0);
+            case RUN, IDLE -> f == 0 && lastF == 0 && runLeft == 0 && !on && angle == lastAngle;
         };
     }
 

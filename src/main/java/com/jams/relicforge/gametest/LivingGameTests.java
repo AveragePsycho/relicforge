@@ -37,16 +37,26 @@ public final class LivingGameTests {
     }
 
     @GameTest(template = "workshop_empty")
-    public static void everyLivingPartBlockHasABlockEntity(GameTestHelper t) {
+    public static void everyLivingBlockHasABlockEntityThatDrawsIt(GameTestHelper t) {
+        // Every block with moving parts or drops (core.living.LivingSpecs) gets a block entity whose renderer draws them:
+        // a living block's own, or a station core's.
         int n = 0;
-        for (var block : StationPartBlocks.BLOCKS.values()) {
-            if (!(block.get() instanceof com.jams.relicforge.block.living.LivingPartBlock)) continue;
-            t.setBlock(2, 2, 2, block.get());
-            if (!(t.getLevel().getBlockEntity(t.absolutePos(new BlockPos(2, 2, 2))) instanceof LivingBlockEntity))
-                t.fail(block.getId() + " has no living block entity");
+        StringBuilder bad = new StringBuilder();
+        for (com.jams.relicforge.core.living.LivingSpec spec : com.jams.relicforge.core.living.LivingSpecs.all()) {
+            var block = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(RelicForge.MODID, spec.block()));
+            if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) {
+                bad.append(spec.block()).append(" (no block) ");
+                continue;
+            }
+            t.setBlock(2, 2, 2, block);
+            var be = t.getLevel().getBlockEntity(t.absolutePos(new BlockPos(2, 2, 2)));
+            if (!(be instanceof LivingBlockEntity) && !(be instanceof com.jams.relicforge.block.StationBlockEntity))
+                bad.append(spec.block()).append(" (").append(be).append(") ");
             n++;
         }
-        if (n < 3) t.fail("expected at least 3 living part blocks, found " + n);
+        RelicForge.LOGGER.info("[living] {} living blocks checked", n);
+        if (bad.length() > 0) t.fail("no block entity to draw their parts: " + bad);
+        if (n < 20) t.fail("expected at least 20 living blocks, found " + n);
         t.succeed();
     }
 }

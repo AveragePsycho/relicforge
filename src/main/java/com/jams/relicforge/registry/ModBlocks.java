@@ -97,8 +97,9 @@ public final class ModBlocks {
                     .strength(2.5f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion()));
 
     /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
+    // Plan 01 phase B: its face drops under a blow (block.living).
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> ANVIL_BED = BLOCKS.register("anvil_bed",
-            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+            () -> new com.jams.relicforge.block.living.LivingForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
                     new double[][]{{0, 0, 1, 16, 9, 15}, {0, 9, 2, 16, 11, 14}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> AXLE_FRAME = BLOCKS.register("axle_frame",
@@ -210,12 +211,19 @@ public final class ModBlocks {
 
     private static RegistryObject<com.jams.relicforge.block.LabStationBlock> lab(com.jams.relicforge.block.LabStation station, SoundType sound,
                                                                                 float strength, int light, double[][] shape) {
-        return BLOCKS.register(station.id(), () -> new com.jams.relicforge.block.LabStationBlock(station, BlockBehaviour.Properties.of()
+        // Plan 01 phase B: the Mortar's pestle turns and the Alembic drips, drawn by their block entity (block.living).
+        boolean living = station == com.jams.relicforge.block.LabStation.MORTAR || station == com.jams.relicforge.block.LabStation.ALEMBIC;
+        return BLOCKS.register(station.id(), () -> (living ? new com.jams.relicforge.block.living.LivingLabStationBlock(station, props(sound, strength, light), shape)
+                : new com.jams.relicforge.block.LabStationBlock(station, props(sound, strength, light), shape)));
+    }
+
+    private static BlockBehaviour.Properties props(SoundType sound, float strength, int light) {
+        return BlockBehaviour.Properties.of()
                 .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.METAL)
                 .strength(strength, 6.0f)
                 .sound(sound)
                 .noOcclusion()
-                .lightLevel(state -> light), shape));
+                .lightLevel(state -> light);
     }
 
     /** Every workshop block, the Hearth first, then the alchemy lab's (they share tiers, tints and item models). */

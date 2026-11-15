@@ -461,6 +461,8 @@ class Model:
         self.glow = set(glow)
         self.elements = []
         self.used = set()
+        # Plan 01 (living blocks): while set, boxes belong to this moving part (block/<id>__<part>, see split_living).
+        self.part = None
 
     def box(self, frm, to, mat, rot=None, faces=None, face_mat=None, full=(), shade=None):
         frm = [round(v, 3) for v in frm]; to = [round(v, 3) for v in to]
@@ -492,6 +494,7 @@ class Model:
             el['forge_data'] = {'block_light': 15, 'sky_light': 15}
         elif shade is False:
             el['shade'] = False
+        if self.part: el['_part'] = self.part
         self.elements.append(el)
         return el
 
@@ -1310,12 +1313,14 @@ def forge_anvil():
     m.box([4, 6, 5], [12, 7.25, 11], 'anvil')                           # feet
     m.box([5, 7.25, 5.75], [11, 8.5, 10.25], 'anvil')
     m.box([6, 8.5, 6.5], [10, 10.5, 9.5], 'anvil')                      # waist
+    m.part = 'head'                     # plan 01: the head drops under a blow and settles (core.living.LivingSpecs)
     m.box([4.5, 10.5, 6], [11.5, 11.25, 10], 'anvil')
     m.box([3, 11.25, 5.5], [13, 14, 10.5], 'anvil', face_mat={'up': 'anvil_face'})   # body and face
     m.box([1.25, 11.75, 6.25], [3, 14, 9.75], 'anvil', face_mat={'up': 'anvil_face'})  # horn
     m.box([0.25, 12.5, 7], [1.25, 13.75, 9], 'anvil')
     m.box([13, 12.25, 6.5], [14.75, 14, 9.5], 'anvil', face_mat={'up': 'anvil_face'})  # heel
     m.box([11, 13.9, 7.5], [12, 14.05, 8.5], 'iron', faces=('up',))     # hardy hole
+    m.part = None
     # Hammer on the stump, in front of the anvil.
     m.box([6.5, 6, 3.4], [12.5, 6.75, 4.1], 'planks')
     m.box([4.5, 6, 3], [6.5, 7.5, 4.6], 'iron')
@@ -1356,9 +1361,11 @@ def resonance_altar():
     m.box([6.5, 4, 6.5], [9.5, 6, 9.5], 'stone_dark')                   # post
     m.box([7.5, 6, 7.5], [8.5, 8.5, 8.5], 'trim')                       # spindle
     c = (8, 9.75, 8)
+    m.part = 'rings'                    # plan 01: the rings turn 45 degrees with each ring of the work
     ring_bars(m, 'xy', c, 5.75, 1.0, 'trim')                            # outer, facing front
     ring_bars(m, 'zy', c, 4.25, 0.9, 'trim')                            # middle, crossing it
     ring_bars(m, 'xy', c, 2.9, 0.75, 'trim', offset=True)               # inner, turned 22.5
+    m.part = None
     m.box([6.75, 8.25, 6.75], [9.25, 11.25, 9.25], 'amethyst', ('y', 45, [8, 9.75, 8]))
     m.box([7.25, 7.5, 7.25], [8.75, 12, 8.75], 'amethyst', ('y', 45, [8, 9.75, 8]))
     for x, z in ((2.5, 2.5), (12.5, 2.5), (2.5, 12.5), (12.5, 12.5)):  # little corner studs
@@ -1430,8 +1437,10 @@ def mortar():
     m.box([4.5, 8.5, 4.5], [11.5, 9.25, 11.5], 'powder', faces=('up',))
     m.box([3.25, 7, 3.25], [12.75, 8, 12.75], 'trim')                   # band
     lean = ('z', -22.5, [8, 9, 8])
+    m.part = 'pestle'                   # plan 01: the pestle circles the bowl while someone grinds
     m.box([7.4, 9, 7.4], [8.6, 16, 8.6], 'marble', lean)                # pestle
     m.box([7, 8.75, 7], [9, 10.25, 9], 'marble', lean)
+    m.part = None
     return block_json(m, 'marble')
 
 def crucible():
@@ -1526,6 +1535,19 @@ def blockstate(name):
 
 STATION_GUI = {'gui': {'rotation': [30, 225, 0], 'translation': [0, 0, 0], 'scale': [0.625, 0.625, 0.625]}}
 
+def split_living(j):
+    """Plan 01 (living blocks): (static model, {part: its model}, whole model) for a model whose boxes were marked with
+    Model.part; ({}, None) parts when nothing moves. Each copy shares the textures."""
+    def strip(els): return [{k: v for k, v in e.items() if k != '_part'} for e in els]
+    parts = {}
+    for e in j['elements']:
+        if '_part' in e: parts.setdefault(e['_part'], []).append(e)
+    if not parts:
+        return j, {}, None
+    static = dict(j, elements=strip([e for e in j['elements'] if '_part' not in e]))
+    models = {pn: dict(j, elements=strip(els)) for pn, els in parts.items()}
+    return static, models, dict(j, elements=strip(j['elements']))
+
 def write(path, data):
     if 'elements' in data: resolve(data['elements'])
     with open(path, 'w') as f:
@@ -1535,14 +1557,20 @@ if __name__ == '__main__':
     for name, fn in ITEMS.items():
         write(f'{IMOD}/{name}.json', fn())
     for name, fn in STATIONS.items():
-        write(f'{BMOD}/{name}.json', fn())
+        # Plan 01: a station with moving parts writes block/<name> without them, block/<name>__<part> and __whole
+        # (tools/gen_station_tiers.py does the same for each tier); its items show the whole.
+        static, parts, whole = split_living(fn())
+        write(f'{BMOD}/{name}.json', static)
+        for pn, pm in parts.items(): write(f'{BMOD}/{name}__{pn}.json', pm)
+        if whole: write(f'{BMOD}/{name}__whole.json', whole)
+        w = '__whole' if whole else ''
         write(f'{BST}/{name}.json', blockstate(name))
         # In hand the item picks its tier's model (relicforge:tier, ClientRegistration): 0 crude, 1, 2.
-        write(f'{IMOD}/{name}.json', {'parent': f'relicforge:block/{name}', 'display': copy(STATION_GUI),
+        write(f'{IMOD}/{name}.json', {'parent': f'relicforge:block/{name}{w}', 'display': copy(STATION_GUI),
                                       'overrides': [{'predicate': {'relicforge:tier': i}, 'model': f'relicforge:item/{name}_{t}'}
                                                     for i, t in ((1, 'tempered'), (2, 'resonant'))]})
         for t in TIERS[1:]:
-            write(f'{IMOD}/{name}_{t}.json', {'parent': f'relicforge:block/{name}_{t}', 'display': copy(STATION_GUI)})
+            write(f'{IMOD}/{name}_{t}.json', {'parent': f'relicforge:block/{name}_{t}{w}', 'display': copy(STATION_GUI)})
     import gen_station_tiers
     gen_station_tiers.main()
     print('ok')

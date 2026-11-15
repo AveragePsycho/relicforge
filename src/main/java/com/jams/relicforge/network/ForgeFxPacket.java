@@ -14,7 +14,11 @@ import java.util.function.Supplier;
  */
 public record ForgeFxPacket(BlockPos pos, Kind kind) {
     /** Append only (plan 01): GRIND keeps the mill's wheel turning for everyone near it. */
-    public enum Kind { PUMP, STRIKE_PERFECT, STRIKE_GOOD, STRIKE_MISS, RING, RUNE, OVERHEAT, GRIND }
+    public enum Kind {
+        PUMP, STRIKE_PERFECT, STRIKE_GOOD, STRIKE_MISS, RING, RUNE, OVERHEAT, GRIND,
+        // Plan 01 phase B (append only: the ordinal travels).
+        TURN, TREAD, DIP, STITCH, DRAW, FACET, LAB_GRIND, LAB_DRIP, FILE
+    }
 
     public static void encode(ForgeFxPacket p, FriendlyByteBuf buf) {
         buf.writeBlockPos(p.pos);

@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/resonance_altar",
+ "parent": "relicforge:block/resonance_altar__whole",
  "display": {
   "gui": {
    "rotation": [

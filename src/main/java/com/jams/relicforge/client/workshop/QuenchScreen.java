@@ -133,6 +133,8 @@ public class QuenchScreen extends WorkshopScreen {
         if (game.ticks() == 0) game.dip(under());
         steer();
         game.tick();
+        // Plan 01 phase B: the Quench Hoist lets its hook down while the work is under.
+        if (game.dipped() && ticks() % 10 == 0) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.DIP);
         // rf516: the bath freezing over, and thawing; the golden draw's chime and its twinkle while the gap rides in it.
         if (game.coldSnap() && !snapWas) {
             sound(SoundEvents.PLAYER_HURT_FREEZE, 1.2f, 0.8f);

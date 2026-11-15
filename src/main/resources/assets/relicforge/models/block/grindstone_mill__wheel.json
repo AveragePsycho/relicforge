@@ -9,8 +9,8 @@
   "dark": "relicforge:block/workshop/stone_dark",
   "water": "relicforge:block/workshop/water",
   "brass": "relicforge:block/workshop/brass",
-  "trim": "relicforge:block/workshop/trim_resonant",
-  "plaque": "relicforge:block/workshop/plaque_resonant",
+  "trim": "relicforge:block/workshop/trim",
+  "plaque": "relicforge:block/workshop/brass",
   "particle": "relicforge:block/workshop/planks"
  },
  "elements": [

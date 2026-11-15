@@ -66,7 +66,10 @@ public class DistilScreen extends LabScreen {
         for (AlembicScene.Cue cue : scene.cues()) {
             switch (cue) {
                 // Clearer drips ring higher.
-                case DRIP -> sound(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 1.2f + (float) game.heat() * 0.3f + (float) (1 - game.cloud()) * 0.3f, 0.25f);
+                case DRIP -> {
+                    fx(com.jams.relicforge.network.ForgeFxPacket.Kind.LAB_DRIP);
+                    sound(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 1.2f + (float) game.heat() * 0.3f + (float) (1 - game.cloud()) * 0.3f, 0.25f);
+                }
                 case BUMP -> {
                     hit(0.2f);
                     sound(SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1.6f, 0.4f);

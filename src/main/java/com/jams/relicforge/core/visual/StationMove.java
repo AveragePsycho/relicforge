@@ -38,7 +38,25 @@ public enum StationMove {
      * Plan 01 (living blocks), appended only (the ordinal travels as a cue theme): a smith grinding at the mill, sent every
      * 10 ticks while the wheel turns; it keeps the mill's wheel running (core.living) and throws nothing of its own.
      */
-    GRIND;
+    GRIND,
+    /** Plan 01 phase B, appended in this order: a lathe turning (every 10 ticks while the work spins). */
+    TURN,
+    /** A treadle worked by foot (every 10 ticks while the smith pumps it). */
+    TREAD,
+    /** The work held under in the quench (every 10 ticks while it is dipped). */
+    DIP,
+    /** A stitch driven or pulled home at the frame. */
+    STITCH,
+    /** Wire drawn at the ratchet (every 10 ticks while the crank goes round). */
+    DRAW,
+    /** A facet held to the lap (every 10 ticks while it grinds). */
+    FACET,
+    /** The mortar's pestle going round (every 10 ticks while it grinds). */
+    LAB_GRIND,
+    /** A drop falling in the alembic's receiver. */
+    LAB_DRIP,
+    /** A file stroke at the balance beam (appended after the plan's list: the beam had no beat of its own). */
+    FILE;
 
     public static StationMove of(int i) {
         StationMove[] all = values();

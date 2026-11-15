@@ -59,6 +59,7 @@ public final class ClientLiving {
     }
 
     private static final Map<Long, Live> LIVE = new HashMap<>();
+    private static final java.util.Random RANDOM = new java.util.Random();
     private static ClientLevel owner;
 
     /** The spec for a block, or null. */
@@ -91,7 +92,12 @@ public final class ClientLiving {
         double r2 = CUE_REACH * CUE_REACH;
         for (Live live : LIVE.values()) {
             if (!live.spec.listensFor(move) || Vec3.atCenterOf(live.pos).distanceToSqr(at) > r2) continue;
-            for (PartState s : live.parts) if (s.spec().listensFor(move)) s.kick();
+            for (PartState s : live.parts) {
+                PartSpec p = s.spec();
+                if (p.stops().contains(move)) s.release();
+                else if (p.listens().contains(move)) s.kick(p.gainOf(move) * (p.randomSide() && RANDOM.nextBoolean() ? -1 : 1));
+            }
+            if (move == StationMove.LAB_DRIP) live.dripIn = 1; // a drop falls in the receiver now
         }
     }
 
@@ -142,8 +148,8 @@ public final class ClientLiving {
 
     private static void emit(ClientLevel level, Live live) {
         LivingSpec.Emit e = live.spec.emit();
-        PartState s = live.parts[e.part()];
-        PartSpec p = s.spec();
+        PartState s = e.part() >= 0 ? live.parts[e.part()] : null;
+        PartSpec p = s == null ? null : s.spec();
         BlockState state = level.getBlockState(live.pos);
         Direction facing = state.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? state.getValue(BlockStateProperties.HORIZONTAL_FACING) : Direction.NORTH;
         switch (e.kind()) {
@@ -164,6 +170,17 @@ public final class ClientLiving {
                 live.dripIn = 15 + level.random.nextInt(11);
                 Vec3 at = world(live.pos, facing, p.px() + (level.random.nextDouble() - 0.5) * 2, p.py() + e.radius(), p.pz() + (level.random.nextDouble() - 0.5) * 5);
                 LivingVfx.drip(level, at);
+            }
+            case SHAVINGS -> {
+                if (s.run() <= 0.5 || live.age % 3 != 0) return;
+                // A curl of wood off the front of the work, where the tool rests, thrown forward and up.
+                Vec3 at = world(live.pos, facing, e.x() + (level.random.nextDouble() - 0.5) * 3, e.y(), e.z());
+                LivingVfx.shaving(level, at, turn(facing, new Vec3((level.random.nextDouble() - 0.5) * 0.04, 0.06, -0.07)));
+            }
+            case SPOUT_DRIPS -> {
+                if (--live.dripIn > 0) return;
+                live.dripIn = 30 + level.random.nextInt(21);
+                LivingVfx.spoutDrip(level, world(live.pos, facing, e.x(), e.y(), e.z()));
             }
         }
     }

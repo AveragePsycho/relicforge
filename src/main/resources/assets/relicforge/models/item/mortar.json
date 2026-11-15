@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/mortar",
+ "parent": "relicforge:block/mortar__whole",
  "display": {
   "gui": {
    "rotation": [

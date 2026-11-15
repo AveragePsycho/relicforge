@@ -35,6 +35,12 @@ public abstract class LabScreen extends MinigameScreen {
         this.open = open;
     }
 
+    /** Plan 01 phase B: a working beat everyone near sees (the mortar's pestle, the alembic's drip); none in practice. */
+    protected void fx(com.jams.relicforge.network.ForgeFxPacket.Kind kind) {
+        if (open.practice()) return;
+        com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.ForgeFxPacket(open.pos(), kind));
+    }
+
     @Override
     protected BlockPos stationPos() {
         return open.pos();

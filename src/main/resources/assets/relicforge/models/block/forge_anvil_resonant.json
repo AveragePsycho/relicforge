@@ -9,7 +9,6 @@
   "planks": "relicforge:block/workshop/planks",
   "particle": "relicforge:block/workshop/anvil",
   "amethyst": "relicforge:block/workshop/amethyst",
-  "anvil_face_resonant": "relicforge:block/workshop/anvil_face_resonant",
   "anvil_resonant": "relicforge:block/workshop/anvil_resonant",
   "inlay_resonant": "relicforge:block/workshop/inlay_resonant",
   "plaque_resonant": "relicforge:block/workshop/plaque_resonant",
@@ -103,7 +102,7 @@
   {
    "from": [
     0.05,
-    -0.1,
+    -0.4,
     0.15
    ],
    "to": [
@@ -171,7 +170,7 @@
   {
    "from": [
     0.15,
-    -0.2,
+    -0.5,
     0.05
    ],
    "to": [
@@ -239,7 +238,7 @@
   {
    "from": [
     0.05,
-    -0.1,
+    -0.2,
     15.25
    ],
    "to": [
@@ -307,7 +306,7 @@
   {
    "from": [
     0.15,
-    -0.2,
+    -0.6,
     13.55
    ],
    "to": [
@@ -375,7 +374,7 @@
   {
    "from": [
     13.55,
-    -0.2,
+    -0.7,
     0.15
    ],
    "to": [
@@ -443,7 +442,7 @@
   {
    "from": [
     15.25,
-    -0.1,
+    -0.3,
     0.05
    ],
    "to": [
@@ -511,7 +510,7 @@
   {
    "from": [
     13.55,
-    -0.1,
+    -0.8,
     15.25
    ],
    "to": [
@@ -579,7 +578,7 @@
   {
    "from": [
     15.25,
-    -0.2,
+    -0.9,
     13.55
    ],
    "to": [
@@ -1009,369 +1008,6 @@
   },
   {
    "from": [
-    4.5,
-    10.5,
-    6
-   ],
-   "to": [
-    11.5,
-    11.25,
-    10
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      7.5,
-      12.5,
-      14.5,
-      13.25
-     ],
-     "texture": "#strap_resonant"
-    },
-    "south": {
-     "uv": [
-      7.5,
-      12.5,
-      14.5,
-      13.25
-     ],
-     "texture": "#strap_resonant"
-    },
-    "east": {
-     "uv": [
-      7.5,
-      12.5,
-      11.5,
-      13.25
-     ],
-     "texture": "#strap_resonant"
-    },
-    "west": {
-     "uv": [
-      7.5,
-      12.5,
-      11.5,
-      13.25
-     ],
-     "texture": "#strap_resonant"
-    },
-    "up": {
-     "uv": [
-      7.5,
-      1.5,
-      14.5,
-      5.5
-     ],
-     "texture": "#strap_resonant"
-    },
-    "down": {
-     "uv": [
-      7.5,
-      1.5,
-      14.5,
-      5.5
-     ],
-     "texture": "#strap_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    3,
-    11.25,
-    5.5
-   ],
-   "to": [
-    13,
-    14,
-    10.5
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0.5,
-      12.5,
-      10.5,
-      15.25
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "south": {
-     "uv": [
-      0.5,
-      12.5,
-      10.5,
-      15.25
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "east": {
-     "uv": [
-      3.5,
-      12.5,
-      8.5,
-      15.25
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "west": {
-     "uv": [
-      3.5,
-      12.5,
-      8.5,
-      15.25
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "up": {
-     "uv": [
-      0.5,
-      1.75,
-      10.5,
-      6.75
-     ],
-     "texture": "#anvil_face_resonant"
-    },
-    "down": {
-     "uv": [
-      0.5,
-      1.75,
-      10.5,
-      6.75
-     ],
-     "texture": "#anvil_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    1.25,
-    11.75,
-    6.25
-   ],
-   "to": [
-    3,
-    14,
-    9.75
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      6.5,
-      13.5,
-      8.25,
-      15.75
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "south": {
-     "uv": [
-      6.5,
-      13.5,
-      8.25,
-      15.75
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "east": {
-     "uv": [
-      10.0,
-      13.5,
-      13.5,
-      15.75
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "west": {
-     "uv": [
-      10.0,
-      13.5,
-      13.5,
-      15.75
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "up": {
-     "uv": [
-      6.5,
-      7.25,
-      8.25,
-      10.75
-     ],
-     "texture": "#anvil_face_resonant"
-    },
-    "down": {
-     "uv": [
-      6.5,
-      7.25,
-      8.25,
-      10.75
-     ],
-     "texture": "#anvil_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    0.25,
-    12.5,
-    7
-   ],
-   "to": [
-    1.25,
-    13.75,
-    9
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      5.75,
-      13.75,
-      6.75,
-      15.0
-     ],
-     "texture": "#strap_resonant"
-    },
-    "south": {
-     "uv": [
-      5.75,
-      13.75,
-      6.75,
-      15.0
-     ],
-     "texture": "#strap_resonant"
-    },
-    "east": {
-     "uv": [
-      7.75,
-      13.75,
-      9.75,
-      15.0
-     ],
-     "texture": "#strap_resonant"
-    },
-    "west": {
-     "uv": [
-      7.75,
-      13.75,
-      9.75,
-      15.0
-     ],
-     "texture": "#strap_resonant"
-    },
-    "up": {
-     "uv": [
-      5.75,
-      3.5,
-      6.75,
-      5.5
-     ],
-     "texture": "#strap_resonant"
-    },
-    "down": {
-     "uv": [
-      5.75,
-      3.5,
-      6.75,
-      5.5
-     ],
-     "texture": "#strap_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    13,
-    12.25,
-    6.5
-   ],
-   "to": [
-    14.75,
-    14,
-    9.5
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      0.25,
-      0.25,
-      2.0,
-      2.0
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "south": {
-     "uv": [
-      0.25,
-      0.25,
-      2.0,
-      2.0
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "east": {
-     "uv": [
-      6.5,
-      0.25,
-      9.5,
-      2.0
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "west": {
-     "uv": [
-      6.5,
-      0.25,
-      9.5,
-      2.0
-     ],
-     "texture": "#anvil_resonant"
-    },
-    "up": {
-     "uv": [
-      0.25,
-      7.75,
-      2.0,
-      10.75
-     ],
-     "texture": "#anvil_face_resonant"
-    },
-    "down": {
-     "uv": [
-      0.25,
-      7.75,
-      2.0,
-      10.75
-     ],
-     "texture": "#anvil_resonant"
-    }
-   }
-  },
-  {
-   "from": [
-    11,
-    13.9,
-    7.5
-   ],
-   "to": [
-    12,
-    14.05,
-    8.5
-   ],
-   "faces": {
-    "up": {
-     "uv": [
-      10.5,
-      7.3,
-      11.5,
-      8.3
-     ],
-     "texture": "#iron"
-    }
-   }
-  },
-  {
-   "from": [
     6.5,
     6,
     3.4
@@ -1713,7 +1349,7 @@
   {
    "from": [
     14.45,
-    1.25,
+    1.15,
     3.5
    ],
    "to": [
@@ -1781,7 +1417,7 @@
   {
    "from": [
     13.5,
-    1.15,
+    1.05,
     7.4
    ],
    "to": [

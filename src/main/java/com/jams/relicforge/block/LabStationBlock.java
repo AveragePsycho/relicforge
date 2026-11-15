@@ -105,14 +105,17 @@ public class LabStationBlock extends HorizontalDirectionalBlock implements net.m
         double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
         switch (station) {
             case CRUCIBLE -> {
-                if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, x + (random.nextDouble() - 0.5) * 0.3, y + 0.2, z + (random.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
-                if (random.nextInt(4) == 0) level.addParticle(ParticleTypes.BUBBLE_POP, x + (random.nextDouble() - 0.5) * 0.4, y + 0.82, z + (random.nextDouble() - 0.5) * 0.4, 0, 0.02, 0);
+                // Plan 01 phase B: the mod's own fire and bubbles (client.vfx.LivingVfx), not vanilla's.
+                if (random.nextInt(3) == 0) com.jams.relicforge.client.vfx.LivingVfx.labFlame(level, x + (random.nextDouble() - 0.5) * 0.4, y + 0.12, z + (random.nextDouble() - 0.5) * 0.4);
+                if (random.nextInt(6) == 0) com.jams.relicforge.client.vfx.LivingVfx.labEmber(level, x + (random.nextDouble() - 0.5) * 0.5, y + 0.15, z + (random.nextDouble() - 0.5) * 0.5);
+                if (random.nextInt(4) == 0) com.jams.relicforge.client.vfx.LivingVfx.labBubble(level, x + (random.nextDouble() - 0.5) * 0.4, y + 0.66, z + (random.nextDouble() - 0.5) * 0.4);
                 if (random.nextInt(30) == 0) level.playLocalSound(x, y, z, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.25f, 1.3f, false);
             }
             case ALEMBIC -> {
-                if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, x - 0.12, y + 0.12, z, 0, 0.005, 0);
-                if (random.nextInt(10) == 0) level.addParticle(ParticleTypes.DRIPPING_WATER, x + 0.3, y + 0.45, z, 0, 0, 0);
-                if (random.nextInt(8) == 0) level.addParticle(ParticleTypes.CLOUD, x - 0.12, y + 1.0, z, 0, 0.01, 0);
+                // The burner's flame and the head's breath of steam; the drip into the receiver is the block's own
+                // (client.living.ClientLiving, one drop every 30 to 50 ticks).
+                if (random.nextInt(3) == 0) com.jams.relicforge.client.vfx.LivingVfx.labFlame(level, x - 0.12, y + 0.12, z);
+                if (random.nextInt(8) == 0) com.jams.relicforge.client.vfx.LivingVfx.labSteam(level, x - 0.12, y + 0.9, z);
             }
             case SEALING_BENCH -> {
                 if (random.nextInt(8) == 0) level.addParticle(ParticleTypes.SMOKE, x + 0.25, y + 0.8, z - 0.15, 0, 0.01, 0);

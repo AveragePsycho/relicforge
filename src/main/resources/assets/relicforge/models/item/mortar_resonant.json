@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/mortar_resonant",
+ "parent": "relicforge:block/mortar_resonant__whole",
  "display": {
   "gui": {
    "rotation": [

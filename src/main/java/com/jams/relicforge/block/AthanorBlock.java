@@ -115,8 +115,10 @@ public class AthanorBlock extends BaseEntityBlock {
         double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
         Direction f = state.getValue(FACING);
         double fx = x + f.getStepX() * 0.4, fz = z + f.getStepZ() * 0.4;
-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, fx + (random.nextDouble() - 0.5) * 0.2, y + 0.25, fz + (random.nextDouble() - 0.5) * 0.2, 0, 0.005, 0);
-        if (random.nextInt(5) == 0) level.addParticle(ParticleTypes.CLOUD, x, y + 1.0, z, 0, 0.02, 0);
+        // Plan 01 phase B: the mod's own fire, embers and steam (client.vfx.LivingVfx), not vanilla's.
+        if (random.nextInt(3) == 0) com.jams.relicforge.client.vfx.LivingVfx.labFlame(level, fx + (random.nextDouble() - 0.5) * 0.2, y + 0.25, fz + (random.nextDouble() - 0.5) * 0.2);
+        if (random.nextInt(7) == 0) com.jams.relicforge.client.vfx.LivingVfx.labEmber(level, fx + (random.nextDouble() - 0.5) * 0.2, y + 0.3, fz + (random.nextDouble() - 0.5) * 0.2);
+        if (random.nextInt(5) == 0) com.jams.relicforge.client.vfx.LivingVfx.labSteam(level, x, y + 1.0, z);
         if (random.nextInt(50) == 0) level.playLocalSound(x, y, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.5f, 1.1f, false);
         if (state.getValue(StationTier.PROPERTY) == StationTier.RESONANT && random.nextInt(8) == 0) {
             level.addParticle(ParticleTypes.PORTAL, x + (random.nextDouble() - 0.5), y + random.nextDouble(), z + (random.nextDouble() - 0.5), 0, 0, 0);

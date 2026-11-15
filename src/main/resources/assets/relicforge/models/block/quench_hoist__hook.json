@@ -1,0 +1,143 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "log": "relicforge:block/workshop/log_side",
+  "log_top": "relicforge:block/workshop/log_top",
+  "planks": "relicforge:block/workshop/planks",
+  "iron": "relicforge:block/workshop/iron",
+  "dark": "relicforge:block/workshop/stone_dark",
+  "brass": "relicforge:block/workshop/brass",
+  "particle": "relicforge:block/workshop/log_side"
+ },
+ "elements": [
+  {
+   "from": [
+    7.7,
+    9.24,
+    2.95
+   ],
+   "to": [
+    8.3,
+    15.4,
+    3.55
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    8.5,
+    2.75
+   ],
+   "to": [
+    8.5,
+    9.24,
+    3.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    7.5,
+    2.75
+   ],
+   "to": [
+    9.5,
+    8.5,
+    3.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    6.25,
+    2.75
+   ],
+   "to": [
+    7.5,
+    7.5,
+    3.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  }
+ ]
+}

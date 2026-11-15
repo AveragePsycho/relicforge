@@ -4437,8 +4437,13 @@ particles. A moving part is its own model, taken out of the block's model and dr
 real axle or hinge; motion is client-only, cosmetic and never saved, and the server never ticks for it. Three kinds:
 idle (slow, constant, out of step between neighbours: a water wheel in water), impulse (fast attack, slow settle, one
 small overshoot: a bellows pump), run (spins up, holds while beats keep coming, spins down slowly: a grinding wheel).
-Built so far: the Kiln Bellows, the Grindstone Mill's wheel and the Grinding Wheel, the Water Wheel. Blocks placed
-before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
+Blocks placed before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
+Phase B (2026-11-15) finished the table: treadle, flywheel, lathe, anvil heads, quench hoist, balance beam, stitching
+needle and loom beater, wire ratchet and draw plate, laps, the Resonance Altar's rings, the lab mortar's pestle, the
+alembic's and drip cooler's drops, and own fire in the crucible and athanor. Two more kinds join the three: a rock
+(a treadle going while the work runs) and a ratchet step (each beat moves it on a tooth and it stops on a spring).
+Each kind of work sends its own beat while a player does it, so an onlooker sees the right machine answer. Nothing
+moves when nobody works except the water wheel, the drips and the fire.
 ## rf809: overworld sites (create-tier plan 06, phase A)
 
 The overworld gets small, common ruins that teach by being looked at, with no text. The first is the **Abandoned Smithy**

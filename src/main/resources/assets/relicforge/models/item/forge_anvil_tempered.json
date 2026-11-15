@@ -1,5 +1,5 @@
 {
- "parent": "relicforge:block/forge_anvil_tempered",
+ "parent": "relicforge:block/forge_anvil_tempered__whole",
  "display": {
   "gui": {
    "rotation": [

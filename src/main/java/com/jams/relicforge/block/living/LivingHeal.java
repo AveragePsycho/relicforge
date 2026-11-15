@@ -33,7 +33,7 @@ public final class LivingHeal {
     }
 
     private static boolean living(BlockState s) {
-        return s.getBlock() instanceof LivingPartBlock;
+        return s.getBlock() instanceof LivingBlock;
     }
 
     private static boolean mayHold(LevelChunk chunk) {

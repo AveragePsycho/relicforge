@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Wheel). Written by tools/gen_station_parts.py for parts it marks as moving; the block model leaves the piece out and
  * {@link LivingBlockEntity}'s renderer draws it.
  */
-public class LivingPartBlock extends StationPartBlock implements EntityBlock {
+public class LivingPartBlock extends StationPartBlock implements EntityBlock, LivingBlock {
     public LivingPartBlock(Properties properties, double[][] boxes, String part) {
         super(properties, boxes, part);
     }

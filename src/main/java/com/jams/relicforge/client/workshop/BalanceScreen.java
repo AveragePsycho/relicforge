@@ -20,7 +20,7 @@ public class BalanceScreen extends WorkshopScreen {
     private final BalanceGame game;
     private final List<String> log = new ArrayList<>();
     private StringBuilder line = new StringBuilder();
-    private int t, filing, fileSide, fileFrom;
+    private int t, filing, fileSide, fileFrom, filedAt = -100;
     private boolean dressing, bearing;
     /** rf799: the file cuts on its strokes: while it's held to a side, how far the hand has scrubbed it back and forth
      * (not how long it sat there) is what comes off. This many pixels of travel is one tick of the old held file. */
@@ -91,6 +91,10 @@ public class BalanceScreen extends WorkshopScreen {
             travel += Math.min(40, moved);
             view.stroke(mouseX - grabX, moved > 0.5);
             int now = 1 + (int) (travel / STROKE_PX);
+            if (now > filing && t - filedAt >= 8) {
+                filedAt = t;
+                fx(com.jams.relicforge.network.ForgeFxPacket.Kind.FILE); // plan 01 phase B: the beam tips with the stroke
+            }
             if (now > filing && t % 2 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("file"), 0.8f + (float) Math.min(1, moved / 20) * 0.6f, 0.4f);
             filing = now;
             if (filing > BalanceGame.MAX_FILE) stopFile();

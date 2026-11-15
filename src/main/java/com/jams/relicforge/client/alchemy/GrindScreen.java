@@ -57,7 +57,9 @@ public class GrindScreen extends LabScreen {
     protected void tickGame() {
         if (finished()) return;
         feedTool(scene);
-        scene.tick(circling());
+        double going = circling();
+        scene.tick(going);
+        if (Math.abs(going) > 0.05 && ticks() % 10 == 0) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.LAB_GRIND);
         cues();
     }
 

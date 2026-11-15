@@ -89,6 +89,8 @@ public class GrindScreen extends WorkshopScreen {
         wheel += game.speed() * 0.6;
         // Plan 01 (living blocks): while the wheel turns, the mill in the world turns too, for everyone near it.
         if (game.speed() > 0.05 && ticks() % 10 == 0) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.GRIND);
+        // Plan 01 phase B: the Treadle beside the mill rocks while the smith pedals.
+        if (treadle && ticks() % 10 == 5) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.TREAD);
         view.tick(game, x(), angle, pressing, bite(), scene());
         if (pressing && game.speed() > 0.05) {
             double q = bite();

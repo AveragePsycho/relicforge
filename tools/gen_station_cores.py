@@ -85,14 +85,16 @@ def balance_beam(tier):
         box((6.5, 0.25, 2.5), (9.5, 1.25, 3), 'plaque'),
         box((7, 2, 7), (9, 12.5, 9), 'log'),                                                    # the post
         box((6.5, 12.5, 6.5), (9.5, 13.5, 9.5), 'brass'),                                       # its cap
-        box((0.5, 13.5, 7.5), (15.5, 14.5, 8.5), 'iron'),                                       # the beam
         box((7.25, 13.5, 6.75), (8.75, 15, 7.5), 'brass'), box((7.25, 13.5, 8.5), (8.75, 15, 9.25), 'brass'),   # the pivot cheeks
-        box((7.75, 14.5, 7.75), (8.25, 16, 8.25), 'trim'),                                      # the needle
-        box((1.75, 6.5, 7.75), (2.25, 13.5, 8.25), 'iron'), box((13.75, 6.5, 7.75), (14.25, 13.5, 8.25), 'iron'),   # hangers
-        *tub((0.25, 5.5, 5.75), (3.75, 6.5, 10.25), 'copper', t=0.5),                           # the pans
-        *tub((12.25, 5.5, 5.75), (15.75, 6.5, 10.25), 'copper', t=0.5),
-        box((1, 6, 7), (2.5, 7.25, 8.5), 'brass'),                                              # the weight
-        box((12.75, 6, 6.5), (15.25, 7, 9.5), 'anvil'),                                         # the head
+        # Plan 01: the beam and all it carries tip about the pivot with each file stroke (core.living.LivingSpecs).
+        *moving('beam',
+                box((0.5, 13.5, 7.5), (15.5, 14.5, 8.5), 'iron'),                               # the beam
+                box((7.75, 14.5, 7.75), (8.25, 15.9, 8.25), 'trim'),                            # the needle
+                box((1.75, 6.5, 7.75), (2.25, 13.5, 8.25), 'iron'), box((13.75, 6.5, 7.75), (14.25, 13.5, 8.25), 'iron'),   # hangers
+                tub((0.25, 5.5, 5.75), (3.75, 6.5, 10.25), 'copper', t=0.5),                    # the pans
+                tub((12.25, 5.5, 5.75), (15.75, 6.5, 10.25), 'copper', t=0.5),
+                box((1, 6, 7), (2.5, 7.25, 8.5), 'brass'),                                      # the weight
+                box((12.75, 6, 6.5), (15.25, 7, 9.5), 'anvil')),                                # the head
     ]
     return t, els
 
@@ -105,11 +107,13 @@ def lathe(tier):
         box((0.5, 8.5, 3.5), (15.5, 10, 5.5), 'log'), box((0.5, 8.5, 10.5), (15.5, 10, 12.5), 'log'),   # the rails
         box((1.5, 3, 5), (14.5, 4, 11), 'planks'),                                              # the low stretcher board
         box((1, 10, 4.5), (5, 14.5, 11.5), 'planks'), box((1, 14.5, 4.5), (5, 15, 11.5), 'trim'),   # the headstock
-        box((5, 12, 7), (5.75, 14, 9), 'iron'),
         box((11.5, 10, 5.5), (14.5, 14.5, 10.5), 'planks'), box((11.5, 14.5, 5.5), (14.5, 15, 10.5), 'trim'),   # the tailstock
-        box((10.75, 12.5, 7.5), (11.5, 13.5, 8.5), 'iron'),
-        box((5.75, 12.25, 7.25), (10.75, 13.75, 8.75), 'log'),                                 # the blank, half turned
-        box((7.25, 12, 7), (8.75, 14, 9), 'planks'),
+        # Plan 01: the spindle and the work between the centres turn while the smith turns it (core.living.LivingSpecs).
+        *moving('spindle',
+                box((5, 12, 7), (5.75, 14, 9), 'iron'),                                         # the drive centre
+                box((10.75, 12.5, 7.5), (11.5, 13.5, 8.5), 'iron'),                             # the dead centre
+                box((5.75, 12.25, 7.25), (10.75, 13.75, 8.75), 'log'),                          # the blank, half turned
+                box((7.25, 12, 7), (8.75, 14, 9), 'planks')),
         box((6.5, 10, 2.5), (9.5, 11, 5.5), 'iron'),                                            # the cross-slide and rest
         box((7.5, 11, 3), (8.5, 12, 4), 'iron'), box((5.5, 12, 3), (10.5, 12.75, 4), 'iron'),
         box((3, 0.5, 1), (13, 1.25, 4.5), 'planks'), box((3, 0, 3.5), (4, 0.5, 4.5), 'iron'),  # the treadle
@@ -129,7 +133,7 @@ def stitching_frame(tier):
         *[box((3.5, y, 7.875), (4.25, y + 0.5, 8.125), 'paper') for y in (6.5, 8.5, 10.5, 12.5)],    # its lacing
         *[box((11.75, y, 7.875), (12.5, y + 0.5, 8.125), 'paper') for y in (6.5, 8.5, 10.5, 12.5)],
         box((7, 9.5, 8.5), (10, 9.75, 8.75), 'paper'),                                          # a seam half sewn
-        box((8, 9, 7.25), (8.25, 12, 7.75), 'iron'),                                            # the needle
+        *moving('needle', box((8, 9, 7.25), (8.25, 12, 7.75), 'iron')),                         # the needle, down with each stitch
         box((6.75, 15, 7.5), (9.25, 16, 8.5), 'paper'),                                         # the spool
         box((6.25, 15, 7.25), (6.75, 16, 8.75), 'planks'), box((9.25, 15, 7.25), (9.75, 16, 8.75), 'planks'),
         box((1.75, 15, 6.75), (3.75, 15.75, 9.25), 'trim'), box((12.25, 15, 6.75), (14.25, 15.75, 9.25), 'trim'),
@@ -209,8 +213,8 @@ def main():
     for name, fn in TIERED.items():
         living = False
         for tier in TIERS:
-            # A moving part (plan 01) is the same in every tier, written once under the base name.
-            living = gp.write_living(f'{name}{tier}', *fn(tier), f'{A}/models/block', part_name=name) or living
+            # A moving part (plan 01) has a copy per tier (the tier recolours its trim), drawn by the tier's name.
+            living = gp.write_living(f'{name}{tier}', *fn(tier), f'{A}/models/block') or living
         if living:
             gp.write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}__whole'})
     for name, fn in SINGLE.items():

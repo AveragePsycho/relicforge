@@ -1423,11 +1423,17 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
             case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), com.jams.relicforge.registry.ModSounds.forge("ring_true"), 0.8f, 1.2f, StationMove.RING, rgb);
             case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, StationMove.RUNE, rgb);
             case OVERHEAT -> burst(level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("drip"), 0.7f, 0.9f, StationMove.OVERHEAT, rgb);
-            case GRIND -> {
-                // Plan 01: the mill's wheel keeps turning for onlookers; the grinder already hears the wheel in the screen.
-                level.playSound(player, msg.pos(), com.jams.relicforge.registry.ModSounds.forge("grind"), SoundSource.BLOCKS, 0.3f, 1.1f);
-                StationFx.play(level, StationMove.GRIND, rgb, c);
-            }
+            // Plan 01: the work's moving parts keep going for onlookers, who hear it too; the worker already hears it in the screen.
+            case GRIND -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("grind"), 0.3f, 1.1f, StationMove.GRIND, rgb);
+            case TURN -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("lathe"), 0.3f, 1.2f, StationMove.TURN, rgb);
+            case TREAD -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("treadle"), 0.25f, 1.0f, StationMove.TREAD, rgb);
+            case DIP -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("quench"), 0.2f, 1.3f, StationMove.DIP, rgb);
+            case STITCH -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("stitch"), 0.3f, 1.0f, StationMove.STITCH, rgb);
+            case DRAW -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("wire"), 0.3f, 1.1f, StationMove.DRAW, rgb);
+            case FACET -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("facet"), 0.2f, 1.2f, StationMove.FACET, rgb);
+            case LAB_GRIND -> beat(player, level, msg.pos(), c, SoundEvents.GRINDSTONE_USE, 0.2f, 1.5f, StationMove.LAB_GRIND, rgb);
+            case LAB_DRIP -> beat(player, level, msg.pos(), c, SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 0.3f, 1.3f, StationMove.LAB_DRIP, rgb);
+            case FILE -> beat(player, level, msg.pos(), c, com.jams.relicforge.registry.ModSounds.forge("file"), 0.25f, 1.0f, StationMove.FILE, rgb);
         }
         // Plan 01: onlookers see the smith's arm come down with the blow.
         if (msg.kind() == ForgeFxPacket.Kind.STRIKE_PERFECT || msg.kind() == ForgeFxPacket.Kind.STRIKE_GOOD
@@ -1439,6 +1445,13 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         ItemStack held = player.getItemInHand(p.hand);
         WorkState w = WorkpieceNbt.is(held) ? WorkpieceNbt.read(held) : null;
         return w == null ? null : w.rarity;
+    }
+
+    /** A working beat: heard by everyone near but the worker (their screen plays it), seen by everyone's moving parts. */
+    private static void beat(ServerPlayer player, ServerLevel level, BlockPos pos, Vec3 c, SoundEvent sound, float volume, float pitch,
+                             StationMove move, int rgb) {
+        level.playSound(player, pos, sound, SoundSource.BLOCKS, volume, pitch);
+        StationFx.play(level, move, rgb, c);
     }
 
     private static void burst(ServerLevel level, BlockPos pos, Vec3 c, SoundEvent sound, float volume, float pitch, StationMove move, int rgb) {

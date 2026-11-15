@@ -101,6 +101,7 @@ public class WireScreen extends WorkshopScreen {
         double before = game.drawn();
         game.tick(force, anneal);
         anneal = false;
+        if (pull && ticks() % 10 == 0) fx(com.jams.relicforge.network.ForgeFxPacket.Kind.DRAW); // plan 01 phase B: the ratchet clicks round for onlookers
         view.tick(game, pull, scene());
         if (pull && game.tension() > 0.75 && ticks() % 3 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("wire"), 0.6f + (float) game.tension() * 0.3f, 0.35f);
         else if (game.drawn() > before && ticks() % 5 == 0) sound(com.jams.relicforge.registry.ModSounds.forge("wire"), 1.4f, 0.12f);

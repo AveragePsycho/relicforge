@@ -59,7 +59,7 @@ public class LivingRenderer<T extends BlockEntity> implements BlockEntityRendere
             PartSpec p = spec.parts().get(i);
             // Beyond 48 blocks the state is frozen (ClientLiving stops ticking it): draw it where it stopped.
             double value = live == null ? 0 : live.parts[i].value(moving ? partial : 1f);
-            BakedModel model = mc.getModelManager().getModel(model(p.model()));
+            BakedModel model = mc.getModelManager().getModel(model(spec.model(p, tier(state))));
             pose.pushPose();
             place(pose, state, p, value);
             if (be.getLevel() != null && live != null) {
@@ -67,11 +67,34 @@ public class LivingRenderer<T extends BlockEntity> implements BlockEntityRendere
                 mc.getBlockRenderer().getModelRenderer().tesselateWithoutAO(be.getLevel(), model, state, be.getBlockPos(), pose,
                         buffers.getBuffer(RenderType.cutout()), false, random, 42L, overlay, ModelData.EMPTY, RenderType.cutout());
             } else {
+                float[] c = tint(state);
                 mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.cutout()), state, model,
-                        1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.cutout());
+                        c[0], c[1], c[2], light, overlay, ModelData.EMPTY, RenderType.cutout());
             }
             pose.popPose();
         }
+    }
+
+    /** The tier's model suffix (block.StationTier): "" for crude and for blocks without tiers. */
+    static String tier(BlockState state) {
+        if (!state.hasProperty(com.jams.relicforge.block.StationTier.PROPERTY)) return "";
+        return switch (state.getValue(com.jams.relicforge.block.StationTier.PROPERTY)) {
+            case CRUDE -> "";
+            case TEMPERED -> "_tempered";
+            case RESONANT -> "_resonant";
+        };
+    }
+
+    /** The block's tint (an anvil's metal) for drawing outside the world, where no level gives it. */
+    static float[] tint(BlockState state) {
+        int c = -1;
+        try {
+            c = Minecraft.getInstance().getBlockColors().getColor(state, null, null, 0);
+        } catch (RuntimeException ignored) {
+            // a colour handler that needs a level: draw it untinted
+        }
+        if (c == -1) return new float[]{1f, 1f, 1f};
+        return new float[]{(c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f};
     }
 
     /** Turns the pose by the block's facing, then moves the part about its pivot by {@code value}. */
@@ -84,7 +107,7 @@ public class LivingRenderer<T extends BlockEntity> implements BlockEntityRendere
         float px = (float) (p.px() / 16), py = (float) (p.py() / 16), pz = (float) (p.pz() / 16);
         pose.translate(px, py, pz);
         switch (p.motion()) {
-            case TURN, SWING -> pose.mulPose(switch (p.axis()) {
+            case TURN, SWING, STEP -> pose.mulPose(switch (p.axis()) {
                 case X -> Axis.XP.rotationDegrees((float) value);
                 case Y -> Axis.YP.rotationDegrees((float) value);
                 case Z -> Axis.ZP.rotationDegrees((float) value);
@@ -109,11 +132,12 @@ public class LivingRenderer<T extends BlockEntity> implements BlockEntityRendere
         LivingSpec spec = ClientLiving.spec(state);
         if (spec == null) return;
         Minecraft mc = Minecraft.getInstance();
+        float[] c = tint(state);
         for (PartSpec p : spec.parts()) {
             pose.pushPose();
             place(pose, state, p, 0);
             mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.cutout()), state,
-                    mc.getModelManager().getModel(model(p.model())), 1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.cutout());
+                    mc.getModelManager().getModel(model(spec.model(p, tier(state)))), c[0], c[1], c[2], light, overlay, ModelData.EMPTY, RenderType.cutout());
             pose.popPose();
         }
     }

@@ -24,7 +24,7 @@ class LivingMotionTest {
         int checked = 0;
         for (LivingSpec s : LivingSpecs.all()) {
             for (PartSpec p : s.parts()) {
-                if (p.kind() != PartSpec.Kind.IMPULSE) continue;
+                if (p.kind() != PartSpec.Kind.IMPULSE || p.motion() == PartSpec.Motion.STEP) continue;
                 PartState st = state(p);
                 st.kick();
                 double amp = Math.abs(p.amount()), peak = 0, under = 0;
@@ -148,5 +148,120 @@ class LivingMotionTest {
             assertTrue(m.contains("__"), m + " is a part model");
             assertNotNull(LivingMotionTest.class.getResource("/assets/relicforge/models/block/" + m + ".json"), m + " is generated");
         }
+    }
+
+    // ---- phase B --------------------------------------------------------------------------------------------------
+
+    @Test
+    void aRockStaysWithinItsSwingAndComesLevelWhenTheWorkStops() {
+        for (String block : new String[]{"treadle"}) {
+            for (PartSpec p : LivingSpecs.of(block).parts()) {
+                PartState st = state(p);
+                double amp = Math.abs(p.amount()), peak = 0;
+                boolean crossed = false;
+                for (int t = 0; t < 120; t++) {
+                    if (t % 10 == 0) st.kick();
+                    st.tick();
+                    double v = st.value(0.5f);
+                    peak = Math.max(peak, Math.abs(v));
+                    if (t > 30 && v < 0) crossed = true;
+                    assertTrue(Math.abs(v) <= amp + 1e-9, p.model() + " stays within its swing: " + v);
+                }
+                assertTrue(peak > amp * 0.95 && crossed, p.model() + " rocks both ways at full swing");
+                for (int t = 0; t < PartState.RUN_HOLD + p.settle() + 1; t++) st.tick();
+                assertEquals(0, st.value(1), 1e-12, p.model() + " is level again");
+                assertTrue(st.atRest());
+            }
+        }
+    }
+
+    @Test
+    void theTreadlesRodRidesWithItsPedal() {
+        PartSpec[] parts = LivingSpecs.of("treadle").parts().toArray(new PartSpec[0]);
+        PartState pedal = state(parts[0]), rod = state(parts[1]);
+        for (int t = 0; t < 60; t++) {
+            if (t % 10 == 0) {
+                pedal.kick();
+                rod.kick();
+            }
+            pedal.tick();
+            rod.tick();
+            // The pedal down (positive about x lowers its far end) brings the rod down with it.
+            double down = -LivingSpecs.treadleRodTravel() * pedal.value(1) / LivingSpecs.TREADLE_ROCK;
+            assertEquals(down, rod.value(1), 1e-9, "tick " + t);
+        }
+    }
+
+    @Test
+    void aHoistLetsDownWhileDippedAndComesUpWhenTheWorkIsDone() {
+        PartSpec p = LivingSpecs.of("quench_hoist").parts().get(0);
+        PartState st = state(p);
+        for (int t = 0; t < 40; t++) {
+            if (t % 10 == 0) st.kick();
+            st.tick();
+            assertTrue(st.value(1) <= 1e-12 && st.value(1) >= -LivingSpecs.HOIST_DROP - 1e-9);
+        }
+        assertEquals(-LivingSpecs.HOIST_DROP, st.value(1), 1e-9, "all the way down while beats come");
+        assertTrue(p.listensFor(StationMove.FINISH) && p.stops().contains(StationMove.FINISH));
+        st.release();
+        for (int t = 0; t < p.settle(); t++) st.tick();
+        assertEquals(0, st.value(1), 1e-12, "up again within its rise, the hold ended by the finish");
+    }
+
+    @Test
+    void aRatchetStepsOneToothABeatAndStopsOnIt() {
+        for (String block : new String[]{"wire_ratchet", "resonance_altar"}) {
+            PartSpec p = LivingSpecs.of(block).parts().get(0);
+            PartState st = state(p);
+            double step = p.amount();
+            for (int beat = 1; beat <= 20; beat++) {
+                st.kick();
+                double peak = 0;
+                for (int t = 0; t < p.settle() * 4; t++) {
+                    st.tick();
+                    double v = st.value(0.5f);
+                    assertTrue(Double.isFinite(v));
+                    peak = Math.max(peak, Math.abs(v));
+                }
+                double expect = (beat % Math.round(360 / Math.abs(step))) * step;
+                assertEquals(expect, st.value(1), Math.abs(step) * 0.01, block + " stops on tooth " + beat);
+                assertTrue(peak <= Math.abs(expect) + Math.abs(step) * (1 + Math.max(0.3, p.overshoot() * 2)) + 1e-9,
+                        block + " overshoots a tooth only a little");
+            }
+        }
+    }
+
+    @Test
+    void aPerfectBlowDropsTheHeadFurtherAndABalanceTipsEitherWay() {
+        PartSpec head = LivingSpecs.of("forge_anvil").parts().get(0);
+        PartState good = state(head), perfect = state(head);
+        good.kick(head.gainOf(StationMove.STRIKE_GOOD));
+        perfect.kick(head.gainOf(StationMove.STRIKE_PERFECT));
+        good.tick();
+        perfect.tick();
+        assertEquals(-0.4, good.value(1), 1e-9);
+        assertEquals(-0.6, perfect.value(1), 1e-9);
+        PartSpec beam = LivingSpecs.of("balance_beam").parts().get(0);
+        assertTrue(beam.randomSide());
+        PartState left = state(beam), right = state(beam);
+        left.kick(-1);
+        right.kick(1);
+        for (int t = 0; t < beam.attack(); t++) {
+            left.tick();
+            right.tick();
+        }
+        assertEquals(-right.value(1), left.value(1), 1e-9);
+    }
+
+    @Test
+    void tieredStationsDrawEachTiersOwnParts() {
+        LivingSpec lathe = LivingSpecs.of("lathe");
+        assertTrue(lathe.tiered());
+        assertEquals("lathe_tempered__spindle", lathe.model(lathe.parts().get(0), "_tempered"));
+        assertEquals(3, lathe.models().size());
+        LivingSpec treadle = LivingSpecs.of("treadle");
+        assertEquals("treadle__pedal", treadle.model(treadle.parts().get(0), "_resonant"));
+        assertNotNull(LivingSpecs.of("alembic").emit());
+        assertTrue(LivingSpecs.of("alembic").parts().isEmpty());
     }
 }
