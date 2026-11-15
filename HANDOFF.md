@@ -14688,3 +14688,32 @@ Plan: `/mnt/project-files/polish/create-tier-2026-11-15/03-vault-rooms.md`. Phas
 - Only the 28 cradle files changed; every other suite's files are byte-identical, and reruns are byte-identical. `Stacks.KIT` 2 -> 3 so built wings regrow when empty.
 - Previews: `tools/wing_preview/textured.py` (new; real models/textures through `tools/workshop_preview.py`, near walls + ceiling off, sockets shown open, `--up` adds a view of the ceiling from below). `tools/wing_preview/render.py` now ghosts ceiling work and outlines faces. Sheets in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
 - Verified: compile_check, WingKitsTest + WingBuilderTest (7 passed). Not playtested; lighting levels in game unchecked (corners are meant to be darker).
+## rf808: world effects phase A, the scene framework and the Custodian (plan 04, polish/create-tier-2026-11-15)
+
+Not playtested. Plan `/mnt/project-files/polish/create-tier-2026-11-15/04-world-vfx.md`; phases B-E wait on Jams.
+
+- **One cue for the world**: `PowerCue.SCENE` (appended last). Theme = `SceneTheme.encode(verb, look, strength)` =
+  `verb + 16 * look + 1024 * strength` (largest 16,383, under the 65,000 the float allows). `SceneVerb` (12 of 16:
+  BURST, PUFF, JET, DRIP, RISE, RING, TRAIL, SPARKS, SHATTER, FLICKER, SWIRL, SEEP) and `SceneLook` (2 of 64) are
+  append-only: ordinals travel over the network. Strength 0 = the verb's default amount, 4 the same, 1 a quarter,
+  15 nearly four times (`SceneTheme.amount`).
+- **Server**: `cast/SceneFx.play(level, verb, look, a[, b, radius, strength])`, `SceneFx.tint(level, rgb, ...)` for
+  things with their own colour (a Hive's). At most one cue per source per tick; lasting things every 4-8 ticks.
+- **Client**: `client/vfx/SceneVfx` draws each verb generically from the look's record (body sprite + colours, accent
+  sprite + colours, scale, life, gravity, glows): body, accent, at most one light. FLICKER's second blink is queued on
+  the client tick. Counts go through `f.count` (vfxDensity and the vanilla Particles setting).
+- **Looks so far**: `TUBE_LIGHT` (arc / carpet-dust puff, F4F0C8 / B8A878, glows, life 8) and `DAMP_CARPET` (droplet /
+  puff, tea-coloured A89A66 / 8E8460, falls). DAMP_CARPET is an addition to the plan: the Lobby's water (Damp, the
+  falling ceiling, drips from the holes) read wrong as tube light and is not the Pool Rooms' clean water.
+- **Lobby (Custodian)**: every vanilla particle in `entity/boss/LobbyRoom` is now a scene cue (only `BLOCK` crumbs
+  left): tells' small dust (Lights Out flicker, Damp drip, Hum haze, Noclip swirl, Reply All light round the doors),
+  the hunt's flicker, carpet dust where it blinks out, the Hum's light over its reach, the Damp ring, the ceiling
+  tile's splash ring, drips from the holes, door dust on Reply All, Noclip swirl out and tube-light burst in. Tells,
+  timing and damage unchanged. The `HUM` dust colour constant is gone.
+- **Review command** (op): `/relicforge scene <verb> <look> [strength]` plays one 4 blocks ahead;
+  `/relicforge scene gallery <look>` plays all 12 verbs left to right 7 blocks ahead, 30 ticks apart, naming each in
+  the action bar (`command/SceneCommand`).
+- **Tests**: `SceneThemeTest` (every verb x look x strength survives the float), `SceneLookTest` (bodies at least 40
+  apart in RGB unless listed in SHARED, particle json exists, no pure black/white).
+- **Known**: on "Particles: Minimal" these now show at a quarter (vanilla ones were hidden), the same as relic powers.
+  No offline particle preview exists, so nothing here has been seen yet.
