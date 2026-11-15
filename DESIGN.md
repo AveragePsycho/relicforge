@@ -4466,7 +4466,7 @@ outputs. The viewer shows only what a player learns by working a thing once; no 
 The mod runs the same with no viewer installed. The rest (the other Works, kiln, casting, reagents) is phase B.
 
 
-## rf809: the settings screen (plan 08, create-tier 2026-11-15)
+## rf811: the settings screen (plan 08, create-tier 2026-11-15)
 
 Relic Forge's client settings have their own screen, reached from the Mods list's Config button and from a brass cog
 on the Spatial Core screen. It is an Instrument screen (walnut and brass): five tabs (Effects, Sound, Sky and world,

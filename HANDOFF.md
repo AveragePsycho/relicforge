@@ -14890,7 +14890,7 @@ casting, reagents, grit, the per-player reagent reveal) waits for Jams's OK on t
 
 
 
-## rf809: the settings screen (plan 08 part 2, create-tier 2026-11-15)
+## rf811: the settings screen (plan 08 part 2, create-tier 2026-11-15)
 
 Every client option can now be changed in game. Not playtested.
 - **Reach:** the Mods list's Config button (`SettingsScreen.register`, called from the `RelicForge` constructor on a
