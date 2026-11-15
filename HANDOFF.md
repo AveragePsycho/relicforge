@@ -14796,6 +14796,29 @@ Material table additions (plan 09's table, materials defined in phase A):
 | Brew, ink, water | `BREW_VIOLET/TEAL`, `INK`, `WATER` | Hard-edged swirls or patches, light as streaks or one glint |
 | Gems and amethyst | `TEMPERED_GEM`, `AMETHYST` | Facets in hard rings, lit top-left facet, dark girdle, one glint |
 | Soul fire, flame, embers | `SOUL`, `FLAME`, `EMBER` | Hard bands; coals as clumps hottest in their middles, hotter low down |
+## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
+
+- Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead
+  Works are phase B, after Jams's OK).
+- `core/site/SitePlan` (a block list with states and loot-container tags) and `core/site/SitePlans.smithy(v)`: the
+  smithy is built whole (`smithyIntact`), then `ruin(intact, corner, seed)` drops one roof corner and half a side wall
+  (a diagonal tear, the wall in a slope), lays the rubble under the gap and creeps moss in from that side. Three
+  variants: fallen corner, Quench Trough or shelf, cobblestone or brick infill. Deterministic.
+- `Schematic.bytes(...)` factored out of `Schematic.of(BuildDemo)` (Ponder files unchanged, `BuildDemoTest` passes byte
+  for byte); `Schematic.of(SitePlan)` writes a template with block entity tags (the barrel's `LootTable`).
+- Generator: `tools/sites/run.sh` (+ `Sites.java`) writes `data/relicforge/structures/sites/abandoned_smithy_<n>.nbt`.
+  Previews: `tools/sites/preview.py` (grass/leaf tint added to `tools/workshop_preview.py`).
+- Data: `worldgen/structure/abandoned_smithy.json` (jigsaw, beard_thin), `worldgen/template_pool/sites/abandoned_smithy.json`,
+  `worldgen/structure_set/abandoned_smithy.json` (spacing 34, separation 12, salt 1150115001),
+  `tags/worldgen/biome/has_structure/abandoned_smithy.json`, `loot_tables/chests/site_smithy.json`.
+- `SitePlanTest`: intact smithy is a closed workshop room on a stone floor (the anvil's bed touches it, the hammer rack is in
+  its room); the ruin is open and differs only inside `SitePlans.inCollapse`; stations survive; moss under a quarter of
+  blocks; relicforge blocks have blockstates; templates and pool in step.
+- Template is 15 x 13 x 13 (the chimney makes it one taller than the plan's 12).
+- Check in game: `/locate structure relicforge:abandoned_smithy`, `/place structure relicforge:abandoned_smithy`.
+- Known: the Reheating Forge (`bellows_furnace`) always gives light 13 and flame particles, so the "cold" smithy glows.
+  The dome wall feature runs at `top_layer_modification`, after structures, so a smithy that rolls within the wall's
+  apron band (about 180 blocks inside the wall) gets cut by it; rare at the default radius, not guarded.
 ## rf809: decor palette phase A (create-tier plan 05: Workshop, Lobby, Pool Rooms)
 
 Plan: `/mnt/project-files/polish/create-tier-2026-11-15/05-decor-palette.md` (phase A only; phase B, the other places

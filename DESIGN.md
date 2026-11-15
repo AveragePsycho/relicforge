@@ -4439,6 +4439,14 @@ idle (slow, constant, out of step between neighbours: a water wheel in water), i
 small overshoot: a bellows pump), run (spins up, holds while beats keep coming, spins down slowly: a grinding wheel).
 Built so far: the Kiln Bellows, the Grindstone Mill's wheel and the Grinding Wheel, the Water Wheel. Blocks placed
 before are healed when their chunk loads. Rules live in core.living (LivingSpecs is the table).
+## rf809: overworld sites (create-tier plan 06, phase A)
+
+The overworld gets small, common ruins that teach by being looked at, with no text. The first is the **Abandoned Smithy**
+(about one per 500 blocks in forests, taiga, plains, meadows and hills): a timber and stone smithy with a brick chimney,
+its Reheating Forge under the hood, a Forge Anvil on its bed in front, a hammer rack on the back wall, a Quench Trough or
+a shelf on the dry side and a barrel in the dry corner. One roof corner and half a side wall have fallen in. Mended, it is
+a closed workshop room on a stone floor, so the stations work. Everything in it may be taken; the barrel holds raw iron
+and copper, coal, flint, sometimes a station part and a Common shard or two. Templates come from `core/site/SitePlans`.
 ## rf809: decor from the places you have been (create-tier plan 05, phase A)
 
 - **The place stays the place.** Backrooms, Annex, Archivist and Vault blocks stay unbreakable. Decor is a separate set
