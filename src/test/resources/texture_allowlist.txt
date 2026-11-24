@@ -24,10 +24,6 @@ library_cover_1.png
 library_cover_2.png
 library_door_casing.png
 library_oak_end.png
-locker_side_0.png
-locker_side_1.png
-locker_side_2.png
-locker_side_3.png
 nether_end/brass_dark.png
 nether_end/glass_dead.png
 nether_end/hazard.png
@@ -38,8 +34,4 @@ nether_end/steel.png
 nether_end/steel_dark.png
 provisions/emblem.png
 research/defender_hazard.png
-school_clock.png
-school_door_casing.png
-school_plastic.png
-school_rim.png
 steel_side.png
