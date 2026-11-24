@@ -19,11 +19,6 @@ buoy_red.png
 interstice/splicer_rod.png
 lab_gauge.png
 lab_screen.png
-library_cover_0.png
-library_cover_1.png
-library_cover_2.png
-library_door_casing.png
-library_oak_end.png
 nether_end/brass_dark.png
 nether_end/glass_dead.png
 nether_end/hazard.png
