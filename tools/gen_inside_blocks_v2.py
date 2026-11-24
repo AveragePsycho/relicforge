@@ -1840,3 +1840,5 @@ def build(tex_dir=None, model_dir=None, state_dir=None):
 if __name__ == '__main__':
     t, m, s = build()
     print('%d textures, %d models, %d blockstates' % (len(t), len(m), len(s)))
+    import soft_pass  # plan 09 phases C-D: give the triaged flat textures their soft tone (once)
+    soft_pass.apply_all()

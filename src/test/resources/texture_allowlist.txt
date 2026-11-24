@@ -11,10 +11,6 @@ archivist_mark_1.png
 archivist_mark_1_glow.png
 archivist_rail_wood.png
 archivist_well_bed.png
-backrooms_ceiling_gap_side.png
-backrooms_ledge_side.png
-backrooms_vent_dark.png
-backrooms_wallpaper_2.png
 blight_gantry_side.png
 blight_membrane_edge.png
 blight_mortar_muzzle.png
@@ -43,8 +39,6 @@ locker_side_0.png
 locker_side_1.png
 locker_side_2.png
 locker_side_3.png
-lounge_door_side.png
-lounge_vendor_side.png
 machine_dark.png
 machine_hazard.png
 mall_arcade_front.png
@@ -96,7 +90,5 @@ school_door_casing.png
 school_plastic.png
 school_rim.png
 sodium_housing.png
-stairwell_door_casing.png
-stairwell_door_leaf.png
 steel_side.png
 valve_red.png

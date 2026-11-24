@@ -4005,3 +4005,5 @@ if __name__ == "__main__":
         polish16_assets()
         lobby_assets()
         lobby_room_assets()
+    import soft_pass  # plan 09 phases C-D: give the triaged flat textures their soft tone (once)
+    soft_pass.apply_all()

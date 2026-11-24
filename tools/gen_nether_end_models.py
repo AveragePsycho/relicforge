@@ -553,6 +553,8 @@ def main():
                      ('lattice_filings', lattice_filings), ('strand_fibre', strand_fibre)):
         write(f'models/item/{name}.json', fn())
     print('ok')
+    import soft_pass  # plan 09 phases C-D: give the triaged flat textures their soft tone (once)
+    soft_pass.apply_all()
 
 
 if __name__ == '__main__':

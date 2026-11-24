@@ -93,9 +93,15 @@ REFS = {
 }
 
 
-def vanilla_sheet(before, after, van, label, out, only=None):
+def vanilla_sheet(before, after, van, label, out, only=None, refs=None):
+    """refs: {name: vanilla reference} over REFS. With `only` holding paths ('nether_end/steel'), they are read
+    under `before` and `after` as given."""
     from texture_check import measure
-    names = sorted(f for f in os.listdir(after) if f.endswith('.png') and (only is None or f[:-4] in only))
+    refs = dict(REFS, **(refs or {}))
+    if only and any('/' in n for n in only):
+        names = sorted(n + '.png' for n in only)
+    else:
+        names = sorted(f for f in os.listdir(after) if f.endswith('.png') and (only is None or f[:-4] in only))
     sc, tile = 6, 2
     cell = 16 * sc + 6 + 48 * tile
     row_h = 16 * sc + 44
@@ -106,7 +112,7 @@ def vanilla_sheet(before, after, van, label, out, only=None):
                      f'big hard edges, flat dead-flat share', fill=HEAD)
     for i, n in enumerate(names):
         y = 34 + i * row_h
-        ref = REFS.get(n[:-4])
+        ref = refs.get(n[:-4])
         d.text((10, y + 30), n[:-4], fill=INK)
         same = os.path.exists(os.path.join(before, n)) and \
             open(os.path.join(before, n), 'rb').read() == open(os.path.join(after, n), 'rb').read()

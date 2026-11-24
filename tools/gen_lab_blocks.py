@@ -927,3 +927,5 @@ if __name__ == "__main__":
     states()
     preview_file()
     print("ok")
+    import soft_pass  # plan 09 phases C-D: give the triaged flat textures their soft tone (once)
+    soft_pass.apply_all()
