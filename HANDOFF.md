@@ -14839,6 +14839,22 @@ textures of their own. Soft repaints of the fix list, everything else kept byte 
 - Allow-list 106 -> 99 (lab_jar_0..3, provisions cap_black/mint/paper). Sheets `previews/09/phaseB_*_before_now_vanilla.png`.
 - Rerunning `gen_conjured_blocks.py` drops the final newline from 7 relic_wall/rampart models; don't commit that.
 
+### Plan 09 phases C and D (2026-11-24; Jams approved the triage; not playtested)
+
+Triage: `previews/09/phaseC_triage_{1,2}.png`, `phaseD_triage_{1,2}.png`, list `phaseCD_fix_list.md` (162 of about 1,000
+opaque textures marked fix; the rest kept on purpose, signs, posters, plates and woven strands included).
+- `tools/soft_pass.py` owns the tone of those 162: `FIX` maps each to a recipe (soft, grain v/h, bands for smooth
+  gradients, static and frost for dither). The generator still paints the layout; `soft_pass.apply_all()` at the end of
+  every generator that writes one (gen_backrooms, gen_backrooms_levels, gen_abyss, gen_nether_end_models and its callers,
+  gen_inside_blocks(_v2), gen_flesh_blocks, gen_interstice_*, gen_plenum_blocks, gen_blight_works/defence_blocks,
+  gen_archivist_writing, gen_lab_blocks, gen_lost_property, gen_rebar_model, gen_research_staff, gen_premises_wall,
+  gen_boss_items) repaints them. A PNG text chunk `soft_pass` marks a softened file so it is never softened twice.
+- 14 of them have no generator (lounge doors/vendor, service/staff lift sides, records cabinet, stencil lamps,
+  containment valve, house bell base, house flaps: painted by hand in rf637-rf653); `python3 tools/soft_pass.py` owns them.
+- Checked: rerunning every owner generator in a clean checkout gives the same pixels as the commits. One commit per
+  family; sheets `previews/09/phase{C,D}_<family>_before_now_vanilla.png`. Allow-list 99 -> 1 (`provisions/emblem.png`,
+  kept in phase B).
+
 ## rf809 overworld sites, phase A: the Abandoned Smithy (2026-11-15, create-tier plan 06, not playtested)
 
 - Plan: `/mnt/project-files/polish/create-tier-2026-11-15/06-overworld-sites.md` (phase A only; Standing Stones and Dead
