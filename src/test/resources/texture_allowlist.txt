@@ -15,13 +15,7 @@ blight_gantry_side.png
 blight_membrane_edge.png
 blight_mortar_muzzle.png
 blight_pipe_joint.png
-boiler_band.png
-boiler_door_leaf.png
-boiler_floor_0.png
-boiler_shell.png
 buoy_red.png
-caged_bulb_off.png
-catwalk_grate_edge.png
 interstice/splicer_rod.png
 lab_gauge.png
 lab_screen.png
@@ -34,8 +28,6 @@ locker_side_0.png
 locker_side_1.png
 locker_side_2.png
 locker_side_3.png
-machine_dark.png
-machine_hazard.png
 nether_end/brass_dark.png
 nether_end/glass_dead.png
 nether_end/hazard.png
@@ -44,7 +36,6 @@ nether_end/lattice_dark.png
 nether_end/purpur_dark.png
 nether_end/steel.png
 nether_end/steel_dark.png
-pipe_bracket.png
 provisions/emblem.png
 research/defender_hazard.png
 school_clock.png
@@ -52,4 +43,3 @@ school_door_casing.png
 school_plastic.png
 school_rim.png
 steel_side.png
-valve_red.png
