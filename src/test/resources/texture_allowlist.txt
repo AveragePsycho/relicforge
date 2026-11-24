@@ -59,16 +59,6 @@ nether_end/lattice_dark.png
 nether_end/purpur_dark.png
 nether_end/steel.png
 nether_end/steel_dark.png
-office_card.png
-office_chair.png
-office_clock.png
-office_coat.png
-office_desk_side.png
-office_grey.png
-office_pot.png
-office_putty.png
-office_red.png
-office_seat.png
 parkade_floor_0.png
 parkade_red.png
 parkade_steel.png
@@ -83,7 +73,6 @@ pipe_bracket.png
 provisions/emblem.png
 reading_glass_off.png
 reading_glass_on.png
-records_cabinet_side.png
 research/defender_hazard.png
 school_clock.png
 school_door_casing.png
