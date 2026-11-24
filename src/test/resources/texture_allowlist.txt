@@ -3,4 +3,3 @@
 # NOT listed here has either fault, and when a listed one no longer does: take its line out. Only shrinks.
 buoy_red.png
 provisions/emblem.png
-steel_side.png
