@@ -44,14 +44,6 @@ nether_end/lattice_dark.png
 nether_end/purpur_dark.png
 nether_end/steel.png
 nether_end/steel_dark.png
-parkade_floor_0.png
-parkade_red.png
-parkade_steel.png
-parked_car_paint_0.png
-parked_car_paint_1.png
-parked_car_paint_3.png
-parked_car_tyre.png
-parked_car_under.png
 pipe_bracket.png
 provisions/emblem.png
 research/defender_hazard.png
@@ -59,6 +51,5 @@ school_clock.png
 school_door_casing.png
 school_plastic.png
 school_rim.png
-sodium_housing.png
 steel_side.png
 valve_red.png
