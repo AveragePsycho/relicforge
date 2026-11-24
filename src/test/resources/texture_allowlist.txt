@@ -22,11 +22,6 @@ boiler_shell.png
 buoy_red.png
 caged_bulb_off.png
 catwalk_grate_edge.png
-hotel_carpet_6.png
-hotel_ceiling_0.png
-hotel_door_casing.png
-hotel_room_door_edge.png
-hotel_soot.png
 interstice/splicer_rod.png
 lab_gauge.png
 lab_screen.png
@@ -67,12 +62,8 @@ parked_car_paint_1.png
 parked_car_paint_3.png
 parked_car_tyre.png
 parked_car_under.png
-pendant_bulb_off.png
-pendant_bulb_on.png
 pipe_bracket.png
 provisions/emblem.png
-reading_glass_off.png
-reading_glass_on.png
 research/defender_hazard.png
 school_clock.png
 school_door_casing.png
