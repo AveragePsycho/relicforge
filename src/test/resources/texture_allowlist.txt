@@ -36,16 +36,6 @@ locker_side_2.png
 locker_side_3.png
 machine_dark.png
 machine_hazard.png
-mall_arcade_front.png
-mall_arcade_marquee.png
-mall_arcade_panel.png
-mall_chair.png
-mall_handrail.png
-mall_handset.png
-mall_kiosk.png
-mall_mannequin.png
-mall_table.png
-mall_wall_0.png
 nether_end/brass_dark.png
 nether_end/glass_dead.png
 nether_end/hazard.png
