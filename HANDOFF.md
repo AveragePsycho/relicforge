@@ -15053,6 +15053,12 @@ playtested; nobody has heard the sounds.**
   `recipes/compat/create/splashing/*`, one per metal since grit keeps its metal in NBT; all behind `forge:mod_loaded`).
   Relicforge adds no ores of its own, so Create's Crushing Wheels need no recipes of ours. The Mana Kiln already smelts
   Create's crushed ores (any furnace recipe).
+- **Mixer brews** (design C8 A): `recipes/compat/create/mixing/brew.json` is an empty `create:mixing` recipe (no
+  ingredients, no results, heated); `mixin/compat/CreateBasinBrewMixin` takes over `BasinRecipe.apply` for that one id
+  and runs `compat/create/CreateBrews.brew`: reagents in a Basin over KINDLED heat or more brew as a Crude Cauldron
+  (no minigames, toxicity rolled), Basin water is the base when no reagent is one (and stays), out comes brew fluid.
+  If the mixin ever fails to apply, the recipe makes nothing. `BasinBlockEntity.getHeatLevel` is package-private in
+  Create, so heat is read with the public static `getHeatLevelOf`. Create's JEI shows the recipe as an empty mixing card.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
