@@ -41,7 +41,7 @@ def name_of(d):
 
 # ---- shared helpers ------------------------------------------------------------------------------------------
 
-def bays(r, doorless=False, wide=2, high=3):
+def bays(r, doorless=False, wide=2, high=3, base=1):
     """Free runs of wall face, widest first: (wall, at, inward, along, p, q), the run being p+1 .. q-1 along the wall.
     A run is cells one in from the wall that are empty and outside every keep-clear zone from the floor up to `high`,
     so it ends at a pier, a door frame, a corner or anything already standing there. `doorless` keeps to walls with
@@ -55,7 +55,7 @@ def bays(r, doorless=False, wide=2, high=3):
         for a in range(1, n):
             wx, wz = at(a)
             x, z = wx + inward[0], wz + inward[1]
-            ok = a < n - 1 and r.interior(x, z) and all(r.free(x, y, z) for y in range(1, high + 1))
+            ok = a < n - 1 and r.interior(x, z) and all(r.free(x, y, z) for y in range(base, base + high))
             if not ok:
                 if a - p - 1 >= wide:
                     out.append((name, at, inward, along, p, a))
@@ -390,13 +390,13 @@ def folder_tabs(r):
         r.put_all([(x, y, z, st('white_wool')) for x, z in bay_cells(b)])
 
 
-def drawer_front(r, b):
+def drawer_front(r, b, y0=1):
     """A bay closed by a spruce drawer front, an iron pull in the middle of it."""
     _, _, inward, _, p, q = b
     cs = bay_cells(b)
-    cells = [(x, y, z, st('spruce_planks')) for x, z in cs for y in (1, 2)]
+    cells = [(x, y, z, st('spruce_planks')) for x, z in cs for y in (y0, y0 + 1)]
     mx, mz = cs[len(cs) // 2]
-    cells.append((mx + inward[0], 2, mz + inward[1], st('iron_trapdoor', facing=name_of(inward), half='bottom', open='true',
+    cells.append((mx + inward[0], y0 + 1, mz + inward[1], st('iron_trapdoor', facing=name_of(inward), half='bottom', open='true',
                                                         powered='false', waterlogged='false')))
     return r.put_all(cells)
 
@@ -471,3 +471,121 @@ def rigging_setpiece(r):
 RIGGING = Roles(field=st('stone_bricks'), trim=st('polished_andesite'), structure=lambda a: st('dark_oak_log', axis=a),
                 accent=st('spruce_planks'), worn=st('cracked_stone_bricks'), rubble='stone_brick_slab', shelf='spruce_slab',
                 sconce=None, glow=st('ochre_froglight', axis='y'), props=[barrel(), mod('sandbag')], setpiece=rigging_setpiece)
+
+
+# ---- each guardian's own arena dressing (phase C) ---------------------------------------------------------------
+# Hard constraint 4: nothing new stands on the floor in an arena's middle two thirds, and nothing makes a ledge a
+# walking guardian can't reach. So floor pieces keep to the outer band, and anything over the middle hangs high.
+
+def outer(r, x, z):
+    """True outside the middle two thirds of the room's floor."""
+    return not (r.sx // 6 <= x < r.sx - r.sx // 6 and r.sz // 6 <= z < r.sz - r.sz // 6)
+
+
+def floor_y(r, x, z):
+    y = 1
+    while y < r.sy - 2 and r.cells[x, y, z] != AIR:
+        y += 1
+    return y
+
+
+def hang_weights(r, block, every=6, low=5):
+    """Weights on chains from the ceiling over the outer band, their bottoms `low` or more over the floor below."""
+    top = r.sy - 2
+    for x in range(2, r.sx - 2, every):
+        for z in range(2, r.sz - 2, every):
+            if not outer(r, x, z):
+                continue
+            ceil = top
+            while ceil > 1 and r.cells[x, ceil, z] != AIR:
+                ceil -= 1
+            bottom = max(floor_y(r, x, z) + low, ceil - 3)
+            if bottom >= ceil:
+                continue
+            r.put_all([(x, y, z, st('chain', axis='y')) for y in range(bottom + 1, ceil + 1)] + [(x, bottom, z, block)])
+
+
+def flyman_arena(r):
+    """The Flyman's: sandbags flown out over the edges of the floor, where it drops them."""
+    hang_weights(r, mod('sandbag'))
+
+
+def gallery(r):
+    """The height an arena's walls start at: its floor, or the gallery round a sunken one."""
+    return floor_y(r, 1, r.sz // 2 - 3)
+
+
+def clerk_arena(r):
+    """The Clerk's: lockers of confiscated kit all round the walls, barrels behind iron bars."""
+    y0 = gallery(r)
+    for b in bays(r, base=y0):
+        cells = [(x, y, z, barrel(name_of(b[2]))) for x, z in bay_cells(b, 1) for y in (y0, y0 + 1)]
+        cells += [(x, y, z, st('iron_bars')) for x, z in bay_cells(b, 2) for y in (y0, y0 + 1, y0 + 2)]
+        if r.put_all(cells):
+            bars_join(r, cells)
+
+
+def pipefitter_arena(r):
+    """The Pipefitter's: an outlet in every run of wall, a grate glowing at its foot, its pipe up to the main."""
+    top, y0 = r.sy - 2, gallery(r)
+    for b in bays(r, base=y0):
+        _, at, inward, _, p, q = b
+        a = (p + q) // 2
+        wx, wz = at(a)
+        x, z = wx + inward[0], wz + inward[1]
+        cells = [(x, y0, z, st('iron_bars'))] + [(x, y, z, st('basalt', axis='y')) for y in range(y0 + 1, top + 1) if r.free(x, y, z)]
+        if r.put_all(cells):
+            bars_join(r, cells[:1])
+            if r.cells[wx, y0, wz] in (r.wing.roles.trim, r.wing.roles.field, r.wing.roles.worn):
+                r.cells[wx, y0, wz] = st('magma_block')    # a hot outlet behind the grate (still solid wall)
+
+
+def weaver_arena(r):
+    """The Weaver's: strands strung wall to wall high over the floor, a third and two thirds across each way."""
+    y = r.sy - 4
+    for x in (r.sx // 3, r.sx - 1 - r.sx // 3):
+        for z in range(1, r.sz - 1):
+            r.put(x, y, z, st('chain', axis='z'))
+    for z in (r.sz // 3, r.sz - 1 - r.sz // 3):
+        for x in range(1, r.sx - 1):
+            r.put(x, y, z, st('chain', axis='x'))
+
+
+def diver_arena(r):
+    """The Diver's: shot weights hung on chains round the edge, the depth it drops from."""
+    hang_weights(r, st('iron_block'), every=5)
+
+
+def prototype_arena(r):
+    """The Prototype's: plates it has shed lie about the edges of the floor."""
+    rng = r.rng
+    spots = sorted((x, z) for x in range(1, r.sx - 1) for z in range(1, r.sz - 1) if outer(r, x, z))
+    rng.shuffle(spots)
+    n = 0
+    for x, z in spots:
+        if n >= 14:
+            break
+        y = floor_y(r, x, z)
+        if r.put(x, y, z, st('iron_trapdoor', facing=rng.choice(['north', 'east', 'south', 'west']), half='bottom',
+                             open='false', powered='false', waterlogged='false')):
+            n += 1
+
+
+def works_clerk_arena(r):
+    """The Clerk of Works's: the floor ruled into the three-by-three squares it files out."""
+    f = r.wing.floor
+    for x in range(1, r.sx - 1):
+        for z in range(1, r.sz - 1):
+            if (x % 3 == 0 or z % 3 == 0) and r.cells[x, 0, z] == f:
+                r.cells[x, 0, z] = st('gray_concrete')
+
+
+def drawer_arena(r):
+    """The Unfiled Drawer's: every run of wall a drawer front, the walls that punch."""
+    y0 = gallery(r)
+    for b in bays(r, base=y0):
+        drawer_front(r, b, y0)
+
+
+BALLAST.arena, PIPEWORK.arena, ABLATIVE.arena = diver_arena, pipefitter_arena, prototype_arena
+CONFISCATION.arena, REFILING.arena, EXTRUDE.arena, RIGGING.arena = clerk_arena, works_clerk_arena, drawer_arena, flyman_arena

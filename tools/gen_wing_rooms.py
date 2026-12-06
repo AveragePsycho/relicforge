@@ -34,7 +34,7 @@ BASE = os.path.join('src', 'main', 'resources', 'data', 'relicforge', 'structure
 
 class Wing:
     """A wing's palette and its architecture `roles` (tools/wing_architecture.py, tools/wing_suites.py). `walls` is the
-    old random wall mix, now only read for its first block (code-drawn stand-ins and the arena's catwalk ring)."""
+    old random wall mix, now only read for its first block (the arena hall's catwalk ring and its four columns)."""
     def __init__(self, suite, walls, floor, ceiling, light, deco, hang=True, roles=None):
         self.suite, self.walls, self.floor, self.ceiling, self.light, self.deco, self.hang = suite, walls, floor, ceiling, light, deco, hang
         self.roles = roles
@@ -428,7 +428,7 @@ def cradle_setpiece(r):
 CRADLE = Roles(field=st('end_stone_bricks'), trim=st('purpur_block'), structure=pillar, accent=st('purpur_block'),
                worn=st('end_stone'), rubble='end_stone_brick_slab', shelf='purpur_slab',
                sconce=lambda f: st('end_rod', facing=f), glow=st('pearlescent_froglight', axis='y'),
-               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece)
+               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece, arena=suites.weaver_arena)
 
 
 # ---- the wings ----------------------------------------------------------------------------------------------------
