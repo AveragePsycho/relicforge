@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** A Writ Leaf held up to read (item.WritLeafItem): the folio it was torn from, its one lost word cut in it. Nothing else. */
+/** Document family. A Writ Leaf held up to read (item.WritLeafItem): the folio it was torn from, its one lost word cut in it. Nothing else. */
 public class WritLeafScreen extends Screen {
     private static final int W = 150, H = 166;
     private final String kind, word;

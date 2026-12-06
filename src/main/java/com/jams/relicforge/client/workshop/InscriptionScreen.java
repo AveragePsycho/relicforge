@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Inscription Table (rf191): each affix slot is inscribed with a word of real runes (Runic Awling's), drawn dot to
+ * Instrument family. The Inscription Table (rf191): each affix slot is inscribed with a word of real runes (Runic Awling's), drawn dot to
  * dot on the lattice in one stroke while holding the mouse (backing up a dot undoes it). Guided runes show on the
  * lattice until the quill touches it, then fade; memory runes are only glimpsed and must be drawn from memory. A
  * rune reads the same however it's turned, wherever it's drawn. Quick, right runes are strong; a wrong one breaks.

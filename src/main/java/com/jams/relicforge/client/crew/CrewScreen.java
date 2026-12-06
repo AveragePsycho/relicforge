@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.crew;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.guide.GuiCanvas;
 import com.jams.relicforge.core.party.CrewRules;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Crew page (Crews, G13A), opened from the character sheet: the Crew's name (the leader can change it), its members
+ * Instrument family. The Crew page (Crews, G13A), opened from the character sheet: the Crew's name (the leader can change it), its members
  * with their level and health and, for a Crew-mate who's here, Inspect; the leader's Lead and Out on each; the offers
  * waiting for you; and everyone online in your dimension, to offer a place to. Drawn in the forge's walnut and brass.
  */
@@ -276,7 +277,7 @@ public final class CrewScreen extends Screen {
                 if (mx < b.x || mx >= b.x + b.w || my < b.y || my >= b.y + b.h) continue;
                 boolean inList = b.y >= listTop - ROW && b.y < listBottom;
                 if (inList && (my < listTop || my >= listBottom)) continue; // scrolled out of view
-                if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                UiSounds.click(1f, 0.25f);
                 b.act.run();
                 return true;
             }

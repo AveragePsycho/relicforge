@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The character sheet (depth pass, step 2): Variant Assimilation level and XP, the points to spend, the six
+ * Instrument family. The character sheet (depth pass, step 2): Variant Assimilation level and XP, the points to spend, the six
  * attributes with a + to spend points (shift spends five), and every derived stat with where it comes from
  * (hover a line). Opened with J, or from the Spatial Core screen. Drawn by {@link CharacterSheetArt} in the
  * forge's walnut and brass, so the offline preview draws the same sheet; this screen feeds it and handles clicks.
@@ -101,7 +101,7 @@ public class CharacterScreen extends Screen {
     }
 
     private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        UiSounds.click(1f, 0.25f);
     }
 
     @Override

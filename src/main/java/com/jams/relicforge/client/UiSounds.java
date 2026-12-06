@@ -42,7 +42,11 @@ public final class UiSounds {
 
     /** A page or tab of paper turned (the guide, the Ledger, a binder divider). */
     public static void page(float pitch) {
-        play(SoundEvents.BOOK_PAGE_TURN, pitch, 0.7f);
+        page(pitch, 0.7f);
+    }
+
+    public static void page(float pitch, float volume) {
+        play(SoundEvents.BOOK_PAGE_TURN, pitch, volume);
     }
 
     /** A card picked up, laid down or slid (the Casebook, the Incident Board). */

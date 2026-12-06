@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.workshop.FacetGame;
 import com.jams.relicforge.network.StageOpenPacket;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Relic forging rework step 2: the Jeweller's Bench ({@link FacetGame}). The rough crystal sits in the vise, its faces
+ * Instrument family. Relic forging rework step 2: the Jeweller's Bench ({@link FacetGame}). The rough crystal sits in the vise, its faces
  * round it; the face being worked shows its grain. Scroll (or W/S, A/D) turns the chisel, click strikes. Then hold the
  * mouse to put the face to the lap and let go as its shine peaks. Each face cut glints with the part it holds. From
  * level 2, right-click (or R) arms the recut on a face that can take it: strike across the grain to shatter it.
@@ -177,7 +178,7 @@ public class FacetScreen extends WorkshopScreen {
     private void turn(int by) {
         if (game.cleaved()) return;
         angle = Math.floorMod(angle + by, game.bench.steps());
-        sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.8f, 0.08f);
+        UiSounds.click(1.8f, 0.08f);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.blight;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.client.guide.GuiCanvas;
 import com.jams.relicforge.core.blight.ledger.LedgerView;
 import com.jams.relicforge.network.LedgerActionPacket;
@@ -12,7 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
-/** The Ledger on screen (rf228): {@link LedgerView} drawn through the guide's canvas, shrunk to fit small windows. */
+/** Document family. The Ledger on screen (rf228): {@link LedgerView} drawn through the guide's canvas, shrunk to fit small windows. */
 public class LedgerScreen extends Screen {
     private final LedgerView view;
     private float uiScale = 1;
@@ -47,7 +48,8 @@ public class LedgerScreen extends Screen {
             if (bx >= 0 && by >= 0 && bx < LedgerView.W && by < LedgerView.H) {
                 LedgerView.Action a = view.click(bx, by);
                 Minecraft mc = Minecraft.getInstance();
-                mc.getSoundManager().play(SimpleSoundInstance.forUI(a != null ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.UI_BUTTON_CLICK.value(), a != null ? 1f : 1.6f, 0.4f));
+                if (a != null) UiSounds.page(1f, 0.4f);
+                else UiSounds.click(1.6f, 0.4f);
                 send(a);
                 return true;
             }

@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * rf750 step 2 (forging rework): the Grindstone Mill ({@link GrindGame}). The edge lies along the bottom of the panel,
+ * Instrument family. rf750 step 2 (forging rework): the Grindstone Mill ({@link GrindGame}). The edge lies along the bottom of the panel,
  * the wheel above it. Hold the mouse to press the blade to the wheel where the cursor is; the scroll wheel (or W/S) tilts
  * the blade. Turn the crank by tapping A and D in turn; from level 2 hold Space to pedal the treadle; from level 4 the
  * wheel runs by itself. The sparks tell the angle: a bright fan when it bites, a few dull ones when it's too flat, a

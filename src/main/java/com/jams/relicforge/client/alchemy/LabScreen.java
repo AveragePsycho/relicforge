@@ -20,7 +20,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.List;
 
 /**
- * An alchemy lab stage's screen (rf113; see {@link MinigameScreen} for what every minigame shares): the brew in
+ * Instrument family. An alchemy lab stage's screen (rf113; see {@link MinigameScreen} for what every minigame shares): the brew in
  * hand, the reagents' names, and sending the result. The pestle and the stirring rod are turned by circling the
  * mouse inside the bowl (or holding A/D for a steady pace).
  */

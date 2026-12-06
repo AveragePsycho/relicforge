@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Spatial Core screen. Left: the ten core slots in a ring around a glowing core. Right: the
+ * Instrument family. The Spatial Core screen. Left: the ten core slots in a ring around a glowing core. Right: the
  * altar. A relic on the altar is fed by the offerings below it; pressing Sacrifice lifts each
  * offering out of its slot, spirals it into the altar and bursts it into sparks, and only when
  * the last one lands does the server actually consume them. A level up flares rings and a
@@ -39,8 +39,9 @@ import java.util.Optional;
  * Sacrifice press are brass plates on one line under the two columns.
  */
 public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
-    private static final int SLOT_BG = ForgeFrame.FIELD, SELECTED = 0xFFE8C860, TOGGLED = 0xFF5BC0DE;
-    private static final int PYRE_EDGE = 0xFF7A3A22, TRINKET_EDGE = 0xFF4F807A, INV_EDGE = 0xFF2A1F15, KIT_EDGE = 0xFF8A6A3A;
+    private static final int SLOT_BG = ForgeFrame.FIELD, SELECTED = ForgeKit.SpatialCore.SELECTED, TOGGLED = ForgeKit.SpatialCore.TOGGLED;
+    private static final int PYRE_EDGE = ForgeKit.SpatialCore.PYRE_EDGE, TRINKET_EDGE = ForgeKit.SpatialCore.TRINKET_EDGE,
+            INV_EDGE = ForgeKit.SpatialCore.INV_EDGE, KIT_EDGE = ForgeKit.SpatialCore.KIT_EDGE;
     /** The column divider, and the line both plate buttons sit on. */
     private static final int DIVIDER = 136, BUTTON_Y = CoreMenu.PYRE_Y + 38, BUTTON_H = 14, BUTTON_W = 70;
 
@@ -107,8 +108,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         return new int[] {leftPos + imageWidth - n - 9, topPos + 5, n, n};
     }
 
-    /** Whether the cog was hovered last frame, so hovering onto it ticks once. */
-    private boolean cogHot;
+    /** The plate hovered last frame (0 none, 1 Sacrifice, 2 sheet, 3 cog), so moving onto one ticks once. */
+    private int hotPlate;
 
     private static boolean in(double mx, double my, int[] r) {
         return mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
@@ -193,7 +194,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             double a = random.nextDouble() * Math.PI * 2;
             float speed = 0.04f + random.nextFloat() * 0.08f;
             sparks.add(new Spark(cx, cy, (float) Math.cos(a) * speed, (float) Math.sin(a) * speed,
-                    i % 3 == 0 ? 0xFFFFFF : burstColor, Util.getMillis(), 500 + random.nextInt(500)));
+                    i % 3 == 0 ? ForgeKit.rgb(ForgeKit.WHITE) : burstColor, Util.getMillis(), 500 + random.nextInt(500)));
         }
         play(burstShift ? SoundEvents.TOTEM_USE : SoundEvents.PLAYER_LEVELUP, 1.2f, 0.6f);
     }
@@ -207,8 +208,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     }
 
     private static int colorOf(ItemStack stack) {
-        if (Sacrifice.touches(stack)) return 0x3FD0FF; // a Lattice Ingot: the Hive's blue
-        return RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF) & 0xFFFFFF;
+        if (Sacrifice.touches(stack)) return ForgeKit.rgb(ForgeKit.SpatialCore.LATTICE); // a Lattice Ingot: the Hive's blue
+        return ForgeKit.rgb(RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(ForgeKit.WHITE));
     }
 
     private void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
@@ -288,14 +289,14 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         if (tray != null && in(mouseX, mouseY, trayBox())) return true; // view only: time-locked
         if (button == 0 && in(mouseX, mouseY, sacrificeButton())) {
             if (canSacrifice()) {
-                play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+                UiSounds.click(1f, 1f);
                 startSacrifice();
             }
             return true;
         }
         if (button == 0 && in(mouseX, mouseY, settingsButton())) {
             // Plan 08: close the core properly (as the sheet does), then open the settings over the game.
-            play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+            UiSounds.click(1f, 1f);
             if (minecraft != null && minecraft.player != null) {
                 minecraft.player.closeContainer();
                 minecraft.setScreen(new com.jams.relicforge.client.ui.SettingsScreen(null));
@@ -304,7 +305,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         }
         if (button == 0 && in(mouseX, mouseY, characterButton())) {
             // The character sheet (depth pass, step 2): close the core properly, then open the sheet.
-            play(SoundEvents.UI_BUTTON_CLICK.value(), 1f, 1f);
+            UiSounds.click(1f, 1f);
             if (minecraft != null && minecraft.player != null) {
                 minecraft.player.closeContainer();
                 minecraft.setScreen(new CharacterScreen());
@@ -388,7 +389,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             int sx = x + slot.x, sy = y + slot.y;
             if (slot.index < SpatialCore.SLOTS) {
                 boolean selected = slot.index == ClientCoreState.selectedSlot();
-                if (selected) ForgeFrame.outline(g::fill, sx - 3, sy - 3, 22, 22, 0x60E8C860);
+                if (selected) ForgeFrame.outline(g::fill, sx - 3, sy - 3, 22, 22, ForgeKit.alpha(SELECTED, 0x60));
                 slotFrame(g, sx, sy, selected ? SELECTED : ClientCoreState.slotActive(slot.index) ? TOGGLED : ForgeFrame.BRASS_DARK);
             } else if (slot.index == CoreMenu.ALTAR) {
                 altarFrame(g, sx, sy);
@@ -415,8 +416,9 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         plate(g, sheet, Component.translatable("screen.relicforge.character.open"), !busy, !busy && in(mouseX, mouseY, sheet));
         int[] cog = settingsButton();
         boolean hot = !busy && in(mouseX, mouseY, cog);
-        if (hot && !cogHot) UiSounds.tick(0, 1);
-        cogHot = hot;
+        int plate = busy ? 0 : in(mouseX, mouseY, sac) ? 1 : in(mouseX, mouseY, sheet) ? 2 : hot ? 3 : 0;
+        if (plate != 0 && plate != hotPlate) UiSounds.hover();
+        hotPlate = plate;
         com.jams.relicforge.core.ui.SettingsArt.cog(com.jams.relicforge.client.guide.GuiCanvas.fills(g), cog[0], cog[1], hot);
     }
 
@@ -440,14 +442,14 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         ForgeFrame.window(g::fill, b[0], b[1], b[2], b[3], tray.purpose().hashCode());
-        int colour = com.jams.relicforge.RelicContent.purposes().get(tray.purpose()).map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
+        int colour = com.jams.relicforge.RelicContent.purposes().get(tray.purpose()).map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(ForgeKit.rgb(ForgeKit.SpatialCore.EMBLEM));
         disc(g, b[0] + b[2] / 2, b[1] + 8, 4, ForgeKit.BLACK | colour);
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < tray.members().size(); i++) {
             ItemStack m = tray.members().get(i);
             int sx = b[0] + 4, sy = b[1] + 16 + i * TRAY_CELL;
             int edge = RelicNbt.fromStack(m).map(gm -> {
-                return ForgeKit.BLACK | RankColours.of(gm, 0xFFFFFF);
+                return ForgeKit.BLACK | RankColours.of(gm, ForgeKit.rgb(ForgeKit.WHITE));
             }).orElse(ForgeFrame.BRASS_DARK);
             boolean over = mouseX >= sx - 1 && mouseX < sx + 17 && mouseY >= sy - 1 && mouseY < sy + 17;
             slotFrame(g, sx, sy, over ? ForgeKit.WHITE : edge);
@@ -496,11 +498,11 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     /** A brass plate button, as the character sheet draws its own: dimmed while it can't be pressed. */
     private void plate(GuiGraphics g, int[] r, Component text, boolean enabled, boolean over) {
         over &= enabled;
-        g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], !enabled ? 0xFF241A12 : over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], !enabled ? ForgeKit.SpatialCore.PLATE_OFF : over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
         if (enabled) g.fill(r[0] + 1, r[1] + 1, r[0] + r[2] - 1, r[1] + 2, ForgeKit.light(0x18));
         ForgeFrame.outline(g::fill, r[0], r[1], r[2], r[3], !enabled ? ForgeFrame.PLATE : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
         g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3,
-                !enabled ? 0xFF5A5048 : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
+                !enabled ? ForgeKit.SpatialCore.LABEL_OFF : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
     }
 
     /**
@@ -512,22 +514,22 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             double a = -Math.PI / 2 + i * (Math.PI * 2 / SpatialCore.SLOTS);
             for (int r = 27; r < CoreMenu.RING_R - 12; r += 2) {
                 int px = cx + (int) Math.round(Math.cos(a) * r), py = cy + (int) Math.round(Math.sin(a) * r);
-                g.fill(px, py, px + 1, py + 1, 0x705A4630);
+                g.fill(px, py, px + 1, py + 1, ForgeKit.alpha(ForgeKit.BRASS_DARK, 0x70));
             }
         }
         ring(g, cx, cy, CoreMenu.RING_R, ForgeFrame.PLATE, 2);
-        ring(g, cx, cy, CoreMenu.RING_R + 1, 0x305A4630, 1);
+        ring(g, cx, cy, CoreMenu.RING_R + 1, ForgeKit.alpha(ForgeKit.BRASS_DARK, 0x30), 1);
         ring(g, cx, cy, 24, ForgeFrame.BRASS_DARK, 1);
-        ring(g, cx, cy, 26, 0x305A4630, 1);
+        ring(g, cx, cy, 26, ForgeKit.alpha(ForgeKit.BRASS_DARK, 0x30), 1);
         RelicGenome selected = ClientCoreState.genome(ClientCoreState.selected);
-        int color = selected == null ? ForgeFrame.BRASS & 0xFFFFFF : RelicItemColors.colorOf(selected) & 0xFFFFFF;
+        int color = selected == null ? ForgeKit.rgb(ForgeFrame.BRASS) : ForgeKit.rgb(RelicItemColors.colorOf(selected));
         float pulse = 0.5f + 0.5f * Mth.sin(Util.getMillis() / 600f);
         for (int r = 16; r > 0; r--) {
             float k = (16 - r) / 16f;
             int alpha = (int) (30 + 170 * k * (0.6f + 0.4f * pulse));
-            disc(g, cx, cy, r, (alpha << 24) | lerpColor(0x241A12, color, k));
+            disc(g, cx, cy, r, (alpha << 24) | lerpColor(ForgeKit.rgb(ForgeFrame.WOOD_TOP), color, k));
         }
-        disc(g, cx, cy, 3, 0xFFFFF4D8);
+        disc(g, cx, cy, 3, ForgeKit.SpatialCore.HEART);
         g.fill(cx - 1, cy - 2, cx + 1, cy - 1, ForgeKit.WHITE);
     }
 
@@ -655,7 +657,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             if (burstShift) {
                 g.pose().scale(0.7f, 0.7f, 1);
                 g.drawCenteredString(font, Component.translatable("screen.relicforge.core.awakened"), 0, 14,
-                        (alpha << 24) | 0xE070FF);
+                        ForgeKit.alpha(ForgeKit.SpatialCore.SACRIFICE, alpha));
             }
             g.pose().popPose();
         }
@@ -700,7 +702,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
                 int preview = after.level() > now.level() ? barW
                         : Math.round(barW * after.sacrificed() / (float) Math.max(1, after.needed()));
                 float blink = 0.55f + 0.45f * Mth.sin(Util.getMillis() / 180f);
-                if (preview > filled) g.fill(barX + filled, barY, barX + preview, barY + 4, ((int) (130 * blink) << 24) | (color & 0xFFFFFF));
+                if (preview > filled) g.fill(barX + filled, barY, barX + preview, barY + 4, ((int) (130 * blink) << 24) | ForgeKit.rgb(color));
             }
         } else {
             ForgeFrame.bar(g::fill, barX, barY, barW, 4, 1, color, dark);

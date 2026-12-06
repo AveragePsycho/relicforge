@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.writing;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.archivist.writing.WritingOpenPacket;
@@ -41,7 +42,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Original Ink and Vellum on screen (the Archivist finale, section 8): {@link WritingView} drawn through the guide's
+ * Document family. Original Ink and Vellum on screen (the Archivist finale, section 8): {@link WritingView} drawn through the guide's
  * canvas, shrunk to fit small windows. Every change is read through the rules here at once ({@link RelicWriting},
  * {@link ArtifactWriting}), so what's shown is what the server will take; the right-hand column is the piece's real
  * tooltip with its full explanation, and hovering an option shows the piece written with it. A draft is kept while the
@@ -230,7 +231,7 @@ public class WritingScreen extends Screen {
         draft = draft.with(a.line(), a.value());
         WritingSheet.Line l = view.sheet().line(a.line());
         boolean typing = l != null && l.form() == WritingSheet.Form.TEXT;
-        if (!typing) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f, 0.35f));
+        if (!typing) UiSounds.click(1.4f, 0.35f);
         apply(a);
     }
 

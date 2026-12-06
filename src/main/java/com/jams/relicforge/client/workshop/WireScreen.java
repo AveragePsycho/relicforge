@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * Forging rework step 4: the Wire Bench ({@link WireGame}). The draw plate stands on the left, the drum on the right, the
+ * Instrument family. Forging rework step 4: the Wire Bench ({@link WireGame}). The draw plate stands on the left, the drum on the right, the
  * wire taut between them. Hold the mouse (or Space) to turn the crank: the wire groans as the tension climbs and runs
  * once it bites; ease off before it snaps. The wire darkens just before a flaw catches it. From level 3, press E to put
  * the hardened wire through the annealing furnace.

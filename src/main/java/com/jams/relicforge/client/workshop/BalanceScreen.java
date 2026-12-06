@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf750 step 2 (forging rework): the Balance Beam ({@link BalanceGame}). The head hangs from the beam's pivot and tips
+ * Instrument family. rf750 step 2 (forging rework): the Balance Beam ({@link BalanceGame}). The head hangs from the beam's pivot and tips
  * to its heavy side. Hold the left button over a side to file metal off it (the longer, the more); right-click a side
  * to tap a lead wedge into it. When it hangs level, Dress: the file sweeps once along the head and the smith holds the
  * button over the proud casting flash and lets go over clean metal.

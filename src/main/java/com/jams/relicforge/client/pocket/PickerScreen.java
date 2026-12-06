@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The pile picker (design P7 B / P8 A / P10 B, mockup h_pile_picker): a station, the Hearth or a fusion wants
+ * Instrument family. The pile picker (design P7 B / P8 A / P10 B, mockup h_pile_picker): a station, the Hearth or a fusion wants
  * something the Pocket holds, and the player says exactly which piles it comes from. Kept piles are listed but never
  * offered. "Auto pick" takes from the biggest unkept piles; "Remember for this station" lets the station do that on
  * its own next time.

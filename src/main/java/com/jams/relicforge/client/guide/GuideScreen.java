@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The Smith's Guide on screen. The book itself (chapter tabs, each page's live picture and caption,
+ * Document family. The Smith's Guide on screen. The book itself (chapter tabs, each page's live picture and caption,
  * page dots and arrows) is {@link GuideView}, drawn through {@link GuiCanvas}; this screen shrinks it
  * to fit small windows, maps the mouse into it, and turns pages on clicks, the arrow keys, Page
  * Up/Down and the mouse wheel. Hovering an item or a cut-short title shows its tooltip. The last

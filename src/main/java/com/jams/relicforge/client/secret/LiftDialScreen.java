@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.secret;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.network.LiftDialPacket;
 import com.jams.relicforge.network.LiftRidePacket;
 import com.jams.relicforge.network.ModNetwork;
@@ -11,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * Secrets step 5: a service lift's dial. No buttons, no numbers anyone can read: a steel plate with a brass stop for each
+ * Document family. Secrets step 5: a service lift's dial. No buttons, no numbers anyone can read: a steel plate with a brass stop for each
  * floor it goes to, written in the House Script ("down" and the floor's digits). Turn it to one and the lift goes.
  */
 public class LiftDialScreen extends Screen {
@@ -84,7 +85,7 @@ public class LiftDialScreen extends Screen {
         int i = at(mx, my);
         if (i >= 0 && button == 0) {
             ModNetwork.CHANNEL.sendToServer(new LiftRidePacket(dial.pos(), dial.depths().get(i)));
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.6f));
+            UiSounds.click(0.6f, 0.25f);
             onClose();
             return true;
         }

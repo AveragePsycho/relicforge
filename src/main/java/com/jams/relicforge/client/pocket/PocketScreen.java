@@ -32,7 +32,7 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The Sub-space Pocket (design: subspace-storage/subspace-pocket-design.md, mockups round 2). Six drawer tabs; relics
+ * Instrument family. The Sub-space Pocket (design: subspace-storage/subspace-pocket-design.md, mockups round 2). Six drawer tabs; relics
  * and artifacts are looked at in the rift, a starry pane with a carousel and a card, with a cabinet grid as a toggle
  * whose hovered cell glides the rift to that piece; everything else is read off the ledger, a parchment register.
  * One search box filters every drawer by name or by any part (chips from the suggestions, or the typed grammar).

@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Hold the radial key to open, point at a relic, release to select it. The ring is drawn by
+ * Instrument family. Hold the radial key to open, point at a relic, release to select it. The ring is drawn by
  * {@link RadialArt} (walnut wedges in the forge's brass, the pointed-at one pushed out in its rank's
  * colour); a plaque under it names the relic and what it does, with the key hints.
  * Left-click also selects and number keys 1-0 pick a slot directly. Right-click switches a reactive
@@ -362,12 +362,12 @@ public class RadialMenuScreen extends Screen {
                 g.renderItem(stack, p[0] - 8, p[1] - 8);
                 if (ClientCoreState.isEmblem(i)) memberPips(g, i, p[0], p[1] + 10);
                 if (slots[i].muted()) {
-                    for (int q = -7; q < 7; q++) g.fill(p[0] + q, p[1] - q - 1, p[0] + q + 1, p[1] - q + 1, 0xD0FF5050);
+                    for (int q = -7; q < 7; q++) g.fill(p[0] + q, p[1] - q - 1, p[0] + q + 1, p[1] - q + 1, ForgeKit.Wheel.BLOCKED);
                 }
             }
             int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
             String num = String.valueOf((i + 1) % 10);
-            int colour = slots[i].selected() ? 0xFFFFD24A : i == hovered ? ForgeKit.WHITE : stack.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C;
+            int colour = slots[i].selected() ? ForgeKit.Wheel.PICKED : i == hovered ? ForgeKit.WHITE : stack.isEmpty() ? ForgeKit.Wheel.NUMBER_EMPTY : ForgeKit.Wheel.NUMBER;
             g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, colour, true);
         }
 
@@ -396,7 +396,7 @@ public class RadialMenuScreen extends Screen {
             String num = String.valueOf((Seats.slot(seat) + 1) % 10);
             g.pose().translate(l.cx() - font.width(num) + 1, l.cy() - 8, 0);
             g.pose().scale(2, 2, 1);
-            g.drawString(font, num, 0, 0, 0xFF5A4E44, false);
+            g.drawString(font, num, 0, 0, ForgeKit.Wheel.NUMBER_FAINT, false);
         }
         g.pose().popPose();
     }
@@ -407,10 +407,10 @@ public class RadialMenuScreen extends Screen {
         int x0 = cx - (k * 4 - 1) / 2;
         for (int m = 0; m < k; m++) {
             RelicGenome gm = ClientCoreState.genome(Seats.seat(slot, m));
-            int c = ForgeKit.BLACK | RankColours.of(gm, 0x8A7A60);
+            int c = ForgeKit.BLACK | RankColours.of(gm, ForgeKit.rgb(ForgeKit.Wheel.UNRANKED));
             if (m != pick) c = ForgeFrame.mix(c, ForgeKit.BLACK, 0.5);
             g.fill(x0 + m * 4 - (m == pick ? 1 : 0), y - (m == pick ? 1 : 0), x0 + m * 4 + 3 + (m == pick ? 1 : 0), y + 3 + (m == pick ? 1 : 0),
-                    m == pick ? 0xFFFFF4D8 : ForgeFrame.FIELD);
+                    m == pick ? ForgeKit.Wheel.HEART : ForgeFrame.FIELD);
             g.fill(x0 + m * 4, y, x0 + m * 4 + 3, y + 3, c);
         }
     }
@@ -437,7 +437,7 @@ public class RadialMenuScreen extends Screen {
         double wheelRim = RadialArt.layout(width, height).rOut() * fan.wheelScale();
         for (double d = fl.rOut() + RadialArt.PUSH; d < len - wheelRim; d += 1) {
             int x = fl.cx() + (int) Math.round(sx / len * d), y = fl.cy() + (int) Math.round(sy / len * d);
-            g.fill(x - 1, y - 1, x + 1, y + 1, (int) (0xC0 * f) << 24 | (colour & 0xFFFFFF));
+            g.fill(x - 1, y - 1, x + 1, y + 1, ForgeKit.alpha(colour, (int) (0xC0 * f)));
         }
         g.drawManaged(() -> RadialArt.draw(g::fill, fl, members, hoveredMember, fanPush, fan.turn()));
         // The resonance ring round the hub (step 5): brighter the fuller the emblem; a full six breathes.
@@ -452,11 +452,11 @@ public class RadialMenuScreen extends Screen {
             g.renderItem(stack, 0, 0);
             g.pose().popPose();
             if (members[m].muted()) {
-                for (int q = -8; q < 8; q++) g.fill(p[0] + q, p[1] - q - 1, p[0] + q + 1, p[1] - q + 1, 0xD0FF5050);
+                for (int q = -8; q < 8; q++) g.fill(p[0] + q, p[1] - q - 1, p[0] + q + 1, p[1] - q + 1, ForgeKit.Wheel.BLOCKED);
             }
             int[] q = RadialArt.at(fl, m, k, fl.numberRadius() + RadialArt.PUSH * fanPush[m], fan.turn());
             String num = String.valueOf(m + 1);
-            int c = members[m].selected() ? 0xFFFFD24A : m == hoveredMember ? ForgeKit.WHITE : 0xFFB8AE9C;
+            int c = members[m].selected() ? ForgeKit.Wheel.PICKED : m == hoveredMember ? ForgeKit.WHITE : ForgeKit.Wheel.NUMBER;
             g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, c, true);
         }
         hub(g, fl, info);
@@ -468,7 +468,7 @@ public class RadialMenuScreen extends Screen {
         ItemStack stack = ClientCoreState.slotStack(slot);
         boolean active = ClientCoreState.slotActive(slot);
         boolean selected = slot == ClientCoreState.selectedSlot();
-        if (stack.isEmpty()) return new RadialArt.Slot(false, 0xFFFFFF, selected, false, false, 0);
+        if (stack.isEmpty()) return new RadialArt.Slot(false, ForgeKit.rgb(ForgeKit.WHITE), selected, false, false, 0);
         RadialArt.Slot s = seatSlot(ClientCoreState.seatOf(slot));
         return new RadialArt.Slot(true, s.rgb(), selected, active, s.muted(), s.cooldown());
     }
@@ -477,7 +477,7 @@ public class RadialMenuScreen extends Screen {
     private static RadialArt.Slot seatSlot(int seat) {
         RelicGenome genome = ClientCoreState.genome(seat);
         if (genome == null) return RadialArt.Slot.EMPTY;
-        int rgb = RankColours.of(genome, 0xFFFFFF);
+        int rgb = RankColours.of(genome, ForgeKit.rgb(ForgeKit.WHITE));
         CastProfile profile = ClientCoreState.profile(seat);
         int cd = ClientCoreState.cooldown(seat);
         double cooldown = cd > 0 && profile != null && profile.cooldownTicks() > 0 ? Math.min(1.0, cd / (double) profile.cooldownTicks()) : 0;
@@ -490,7 +490,7 @@ public class RadialMenuScreen extends Screen {
         RelicGenome genome = ClientCoreState.genome(slot);
         CastProfile profile = ClientCoreState.profile(slot);
         List<Component> lines = new ArrayList<>();
-        int accent = ForgeFrame.BRASS_DARK & 0xFFFFFF;
+        int accent = ForgeKit.rgb(ForgeFrame.BRASS_DARK);
         if (genome == null || profile == null) {
             lines.add(Component.translatable("screen.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.GRAY));
         } else {

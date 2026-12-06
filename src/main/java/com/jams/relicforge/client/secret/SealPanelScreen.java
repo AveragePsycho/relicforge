@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Secrets step 6: a shut seal site's panel. A steel plate with a key for every House Script glyph (in the script's own
+ * Document family. Secrets step 6: a shut seal site's panel. A steel plate with a key for every House Script glyph (in the script's own
  * order, which tells nobody anything), a strip that shows what's been keyed, a lever to send it, and a row of lamps: one
  * for each Fact the site still wants, lit as they're answered. No words anywhere. Backspace or right-click takes the
  * last glyph off; Enter or the lever sends. Where nothing still wanted is keyed (rf675) it's the plate and lamps alone.

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.panel;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.rune.Hex;
@@ -55,7 +56,7 @@ import static com.jams.relicforge.core.ui.ForgeFrame.PLATE;
 import static com.jams.relicforge.core.ui.ForgeFrame.PLATE_HOVER;
 
 /**
- * Draws any relic panel (rf83): one renderer for every page a rite or other part describes, so they
+ * Instrument family. Draws any relic panel (rf83): one renderer for every page a rite or other part describes, so they
  * all share the forge's look (dark walnut, brass trim, the relic's colour as the accent) and behave the
  * same. Every use of a widget goes to the server as a PanelActionPacket; the server answers with the
  * panel as it now stands, which this screen swaps in without closing (tab, scroll and typing kept). While it's on screen the
@@ -1282,11 +1283,11 @@ public class PanelScreen extends Screen {
                     if (w.bool("confirm", false) && !(w.id().equals(confirming) && Util.getMillis() - confirmAt < CONFIRM_MS)) {
                         confirming = w.id();
                         confirmAt = Util.getMillis();
-                        play(SoundEvents.UI_BUTTON_CLICK.value(), 0.7f);
+                        UiSounds.click(0.7f, 0.25f);
                     } else {
                         confirming = null;
                         send(w, "");
-                        play(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f);
+                        UiSounds.click(1.0f, 0.25f);
                     }
                 }
                 case Widgets.CHOICE -> {
@@ -1298,13 +1299,13 @@ public class PanelScreen extends Screen {
                         List<Map<String, Object>> opts = w.options();
                         if (idx >= 0 && idx < opts.size() && !String.valueOf(opts.get(idx).get("value")).equals(w.str("selected", ""))) {
                             send(w, String.valueOf(opts.get(idx).get("value")));
-                            play(SoundEvents.UI_BUTTON_CLICK.value(), 1.2f);
+                            UiSounds.click(1.2f, 0.25f);
                         }
                     }
                 }
                 case Widgets.TOGGLE -> {
                     send(w, Boolean.toString(!w.bool("on", false)));
-                    play(SoundEvents.UI_BUTTON_CLICK.value(), 1.1f);
+                    UiSounds.click(1.1f, 0.25f);
                 }
                 case Widgets.SLIDER -> {
                     dragging = w.id();
@@ -1315,7 +1316,7 @@ public class PanelScreen extends Screen {
                     Long k = cellUnder(gridBox(p, w), p, mx, my);
                     if (k != null) {
                         send(w, com.jams.relicforge.core.rune.works.WritGrid.col(k) + "," + com.jams.relicforge.core.rune.works.WritGrid.row(k));
-                        play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f);
+                        UiSounds.click(1.4f, 0.25f);
                     }
                 }
                 case Widgets.SLATE, Widgets.WRIT -> {
@@ -1334,7 +1335,7 @@ public class PanelScreen extends Screen {
                             String v = String.valueOf(w.options().get(t).get("value"));
                             if (!v.equals(w.str("selected", ""))) {
                                 send(w, v);
-                                play(SoundEvents.UI_BUTTON_CLICK.value(), 1.3f);
+                                UiSounds.click(1.3f, 0.25f);
                             }
                         }
                     }
@@ -1359,7 +1360,7 @@ public class PanelScreen extends Screen {
         for (int i = 0; i < opts.size(); i++) if (String.valueOf(opts.get(i).get("value")).equals(w.str("selected", ""))) at = i;
         int next = Math.floorMod(at + dir, opts.size());
         send(w, String.valueOf(opts.get(next).get("value")));
-        play(SoundEvents.UI_BUTTON_CLICK.value(), dir < 0 ? 0.9f : 1.15f);
+        UiSounds.click(dir < 0 ? 0.9f : 1.15f, 0.25f);
     }
 
     private double sliderValue(PanelLayout.Placed p, Widget w, double mx) {

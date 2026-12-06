@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Concord's Attunement (Emblems step 3; the rules are {@link AttunementGame}). The blank sits in the middle, its
+ * Instrument family. The Concord's Attunement (Emblems step 3; the rules are {@link AttunementGame}). The blank sits in the middle, its
  * notch at the top; each relic rides its own ring round it. Click or press Space as a relic passes the top: three
  * clean strikes bind it, and a bound ring must be struck again now and then as it passes, or it slips. The emblem is
  * made the moment every ring is bound at once. The server replays the strikes and grades the bind itself.

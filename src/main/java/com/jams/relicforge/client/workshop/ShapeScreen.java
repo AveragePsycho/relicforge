@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf750 (forging rework), reworked rf789: the anvil for a cast piece ({@link ShapeGame}), seen from above. The cast lies
+ * Instrument family. rf750 (forging rework), reworked rf789: the anvil for a cast piece ({@link ShapeGame}), seen from above. The cast lies
  * as a small thick lump inside its mold's chalked outline. The hammer goes wherever the mouse is (or WASD/arrows nudge
  * it); hold the button (or Space) to lift it and let go to bring it down: the metal under its face spreads out from
  * the blow. Lifted higher, the face covers more and moves more; held past the top it comes down heavy and cracks a piece

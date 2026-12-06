@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.crew;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.CharacterScreen;
 import com.jams.relicforge.client.guide.GuiCanvas;
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Inspecting a Crew-mate (Crews, G5A): their character sheet, their Spatial Core and what they wear, read only, from
+ * Instrument family. Inspecting a Crew-mate (Crews, G5A): their character sheet, their Spatial Core and what they wear, read only, from
  * the snapshot the server sent when asked ({@link InspectPacket}). Hover anything for the tooltip it has in their hands.
  * Three tabs over the window; the sheet's own button goes to their core.
  */
@@ -270,7 +271,7 @@ public final class InspectScreen extends Screen {
     }
 
     private void click() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        UiSounds.click(1f, 0.25f);
     }
 
     @Override

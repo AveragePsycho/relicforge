@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf753 (forging rework step 3): the Lathe ({@link LatheGame}). Pick what to turn, then: tap Space to pump the treadle
+ * Instrument family. rf753 (forging rework step 3): the Lathe ({@link LatheGame}). Pick what to turn, then: tap Space to pump the treadle
  * (a powered lathe turns by itself), hold the mouse to rest the chisel in. Left and right picks the column, up and down
  * how deep it reaches. Reach too far below the surface at once and the tool catches.
  */

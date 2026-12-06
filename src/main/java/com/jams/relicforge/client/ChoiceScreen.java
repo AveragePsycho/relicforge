@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * Pick one (evolve.Choices on the server): a boss evolution's pick, what an Ashen relic burns off or which relic a
+ * Instrument family. Pick one (evolve.Choices on the server): a boss evolution's pick, what an Ashen relic burns off or which relic a
  * Knotted one is tied to. One button an option; Escape picks nothing, and the relic waits to be picked another time.
  */
 public class ChoiceScreen extends Screen {

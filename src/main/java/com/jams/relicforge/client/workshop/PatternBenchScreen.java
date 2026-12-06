@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * rf750 (forging rework): the Pattern Bench. A button for each pattern it can press; a click presses a mold of it from
+ * Instrument family. rf750 (forging rework): the Pattern Bench. A button for each pattern it can press; a click presses a mold of it from
  * the clay the smith carries. The screen stays open so a set of molds can be pressed one after another.
  */
 public class PatternBenchScreen extends Screen {

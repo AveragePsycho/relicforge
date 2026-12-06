@@ -21,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Secrets step 3: an Incident Board's cork screen (secrets design, "The board"). Four sheets:
+ * Document family. Secrets step 3: an Incident Board's cork screen (secrets design, "The board"). Four sheets:
  *
  * <ul>
  *   <li><b>Cork</b>: drag a card from your Casebook (left) onto the cork to pin a copy; drag a pin to move it; shift-drag

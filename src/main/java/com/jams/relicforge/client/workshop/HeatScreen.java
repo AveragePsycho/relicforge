@@ -11,7 +11,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * The Bellows Furnace: pump (click the bellows, or Space) to hold the needle in the glowing band.
+ * Instrument family. The Bellows Furnace: pump (click the bellows, or Space) to hold the needle in the glowing band.
  * The band wanders up and down the gauge; follow it (its next two seconds show faintly to the right,
  * rf191). Its white-hot middle counts extra. Embers flicker and crackle a second before a flare. The
  * gauge runs to 1.2; past the red line the work starts to melt, and the meltdown meter fills.

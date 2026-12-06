@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * rf750 (forging rework): the Casting Forge, in four steps on one screen.
+ * Instrument family. rf750 (forging rework): the Casting Forge, in four steps on one screen.
  * <ol>
  *   <li><b>Load.</b> The meltables on the shelves round the kiln: click one to put a unit of it in the kiln, right-click
  *       to take one back. The mold wants its units exactly; a material this kiln can't get hot enough for sits cold and

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The Quench Trough: an interrupted quench. Pick a medium; the work hangs in the tongs over the
+ * Instrument family. The Quench Trough: an interrupted quench. Pick a medium; the work hangs in the tongs over the
  * trough. Hold the mouse or Space to dip it, let go to lift it. Under the surface the skin cools
  * fast and runs ahead of the core; lifted, the core's heat soaks back and the gap closes. The top
  * gauge is that gap with the medium's line on it: past the line the work strains, and strain is

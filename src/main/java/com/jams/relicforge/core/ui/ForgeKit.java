@@ -110,4 +110,34 @@ public final class ForgeKit {
     public static final String SHIFT_HINT = "tooltip.relicforge.kit.shift";
     /** Its colour: darker than a role line, so it never reads as part of the description. */
     public static final int EDGE_HINT = 0xFF6A6050;
+
+    /** The Spatial Core screen (K): slot rims by what a slot holds, the core's glow, the sacrifice's sparks. */
+    public static final class SpatialCore {
+        private SpatialCore() {}
+
+        /** The selected ring slot's rim, a toggled-on slot's rim. */
+        public static final int SELECTED = 0xFFE8C860, TOGGLED = 0xFF5BC0DE;
+        /** Rims: the pyre's offerings, worn trinkets, the inventory, the Kit. */
+        public static final int PYRE_EDGE = 0xFF7A3A22, TRINKET_EDGE = 0xFF4F807A, INV_EDGE = 0xFF2A1F15, KIT_EDGE = 0xFF8A6A3A;
+        /** A plate that cannot be pressed now, and its label. */
+        public static final int PLATE_OFF = 0xFF241A12, LABEL_OFF = 0xFF5A5048;
+        /** The core's white-hot heart, a Lattice Ingot's Hive blue, an emblem with no purpose colour, the sacrifice's violet. */
+        public static final int HEART = 0xFFFFF4D8, LATTICE = 0xFF3FD0FF, EMBLEM = 0xFFC8A050, SACRIFICE = 0xFFE070FF;
+    }
+
+    /** The radial wheels (relics R, the Kit, Metamorph shapes): slot numbers, the picked wedge, the refusal cross. */
+    public static final class Wheel {
+        private Wheel() {}
+
+        /** A wedge's number: picked, plain, empty, and the faint second number under an emblem. */
+        public static final int PICKED = 0xFFFFD24A, NUMBER = 0xFFB8AE9C, NUMBER_EMPTY = 0xFF6A6058, NUMBER_FAINT = 0xFF5A4E44,
+                NUMBER_DIM = 0xFF8A7A6A;
+        /** A relic or sundry with no rank colour, a wedge that cannot be picked (the red cross), the hub's lit centre. */
+        public static final int UNRANKED = 0xFF8A7A60, BLOCKED = 0xD0FF5050, HEART = 0xFFFFF4D8;
+        /** Metamorph: the biomass bar (top, bottom, its number), the shed button (hover wash, off, on), a worn part's accent. */
+        public static final int BIOMASS_TOP = 0xFFC03030, BIOMASS_BOTTOM = 0xFF6A1010, BIOMASS_TEXT = 0xFFCC8888,
+                SHED_WASH = 0x60601010, SHED_OFF = 0xFF6A4040, SHED = 0xFFFF6A5A, FLESH = 0xFF9A1A1A;
+        /** Metamorph part slots: arms, hide, senses, legs. */
+        public static final int ARMS = 0xFFFF8A70, HIDE = 0xFFD8C8A8, SENSES = 0xFFE8D060, LEGS = 0xFF8FD06A;
+    }
 }

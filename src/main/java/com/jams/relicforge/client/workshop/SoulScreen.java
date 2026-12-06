@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf750 (forging rework): the Soul Font's binding. The rings are the altar's game, with the piece's elements and the
+ * Instrument family. rf750 (forging rework): the Soul Font's binding. The rings are the altar's game, with the piece's elements and the
  * sacrifice's; the soul's rank sits over them in its colour (none: the piece binds Common). At a high enough font, the
  * sacrifice's affixes are on offer down the side: pick one for the piece to echo. rf758: a full 5x5 rim's second
  * sacrifice adds its affixes below; an affix both carry echoes stronger.

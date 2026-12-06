@@ -17,7 +17,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * The Resonance Altar: one ring per element, each with a notch. Turn the selected ring (drag,
+ * Instrument family. The Resonance Altar: one ring per element, each with a notch. Turn the selected ring (drag,
  * scroll, or A/D; pick a ring by clicking it or with 1-5) until every notch points up at the
  * marker, then Seal. Clashing rings push each other away and strain the altar; lined-up
  * synergies hold steady. Turning a ring drags the rings it sings with along and pushes the ones it

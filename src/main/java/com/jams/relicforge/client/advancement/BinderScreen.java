@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * The advancements screen as a coffee-stained ring binder (2026-10-20; design in project files advancements/).
+ * Document family. The advancements screen as a coffee-stained ring binder (2026-10-20; design in project files advancements/).
  *
  * <p>It's vanilla's AdvancementsScreen with its listener callbacks shadowed: every root, task, progress and tab change
  * is passed to vanilla as usual (so tab clicks, other mods' tabs and the seen-advancements packet all behave), and

@@ -31,7 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Athanor (rf113). Reagents and a base in the two rows, glass bottles beside them; the panel names the brew
+ * Instrument family. The Athanor (rf113). Reagents and a base in the two rows, glass bottles beside them; the panel names the brew
  * they make and every effect it would carry (as a Fine brew), its toxicity and how many flasks, which lab stations
  * are in reach and the lab's tier; "Begin" hands out the brew vessel on the right.
  */

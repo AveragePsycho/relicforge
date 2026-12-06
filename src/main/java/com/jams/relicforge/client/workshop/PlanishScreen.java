@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf750 step 2 (forging rework): the Armourer's Stand ({@link PlanishGame}). The plate hangs on the stand with the
+ * Instrument family. rf750 step 2 (forging rework): the Armourer's Stand ({@link PlanishGame}). The plate hangs on the stand with the
  * anvil's hammer marks catching the light. The stand's metronome ticks; click a dent on the tick to planish it flat
  * (off the tick, the hammer leaves a new mark beside it). Then peen the four rivets at the plate's corners, three
  * strikes each, on the tick or they go in skewed. The piece is done when the last rivet is set.

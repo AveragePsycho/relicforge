@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.ui.FitButton;
@@ -19,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /**
- * What every crafting minigame screen shares, the forge's ({@link WorkshopScreen}) and the alchemy lab's
+ * Instrument family. What every crafting minigame screen shares, the forge's ({@link WorkshopScreen}) and the alchemy lab's
  * (rf113, {@code client.alchemy.LabScreen}): the panel, the title and the hint line, a local shake for hits,
  * sounds, the optional Skip button, and closing once the result is sent. The game itself never pauses: the
  * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result, and
@@ -298,14 +299,14 @@ public abstract class MinigameScreen extends Screen {
             onClose();
         } else {
             confirming = true;
-            sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.7f, 0.5f);
+            UiSounds.click(0.7f, 0.5f);
         }
         return true;
     }
 
     private void stay() {
         confirming = false;
-        sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.1f, 0.4f);
+        UiSounds.click(1.1f, 0.4f);
     }
 
     /** The Leave / Stay plaque, centred on the panel over a dimmed game. */

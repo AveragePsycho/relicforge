@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf753 (forging rework step 3): the Stitching Frame ({@link StitchGame}). Pick what to sew, then for each awl hole: Space
+ * Instrument family. rf753 (forging rework step 3): the Stitching Frame ({@link StitchGame}). Pick what to sew, then for each awl hole: Space
  * on the frame's tick drives the needle through, and holding the mouse draws the thread taut, let go when it's snug.
  * Slack loops sag; overdrawn thread puckers the cloth.
  */

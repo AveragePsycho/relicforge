@@ -14,7 +14,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
 /**
- * The Margin on screen (New Leaf depth pass, step 2): {@link MarginView} over the whole window, opened from the
+ * Document family. The Margin on screen (New Leaf depth pass, step 2): {@link MarginView} over the whole window, opened from the
  * Ledger's Pages tab. Closing it goes back to the Ledger it came from.
  */
 public class MarginScreen extends Screen {

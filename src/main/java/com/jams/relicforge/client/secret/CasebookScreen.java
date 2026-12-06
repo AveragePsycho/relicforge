@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Secrets step 3: the Casebook, leafed through. Newest cards first, a notebook's worth to a spread; hover one to see it
+ * Document family. Secrets step 3: the Casebook, leafed through. Newest cards first, a notebook's worth to a spread; hover one to see it
  * close. It never says what a card means and never joins two.
  */
 public class CasebookScreen extends Screen {

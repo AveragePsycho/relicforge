@@ -39,51 +39,25 @@ class ScreenRulesTest {
     /** Files (relative to client/) still breaking a rule. Shrink only. */
     private static final Map<Rule, Set<String>> ALLOWED = Map.of(
             Rule.HEX, Set.of(
-                    "CoreScreen.java", "KitFanScreen.java", "RadialMenuScreen.java", "advancement/BinderScreen.java",
-                    "alchemy/AthanorScreen.java", "alchemy/LabScreen.java", "alchemy/SealScreen.java",
+                    "advancement/BinderScreen.java", "alchemy/AthanorScreen.java", "alchemy/SealScreen.java",
                     "archivist/writing/WritingScreen.java", "blight/LedgerScreen.java", "crew/CrewScreen.java",
                     "crew/InspectScreen.java", "panel/PanelScreen.java", "pocket/PickerScreen.java",
                     "pocket/PocketScreen.java", "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java",
-                    "secret/LiftDialScreen.java", "secret/SealPanelScreen.java", "shape/ShapeWheelScreen.java",
-                    "workshop/AnvilScreen.java", "workshop/AttunementScreen.java", "workshop/CastScreen.java",
-                    "workshop/FacetScreen.java", "workshop/HeatScreen.java", "workshop/InscriptionScreen.java",
-                    "workshop/MinigameScreen.java", "workshop/PatternBenchScreen.java", "workshop/ResonanceScreen.java",
-                    "workshop/SoulScreen.java", "workshop/WireScreen.java", "workshop/WorkshopScreen.java"),
+                    "secret/LiftDialScreen.java", "secret/SealPanelScreen.java", "workshop/AnvilScreen.java",
+                    "workshop/AttunementScreen.java", "workshop/CastScreen.java", "workshop/FacetScreen.java",
+                    "workshop/HeatScreen.java", "workshop/InscriptionScreen.java", "workshop/MinigameScreen.java",
+                    "workshop/PatternBenchScreen.java", "workshop/SoulScreen.java", "workshop/WireScreen.java",
+                    "workshop/WorkshopScreen.java"),
             Rule.VANILLA_BUTTON, Set.of(),
             Rule.PAUSES, Set.of(
                     "advancement/BinderScreen.java"),
-            Rule.FAMILY, Set.of(
-                    "CharacterScreen.java", "ChoiceScreen.java", "CoreScreen.java", "KitFanScreen.java",
-                    "RadialMenuScreen.java", "advancement/BinderScreen.java", "alchemy/AthanorScreen.java",
-                    "alchemy/DistilScreen.java", "alchemy/GrindScreen.java", "alchemy/LabScreen.java",
-                    "alchemy/SealScreen.java", "alchemy/SteepScreen.java", "archivist/writing/WritingScreen.java",
-                    "backrooms/LeaveScreen.java", "blight/LedgerScreen.java", "crew/CrewScreen.java",
-                    "crew/InspectScreen.java", "guide/GuideScreen.java", "leaf/MarginScreen.java",
-                    "panel/PanelScreen.java", "pocket/PickerScreen.java", "pocket/PocketScreen.java",
-                    "rune/WritLeafScreen.java", "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java",
-                    "secret/LiftDialScreen.java", "secret/SealPanelScreen.java", "shape/ShapeWheelScreen.java",
-                    "workshop/AnvilScreen.java", "workshop/AttunementScreen.java", "workshop/BalanceScreen.java",
-                    "workshop/CastScreen.java", "workshop/FacetScreen.java", "workshop/GrindScreen.java",
-                    "workshop/HeatScreen.java", "workshop/InscriptionScreen.java", "workshop/LatheScreen.java",
-                    "workshop/MinigameScreen.java", "workshop/PatternBenchScreen.java", "workshop/PlanishScreen.java",
-                    "workshop/QuenchScreen.java", "workshop/ResonanceScreen.java", "workshop/ShapeScreen.java",
-                    "workshop/SoulScreen.java", "workshop/StitchScreen.java", "workshop/WireScreen.java",
-                    "workshop/WorkshopScreen.java"),
+            Rule.FAMILY, Set.of(),
             Rule.SOUND, Set.of(
-                    "CharacterScreen.java", "ChoiceScreen.java", "advancement/BinderScreen.java",
-                    "alchemy/AthanorScreen.java", "alchemy/DistilScreen.java", "alchemy/GrindScreen.java",
-                    "alchemy/LabScreen.java", "alchemy/SealScreen.java", "alchemy/SteepScreen.java",
-                    "archivist/writing/WritingScreen.java", "backrooms/LeaveScreen.java", "blight/LedgerScreen.java",
-                    "crew/CrewScreen.java", "crew/InspectScreen.java", "guide/GuideScreen.java", "leaf/MarginScreen.java",
-                    "panel/PanelScreen.java", "pocket/PickerScreen.java", "pocket/PocketScreen.java",
-                    "rune/WritLeafScreen.java", "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java",
-                    "secret/LiftDialScreen.java", "secret/SealPanelScreen.java", "workshop/AnvilScreen.java",
-                    "workshop/AttunementScreen.java", "workshop/BalanceScreen.java", "workshop/CastScreen.java",
-                    "workshop/FacetScreen.java", "workshop/GrindScreen.java", "workshop/HeatScreen.java",
-                    "workshop/InscriptionScreen.java", "workshop/LatheScreen.java", "workshop/MinigameScreen.java",
-                    "workshop/PatternBenchScreen.java", "workshop/PlanishScreen.java", "workshop/QuenchScreen.java",
-                    "workshop/ResonanceScreen.java", "workshop/ShapeScreen.java", "workshop/SoulScreen.java",
-                    "workshop/StitchScreen.java", "workshop/WireScreen.java", "workshop/WorkshopScreen.java"));
+                    "ChoiceScreen.java", "advancement/BinderScreen.java", "alchemy/AthanorScreen.java",
+                    "backrooms/LeaveScreen.java", "guide/GuideScreen.java", "leaf/MarginScreen.java",
+                    "pocket/PickerScreen.java", "pocket/PocketScreen.java", "rune/WritLeafScreen.java",
+                    "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java", "secret/SealPanelScreen.java",
+                    "workshop/PatternBenchScreen.java"));
 
     private static final Pattern HEX = Pattern.compile("\\b0[xX][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\\b");
     private static final Pattern EXTENDS = Pattern.compile("\\bclass\\s+\\w+(?:<[^>]*>)?\\s+extends\\s+([\\w.]+)");

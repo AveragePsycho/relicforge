@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A metamorph relic's shape wheel (rf122; rf137 in the radial menu's walnut and brass, {@link RadialArt}): hold cast to
+ * Instrument family. A metamorph relic's shape wheel (rf122; rf137 in the radial menu's walnut and brass, {@link RadialArt}): hold cast to
  * open it, point at a shape and let go to grow it (or shed it, if it's already out); its slot's other shape is shed.
  * Each wedge is tinted by its slot (arms, hide, senses) and rimmed gold while worn. A Mythic relic's full body sits in
  * the hub once there's Biomass enough, and is only ever chosen by clicking it (or its number key): letting go over the
@@ -145,7 +145,7 @@ public class ShapeWheelScreen extends Screen {
         RadialArt.Slot[] wedges = new RadialArt.Slot[n];
         for (int i = 0; i < n; i++) {
             Shape s = shapes.get(i);
-            wedges[i] = new RadialArt.Slot(true, slotColor(s.slot) & 0xFFFFFF, worn != null && worn.has(s), false, false, 0);
+            wedges[i] = new RadialArt.Slot(true, ForgeKit.rgb(slotColor(s.slot)), worn != null && worn.has(s), false, false, 0);
         }
         float t = Math.min(1, (now - openedAt) / (float) OPEN_MS), grow = 1 - (1 - t) * (1 - t) * (1 - t);
         g.pose().pushPose();
@@ -163,18 +163,18 @@ public class ShapeWheelScreen extends Screen {
                     ForgeFrame.MUTED);
             int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
             String num = String.valueOf(i + 1);
-            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, wedges[i].selected() ? 0xFFFFD24A : i == hovered ? ForgeKit.WHITE : 0xFFB8AE9C, true);
+            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, wedges[i].selected() ? ForgeKit.Wheel.PICKED : i == hovered ? ForgeKit.WHITE : ForgeKit.Wheel.NUMBER, true);
         }
         // The hub: the full body, when the relic can let it go.
         if (apexOffered()) {
             boolean apex = ClientShapes.ownApex();
             boolean can = apex || ClientShapes.biomass() >= ShapeRules.APEX_BIOMASS;
             boolean hot = hovered == n;
-            if (hot) g.fill(cx - l.hub() + 4, cy - 6, cx + l.hub() - 4, cy + 7, 0x60601010);
+            if (hot) g.fill(cx - l.hub() + 4, cy - 6, cx + l.hub() - 4, cy + 7, ForgeKit.Wheel.SHED_WASH);
             g.drawCenteredString(font, Component.translatable(apex ? "screen.relicforge.shape_wheel.apex_end" : "shape.relicforge.apex.short"),
-                    cx, cy - 4, !can ? 0xFF6A4040 : hot ? ForgeKit.WHITE : 0xFFFF6A5A);
+                    cx, cy - 4, !can ? ForgeKit.Wheel.SHED_OFF : hot ? ForgeKit.WHITE : ForgeKit.Wheel.SHED);
             String num = String.valueOf(n + 1);
-            g.drawString(font, num, cx - font.width(num) / 2 + 1, cy + 6, 0xFF8A7A6A, false);
+            g.drawString(font, num, cx - font.width(num) / 2 + 1, cy + 6, ForgeKit.Wheel.NUMBER_DIM, false);
         }
         g.pose().popPose();
         drawInfo(g, l);
@@ -185,14 +185,14 @@ public class ShapeWheelScreen extends Screen {
     private void drawInfo(GuiGraphics g, RadialArt.Layout l) {
         int n = shapes.size();
         List<Component> lines = new ArrayList<>();
-        int accent = ForgeFrame.BRASS_DARK & 0xFFFFFF;
+        int accent = ForgeKit.rgb(ForgeFrame.BRASS_DARK);
         if (hovered >= 0 && hovered < n) {
             Shape s = shapes.get(hovered);
-            accent = slotColor(s.slot) & 0xFFFFFF;
+            accent = ForgeKit.rgb(slotColor(s.slot));
             lines.add(Component.translatable("shape.relicforge." + s.id).withStyle(ChatFormatting.RED));
             lines.add(Component.translatable("shape.relicforge." + s.id + ".desc"));
         } else if (hovered == n) {
-            accent = 0x9A1A1A;
+            accent = ForgeKit.rgb(ForgeKit.Wheel.FLESH);
             lines.add(Component.translatable("shape.relicforge.apex").withStyle(ChatFormatting.DARK_RED));
             lines.add(Component.translatable("shape.relicforge.apex.desc", (int) ShapeRules.APEX_BIOMASS, ShapeRules.APEX_TICKS / 20,
                     ShapeRules.APEX_BURNOUT / 20));
@@ -217,12 +217,12 @@ public class ShapeWheelScreen extends Screen {
         // Biomass: the bar, with how much the full body costs marked on it when the relic has one.
         int bw = Math.min(110, w - 70), bx = x + 8, by = ty + 2;
         float frac = (float) (ClientShapes.biomass() / ShapeRules.BIOMASS_MAX);
-        ForgeFrame.bar(g::fill, bx, by, bw, 5, frac, 0xFFC03030, 0xFF6A1010);
+        ForgeFrame.bar(g::fill, bx, by, bw, 5, frac, ForgeKit.Wheel.BIOMASS_TOP, ForgeKit.Wheel.BIOMASS_BOTTOM);
         if (ClientShapes.canApex()) {
             int mark = bx + (int) Math.round(bw * ShapeRules.APEX_BIOMASS / ShapeRules.BIOMASS_MAX);
             g.fill(mark, by - 2, mark + 1, by + 7, ForgeFrame.BRASS_LIGHT);
         }
-        g.drawString(font, biomass, bx + bw + 6, by - 1, 0xFFCC8888, false);
+        g.drawString(font, biomass, bx + bw + 6, by - 1, ForgeKit.Wheel.BIOMASS_TEXT, false);
         ty += 14;
         ForgeFrame.rule(g::fill, x + 8, x + w - 8, ty + 1);
         ty += 5;
@@ -234,10 +234,10 @@ public class ShapeWheelScreen extends Screen {
 
     private static int slotColor(Shape.Slot slot) {
         return switch (slot) {
-            case ARMS -> 0xFFFF8A70;
-            case HIDE -> 0xFFD8C8A8;
-            case SENSES -> 0xFFE8D060;
-            case LEGS -> 0xFF8FD06A;
+            case ARMS -> ForgeKit.Wheel.ARMS;
+            case HIDE -> ForgeKit.Wheel.HIDE;
+            case SENSES -> ForgeKit.Wheel.SENSES;
+            case LEGS -> ForgeKit.Wheel.LEGS;
         };
     }
 }

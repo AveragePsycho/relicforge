@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Anvil: first pick the pattern (an artifact's shape, or the delivery family a relic leans
+ * Instrument family. The Anvil: first pick the pattern (an artifact's shape, or the delivery family a relic leans
  * to), then strike as the marker crosses the glowing mark: light (left click or Space) on a gold
  * mark, heavy (right click or H) on a red one (rf191). Eight strikes; each one quickens the
  * marker, and three perfect strikes in a row set the anvil ringing. The work on the face takes

@@ -27,7 +27,7 @@ import com.jams.relicforge.core.workshop.TwistRun;
 import java.util.List;
 
 /**
- * A forge workshop stage's screen (see {@link MinigameScreen} for what every minigame shares): the effects
+ * Instrument family. A forge workshop stage's screen (see {@link MinigameScreen} for what every minigame shares): the effects
  * everyone nearby sees ({@link ForgeFxPacket}) and sending the result for the workpiece in hand.
  *
  * <p>rf516: a Fabled or Mythic relic's stage may meet a {@link Twist}. The station's wheel spins first ({@link #SPIN}

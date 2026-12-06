@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * Leave / Stay, asked at a door out of the Backrooms (LeaveConfirm on the server). Nothing else on it: the door
+ * Instrument family. Leave / Stay, asked at a door out of the Backrooms (LeaveConfirm on the server). Nothing else on it: the door
  * already said where it goes. Escape, or anything else taking the screen, is Stay.
  */
 public class LeaveScreen extends Screen {

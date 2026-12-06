@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The Sealing Bench (rf113): pick the form (draught, splash or oil), then hold to pour wax into the neck (hold the
+ * Instrument family. The Sealing Bench (rf113): pick the form (draught, splash or oil), then hold to pour wax into the neck (hold the
  * mouse on the flask, or Space) and let go at the line; then bring the stamp down (click, or Space) as it swings
  * past the mark and hold it while the wax sets, letting go when the setting ring reaches its green arc (rf191).
  */
