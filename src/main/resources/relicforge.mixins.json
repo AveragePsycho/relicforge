@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "compat.DhRoughSurfaceMixin",
-    "compat.DhLevelWorldGenMixin"
+    "compat.DhLevelWorldGenMixin",
+    "compat.CreateBasinBrewMixin"
   ],
   "injectors": {
     "defaultRequire": 0

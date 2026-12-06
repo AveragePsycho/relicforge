@@ -1,0 +1,23 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "type": "forge:partial_nbt",
+      "item": "relicforge:grit",
+      "nbt": "{Source:\"minecraft:iron_ingot\"}"
+    }
+  ],
+  "results": [
+    {
+      "item": "relicforge:washed_grit",
+      "count": 1,
+      "nbt": "{Source:\"minecraft:iron_ingot\"}"
+    }
+  ]
+}
