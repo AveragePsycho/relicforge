@@ -15022,3 +15022,20 @@ playtested; nobody has heard the sounds.**
 - The `brick()` random-mix fallback stays only because rigging's rf797 rooms (gen_wing_rooms2 RIGGING) still use it; phase C converts rigging and removes it.
 - One commit per suite; cradle and rigging files unchanged; reruns byte-identical; Stacks.KIT 3 -> 4. compile_check + WingKitsTest/WingBuilderTest (7) pass.
 - Previews (`<suite>_before/after.png`, `<suite>_closeups_before_after.png`) in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+## rf814: world effects phase B, the Department Heads and the Leviathan (plan 04)
+
+Not playtested. Looks for every place in the plan are now defined (`SceneLook`, 18): POOL_WATER, BOILER_STEAM,
+HEADLIGHT, CHALK, PAPER, VELVET, NEON, SPECIMEN, ROPE_DUST, PIPE_HEAT, THREAD, BRINE, MILL_SPARK, DRAWER_WOOD, CHITIN,
+HOUSE_INK (append-only). Colour changes from the plan, to keep bodies 40 apart: HEADLIGHT is sodium orange FFB04A (the
+plan's FFE9B0 read as tube light), ROPE_DUST D0A868, CHITIN 6E6A50, PIPE_HEAT A8A098. Pale looks that sprite and motion
+already tell apart are listed in `SceneLookTest.SHARED`.
+- Every vanilla particle in `entity/boss/{Pool,Boiler,Parkade,School,Library,Hotel,Mall,Research}Room` and
+  `entity/Leviathan` is a scene cue; only `BLOCK`/`ITEM` crumbs and two block-coloured `FALLING_DUST` falls are left.
+  Each room's dust colours (ink, hush, price tags, lockers, rubber, tickets...) became `SceneFx.tint` in the room's look;
+  the dust constants are gone. Old intent is a `// was X` comment at each site.
+- Loops of packets were folded: the Research sweep and arcs are one TRAIL each (were a particle every half block), the
+  Pool's whistle and flop are one BURST / two RINGs (were 8 and 12 packets), the Leviathan's grate draw-down is one
+  SWIRL every 6 ticks (was 3 packets every 2), its flooded pockets one RISE (was a packet per block in four), and its
+  lure bubbles a server cue every 6 ticks (was a client-side vanilla BUBBLE).
+- `SceneFx.play/tint(level, [rgb,] verb, look, a, radius, strength)` overloads for a point effect.
+- Swatch card of all looks: `python3 tools/scene_look_card.py <out.png>`.

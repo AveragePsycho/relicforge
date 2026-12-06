@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.backrooms.BackroomsFurnitureBlock;
 import com.jams.relicforge.backrooms.FluorescentPanelBlock;
 import com.jams.relicforge.core.backrooms.PoolLevel;
@@ -11,8 +14,6 @@ import com.jams.relicforge.realm.PlacedBlocks;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -28,7 +29,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,6 @@ import java.util.WeakHashMap;
  * never leaves the hall, and given back when it dies (or when its time is up, or the region is redrawn).
  */
 public final class PoolRoom implements RoomMoves {
-    private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(0.45f, 1.0f, 0.85f), 1.6f);
     /** Its tells' colours (polish 11): pool light, the whistle's, the lane rope's red, the deep end. */
     private static final int AQUA = 0x73FFD9, WHISTLE_C = 0xF2F2B0, RED = 0xE0402E, DEEP = 0x2E7FD9;
     /** Slots: the flop's mark and its wave's reach, the drain. */
@@ -220,22 +219,22 @@ public final class PoolRoom implements RoomMoves {
                 // The water drains: bubbles going down over the deep end, a gurgle.
                 if (h.tickCount % 4 == 0) {
                     Vec3 d = drain(h, sl, state(h));
-                    sl.sendParticles(ParticleTypes.CURRENT_DOWN, d.x, d.y + 0.9, d.z, 16, 2.0, 0.1, 2.0, 0.02);
+                    SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.POOL_WATER, new Vec3(d.x, d.y + 0.9, d.z), 3f, 5); // was CURRENT_DOWN
                 }
                 if (h.tickCount % 10 == 0) Tells.cue(h, "pool.gurgle");
             }
             case BossSheet.PoolMoves.WHISTLE -> {
-                if (h.tickCount % 6 == 0) sl.sendParticles(ParticleTypes.NOTE, h.getX(), h.getY(0.9), h.getZ(), 3, 0.4, 0.2, 0.4, 0.5);
+                if (h.tickCount % 6 == 0) SceneFx.play(sl, SceneVerb.RISE, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY(0.9), h.getZ()), 0.6f, 1); // was NOTE
             }
             case BossSheet.PoolMoves.LANE_ROPE -> {
-                if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.SPLASH, h.getX(), h.getY(0.5), h.getZ(), 10, h.getBbWidth() * 0.5, 0.3, h.getBbWidth() * 0.5, 0);
+                if (h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY(0.5), h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.5 * 1.5), 3); // was SPLASH
             }
             case BossSheet.PoolMoves.BELLY_FLOP -> {
                 // Up on the board it sways, and where it'll land is marked (the client's rings, and a few splashes).
                 State st = state(h);
                 h.setDeltaMovement(Vec3.ZERO);
                 if (st.mark != null && h.tickCount % 6 == 0) {
-                    sl.sendParticles(ParticleTypes.SPLASH, st.mark.x, st.mark.y + 0.1, st.mark.z, 12, FLOP_HIT * 0.6, 0, FLOP_HIT * 0.6, 0);
+                    SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(st.mark.x, st.mark.y + 0.1, st.mark.z), (float) Math.max(0.2, FLOP_HIT * 0.6 * 1.5), 4); // was SPLASH
                 }
                 // The mark follows its target for the first half, then holds: time to get out from under it.
                 LivingEntity t = h.getTarget();
@@ -251,7 +250,7 @@ public final class PoolRoom implements RoomMoves {
                 }
             }
             case BossSheet.PoolMoves.QUIET -> {
-                if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.BUBBLE, h.getX(), h.getY(0.5), h.getZ(), 10, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0);
+                if (h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.RISE, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY(0.5), h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.5 * 1.5), 3); // was BUBBLE
             }
             default -> {}
         }
@@ -293,11 +292,8 @@ public final class PoolRoom implements RoomMoves {
             p.push(away.x, 0.4, away.z);
             p.hurtMarked = true;
         }
-        // A ring of breath thrown out (8 puffs, each a packet: the blast itself is the client's ring).
-        for (int i = 0; i < 8; i++) {
-            double ang = i * Math.PI * 2 / 8;
-            sl.sendParticles(ParticleTypes.CLOUD, h.getX() + Math.cos(ang) * 2, h.getY(0.5), h.getZ() + Math.sin(ang) * 2, 0, Math.cos(ang), 0, Math.sin(ang), 0.6);
-        }
+        // Spray thrown out all round it (the blast itself is the client's ring).
+        SceneFx.play(sl, SceneVerb.BURST, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY(0.5), h.getZ()), 3f, 8); // was 8 CLOUD puffs
         Tells.impact(h, h.position(), r, WHISTLE_C, 0.3);
         Tells.cue(sl, h.position(), "pool.whistle_land", 1.6f, 1f);
     }
@@ -327,7 +323,7 @@ public final class PoolRoom implements RoomMoves {
             h.teleportTo(at.x, at.y, at.z);
             h.getNavigation().stop();
             st.onBoard = true;
-            sl.sendParticles(ParticleTypes.SPLASH, at.x, at.y + 0.2, at.z, 20, 0.6, 0.1, 0.6, 0);
+            SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(at.x, at.y + 0.2, at.z), 0.9f, 7); // was SPLASH
             return;
         }
     }
@@ -404,12 +400,10 @@ public final class PoolRoom implements RoomMoves {
             e.hurtMarked = true;
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), h);
         }
-        // Splashes thrown up round it (12 packets); the wave itself is the client's (the impact's rings, the shake).
-        for (int i = 0; i < 12; i++) {
-            double ang = i * Math.PI * 2 / 12, rr = 2 + (i % 3) * 2;
-            sl.sendParticles(ParticleTypes.SPLASH, h.getX() + Math.cos(ang) * rr, h.getY() + 0.3, h.getZ() + Math.sin(ang) * rr, 10, 0.8, 0.2, 0.8, 0);
-        }
-        sl.sendParticles(ParticleTypes.BUBBLE_POP, h.getX(), h.getY() + 0.5, h.getZ(), 40, h.getBbWidth() * 0.5, 0.4, h.getBbWidth() * 0.5, 0.1);
+        // Splash rings thrown out round it; the wave itself is the client's (the impact's rings, the shake).
+        SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY() + 0.3, h.getZ()), 3f, 10); // was 12 SPLASH
+        SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY() + 0.3, h.getZ()), 6f, 12); // was SPLASH
+        SceneFx.play(sl, SceneVerb.BURST, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY() + 0.5, h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.5 * 1.5), 13); // was BUBBLE_POP
         Tells.clear(h, FLOP_MARK);
         Tells.clear(h, FLOP_REACH);
         Tells.impact(h, h.position(), FLOP_WAVE, AQUA, 0.75);
@@ -431,7 +425,7 @@ public final class PoolRoom implements RoomMoves {
                 }
             }
         }
-        sl.sendParticles(ParticleTypes.SPLASH, h.getX(), h.getY() + 1, h.getZ(), 30, h.getBbWidth() * 0.5, 0.3, h.getBbWidth() * 0.5, 0);
+        SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(h.getX(), h.getY() + 1, h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.5 * 1.5), 10); // was SPLASH
         Tells.cue(h, "pool.quiet_land");
         h.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, QUIET_TICKS, 0, false, false, false));
         h.setSilent(true);
@@ -469,7 +463,7 @@ public final class PoolRoom implements RoomMoves {
                 Vec3 eyes = h.position().add(0, h.getBbHeight() * 0.85, 0).add(look.scale(h.getBbWidth() * 0.35));
                 for (int s = -1; s <= 1; s += 2) {
                     Vec3 e = eyes.add(side.scale(s));
-                    sl.sendParticles(LIGHT, e.x, e.y, e.z, 2, 0.04, 0.04, 0.04, 0);
+                    SceneFx.tint(sl, 0x73FFD8, SceneVerb.FLICKER, SceneLook.POOL_WATER, e, 0.2f, 1); // was LIGHT
                 }
             }
         }
@@ -504,7 +498,7 @@ public final class PoolRoom implements RoomMoves {
             }
             p.hurtMarked = true;
         }
-        if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.CURRENT_DOWN, deep.x, deep.y + 0.9, deep.z, 14, 2.0, 0.1, 2.0, 0.02);
+        if (h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.POOL_WATER, new Vec3(deep.x, deep.y + 0.9, deep.z), 3f, 5); // was CURRENT_DOWN
     }
 
     /** Where the Undertow drains to: the lido hall's deep end; elsewhere the water nearest it, or itself. */
@@ -566,7 +560,7 @@ public final class PoolRoom implements RoomMoves {
         }
         for (int i = 0; i < 8; i++) {
             double x = a[0] + 1 + h.getRandom().nextDouble() * (a[3] - a[0] - 1), z = a[2] + 1 + h.getRandom().nextDouble() * (a[5] - a[2] - 1);
-            sl.sendParticles(ParticleTypes.SPLASH, x, y + 1, z, 16, 2, 0, 2, 0);
+            SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(x, y + 1, z), 3f, 5); // was SPLASH
         }
         Tells.cue(sl, h.position(), "pool.flood", 1.5f, 1f);
     }

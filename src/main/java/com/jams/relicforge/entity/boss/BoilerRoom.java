@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.backrooms.BackroomsFixtureBlock;
 import com.jams.relicforge.backrooms.BackroomsVariantBlock;
 import com.jams.relicforge.backrooms.BoilerBlock;
@@ -17,7 +20,6 @@ import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -33,7 +35,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,8 +51,6 @@ import java.util.function.Predicate;
  * bleeds it once a stage. What it keeps between ticks lives on the boss ({@link DepartmentHead#roomData()}).
  */
 public final class BoilerRoom implements RoomMoves {
-    private static final DustParticleOptions HAZARD = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.1f), 1.3f);
-    private static final DustParticleOptions RUNNING = new DustParticleOptions(new Vector3f(1.0f, 0.5f, 0.1f), 1.0f);
     /** Its tells' colours (polish 11): hazard paint, the belts running, steam, the blast. */
     private static final int HAZARD_C = 0xFFD11A, BELT = 0xFF8019, STEAM = 0xD8E8F0, BLAST = 0xFF5A1E;
     /** The blast's ring (while it counts down) and the valves' glints, by slot. */
@@ -177,7 +176,7 @@ public final class BoilerRoom implements RoomMoves {
                     long[] belts = d.getLongArray("Belts");
                     for (int i = 0; i < Math.min(3, belts.length); i++) {
                         BlockPos p = BlockPos.of(belts[h.getRandom().nextInt(belts.length)]);
-                        sl.sendParticles(RUNNING, p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5, 6, 0.35, 0.02, 0.35, 0);
+                        SceneFx.tint(sl, 0xFF801A, SceneVerb.SEEP, SceneLook.BOILER_STEAM, new Vec3(p.getX() + 0.5, p.getY() + 1.05, p.getZ() + 0.5), 0.525f, 2); // was RUNNING
                     }
                 }
                 if (h.tickCount % 20 == 0) Tells.cue(h, "boiler.klaxon");
@@ -187,7 +186,7 @@ public final class BoilerRoom implements RoomMoves {
                 int[] sq = d.getIntArray("Stamp");
                 if (sq.length != 5 || h.tickCount % 6 != 0) return;
                 double cx = (sq[0] + sq[3] + 1) / 2.0, cz = (sq[2] + sq[4] + 1) / 2.0;
-                sl.sendParticles(HAZARD, cx, sq[1] + 1.1, cz, 6, (sq[3] - sq[0]) * 0.4, 0, (sq[4] - sq[2]) * 0.4, 0);
+                SceneFx.tint(sl, 0xFFD21A, SceneVerb.RING, SceneLook.BOILER_STEAM, new Vec3(cx, sq[1] + 1.1, cz), (float) Math.max(0.2, Math.max((sq[3] - sq[0]) * 0.4, (sq[4] - sq[2]) * 0.4) * 1.5), 2); // was HAZARD
             }
             case BoilerMoves.SCALD -> {
                 // It turns to its aim and holds it; its pipes knock as the steam builds.
@@ -198,7 +197,7 @@ public final class BoilerRoom implements RoomMoves {
                 Vec3 dir = Vec3.directionFromRotation(0, yaw);
                 if (h.tickCount % 4 == 0) {
                     Vec3 at = h.position().add(0, h.getBbHeight() * 0.6, 0).add(dir.scale(h.getBbWidth() * 0.6));
-                    sl.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 5, 0.2, 0.2, 0.2, 0.02);
+                    SceneFx.play(sl, SceneVerb.JET, SceneLook.BOILER_STEAM, at, at.add(dir.scale(2.5)), 0.3f, 2); // was CLOUD
                 }
                 if (h.tickCount % 6 == 0) Tells.cue(h, "boiler.knock");
             }
@@ -272,7 +271,7 @@ public final class BoilerRoom implements RoomMoves {
         double cx = (sq[0] + sq[3] + 1) / 2.0, cz = (sq[2] + sq[4] + 1) / 2.0;
         int n = (sq[3] - sq[0] + 1) * (sq[4] - sq[2] + 1);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, steel), cx, sq[1] + 1.2, cz, n * 3, (sq[3] - sq[0] + 1) * 0.3, 0.1, (sq[4] - sq[2] + 1) * 0.3, 0.1);
-        sl.sendParticles(ParticleTypes.EXPLOSION, cx, sq[1] + 1.5, cz, 1, 0, 0, 0, 0);
+        SceneFx.play(sl, SceneVerb.SHATTER, SceneLook.BOILER_STEAM, new Vec3(cx, sq[1] + 1.5, cz), 2f, 6); // was EXPLOSION
         Vec3 mid = new Vec3(cx, sq[1] + 1, cz);
         Tells.impact(h, mid, (sq[3] - sq[0]) * 0.5 + 1.5, HAZARD_C, 0.6);
         Tells.cue(sl, mid, "boiler.stamp_land");
@@ -302,7 +301,7 @@ public final class BoilerRoom implements RoomMoves {
             double a = Math.toRadians(yaw + (h.getRandom().nextDouble() * 2 - 1) * SCALD_HALF_ANGLE * 0.6);
             Vec3 d = Vec3.directionFromRotation(0, (float) Math.toDegrees(a));
             double spread = t * Math.tan(Math.toRadians(SCALD_HALF_ANGLE)) * 0.5;
-            sl.sendParticles(ParticleTypes.CLOUD, from.x + d.x * t, from.y, from.z + d.z * t, 8, spread, 0.6, spread, 0.05);
+            SceneFx.play(sl, SceneVerb.JET, SceneLook.BOILER_STEAM, new Vec3(from.x + d.x * t, from.y, from.z + d.z * t), new Vec3(from.x + d.x * (t + 2), from.y, from.z + d.z * (t + 2)), (float) Math.max(0.2, spread * 1.5), 3); // was CLOUD
         }
         Tells.cone(h, Tells.MAIN, h.position(), dir, reach, SCALD_HALF_ANGLE, 0xFFFFFF, 8);
         Tells.cue(h, "boiler.scald_land");
@@ -382,13 +381,13 @@ public final class BoilerRoom implements RoomMoves {
         }
         // Its gauges smoke as they climb, and the valves still to turn glint.
         if (p >= WARN && h.tickCount % 4 == 0) {
-            sl.sendParticles(p >= DANGER ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 2, 0.3, 0.1, 0.3, 0.02);
+            SceneFx.play(sl, SceneVerb.JET, SceneLook.BOILER_STEAM, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), 0.45f, 1); // was p >= DANGER ? LARGE_SMOKE : CLOUD
         }
         if (p >= WARN && h.tickCount % 10 == 0) {
             int slot = VALVE_SLOT;
             for (long l : unused(d)) {
                 BlockPos v = BlockPos.of(l);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX() + 0.5, v.getY() + 0.5, v.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
+                SceneFx.tint(sl, 0xF0CC70, SceneVerb.FLICKER, SceneLook.BOILER_STEAM, new Vec3(v.getX() + 0.5, v.getY() + 0.5, v.getZ() + 0.5), 0.45f, 1); // was HAPPY_VILLAGER
                 // A lit ring round each valve still to turn, so they can be found from across the hall.
                 if (slot < VALVE_SLOT + 16) Tells.ring(h, slot++, Vec3.atCenterOf(v), 0.9, 0x66FF88, 12);
             }
@@ -433,9 +432,9 @@ public final class BoilerRoom implements RoomMoves {
             }
         }
         for (int i = 0; i < 4; i++) {
-            sl.sendParticles(ParticleTypes.CLOUD, h.getX(), h.getY() + h.getBbHeight() * (i + 0.5) / 4, h.getZ(), 20, r * 0.4, 0.3, r * 0.4, 0.1);
+            SceneFx.play(sl, SceneVerb.BURST, SceneLook.BOILER_STEAM, new Vec3(h.getX(), h.getY() + h.getBbHeight() * (i + 0.5) / 4, h.getZ()), (float) Math.max(0.2, r * 0.4 * 1.5), 7); // was CLOUD
         }
-        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, h.getX(), h.getY(0.5), h.getZ(), 1, 0, 0, 0, 0);
+        SceneFx.play(sl, SceneVerb.SHATTER, SceneLook.BOILER_STEAM, new Vec3(h.getX(), h.getY(0.5), h.getZ()), 3f, 10); // was EXPLOSION_EMITTER
         Tells.clear(h, BLAST_SLOT);
         Tells.impact(h, h.position(), r, BLAST, 1.0);
         Tells.cue(sl, h.position(), "boiler.blast", 1.5f, 1f);
@@ -474,7 +473,7 @@ public final class BoilerRoom implements RoomMoves {
             d.putInt("Warned", 0);
             gauge(h, 0);
             say(h, sl, Component.translatable("message.relicforge.backrooms.boss.foreman.bled").withStyle(ChatFormatting.AQUA));
-            sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.08);
+            SceneFx.play(sl, SceneVerb.BURST, SceneLook.BOILER_STEAM, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 10); // was CLOUD
             Tells.clear(h, BLAST_SLOT);
             Tells.cue(sl, Vec3.atCenterOf(pos), "boiler.valve");
         }
