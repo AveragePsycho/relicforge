@@ -74,7 +74,7 @@ public final class ParkadeLevel extends GridLevel {
     static final int BOOTH_LO = 4, BOOTH_HI = 6;
 
     /** A region deck: its maze, its mood, the ramp up from it and the one arriving from below; on a lair's roof, the booth's cell. */
-    record Deck(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, int epoch, boolean lair, int[] booth) implements Mazed {}
+    record Deck(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, int epoch, boolean lair, int[] booth, Span full) implements Mazed {}
 
     public ParkadeLevel(long worldSeed) {
         super(worldSeed, "parkade", CELLS, CELL, CELL, CELL, FLOORS, STOREY);
@@ -108,9 +108,29 @@ public final class ParkadeLevel extends GridLevel {
         if (down != null) forced.add(crossing(down));
         // The roof has no walls: open parking as far as you can see.
         double braid = floor == ROOF ? 1 : mood.braid, open = floor == ROOF ? 1 : mood.open;
-        Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(braid, open, List.of(), forced));
+        Span full = fullBays(rx, rz, epoch, fl);
+        if (full != null && !full.covers(floor)) full = null;
+        Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(braid, open, full == null ? List.of() : List.of(full.cells()), forced));
         boolean lair = floor == ROOF && lair(rx, rz, epoch);
-        return new Deck(m[0], m[1], mood, up, down, epoch, lair, lair ? booth(rx, rz, epoch, down) : null);
+        return new Deck(m[0], m[1], mood, up, down, epoch, lair, lair ? booth(rx, rz, epoch, down) : null, full);
+    }
+
+    /** G8: the share of new-generation regions with a full block of bays on one deck (not the roof). */
+    static final double FULL_BAYS = 0.2;
+    private static final int[] DECKS = {0, 1, 2, 3, 4, 5};
+
+    /**
+     * Generation G8: a full block of bays, now and then (new generation only): three bays square on one deck under the roof,
+     * walls between them gone, every bay stalls nosed the same way and every stall taken, by cars all the same colour, in a
+     * car park where nothing else is.
+     */
+    Span fullBays(int rx, int rz, int epoch, Flight[] fl) {
+        return setPiece(rx, rz, epoch, fl, 3, 3, FULL_BAYS, "full bays", DECKS, false);
+    }
+
+    /** Whether a cell (region-local) is in its deck's full block of bays. */
+    private static boolean inFull(Deck deck, int lx, int lz) {
+        return deck.full() != null && deck.full().in(lx, lz);
     }
 
     /** rf282: whether the region's roof is the Attendant's lair at an epoch. */
@@ -372,6 +392,7 @@ public final class ParkadeLevel extends GridLevel {
         if (deck.up() != null && deck.up().touches(lx, lz)) return -1;
         if (deck.down() != null && deck.down().touches(lx, lz)) return -1;
         if (deck.booth() != null && deck.booth()[0] == lx && deck.booth()[1] == lz) return -1;
+        if (inFull(deck, lx, lz)) return (int) (hash(ep, rx, rz, f, deck.full().cx0(), deck.full().cz0(), 197) * 4);
         if (hash(ep, cx, cz, f, 41) < (deck.lair() ? LAIR_LANES : 0.35)) return -1;
         int side = (int) (hash(ep, cx, cz, f, 42) * 4);
         if (f == ROOF) {
@@ -427,8 +448,9 @@ public final class ParkadeLevel extends GridLevel {
         if (depth < 1 || depth > Tile.CAR_LENGTH || across < 2) return null;
         int stall = (across - 2) / (Tile.CAR_WIDTH + 1), inStall = (across - 2) % (Tile.CAR_WIDTH + 1);
         if (inStall >= Tile.CAR_WIDTH || stall > 1) return null;
-        if (hash(ep, cx, cz, f, 61, stall) >= (deck.lair() ? LAIR_CARS : deck.mood().cars)) return null;
-        int colour = (int) (hash(ep, cx, cz, f, 62, stall) * 4);
+        boolean full = inFull(deck, Math.floorMod(cx, CELLS), Math.floorMod(cz, CELLS));
+        if (!full && hash(ep, cx, cz, f, 61, stall) >= (deck.lair() ? LAIR_CARS : deck.mood().cars)) return null;
+        int colour = full ? (int) (hash(ep, rx, rz, f, 198) * 4) : (int) (hash(ep, cx, cz, f, 62, stall) * 4);
         // The car faces the stall side. stallLocal counts "across" from the left as you look toward that side,
         // so it is the car's own left to right, and depth runs back from its nose.
         int l = depth - 1;
