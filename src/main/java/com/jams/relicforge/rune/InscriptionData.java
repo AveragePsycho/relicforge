@@ -82,6 +82,13 @@ public final class InscriptionData extends SavedData {
         return faces == null ? null : faces.get(face);
     }
 
+    /** Whether any face of this block is carved (wild traps included). */
+    public boolean carved(BlockPos pos) {
+        Map<BlockPos, EnumMap<Direction, Inscription>> c = byChunk.get(ChunkPos.asLong(pos));
+        EnumMap<Direction, Inscription> faces = c == null ? null : c.get(pos);
+        return faces != null && !faces.isEmpty();
+    }
+
     public void put(BlockPos pos, Direction face, Inscription i) {
         // Carving order: kept if it has one (loaded from the save), else the next.
         if (i.order == 0) i.order = ++lastOrder;

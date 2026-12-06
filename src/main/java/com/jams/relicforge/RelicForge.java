@@ -77,6 +77,7 @@ public class RelicForge {
         com.jams.relicforge.secret.lab.LabRegistry.register(modBus); // the Research Floor's alien lab (step 1)
         ModNetwork.register();
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(com.jams.relicforge.compat.create.CreateCompat::init)); // Create integration
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule
         com.jams.relicforge.blight.Blight.init(); // the Blight's spread game rule
         com.jams.relicforge.plague.ContagionService.init(); // cornerstone 20: whether plagues reach players and villagers
