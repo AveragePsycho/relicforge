@@ -140,4 +140,26 @@ public final class ForgeKit {
         /** Metamorph part slots: arms, hide, senses, legs. */
         public static final int ARMS = 0xFFFF8A70, HIDE = 0xFFD8C8A8, SENSES = 0xFFE8D060, LEGS = 0xFF8FD06A;
     }
+
+    /** The workshop and alchemy stations' games (Instrument): grades, part kinds, metals, the dimming behind a plaque. */
+    public static final class Workshop {
+        private Workshop() {}
+
+        /** The dimming behind a Leave / Stay plaque, and the black the result card fades in from. */
+        public static final int DIM = 0x900A0705, FADE = 0xFF0A0705;
+        /** A bench surface's lamp light. */
+        public static final int LAMP = 0x30FFF0D0;
+        /** Grades on the result card: S (and a new best), B. A, C and below take GOOD, WARN, BAD. */
+        public static final int GRADE_S = 0xFFFFD86B, GRADE_B = 0xFF8FC8FF;
+        /** Part kinds: a motif's gold, a boon's luck, a trigger's hazard, a modifier's ice, a face holding nothing. */
+        public static final int GOLD = 0xFFFFD86B, LUCK = 0xFF7EE08A, HAZARD = 0xFFE8743C, MODIFIER = 0xFF7FD6E8, BARE = 0xFFE6E0F0;
+        /** The rig plan's ink beside a station, a pattern's blueprint blue, a perfect streak's glow, clay enough to cast. */
+        public static final int RIG_INK = 0xFFF0E6D2, BLUEPRINT = 0xFF8CC4F0, STREAK = 0xFFFFE8A0, CLAY = 0xFFE8D8B0;
+        /** Molten metal with no tint of its own. */
+        public static final int MOLTEN = 0xFFF2C14E;
+        /** Wire by metal: gold, iron, lattice, copper (any other). */
+        public static final int WIRE_GOLD = 0xFFF2C94A, WIRE_IRON = 0xFFC8CCD2, WIRE_LATTICE = 0xFF9FE6F0, WIRE_COPPER = 0xFFD9824A;
+        /** The Athanor: the output slot's rim, the bottles' rim, an affliction's aspect, a blessing's aspect. */
+        public static final int OUTPUT_EDGE = 0xFF5AB08A, BOTTLE_EDGE = 0xFF6A8AA0, AFFLICTION = 0xFFE08080, BLESSING = 0xFF8AB0FF;
+    }
 }

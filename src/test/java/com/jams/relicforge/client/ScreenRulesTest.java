@@ -40,15 +40,11 @@ class ScreenRulesTest {
     /** Files (relative to client/) still breaking a rule. Shrink only. */
     private static final Map<Rule, Set<String>> ALLOWED = Map.of(
             Rule.HEX, Set.of(
-                    "advancement/BinderScreen.java", "alchemy/AthanorScreen.java", "alchemy/SealScreen.java",
-                    "archivist/writing/WritingScreen.java", "blight/LedgerScreen.java", "crew/CrewScreen.java",
-                    "crew/InspectScreen.java", "panel/PanelScreen.java", "pocket/PickerScreen.java",
-                    "pocket/PocketScreen.java", "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java",
-                    "secret/LiftDialScreen.java", "secret/SealPanelScreen.java", "workshop/AnvilScreen.java",
-                    "workshop/AttunementScreen.java", "workshop/CastScreen.java", "workshop/FacetScreen.java",
-                    "workshop/HeatScreen.java", "workshop/InscriptionScreen.java", "workshop/MinigameScreen.java",
-                    "workshop/PatternBenchScreen.java", "workshop/SoulScreen.java", "workshop/WireScreen.java",
-                    "workshop/WorkshopScreen.java"),
+                    "advancement/BinderScreen.java", "alchemy/SealScreen.java", "archivist/writing/WritingScreen.java",
+                    "blight/LedgerScreen.java", "crew/CrewScreen.java", "crew/InspectScreen.java",
+                    "panel/PanelScreen.java", "pocket/PickerScreen.java", "pocket/PocketScreen.java",
+                    "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java", "secret/LiftDialScreen.java",
+                    "secret/SealPanelScreen.java", "workshop/CastScreen.java", "workshop/InscriptionScreen.java"),
             Rule.VANILLA_BUTTON, Set.of(),
             Rule.PAUSES, Set.of(),
             Rule.FAMILY, Set.of(),

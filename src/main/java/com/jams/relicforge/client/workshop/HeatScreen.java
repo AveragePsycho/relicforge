@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.network.ForgeFxPacket;
 import com.jams.relicforge.network.StageOpenPacket;
@@ -55,7 +56,7 @@ public class HeatScreen extends WorkshopScreen {
         tints = new int[melts.size()];
         for (int i = 0; i < melts.size(); i++) {
             var m = com.jams.relicforge.RelicContent.artifacts().material(melts.get(i)).orElse(null);
-            tints[i] = m == null ? 0xF2C14E : m.tint() & 0xFFFFFF;
+            tints[i] = ForgeKit.rgb(m == null ? ForgeKit.Workshop.MOLTEN : m.tint());
             var item = m == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                     net.minecraft.resources.ResourceLocation.tryParse(m.repair()));
             icons.add(item == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(item));
@@ -75,7 +76,7 @@ public class HeatScreen extends WorkshopScreen {
 
     /** The band's colour: the furnace's gold, or the melting material's own (rf490). */
     private int bandColour(int phase) {
-        return melts.size() > 1 ? lerpColour(0xF2C14E, tints[phase], 0.65) & 0xFFFFFF : 0xF2C14E;
+        return ForgeKit.rgb(melts.size() > 1 ? lerpColour(ForgeKit.rgb(ForgeKit.Workshop.MOLTEN), tints[phase], 0.65) : ForgeKit.Workshop.MOLTEN);
     }
 
     @Override

@@ -61,9 +61,9 @@ public class SoulScreen extends ResonanceScreen {
     private static int rankColour(String id) {
         try {
             Integer c = com.jams.relicforge.item.RelicItem.color(com.jams.relicforge.core.relic.Rarity.byId(id)).getColor();
-            return c == null ? 0xFFFFFF : c;
+            return c == null ? ForgeKit.rgb(ForgeKit.WHITE) : c;
         } catch (RuntimeException e) {
-            return 0xFFFFFF;
+            return ForgeKit.rgb(ForgeKit.WHITE);
         }
     }
 

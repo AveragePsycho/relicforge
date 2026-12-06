@@ -193,7 +193,7 @@ public class AttunementScreen extends MinigameScreen {
     private int rankColour(int ring) {
         Rarity r = Rarity.values()[Math.max(0, Math.min(Rarity.values().length - 1, open.rings().get(Math.min(ring, open.rings().size() - 1)).rank()))];
         Integer c = RelicItem.color(r).getColor();
-        return ForgeKit.BLACK | (c == null ? 0xFFFFFF : c);
+        return ForgeKit.BLACK | (c == null ? ForgeKit.WHITE : c);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.workshop.FacetGame;
 import com.jams.relicforge.network.StageOpenPacket;
@@ -209,13 +210,13 @@ public class FacetScreen extends WorkshopScreen {
 
     /** A face's glint: the colour of the kind of part it holds. */
     private int colour(int f) {
-        if (f >= parts.size()) return 0xFFE6E0F0;
+        if (f >= parts.size()) return ForgeKit.Workshop.BARE;
         return switch (parts.get(f).tag()) {
             case "motif" -> GOLD;
-            case "modifier" -> 0xFF7FD6E8;
+            case "modifier" -> ForgeKit.Workshop.MODIFIER;
             case "boon" -> LUCK;
             case "trigger" -> HAZARD;
-            default -> 0xFFE6E0F0;
+            default -> ForgeKit.Workshop.BARE;
         };
     }
 

@@ -311,7 +311,7 @@ public abstract class MinigameScreen extends Screen {
 
     /** The Leave / Stay plaque, centred on the panel over a dimmed game. */
     private void drawConfirm(GuiGraphics g, int mouseX, int mouseY) {
-        g.fill(px, py, px + panelW, py + panelH, 0x900A0705);
+        g.fill(px, py, px + panelW, py + panelH, ForgeKit.Workshop.DIM);
         Component title = Component.translatable("screen.relicforge.workshop.leave");
         Component line = Component.translatable(cinderWouldSave() ? "screen.relicforge.workshop.leave.cinder" : "screen.relicforge.workshop.leave.botched");
         List<net.minecraft.util.FormattedCharSequence> lines = font.split(line, Math.min(200, panelW - 36));
@@ -444,7 +444,7 @@ public abstract class MinigameScreen extends Screen {
                 // Screens without a scene of their own still stand on the bench's shared surface and lamp light.
                 int seed = getClass().getSimpleName().hashCode() & 0xFFF;
                 com.jams.relicforge.core.workshop.bench.Surfaces.fill(gc, under, s[0], s[1], s[2], s[3], seed);
-                com.jams.relicforge.core.workshop.bench.Surfaces.light(gc, s[0], s[1], s[2], s[3], 0.45, s[0] + s[2] / 2.0, s[1], 170, 0x30FFF0D0);
+                com.jams.relicforge.core.workshop.bench.Surfaces.light(gc, s[0], s[1], s[2], s[3], 0.45, s[0] + s[2] / 2.0, s[1], 170, ForgeKit.Workshop.LAMP);
             }
             drawGame(g, mouseX, mouseY, partialTick);
             gc.unclip();
@@ -482,15 +482,15 @@ public abstract class MinigameScreen extends Screen {
     /** The results card over the panel: the grade, the lines, the personal best. */
     private void drawCard(GuiGraphics g, float partialTick) {
         float in = Math.min(1, (ticks - reportAt + partialTick) / 6f);
-        g.fill(px, py, px + panelW, py + panelH, (int) (in * 0xB0) << 24 | 0x0A0705);
+        g.fill(px, py, px + panelW, py + panelH, ForgeKit.alpha(ForgeKit.Workshop.FADE, (int) (in * 0xB0)));
         int w = Math.min(panelW - 24, 220), lines = report.lines().size();
         int h = 66 + lines * 11, x = px + (panelW - w) / 2, y = py + Math.max(6, (panelH - h) / 2) + (int) ((1 - in) * 10);
         ForgeFrame.window(g::fill, x, y, w, h, report.grade().hashCode());
         String grade = report.grade();
         int gc = switch (grade) {
-            case "S" -> 0xFFFFD86B;
+            case "S" -> ForgeKit.Workshop.GRADE_S;
             case "A" -> GOOD;
-            case "B" -> 0xFF8FC8FF;
+            case "B" -> ForgeKit.Workshop.GRADE_B;
             case "C" -> WARN;
             default -> BAD;
         };
@@ -515,7 +515,7 @@ public abstract class MinigameScreen extends Screen {
         Component best = newBest ? Component.translatable(bestBefore < 0 ? "report.relicforge.first" : "report.relicforge.new_best",
                 bestBefore < 0 ? "" : Math.round(bestBefore * 100) + "%")
                 : Component.translatable("report.relicforge.best", Math.round(bestBefore * 100) + "%", com.jams.relicforge.core.workshop.StageReport.grade(bestBefore));
-        text(g, best, x + 10, by, w - 20, newBest ? 0xFFFFD86B : MUTED);
+        text(g, best, x + 10, by, w - 20, newBest ? ForgeKit.Workshop.GRADE_S : MUTED);
         if (practice()) {
             Component p = Component.translatable("report.relicforge.practice");
             text(g, p, x + w - 8 - Math.min(w / 2, font.width(p)), y + 23, w / 2, MUTED);

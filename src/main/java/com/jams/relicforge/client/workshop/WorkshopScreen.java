@@ -45,7 +45,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
     private int settledAt = -1, lastFace = -1;
     /** rf516: how long the wheel spins, in ticks, and the pause after it lands before the game starts. */
     public static final int SPIN = 34, LANDED = 10;
-    protected static final int GOLD = 0xFFFFD86B, LUCK = 0xFF7EE08A, HAZARD = 0xFFE8743C;
+    protected static final int GOLD = ForgeKit.Workshop.GOLD, LUCK = ForgeKit.Workshop.LUCK, HAZARD = ForgeKit.Workshop.HAZARD;
 
     protected WorkshopScreen(StageOpenPacket open) {
         super(Component.translatable("workshop.relicforge.stage." + open.stage().id()), open.window());
@@ -168,7 +168,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
         com.jams.relicforge.core.workshop.Rig rig = open.rigOf();
         int rw = RigPlan.width(rig);
         if (rw > 0 && px + panelW + 4 + rw <= width) {
-            RigPlan.draw(g, font, rig, px + panelW + 4, py + 6, panelH - 12, com.jams.relicforge.core.ui.ForgeFrame.BRASS, 0xFFF0E6D2);
+            RigPlan.draw(g, font, rig, px + panelW + 4, py + 6, panelH - 12, com.jams.relicforge.core.ui.ForgeFrame.BRASS, ForgeKit.Workshop.RIG_INK);
         }
         if (!twist.any()) return;
         double t = wt() + partialTick;
@@ -189,7 +189,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
                 g.pose().translate(px + panelW / 2f, y, 0);
                 g.pose().scale(2, 2, 1);
                 Component text = Component.literal(change);
-                g.drawString(font, text, -font.width(text) / 2, 0, alpha << 24 | (c & 0xFFFFFF), true);
+                g.drawString(font, text, -font.width(text) / 2, 0, ForgeKit.alpha(c, alpha), true);
                 g.pose().popPose();
             }
         }

@@ -102,7 +102,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
             int sx = x + slot.x, sy = y + slot.y;
             boolean output = slot.index == AthanorBlockEntity.OUTPUT;
             boolean bottles = slot.index == AthanorBlockEntity.BOTTLES;
-            int edge = output ? 0xFF5AB08A : bottles ? 0xFF6A8AA0 : SLOT_EDGE;
+            int edge = output ? ForgeKit.Workshop.OUTPUT_EDGE : bottles ? ForgeKit.Workshop.BOTTLE_EDGE : SLOT_EDGE;
             int pad = output ? 3 : 1;
             WorkshopSkin.slot(g, sx, sy, pad, edge);
         }
@@ -165,7 +165,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
             int shown = 0;
             for (BrewEffect e : b.effects()) {
                 if (shown++ >= 3) break;
-                int c = e.kind() == Aspects.Kind.AFFLICTION ? 0xFFE08080 : 0xFF8AB0FF;
+                int c = e.kind() == Aspects.Kind.AFFLICTION ? ForgeKit.Workshop.AFFLICTION : ForgeKit.Workshop.BLESSING;
                 y = wrapped(g, Component.literal("• ").append(BrewText.effect(b, e, Form.DRAUGHT)), 8, y, TEXT_W, c, 1);
             }
             y = wrapped(g, Component.translatable("screen.relicforge.athanor.summary", BrewText.pct(b.toxicity() / 100.0),

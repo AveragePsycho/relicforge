@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.workshop.AnvilGame;
 import com.jams.relicforge.core.workshop.Blueprints;
 import com.jams.relicforge.item.BlueprintItem;
@@ -40,7 +41,7 @@ public class AnvilScreen extends WorkshopScreen {
     private boolean wasDouble, wasGolden;
     private final com.jams.relicforge.core.workshop.view.AnvilView view = new com.jams.relicforge.core.workshop.view.AnvilView(open.seed());
     /** The blueprint's ink, on the patterns it can lead. */
-    private static final int BLUEPRINT = 0x8CC4F0;
+    private static final int BLUEPRINT = ForgeKit.rgb(ForgeKit.Workshop.BLUEPRINT);
 
     public AnvilScreen(StageOpenPacket open) {
         super(open);
@@ -223,7 +224,7 @@ public class AnvilScreen extends WorkshopScreen {
         view.draw(canvas(g, mouseX, mouseY), sc, game, hits, heat(), false, twistColours, partialTick, (float) t);
         if (wrongFlash > 0) centred(g, Component.translatable("screen.relicforge.workshop.wrong_hammer"), px + panelW / 2, sc[1] + 118, BAD);
         g.drawString(font, Component.translatable(game.perfectRun() >= 3 ? "screen.relicforge.workshop.ringing" : "screen.relicforge.workshop.streak",
-                game.streak()), sc[0] + 8, sc[1] + 142, game.perfectRun() >= 3 ? 0xFFFFE8A0 : MUTED, false);
+                game.streak()), sc[0] + 8, sc[1] + 142, game.perfectRun() >= 3 ? ForgeKit.Workshop.STREAK : MUTED, false);
         g.drawString(font, Component.translatable("screen.relicforge.workshop.form", Math.round(game.form() * 100) + "%"), sc[0] + 8, sc[1] + 154, TEXT, false);
         if (!lean.isEmpty()) {
             Component kind = Component.translatable(job().patternKey(Blueprints.kind(lean)));

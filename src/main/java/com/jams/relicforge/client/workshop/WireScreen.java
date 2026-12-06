@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.workshop.WireGame;
 import com.jams.relicforge.network.StageOpenPacket;
 import net.minecraft.client.Minecraft;
@@ -37,10 +38,10 @@ public class WireScreen extends WorkshopScreen {
         }
         String m = open.options().size() > 2 ? open.options().get(2) : "";
         metal = switch (m) {
-            case "gold" -> 0xFFF2C94A;
-            case "iron" -> 0xFFC8CCD2;
-            case "lattice" -> 0xFF9FE6F0;
-            default -> 0xFFD9824A;
+            case "gold" -> ForgeKit.Workshop.WIRE_GOLD;
+            case "iron" -> ForgeKit.Workshop.WIRE_IRON;
+            case "lattice" -> ForgeKit.Workshop.WIRE_LATTICE;
+            default -> ForgeKit.Workshop.WIRE_COPPER;
         };
         game = new WireGame(open.seed(), level, window, WireGame.Drawbench.of(open.rigOf(), level));
         panelH = 200;
