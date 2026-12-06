@@ -455,7 +455,7 @@ WINGS = [
           mod('backrooms_ceiling'), mod('fluorescent_panel'), [barrel(), st('white_wool'), st('scaffolding', bottom='false', distance='0', waterlogged='false')],
           hang=False), signoff),
     (Wing('pipework', [(st('polished_blackstone_bricks'), 0.5), (st('blackstone'), 0.3), (st('basalt', axis='y'), 0.2)],
-          st('smooth_basalt'), st('blackstone'), st('shroomlight'), [barrel(), st('magma_block'), st('chain', axis='y')]), valves),
+          st('smooth_basalt'), st('blackstone'), st('shroomlight'), [barrel(), st('magma_block'), st('chain', axis='y')], roles=suites.PIPEWORK), valves),
     (Wing('cradle', [(st('end_stone_bricks'), 0.6), (st('purpur_block'), 0.3), (st('end_stone'), 0.1)], st('end_stone_bricks'),
           st('end_stone_bricks'), st('pearlescent_froglight'), [st('purpur_pillar', axis='y'), st('end_rod', facing='up')],
           roles=CRADLE), strands),
