@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -125,14 +126,29 @@ public final class Rubbings {
         write(out, copy);
         ModuleKind taken = whole && ins.worksRole() == Works.Role.MODULE ? Works.module(ins.compiled().program()) : null;
         if (whole && ins.writ != null && ins.writ.lang && !ins.writ.empty() && (taken == null || !taken.grand())) {
-            // The writ language: each cell's glyph, kept by its place on the keystone's wall (a grand writ is written by hand).
+            // The writ language: each cell's glyph, kept by its place on the keystone's wall.
             out.getOrCreateTag().getCompound(TAG).put("Writ", langTag(ins.writ));
+        } else if (whole && ins.writ != null && ins.writ.lang && taken != null && taken.grand()) {
+            // A grand writ in the writ language is written by hand: the rubbing keeps its glyphs to trace, but never its
+            // countersign or a lost word.
+            Set<String> secret = secretWords(level, ins, taken);
+            out.getOrCreateTag().getCompound(TAG).put("Writ", langTag(ins.writ, secret, taken));
+            net.minecraft.nbt.ListTag fl = new net.minecraft.nbt.ListTag();
+            for (Writ f : ins.folios) {
+                if (!f.lang) continue;
+                CompoundTag ft = langTag(f, secret, taken);
+                BlockPos off = f.anchor.subtract(pos);
+                ft.putIntArray("At", new int[] {off.getX(), off.getY(), off.getZ()});
+                ft.putString("Face", WorksTerrain.side(f.side).id());
+                fl.add(ft);
+            }
+            if (!fl.isEmpty()) out.getOrCreateTag().getCompound(TAG).put("Folios", fl);
         } else if (whole && ins.writ != null && !ins.writ.lang && !ins.writ.strokes.isEmpty()) {
             // A grand crown's countersign is the core's own: a rubbing never takes it.
             List<Stroke> lines = taken != null && taken.grand() ? withoutCountersign(ins, taken) : ins.writ.strokes;
             out.getOrCreateTag().getCompound(TAG).put("Writ", writTag(ins.writ, pos, lines));
         }
-        if (whole && taken != null && taken.grand() && !ins.folios.isEmpty()) {
+        if (whole && taken != null && taken.grand() && !ins.folios.isEmpty() && (ins.writ == null || !ins.writ.lang)) {
             net.minecraft.nbt.ListTag fl = new net.minecraft.nbt.ListTag();
             for (Writ f : ins.folios) fl.add(writTag(f, pos, f.strokes));
             out.getOrCreateTag().getCompound(TAG).put("Folios", fl);
@@ -145,10 +161,27 @@ public final class Rubbings {
     }
 
     private static CompoundTag langTag(Writ writ) {
+        return langTag(writ, Set.of(), null);
+    }
+
+    /** The words a grand rubbing never takes: the work's countersign, and every lost word. */
+    private static Set<String> secretWords(ServerLevel level, Inscription ins, ModuleKind kind) {
+        Set<String> out = new java.util.HashSet<>();
+        List<String> cs = WritService.countersign(ins, kind);
+        if (cs != null) out.addAll(cs);
+        for (var l : WritService.lost(kind, new WorksTerrain(level))) out.add(l.word());
+        return out;
+    }
+
+    /** A writ-language writ's cells, but those whose glyph speaks a word in {@code secret} (read as {@code kind}'s). */
+    private static CompoundTag langTag(Writ writ, Set<String> secret, ModuleKind kind) {
         CompoundTag w = new CompoundTag();
         w.putBoolean("Lang", true);
         net.minecraft.nbt.ListTag cs = new net.minecraft.nbt.ListTag();
+        Map<Long, com.jams.relicforge.core.rune.works.Glyph> glyphs = kind == null || secret.isEmpty() ? Map.of() : WritService.glyphs(writ, kind);
         writ.cells.forEach((k, st) -> {
+            var g = glyphs.get(k);
+            if (g != null && g.op() == com.jams.relicforge.core.rune.works.Glyph.Op.WORD && secret.contains(g.word())) return;
             CompoundTag c = new CompoundTag();
             c.putLong("K", k);
             c.putString("S", st.encode());
@@ -322,8 +355,19 @@ public final class Rubbings {
     private static Writ writ(CompoundTag w, Rubbing.Copy copy, BlockPos keyPos, Direction face, ServerPlayer player) {
         if (w == null || w.isEmpty()) return null;
         if (w.getBoolean("Lang")) {
-            // A writ-language writ goes on the keystone's face as it was, each glyph in its cell.
+            // A writ-language writ goes on the keystone's face as it was, each glyph in its cell; a grand folio on its own
+            // wall, turned as the work is.
             Writ writ = Writ.lang(keyPos, face);
+            if (w.contains("At")) {
+                int[] at = w.getIntArray("At");
+                Side s = side(w.getString("Face"));
+                if (at.length != 3 || s == null) return null;
+                var turned = Rubbing.place(new Rubbing.Copy(true, copy.key(), copy.facing(), List.of(new Rubbing.Entry(at[0], at[1], at[2], s, List.of()))),
+                        WorksTerrain.side(face), WorksTerrain.side(player.getDirection()));
+                if (turned == null || turned.isEmpty()) return null;
+                Rubbing.Entry e = turned.get(0);
+                writ = Writ.lang(keyPos.offset(e.dx(), e.dy(), e.dz()), WorksTerrain.dir(e.face()));
+            }
             for (net.minecraft.nbt.Tag c : w.getList("Cells", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
                 CompoundTag ct = (CompoundTag) c;
                 Stroke st = Stroke.decode(ct.getString("S"), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);

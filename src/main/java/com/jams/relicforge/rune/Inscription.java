@@ -194,7 +194,7 @@ public final class Inscription {
         i.needsWrit = t.getBoolean("NeedsWrit");
         for (Tag f : t.getList("Folios", Tag.TAG_COMPOUND)) {
             Writ w = Writ.load((CompoundTag) f);
-            if (!w.strokes.isEmpty()) i.folios.add(w);
+            if (!w.empty()) i.folios.add(w);
         }
         if (t.contains("Stencil")) {
             i.stencil = new ArrayList<>();
