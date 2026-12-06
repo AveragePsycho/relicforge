@@ -467,7 +467,7 @@ WINGS = [
     (Wing('refiling', [(st('black_concrete'), 0.6), (mod('backrooms_wallpaper'), 0.4)], mod('backrooms_carpet'), mod('backrooms_ceiling'),
           mod('fluorescent_panel'), [barrel(), st('chiseled_bookshelf', facing='north', slot_0_occupied='false', slot_1_occupied='false',
                                                   slot_2_occupied='false', slot_3_occupied='false', slot_4_occupied='false', slot_5_occupied='false')],
-          hang=False), cells),
+          hang=False, roles=suites.REFILING), cells),
     (Wing('extrude', [(st('oak_planks'), 0.5), (st('stripped_oak_wood', axis='y'), 0.3), (st('spruce_planks'), 0.2)], st('white_wool'),
           st('smooth_stone'), st('ochre_froglight'), [barrel(), st('chiseled_bookshelf', facing='south', slot_0_occupied='true', slot_1_occupied='false',
                                                                     slot_2_occupied='true', slot_3_occupied='false', slot_4_occupied='true', slot_5_occupied='false')]),
