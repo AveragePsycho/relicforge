@@ -6,7 +6,8 @@
   "mixins": [
     "compat.DhRoughSurfaceMixin",
     "compat.DhLevelWorldGenMixin",
-    "compat.CreateBasinBrewMixin"
+    "compat.CreateBasinBrewMixin",
+    "compat.CreateContraptionCarvingsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

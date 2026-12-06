@@ -15037,7 +15037,12 @@ playtested; nobody has heard the sounds.**
 ## Create integration (Create 6.0.8 for 1.20.1, optional)
 - Design doc: "Create integration design (1.20.1)" (Claude Doc). Create is `compileOnly` (the `:all` jar, no deobf);
   `src/createapi` holds stand-ins for `tools/compile_check.sh`. All calls go through `compat/create` behind `CreateCompat.on()`.
-- Carved blocks refuse to move on contraptions (`CreateMovement`, Create's BlockMovementChecks).
+- **Carvings ride contraptions** (design C4 A, step B): `mixin/compat/CreateContraptionCarvingsMixin` lifts a moved
+  block's faces out of InscriptionData in `Contraption.removeBlocksFromWorld` (`rune/CarvingMoves.lift`, nothing
+  spills), keeps them in the contraption's save (`RelicforgeCarvings`), and sets them down turned in
+  `addBlocksToWorld` (`CarvingMoves.land`; a block that didn't land loses its carving, focus dropped). While carried
+  a machine is asleep. `CreateMovement` refuses only what is tied to a place (`CarvingMoves.pinned`: grand keystones,
+  Anchors, keystones with writs or folios, blocks a writ line runs over). A moved Coupling doesn't spill its buffers.
 - **Couplings** (`rune/Couplings`, `block/coupling/*`): where a block tagged `relicforge:couples_to` (Create funnels, pipes,
   pumps, valves) sits in front of an Intake or Outflow carved on plain frame stone, the stone is swapped by `setBlock`
   (no break/place event, so carvings stay) for a `CouplingBlock` whose block entity holds the stone and a small per-face
