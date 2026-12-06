@@ -4492,3 +4492,11 @@ The mod's blocks sound like what they are made of: six own sound sets (seared br
 ceiling tile, chitin, lab glass), synthesised dry so Sound Physics adds the room. Workshop parts, stations and lab
 blocks sit in water without an air pocket, except those that hold fire or their own liquid. Every block that faces a
 way turns with a structure or schematic. Timber benches keep vanilla wood sounds and plain iron vanilla metal.
+
+## rf819: screen house rules (plan 08 part 1)
+
+Every Relic Forge screen belongs to one of two families and says which in its class comment. Instrument screens
+(walnut and brass) take every colour from `ForgeKit`; Document screens (cards, binder, Ledger, writing, guide) take
+theirs from their own art class. Every press makes a sound through `UiSounds` (paper screens sound like paper: page,
+card, pin, stamp), and moving onto something pressable ticks once. Escape and the inventory key both close a screen;
+none pauses the game. `ScreenRulesTest` keeps these true.

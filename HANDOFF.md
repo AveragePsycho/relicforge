@@ -15136,3 +15136,22 @@ the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle opt
   sooted brick and the three extra seared tiles sit inside vanilla's bands.
 - `tools/gen_swatches.py`: the Swatch cloth and page textures dropped per-pixel noise for soft_pass's grain clumps
   (`soft_pass._frame`, 'grain'), the rev 2 manner. Previews in `previews/05-decor-palette/rev2/`.
+
+## rf819: screen house rules (plan 08 part 1, 2026-12-06, not playtested)
+
+Every `client/**/*Screen.java` now keeps the plan 08 house rules, and `ScreenRulesTest` checks them as text: no hex
+colour literal, no vanilla button and no vanilla-bordered `EditBox`, `isPauseScreen()` false, a "Instrument family." or
+"Document family." class comment, presses sounding through `UiSounds`. Its `ALLOWED` lists are empty; a new screen that
+breaks a rule fails the build.
+
+- Colours: Instrument screens take theirs from `ForgeKit` (new `WHITE`, `BLACK`, `light/shade/alpha/rgb/opaque`, and
+  per-screen palettes `ForgeKit.SpatialCore`, `Wheel`, `Workshop`, `Seal`, `Cast`, `Inscription`, `Pocket`, `Crew`,
+  `Panel`). Document screens take theirs from their art class (`CardArt.Plate/Casebook/Cork`, `BinderArt.MARGIN_*`,
+  `LedgerView.HOUSE_SCRIPT`, `WritingView.TOOLTIP_GREY`). Every value was carried over unchanged (checked line by line).
+- Sounds: `UiSounds` gained the paper family (`page`, `card`, `pin`, `stamp`) and plate sounds (`key`, `lever`);
+  hovering onto something pressable ticks once (`UiSounds.hover`, `FitButton` does it itself).
+- Keys: `client/ui/ScreenKeys` makes the inventory key close any Relicforge screen the way Escape does (not while a
+  text field has focus, nor on a screen implementing `ScreenKeys.Typing` that says it is typing). Minigames go through
+  `MinigameScreen.escape()`, so a run in progress still asks first.
+- The binder no longer pauses the game. The Incident Board's note is a paper slip under the cork, not a vanilla box.
+- Not checked by the test (read by eye only): GUI-scale fit, tooltip length, hover visibility, lang/STYLE.md.
