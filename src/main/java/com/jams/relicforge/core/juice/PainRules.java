@@ -160,6 +160,30 @@ public final class PainRules {
         };
     }
 
+    /**
+     * The colour a creature's model is multiplied by while it flashes from relic damage (in place of vanilla's red), as
+     * {r, g, b} in 0..1. The element's colour is brightened to full and its hue pushed, then mixed in at
+     * {@link #TINT_MIX}; colours with next to no hue (force's white, steel) flash a dull grey instead of not at all.
+     */
+    public static float[] tint(int rgb) {
+        float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+        if (max <= 0 || (max - min) / max < 0.15f) return new float[]{GREY_FLASH, GREY_FLASH, GREY_FLASH};
+        float[] c = {r / max, g / max, b / max};
+        float lum = 0.3f * c[0] + 0.59f * c[1] + 0.11f * c[2];
+        float[] out = new float[3];
+        for (int i = 0; i < 3; i++) {
+            float pushed = (float) clamp(lum + (c[i] - lum) * 2.2, 0, 1);
+            out[i] = 1 - TINT_MIX * (1 - pushed);
+        }
+        return out;
+    }
+
+    /** How far a flash pulls the model's colour toward its element (vanilla's red overlay is about 0.3 of pure red). */
+    public static final float TINT_MIX = 0.6f;
+    /** What a hueless element's flash multiplies by. */
+    public static final float GREY_FLASH = 0.62f;
+
     private static float wrap(float deg) {
         float d = deg % 360f;
         if (d >= 180) d -= 360;
