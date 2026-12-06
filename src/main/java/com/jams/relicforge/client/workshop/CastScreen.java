@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.artifact.Alloying;
 import com.jams.relicforge.core.artifact.ArtifactCategory;
@@ -68,7 +69,7 @@ public class CastScreen extends HeatScreen {
     }
 
     /** A relic cast's lumen: a cool violet-white instead of the metal's ember. */
-    private static final int LUMEN = 0xFFC8B4FF;
+    private static final int LUMEN = ForgeKit.Cast.LUMEN;
 
     private Phase phase = Phase.LOAD;
     private final ArtifactKind kind;
@@ -484,7 +485,7 @@ public class CastScreen extends HeatScreen {
         phase = Phase.POUR;
         pour = lean != null ? CastGame.matrix(lean, open.window()) : new CastGame(kind, open.window());
         for (String id : clutch().keySet()) {
-            RelicContent.artifacts().material(id).ifPresent(mat -> castView.tint(mat.tint() & 0xFFFFFF));
+            RelicContent.artifacts().material(id).ifPresent(mat -> castView.tint(ForgeKit.rgb(mat.tint())));
             break;
         }
         sound(com.jams.relicforge.registry.ModSounds.forge("pour"), 1f, 0.8f);
@@ -622,7 +623,7 @@ public class CastScreen extends HeatScreen {
             com.jams.relicforge.core.workshop.bench.Surfaces.fill(c, com.jams.relicforge.core.workshop.bench.Surfaces.Kind.DARK_OAK, sc[0], sc[1], sc[2], sc[3], 13);
             // The mold's plate across the top.
             com.jams.relicforge.core.workshop.bench.Surfaces.fill(c, com.jams.relicforge.core.workshop.bench.Surfaces.Kind.KILN, sc[0], sc[1], sc[2], 30, 7);
-            com.jams.relicforge.core.workshop.bench.Surfaces.ledge(c, sc[0], sc[1] + 30, sc[2], 0xFF6A4A2A);
+            com.jams.relicforge.core.workshop.bench.Surfaces.ledge(c, sc[0], sc[1] + 30, sc[2], ForgeKit.Cast.LEDGE);
         });
         boolean relics = lean != null && relicsChosen() > 0;
         int slots, n;
@@ -635,13 +636,13 @@ public class CastScreen extends HeatScreen {
         } else {
             slots = units;
             n = total();
-            lit = 0xFFFF8A1A;
+            lit = ForgeKit.Cast.LIT;
         }
         Component m = lean != null ? (com.jams.relicforge.core.workshop.Matrix.BLANK.equals(lean) ? Component.translatable("item.relicforge.matrix.blank")
                 : Component.translatable("item.relicforge.matrix.of", Component.translatable("workshop.relicforge.family." + lean)))
                 : module ? Component.translatable("item.relicforge.exo_schematic")
                 : Component.translatable("item.relicforge.mold.of", Component.translatable("artifact.relicforge.kind." + kind.id()));
-        text(g, m, sc[0] + 6, sc[1] + 4, sc[2] / 2, 0xFFFFE6C0);
+        text(g, m, sc[0] + 6, sc[1] + 4, sc[2] / 2, ForgeKit.Cast.LABEL);
         Component cap = Component.translatable("screen.relicforge.cast.kiln", level, capacity);
         g.drawString(font, cap, sc[0] + sc[2] - 6 - font.width(cap), sc[1] + 4, ForgeFrame.BRASS_LIGHT, false);
         // rf754: several molds poured together make a long row; it narrows to fit.
@@ -649,7 +650,7 @@ public class CastScreen extends HeatScreen {
         c.batch(() -> {
             for (int i = 0; i < slots; i++) {
                 int x = sc[0] + 6 + i * step, y = sc[1] + 16;
-                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, step - 2, 9, 0xFF140C08);
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, step - 2, 9, ForgeKit.Cast.WELL);
                 if (i < n) {
                     c.fill(x + 1, y + 2, x + step - 3, y + 8, lit);
                     c.fill(x + 1, y + 2, x + step - 3, y + 3, com.jams.relicforge.core.workshop.bench.Px.lighter(lit, 0.5));
@@ -665,13 +666,13 @@ public class CastScreen extends HeatScreen {
             int ci = i;
             c.batch(() -> {
                 // A cubby in the shelf: sunk, lit warm when it has given metal to the charge.
-                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, 112, 20, chosen[ci] > 0 ? 0xFF4A2A14 : over && ok ? 0xFF3A2A1C : 0xFF1C140E);
-                if (chosen[ci] > 0) com.jams.relicforge.core.workshop.bench.Px.glow(c, x + 10, y + 10, 16, 10, 0x40FF8A30);
-                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x + 1, y + 1, 18, 18, 0xFF100A06);
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, 112, 20, chosen[ci] > 0 ? ForgeKit.Cast.ROW_CHOSEN : over && ok ? ForgeKit.Cast.ROW_HOVER : ForgeKit.Cast.ROW);
+                if (chosen[ci] > 0) com.jams.relicforge.core.workshop.bench.Px.glow(c, x + 10, y + 10, 16, 10, ForgeKit.Cast.ROW_GLOW);
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x + 1, y + 1, 18, 18, ForgeKit.Cast.SLOT);
             });
             g.renderItem(e.icon, x + 2, y + 2);
-            if (e.isMolten()) g.fill(x + 2, y + 15, x + 18, y + 18, 0xFFE8742C); // rf769: molten in the kiln already
-            if (!ok) g.fill(x + 2, y + 2, x + 18, y + 18, 0xA0303844); // too cold for this kiln, or not for this mold
+            if (e.isMolten()) g.fill(x + 2, y + 15, x + 18, y + 18, ForgeKit.Cast.MOLTEN); // rf769: molten in the kiln already
+            if (!ok) g.fill(x + 2, y + 2, x + 18, y + 18, ForgeKit.Cast.TOO_COLD); // too cold for this kiln, or not for this mold
             Component label = e.relic && !e.name.isEmpty() ? Component.literal(e.name)
                     : e.rank != null && !e.relic ? Component.translatable("rarity.relicforge." + e.rank.id()).append(" ").append(e.icon.getHoverName())
                     : e.icon.getHoverName();

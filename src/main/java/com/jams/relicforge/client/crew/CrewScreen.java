@@ -104,7 +104,7 @@ public final class CrewScreen extends Screen {
         CrewSyncPacket crew = ClientCrew.crew();
         if (!ClientCrew.leader() && name.isFocused()) name.setFocused(false);
         // The name: the leader's to change (Enter keeps it), anyone else's to read.
-        int swatch = ForgeKit.BLACK | (in ? ClientCrew.colour() : 0x5A4630);
+        int swatch = ForgeKit.BLACK | (in ? ClientCrew.colour() : ForgeKit.Crew.SWATCH_NONE);
         c.fill(x + 10, y + 24, x + 12, y + 37, swatch);
         if (in && ClientCrew.leader()) {
             if (!name.isFocused() && !name.getValue().equals(crew.name())) name.setValue(crew.name());
@@ -185,7 +185,7 @@ public final class CrewScreen extends Screen {
         boolean me = mc.player != null && mc.player.getUUID().equals(m.id());
         CrewSyncPacket crew = ClientCrew.crew();
         boolean leader = crew != null && m.id().equals(crew.leader());
-        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, me ? 0x22E8C77A : ForgeKit.light(0x10));
+        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, me ? ForgeKit.Crew.ME : ForgeKit.light(0x10));
         int nx = x + 14;
         if (leader) { // the lead: a small brass diamond
             c.fill(nx + 2, ry + 4, nx + 3, ry + 5, ForgeFrame.BRASS_LIGHT);
@@ -199,9 +199,9 @@ public final class CrewScreen extends Screen {
         if (!m.online()) {
             g.drawString(font, Component.translatable("screen.relicforge.crew.away"), bx, ry + 4, ForgeFrame.MUTED, false);
         } else if (s != null) {
-            g.drawString(font, Component.translatable("screen.relicforge.crew.level", s.level()), bx, ry + 4, 0xFFC9A0FF, false);
+            g.drawString(font, Component.translatable("screen.relicforge.crew.level", s.level()), bx, ry + 4, ForgeKit.Crew.LEVEL, false);
             ForgeFrame.bar(c::fill, bx + 34, ry + 6, 40, 3, s.maxHealth() <= 0 ? 0 : s.health() / s.maxHealth(),
-                    s.downed() > 0 ? 0xFFE07060 : 0xFFE05050, 0xFF902828);
+                    s.downed() > 0 ? ForgeKit.Crew.DOWNED : ForgeKit.Crew.HEALTH, ForgeKit.Crew.HEALTH_BACK);
         }
         int px = x + W - 14;
         if (ClientCrew.leader() && !me) {

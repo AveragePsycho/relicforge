@@ -197,16 +197,16 @@ public class PickerScreen extends Screen {
             Row r = rows.get(i);
             int y = rowY(i);
             boolean over = in(mx, my, left + 8, y, W - 16, ROW_H);
-            if (r.chosen > 0) g.fill(left + 9, y, left + W - 9, y + ROW_H, 0x308A6AE0);
+            if (r.chosen > 0) g.fill(left + 9, y, left + W - 9, y + ROW_H, ForgeKit.Pocket.CHOSEN);
             else if (over && !r.kept) g.fill(left + 9, y, left + W - 9, y + ROW_H, ForgeKit.light(0x18));
-            if (i > scroll) g.fill(left + 12, y, left + W - 12, y + 1, 0x30B08A48);
+            if (i > scroll) g.fill(left + 12, y, left + W - 12, y + 1, ForgeKit.Pocket.RULE);
             g.renderItem(r.stack, left + 12, y + 2);
-            if (r.kept) g.fill(left + 12, y + 2, left + 28, y + 18, 0x90120D09);
+            if (r.kept) g.fill(left + 12, y + 2, left + 28, y + 18, ForgeKit.Pocket.KEPT);
             String name = font.plainSubstrByWidth(r.stack.getHoverName().getString(), W - 120);
             g.drawString(font, name, left + 32, y + 2, r.kept ? ForgeFrame.MUTED : ForgeFrame.INK, false);
             String sub = r.kept ? Component.translatable("screen.relicforge.pocket.picker.kept").getString()
                     : r.detail.isEmpty() ? "" : r.detail;
-            small(g, font.plainSubstrByWidth(sub, (int) ((W - 120) / SMALL)), left + 32, y + 12, r.kept ? 0xFF6A5A42 : ForgeFrame.MUTED);
+            small(g, font.plainSubstrByWidth(sub, (int) ((W - 120) / SMALL)), left + 32, y + 12, r.kept ? ForgeKit.Pocket.INK_SOFT : ForgeFrame.MUTED);
             String have = "×" + r.count;
             small(g, have, left + W - 70 - (int) (font.width(have) * SMALL), y + 7, ForgeFrame.MUTED);
             if (r.kept) {
@@ -234,7 +234,7 @@ public class PickerScreen extends Screen {
             boolean over = in(mx, my, b[0], b[1], 160, b[3]);
             g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK);
             g.fill(b[0] + 1, b[1] + 1, b[0] + b[2] - 1, b[1] + b[3] - 1, ForgeFrame.FIELD);
-            if (remember) g.fill(b[0] + 2, b[1] + 2, b[0] + b[2] - 2, b[1] + b[3] - 2, 0xFF8A6AE0);
+            if (remember) g.fill(b[0] + 2, b[1] + 2, b[0] + b[2] - 2, b[1] + b[3] - 2, ForgeKit.Pocket.VIOLET);
             g.drawString(font, Component.translatable("screen.relicforge.pocket.picker.remember"), b[0] + 13, b[1] + 1,
                     over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK, false);
             if (over) g.renderTooltip(font, font.split(Component.translatable("screen.relicforge.pocket.picker.remember_tip"), 200), mx, my);
@@ -247,7 +247,7 @@ public class PickerScreen extends Screen {
         boolean over = live && in(mx, my, r);
         g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
-        g.drawCenteredString(font, s, r[0] + r[2] / 2 + 1, r[1] + 1, live ? ForgeFrame.INK : 0xFF4A4038);
+        g.drawCenteredString(font, s, r[0] + r[2] / 2 + 1, r[1] + 1, live ? ForgeFrame.INK : ForgeKit.Pocket.OFF_TEXT);
     }
 
     private void button(GuiGraphics g, int[] r, Component text, int mx, int my, boolean live) {
@@ -255,7 +255,7 @@ public class PickerScreen extends Screen {
         g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + 1, ForgeKit.light(0x30));
-        g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3, !live ? 0xFF5A5048 : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
+        g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3, !live ? ForgeKit.Pocket.OFF : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
     }
 
     private void small(GuiGraphics g, String s, int x, int y, int argb) {

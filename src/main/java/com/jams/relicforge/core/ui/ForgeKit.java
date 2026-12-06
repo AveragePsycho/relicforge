@@ -162,4 +162,82 @@ public final class ForgeKit {
         /** The Athanor: the output slot's rim, the bottles' rim, an affliction's aspect, a blessing's aspect. */
         public static final int OUTPUT_EDGE = 0xFF5AB08A, BOTTLE_EDGE = 0xFF6A8AA0, AFFLICTION = 0xFFE08080, BLESSING = 0xFF8AB0FF;
     }
+
+    /** Alchemy Seal screen: the press frame, flask, wax and lever. */
+    public static final class Seal {
+        private Seal() {}
+
+        public static final int BENCH = 0xFF6A4628, BENCH_SHADOW = 0xFF3A2614, GLASS = 0xFFB8CCD8, NECK = 0xFF20242C;
+        public static final int WAX = 0xFFB0303A, BAND_DONE = 0xFF3A5A3A, LEVER = 0xFF5A3A22, KNOB = 0xFF4A4650;
+        public static final int ARM = 0xFF5A5660, STEM = 0xFF8A6A3A, STAMP = 0xFFC8A040, STAMP_SHADOW = 0xFF8A6A20;
+        public static final int TRACK_GREEN = 0xFF2E5A3A;
+    }
+
+    /** Casting screen: the relic lumen, the mold ledge and the kiln picker. */
+    public static final class Cast {
+        private Cast() {}
+
+        public static final int LUMEN = 0xFFC8B4FF, LEDGE = 0xFF6A4A2A, LIT = 0xFFFF8A1A, LABEL = 0xFFFFE6C0;
+        public static final int WELL = 0xFF140C08, ROW_CHOSEN = 0xFF4A2A14, ROW_HOVER = 0xFF3A2A1C, ROW = 0xFF1C140E;
+        public static final int ROW_GLOW = 0x40FF8A30, SLOT = 0xFF100A06, MOLTEN = 0xFFE8742C, TOO_COLD = 0xA0303844;
+    }
+
+    /** Inscription Table: mark grades, the stakes bar, rune hints and the four weave aspects. */
+    public static final class Inscription {
+        private Inscription() {}
+
+        public static final int OVER = 0xFFFFD86B, PLUS = 0xFF0F2A14, MINUS = 0xFF3A0A0A, NEUTRAL = 0xFF202020;
+        /** RGB only: used through a text style's colour. */
+        public static final int DOT = 0x8E84A3;
+        public static final int MEMORY = 0xFFC9A0FF, PAR = 0xFF24452F, PAST_PAR = 0xFF4A4424;
+        public static final int MIGHT = 0xFFE0603A, WARD = 0xFF7FA8D8, FLOW = 0xFF5FD4A0, RITE = 0xFFC77DFF;
+    }
+
+    /** Sub-space Pocket and its picker: violet void, parchment tags, slots, the key panel and element hues. */
+    public static final class Pocket {
+        private Pocket() {}
+
+        public static final int VIOLET = 0xFF8A6AE0, VIOLET_LIGHT = 0xFFC8A0FF, PARCH = 0xFFE6D6B0, PARCH_DARK = 0xFFCDB98E;
+        public static final int INK_DARK = 0xFF3A2A1A, INK_SOFT = 0xFF6A5A42, TAG_INK = 0xFF1A1208, OFF = 0xFF5A5048, OFF_TEXT = 0xFF4A4038;
+        public static final int SLOT_EDGE = 0xFF2E241A, SLOT_EDGE_DARK = 0xFF2A2017, SLOT = 0xFF0E0A07;
+        public static final int VOID_TOP = 0xFF231236, VOID_BOTTOM = 0xFF06040C, VOID_TEXT = 0xFFB8A8E0;
+        /** RGB only: alpha is set where they are drawn. */
+        public static final int GLOW = 0xAA6EFF, STAR = 0xD8C8FF, VIGNETTE = 0x08040E;
+        public static final int KEY_EDGE = 0xFF3A2860, KEY_PANEL = 0xD00A0614, TAB_OFF = 0xFF6A5A48, TAB_OFF_TEXT = 0xFFB0A48C;
+        public static final int ROW_HOVER = 0x30A07030, NONE = 0xFF8A7A5A, LOCK_KEPT = 0xFF8A5A20, LOCK_HOVER = 0xFF8A7050;
+        public static final int LOCK = 0x506A5A42, TIP = 0xF5140F0A, FACET = 0xFFD8C8A0;
+        public static final int CHOSEN = 0x308A6AE0, RULE = 0x30B08A48, KEPT = 0x90120D09;
+        public static final int FIRE = 0xFFFF7832, ICE = 0xFF6ED2FF, WATER = 0xFF4C8CFF, VOID = 0xFF8A6AE0, EARTH = 0xFFB08850;
+        public static final int BLOOD = 0xFFE63C46, PSYCHIC = 0xFFE070D0, CORROSIVE = 0xFF9AD040, LIGHTNING = 0xFFF0F078;
+        public static final int RADIANCE = 0xFFFFE08A, SHADOW = 0xFF7A6AA0, NECROTIC = 0xFF7FA070, VERDANT = 0xFF6FCF5A;
+        public static final int METAL = 0xFFB8B8C8, FORCE = 0xFFD0C0A0, SOUND = 0xFFE0C8F0, SPATIAL = 0xFFB0A0F0, WIND = 0xFFC8F0E0;
+        public static final int ELEMENT = 0xFFB0A090;
+    }
+
+    /** Crew and Inspect screens: own-row wash, levels, the downed bar. */
+    public static final class Crew {
+        private Crew() {}
+
+        /** RGB only. */
+        public static final int SWATCH_NONE = 0x5A4630, TITLE = 0xE8C77A;
+        public static final int ME = 0x22E8C77A, LEVEL = 0xFFC9A0FF, DOWNED = 0xFFE07060, HEALTH = 0xFFE05050, HEALTH_BACK = 0xFF902828;
+    }
+
+    /** Relic panels: tabs, pips, the writ stone (grooves, chalk, stylus), chart and map marks. */
+    public static final class Panel {
+        private Panel() {}
+
+        public static final int DANGER = 0xFFB0493A, TAB_IDLE = 0xFF231912, PIP_EMPTY = 0xFF2A2018, ASKING = 0xFFFFB0A0;
+        public static final int VEIL = 0xE01C140E, VEIL_EDGE = 0x60B08A5A, GROOVE = 0xE0140E08, GROOVE_LIGHT = 0x70FFF2D8;
+        public static final int CHALK = 0xD8EDE6D6, CHALK_SENT = 0x90EDE6D6, CHALK_FAINT = 0x48EDE6D6, CHALK_GHOST = 0x50E8D8B0;
+        /** RGB only: alpha is set where they are drawn. */
+        public static final int HOLE = 0xE8DCC4, HOT = 0xFFF6E0;
+        public static final int STYLUS_TIP = 0xFFC8D0D8, STYLUS = 0xFF8A6A32, STYLUS_LIGHT = 0xFFE0C080;
+        public static final int DIM = 0xFF8A7448, CRACKED = 0xFF8E3A2A, HINT_BACK = 0xA0140E08, HINT = 0xA0E8DCC4;
+        public static final int GRID = 0x30E8DCC4, CELL = 0x18FFF2D8, NUMBER = 0xFFF0D9A0, PULSE = 0xFFFFF6E0;
+        public static final int MARK_ERROR = 0xFFFF6B5E, MARK = 0xFFE8C46A, PLATE_OFF = 0xFF261D15, INPUT_HINT = 0xFF5A5040;
+        public static final int MINE = 0xFFF2C14E, MAP_EDGE = 0xFF3A3024, MAP_UNCHARTED = 0xFF4A4238;
+        public static final int MAP_KIND3 = 0xFFC03030, MAP_KIND2 = 0xFF8A3A9A, MAP_MARK = 0xFF2A3A7A, MAP_KIND1_RING = 0xFFFFE070;
+        public static final int ARROW = 0xFFB02020, ARROW_DOT = 0xFF701010;
+    }
 }

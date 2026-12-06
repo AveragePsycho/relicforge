@@ -145,10 +145,10 @@ public class SealScreen extends LabScreen {
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int fx = flaskX(), fy = flaskY();
         // The bench top.
-        g.fill(px + 8, fy + 30, px + 196, fy + 36, 0xFF6A4628);
-        g.fill(px + 8, fy + 36, px + 196, fy + 38, 0xFF3A2614);
+        g.fill(px + 8, fy + 30, px + 196, fy + 36, ForgeKit.Seal.BENCH);
+        g.fill(px + 8, fy + 36, px + 196, fy + 38, ForgeKit.Seal.BENCH_SHADOW);
         // The flask by form: a round draught, a ribbed splash flask, a slim oil vial.
-        int body = brewColour(), glass = 0xFFB8CCD8;
+        int body = brewColour(), glass = ForgeKit.Seal.GLASS;
         switch (form) {
             case DRAUGHT -> {
                 disc(g, fx, fy + 6, 25, glass);
@@ -169,21 +169,21 @@ public class SealScreen extends LabScreen {
         // The neck, and the wax in it.
         int neckTop = fy - 58, neckBottom = fy - 18;
         g.fill(fx - 8, neckTop, fx + 8, neckBottom + 2, glass);
-        g.fill(fx - 6, neckTop, fx + 6, neckBottom + 2, 0xFF20242C);
+        g.fill(fx - 6, neckTop, fx + 6, neckBottom + 2, ForgeKit.Seal.NECK);
         int waxH = (int) ((neckBottom - neckTop) * game.wax());
-        int wax = 0xFFB0303A;
+        int wax = ForgeKit.Seal.WAX;
         if (waxH > 0) g.fill(fx - 6, neckBottom - waxH, fx + 6, neckBottom, wax);
         if (game.wax() >= 1) g.fill(fx - 10, neckTop - 3, fx + 10, neckTop + 2, wax); // spilled over the lip
         // The line the wax should come to, with its band.
         int lineY = neckBottom - (int) ((neckBottom - neckTop) * SealGame.POUR_TARGET);
         int bandH = (int) ((neckBottom - neckTop) * game.pourHalf);
-        g.fill(fx + 10, lineY - bandH, fx + 14, lineY + bandH, game.poured() ? 0xFF3A5A3A : GOOD);
+        g.fill(fx + 10, lineY - bandH, fx + 14, lineY + bandH, game.poured() ? ForgeKit.Seal.BAND_DONE : GOOD);
         g.fill(fx + 8, lineY, fx + 18, lineY + 1, ForgeKit.WHITE);
         // The ladle, pouring while held.
         if (!game.poured()) {
             int lx = fx - 34, ly = neckTop - 26;
-            line(g, lx - 20, ly - 10, lx, ly, 0xFF5A3A22, 3);
-            oval(g, lx + 6, ly + 2, 9, 5, 0xFF4A4650);
+            line(g, lx - 20, ly - 10, lx, ly, ForgeKit.Seal.LEVER, 3);
+            oval(g, lx + 6, ly + 2, 9, 5, ForgeKit.Seal.KNOB);
             oval(g, lx + 6, ly, 7, 3, wax);
             if (game.pouring()) {
                 line(g, lx + 13, ly + 2, fx, neckTop, wax, 2);
@@ -192,17 +192,17 @@ public class SealScreen extends LabScreen {
         }
         // The stamp: swinging across once the wax is in; pressed, it sits on the neck.
         int armL = px + 40, armR = px + 160, armY = py + 52;
-        g.fill(armL, armY - 1, armR, armY + 1, 0xFF5A5660);
+        g.fill(armL, armY - 1, armR, armY + 1, ForgeKit.Seal.ARM);
         g.fill(fx, armY - 4, fx + 1, armY + 4, ForgeKit.WHITE);
         int mark = (int) ((armR - armL) * game.pressHalf);
-        g.fill(fx - mark, armY + 2, fx + mark, armY + 4, game.poured() && !game.done() ? GOOD : 0xFF3A5A3A);
+        g.fill(fx - mark, armY + 2, fx + mark, armY + 4, game.poured() && !game.done() ? GOOD : ForgeKit.Seal.BAND_DONE);
         int sx = armL + (int) ((armR - armL) * game.cursor());
         int drop = game.setting() || game.done() ? Math.min(14, (ticks() - pressedAt) * 4) : 0;
         if (game.done() && liftedAt >= 0) drop = Math.max(0, 14 - (ticks() - liftedAt) * 3);
-        g.fill(sx - 1, armY, sx + 2, armY + 8 + drop, 0xFF8A6A3A);
-        g.fill(sx - 7, armY + 8 + drop, sx + 8, armY + 13 + drop, 0xFFC8A040);
-        g.fill(sx - 5, armY + 13 + drop, sx + 6, armY + 15 + drop, 0xFF8A6A20);
-        if ((game.setting() && drop >= 14) || game.done()) g.fill(fx - 9, neckTop - 2, fx + 9, neckTop + 1, lerpColour(wax, 0xFFC8A040, 0.3));
+        g.fill(sx - 1, armY, sx + 2, armY + 8 + drop, ForgeKit.Seal.STEM);
+        g.fill(sx - 7, armY + 8 + drop, sx + 8, armY + 13 + drop, ForgeKit.Seal.STAMP);
+        g.fill(sx - 5, armY + 13 + drop, sx + 6, armY + 15 + drop, ForgeKit.Seal.STAMP_SHADOW);
+        if ((game.setting() && drop >= 14) || game.done()) g.fill(fx - 9, neckTop - 2, fx + 9, neckTop + 1, lerpColour(wax, ForgeKit.Seal.STAMP, 0.3));
         // The setting ring beside the stamp: fills while held; let go on the green arc (rf191).
         if (game.setting() || game.done()) {
             int rcx = fx + 34, rcy = neckTop - 8;
@@ -210,7 +210,7 @@ public class SealScreen extends LabScreen {
             for (int k = 0; k < 40; k++) {
                 double at = k / 40.0, a = -Math.PI / 2 + at * Math.PI * 2;
                 boolean green = Math.abs(at - 0.5) * 2 * SealGame.SET <= game.setHalf;
-                int col = at <= f ? (green ? GOOD : at > 0.5 ? BAD : EMBER) : green ? 0xFF2E5A3A : TRACK;
+                int col = at <= f ? (green ? GOOD : at > 0.5 ? BAD : EMBER) : green ? ForgeKit.Seal.TRACK_GREEN : TRACK;
                 int rx0 = rcx + (int) Math.round(Math.cos(a) * 11), ry0 = rcy + (int) Math.round(Math.sin(a) * 11);
                 g.fill(rx0 - 1, ry0 - 1, rx0 + 1, ry0 + 1, col);
             }

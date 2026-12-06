@@ -210,7 +210,7 @@ public final class InspectScreen extends Screen {
             g.drawString(font, Component.translatable("screen.relicforge.crew.inspect.no_titles"), x + 20, ty + 16, ForgeFrame.MUTED, false);
         }
         for (int i = 0; i < data.titles().size(); i++) {
-            int colour = ForgeKit.BLACK | (i < data.titleColours().length ? data.titleColours()[i] : 0xE8C77A);
+            int colour = ForgeKit.BLACK | (i < data.titleColours().length ? data.titleColours()[i] : ForgeKit.Crew.TITLE);
             g.drawString(font, Component.literal(data.titles().get(i)).withStyle(ChatFormatting.ITALIC), x + 20 + (i % 2) * 160, ty + 16 + (i / 2) * 11,
                     colour, false);
         }

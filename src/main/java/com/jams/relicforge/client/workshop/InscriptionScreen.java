@@ -484,7 +484,7 @@ public class InscriptionScreen extends WorkshopScreen {
         if (lastMark != null && ticks() - feedbackAt < FEEDBACK + 10 && !drawing) {
             Component fbText = Component.translatable(lastMark.broken() ? "screen.relicforge.workshop.rune.broken"
                     : lastMark.over() ? "screen.relicforge.workshop.rune.over" : "screen.relicforge.workshop.rune.clean");
-            centred(g, fbText, x0 + CANVAS / 2, y0 + CANVAS - 12, lastMark.broken() ? BAD : lastMark.over() ? 0xFFFFD86B : GOOD);
+            centred(g, fbText, x0 + CANVAS / 2, y0 + CANVAS - 12, lastMark.broken() ? BAD : lastMark.over() ? ForgeKit.Inscription.OVER : GOOD);
         }
         drawSide(g);
     }
@@ -511,7 +511,7 @@ public class InscriptionScreen extends WorkshopScreen {
                 g.fill(rx, by, rx + 10, by + 26, a == null || !artifact() ? TRACK : aspectColour(a));
                 if (a != null && artifact()) {
                     int l = linkIf(c.get(i));
-                    g.drawString(font, l > 0 ? "+" : l < 0 ? "-" : "·", rx + 3, by + 9, l > 0 ? 0xFF0F2A14 : l < 0 ? 0xFF3A0A0A : 0xFF202020, false);
+                    g.drawString(font, l > 0 ? "+" : l < 0 ? "-" : "·", rx + 3, by + 9, l > 0 ? ForgeKit.Inscription.PLUS : l < 0 ? ForgeKit.Inscription.MINUS : ForgeKit.Inscription.NEUTRAL, false);
                 }
             }
         } else if (gl != null && !finished()) {
@@ -522,13 +522,13 @@ public class InscriptionScreen extends WorkshopScreen {
                 if (i <= current) inSlot++;
             }
             text(g, Component.translatable("screen.relicforge.workshop.rune_of", inSlot, ofSlot, gl.slot() + 1, slots()), rx, y, rw, MUTED);
-            Component name = Component.translatable("rune.relicforge.name." + gl.id()).append(Component.literal(" · ").withStyle(s -> s.withColor(0x8E84A3)))
+            Component name = Component.translatable("rune.relicforge.name." + gl.id()).append(Component.literal(" · ").withStyle(s -> s.withColor(ForgeKit.Inscription.DOT)))
                     .append(Component.translatable("rune.relicforge.clause." + gl.clause()));
             text(g, name, rx, y + 12, rw, ForgeKit.WHITE);
             boolean memory = gl.mode() == RuneScript.Mode.MEMORY;
             Component mode = Component.translatable(memory ? "screen.relicforge.workshop.mode.memory" : hidden
                     ? "screen.relicforge.workshop.mode.blind" : "screen.relicforge.workshop.mode.guided");
-            text(g, mode, rx, y + 24, rw, memory || hidden ? 0xFFC9A0FF : MUTED);
+            text(g, mode, rx, y + 24, rw, memory || hidden ? ForgeKit.Inscription.MEMORY : MUTED);
             if (gl.known()) text(g, Component.translatable("screen.relicforge.workshop.known"), rx + rw - Math.min(rw / 2, font.width(
                     Component.translatable("screen.relicforge.workshop.known"))), y + 24, rw / 2, GOOD);
             // The quill's time against par.
@@ -536,8 +536,8 @@ public class InscriptionScreen extends WorkshopScreen {
             int bw = rw, bx = rx, by = y + 40;
             g.fill(bx, by, bx + bw, by + 4, DEEP);
             int parX = bx + bw / 3;
-            g.fill(bx, by, parX, by + 4, 0xFF24452F);
-            g.fill(parX, by, bx + bw, by + 4, 0xFF4A4424);
+            g.fill(bx, by, parX, by + 4, ForgeKit.Inscription.PAR);
+            g.fill(parX, by, bx + bw, by + 4, ForgeKit.Inscription.PAST_PAR);
             int at = bx + (int) Math.min(bw, t / (3.0 * par) * bw);
             g.fill(bx, by + 1, at, by + 3, t <= par ? GOOD : WARN);
             g.fill(parX, by - 2, parX + 1, by + 6, ForgeKit.WHITE);
@@ -561,7 +561,7 @@ public class InscriptionScreen extends WorkshopScreen {
             for (int i = 0; i < script.size(); i++) {
                 if (script.get(i).slot() != s) continue;
                 int c = i >= marks.size() ? (i == current && !choosing ? MUTED : TRACK)
-                        : marks.get(i).broken() ? BAD : marks.get(i).over() ? 0xFFFFD86B : GOOD;
+                        : marks.get(i).broken() ? BAD : marks.get(i).over() ? ForgeKit.Inscription.OVER : GOOD;
                 boolean mem = script.get(i).mode() == RuneScript.Mode.MEMORY;
                 g.fill(x, yy + 1, x + 6, yy + 7, c);
                 if (mem) g.fill(x + 2, yy + 3, x + 4, yy + 5, PANEL);
@@ -604,10 +604,10 @@ public class InscriptionScreen extends WorkshopScreen {
 
     static int aspectColour(Weave.Aspect a) {
         return switch (a) {
-            case MIGHT -> 0xFFE0603A;
-            case WARD -> 0xFF7FA8D8;
-            case FLOW -> 0xFF5FD4A0;
-            case RITE -> 0xFFC77DFF;
+            case MIGHT -> ForgeKit.Inscription.MIGHT;
+            case WARD -> ForgeKit.Inscription.WARD;
+            case FLOW -> ForgeKit.Inscription.FLOW;
+            case RITE -> ForgeKit.Inscription.RITE;
         };
     }
 }
