@@ -338,6 +338,7 @@ public final class WorksRuntime {
         compounds(c);
         capPorts(c);
         bends(c);
+        Couplings.tend(c.level, c.intakes, c.outflows); // Create integration
         for (Node n : c.intakes) {
             pull(c, n);
             pullFluid(c, n);
@@ -396,7 +397,7 @@ public final class WorksRuntime {
             if (c.spare.contains(n)) st = "works.relicforge.status.port_spare";
             else if (!n.on(c.level, c.now)) st = "works.relicforge.status.gated";
             else if (c.moved.contains(n)) st = "works.relicforge.status.port_moving";
-            else if (n.role != Works.Role.GATHER && c.module(n.pos) == null && container(c, n) == null && fluidsAt(c.level, n.pos, n.dir) == null) {
+            else if (n.role != Works.Role.GATHER && c.module(n.pos) == null && container(c, n) == null && ownFluids(c.level, n.pos, n.dir) == null) {
                 st = "works.relicforge.status.port_loose";
             } else st = "works.relicforge.status.port_idle";
             n.ins.portStatus = st;
@@ -1287,13 +1288,41 @@ public final class WorksRuntime {
 
     /** A port's container: the one it's carved on (when it's not part of a module). */
     private static IItemHandler container(Cycle c, Node port) {
-        return Machines.items(c.level, port.pos, port.dir);
+        return ownItems(c.level, port.pos, port.dir);
+    }
+
+    // Create integration: a port whose stone was swapped for a Coupling (Couplings) works through the Coupling's buffer
+    // as if it were the container in front; the Coupling itself is never the container a port is carved on.
+
+    /** The coupled buffer on a port's face, or null. */
+    private static com.jams.relicforge.block.coupling.CouplingBlockEntity.Face coupled(Level level, BlockPos pos, Direction dir) {
+        return level.getBlockEntity(pos) instanceof com.jams.relicforge.block.coupling.CouplingBlockEntity cb ? cb.face(dir) : null;
+    }
+
+    /** What a port meets in front: its Coupling's buffer, else the container there. */
+    private static IItemHandler aheadItems(Level level, BlockPos pos, Direction dir) {
+        var f = coupled(level, pos, dir);
+        return f != null ? f.items : Machines.items(level, pos.relative(dir), dir.getOpposite());
+    }
+
+    private static IFluidHandler aheadFluids(Level level, BlockPos pos, Direction dir) {
+        var f = coupled(level, pos, dir);
+        return f != null ? f.fluid : fluidsAt(level, pos.relative(dir), dir.getOpposite());
+    }
+
+    /** The container a port is carved on (none for a Coupling). */
+    private static IItemHandler ownItems(Level level, BlockPos pos, Direction dir) {
+        return level.getBlockEntity(pos) instanceof com.jams.relicforge.block.coupling.CouplingBlockEntity ? null : Machines.items(level, pos, dir);
+    }
+
+    private static IFluidHandler ownFluids(Level level, BlockPos pos, Direction dir) {
+        return level.getBlockEntity(pos) instanceof com.jams.relicforge.block.coupling.CouplingBlockEntity ? null : fluidsAt(level, pos, dir);
     }
 
     /** An Intake pulls from the container in front of it. */
     private static void pull(Cycle c, Node n) {
         if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
-        IItemHandler from = Machines.items(c.level, n.pos.relative(n.dir), n.dir.getOpposite());
+        IItemHandler from = aheadItems(c.level, n.pos, n.dir);
         if (from == null) return;
         Node module = c.module(n.pos);
         IItemHandler own = module == null ? container(c, n) : null;
@@ -1368,7 +1397,7 @@ public final class WorksRuntime {
             data.setDirty();
             return ItemStack.EMPTY;
         }
-        IItemHandler own = Machines.items(level, pos, dir);
+        IItemHandler own = ownItems(level, pos, dir);
         return own == null ? stack : ItemHandlerHelper.insertItemStacked(own, stack, false);
     }
 
@@ -1562,7 +1591,7 @@ public final class WorksRuntime {
             }
             return;
         }
-        IItemHandler ahead = Machines.items(c.level, front, n.dir.getOpposite());
+        IItemHandler ahead = aheadItems(c.level, n.pos, n.dir);
         if (ahead != null && c.module(front) == null) {
             int fits = batch.getCount() - ItemHandlerHelper.insertItemStacked(ahead, batch, true).getCount();
             if (fits > 0) {
@@ -1735,7 +1764,7 @@ public final class WorksRuntime {
             data.setDirty();
             return ItemStack.EMPTY;
         }
-        IItemHandler own = Machines.items(level, pos, dir);
+        IItemHandler own = ownItems(level, pos, dir);
         return own == null ? stack : ItemHandlerHelper.insertItemStacked(own, stack, false);
     }
 
@@ -1807,9 +1836,9 @@ public final class WorksRuntime {
         if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
         BlockPos front = n.pos.relative(n.dir);
         Node module = c.module(n.pos);
-        IFluidHandler own = module == null ? fluidsAt(c.level, n.pos, n.dir) : null;
+        IFluidHandler own = module == null ? ownFluids(c.level, n.pos, n.dir) : null;
         if (module == null && own == null || module != null && !module.kind().handlesFluids) return;
-        IFluidHandler from = fluidsAt(c.level, front, n.dir.getOpposite());
+        IFluidHandler from = aheadFluids(c.level, n.pos, n.dir);
         if (from == null) {
             pullSource(c, n, front, module, own);
             return;
@@ -1854,7 +1883,7 @@ public final class WorksRuntime {
         if (c.spare.contains(n) || !n.on(c.level, c.now) || !n.passes(c.level, stack)) return 0;
         Node module = c.module(n.pos);
         if (module != null) return fillModule(module, stack, true);
-        IFluidHandler own = fluidsAt(c.level, n.pos, n.dir);
+        IFluidHandler own = ownFluids(c.level, n.pos, n.dir);
         return own == null ? 0 : own.fill(stack, IFluidHandler.FluidAction.SIMULATE);
     }
 
@@ -1863,7 +1892,7 @@ public final class WorksRuntime {
         Node module = c.module(n.pos);
         if (module != null) fillModule(module, stack, false);
         else {
-            IFluidHandler own = fluidsAt(c.level, n.pos, n.dir);
+            IFluidHandler own = ownFluids(c.level, n.pos, n.dir);
             if (own != null) own.fill(stack, IFluidHandler.FluidAction.EXECUTE);
         }
         c.data.setDirty();
@@ -1873,7 +1902,7 @@ public final class WorksRuntime {
     private static void pushFluid(Cycle c, Node n) {
         if (c.spare.contains(n) || !n.on(c.level, c.now)) return;
         Node module = c.module(n.pos);
-        IFluidHandler own = module == null ? fluidsAt(c.level, n.pos, n.dir) : null;
+        IFluidHandler own = module == null ? ownFluids(c.level, n.pos, n.dir) : null;
         if (module == null && own == null || module != null && !module.kind().handlesFluids) return;
         int budget = portFluid(c, n);
         FluidStack batch = module != null ? drainModule(module, budget, true) : own.drain(budget, IFluidHandler.FluidAction.SIMULATE);
@@ -1888,7 +1917,7 @@ public final class WorksRuntime {
             if (room > 0) fluidInto(c, facing, takeFluid(c, n, module, own, room));
             return;
         }
-        IFluidHandler ahead = fluidsAt(c.level, front, n.dir.getOpposite());
+        IFluidHandler ahead = aheadFluids(c.level, n.pos, n.dir);
         if (ahead != null && c.module(front) == null) {
             int fits = ahead.fill(batch, IFluidHandler.FluidAction.SIMULATE);
             if (fits > 0) {
@@ -2152,14 +2181,14 @@ public final class WorksRuntime {
      * container it's carved on (a module by its two buffers together).
      */
     static int measure(ServerLevel level, BlockPos pos, Direction face) {
-        IItemHandler ahead = Machines.items(level, pos.relative(face), face.getOpposite());
+        IItemHandler ahead = aheadItems(level, pos, face);
         if (ahead != null) return ItemHandlerHelper.calcRedstoneFromInventory(ahead);
         Inscription module = moduleOf(level, InscriptionData.get(level), pos);
         if (module != null) {
             int n = ModuleState.count(module.module.in) + ModuleState.count(module.module.out);
             return n == 0 ? 0 : 1 + (int) Math.floor(14.0 * n / (2 * WorksRules.BUFFER));
         }
-        IItemHandler own = Machines.items(level, pos, face);
+        IItemHandler own = ownItems(level, pos, face);
         return own == null ? 0 : ItemHandlerHelper.calcRedstoneFromInventory(own);
     }
 

@@ -93,6 +93,9 @@ public final class ClientRegistration {
                 com.jams.relicforge.client.blight.SpecimenRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_TURRET.get(),
                 com.jams.relicforge.client.blight.TurretRenderer::new);
+        // Create integration: the flange on a Coupling's coupled faces.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.COUPLING.get(),
+                com.jams.relicforge.client.coupling.CouplingRenderer::new);
         // A Hold window (E2): the Annex through the pane.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_WINDOW.get(),
                 com.jams.relicforge.client.blight.HoldWindowRenderer::new);
@@ -114,6 +117,12 @@ public final class ClientRegistration {
         tile(event, ModBlocks.BLIGHT_PLATING.get(), com.jams.relicforge.client.blight.TiledModel.Mode.CONNECTED, 4);
         tile(event, ModBlocks.BLIGHT_CHITIN.get(), com.jams.relicforge.client.blight.TiledModel.Mode.LARGE, 2);
         tile(event, ModBlocks.BLIGHT_GLYPH.get(), com.jams.relicforge.client.blight.TiledModel.Mode.GLYPH, 4);
+        // Create integration: a Coupling draws as the stone it holds.
+        for (var state : ModBlocks.COUPLING.get().getStateDefinition().getPossibleStates()) {
+            var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+            var model = event.getModels().get(key);
+            if (model != null) event.getModels().put(key, new com.jams.relicforge.client.coupling.CouplingModel(model));
+        }
         // rf252: a conjured item draws its relic's own form model when the form, written as data, has one.
         com.jams.relicforge.client.form.FormModels.wrap(event);
     }

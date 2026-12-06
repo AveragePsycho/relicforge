@@ -15001,3 +15001,17 @@ playtested; nobody has heard the sounds.**
   Cabinet, Vault Door, the Inside's Stated blocks). Vault wing rooms placed turned (WingBuilder) now turn these too.
 - **Tests**: `DryBlocksTest`; GameTests `BlockFeelGameTests.everyFacingBlockTurns` (four quarter turns come back, one
   changes it) and `pickBlockGivesTheBlocksItem`. Both run only on CI.
+
+## Create integration (Create 6.0.8 for 1.20.1, optional)
+- Design doc: "Create integration design (1.20.1)" (Claude Doc). Create is `compileOnly` (the `:all` jar, no deobf);
+  `src/createapi` holds stand-ins for `tools/compile_check.sh`. All calls go through `compat/create` behind `CreateCompat.on()`.
+- Carved blocks refuse to move on contraptions (`CreateMovement`, Create's BlockMovementChecks).
+- **Couplings** (`rune/Couplings`, `block/coupling/*`): where a block tagged `relicforge:couples_to` (Create funnels, pipes,
+  pumps, valves) sits in front of an Intake or Outflow carved on plain frame stone, the stone is swapped by `setBlock`
+  (no break/place event, so carvings stay) for a `CouplingBlock` whose block entity holds the stone and a small per-face
+  buffer (64 items, 1000 mB). Create sees only what fits the port (Intake faces take, Outflow faces give); the port
+  works through the buffer as the container in front (`WorksRuntime.aheadItems/aheadFluids`; `ownItems/ownFluids`
+  never count a Coupling). Every 20 ticks the Coupling uncouples faces whose carving or Create part went and turns back
+  into its stone. Drawn as the held stone (`client/coupling/CouplingModel`, ModelData HELD) with an iron flange and a
+  hub that turns while things pass (`CouplingRenderer`). Anything reading a frame's stone must go through
+  `CouplingBlock.seen`. Not playtested.

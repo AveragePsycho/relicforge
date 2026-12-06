@@ -261,7 +261,7 @@ public final class ClientWorksFrames {
                 List<double[]> all = g.shown();
                 if (all.isEmpty()) continue;
                 List<double[]> segs = cut >= 1 ? all : all.subList(0, (int) Math.ceil(all.size() * cut));
-                BlockState state = level.getBlockState(f.pos());
+                BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, f.pos());
                 if (state.isAir()) continue;
                 TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
                 int light = LevelRenderer.getLightColor(level, f.pos().relative(f.dir()));

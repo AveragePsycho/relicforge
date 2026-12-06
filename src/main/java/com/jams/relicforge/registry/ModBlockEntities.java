@@ -23,6 +23,12 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("quicksand", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.QuicksandBlockEntity::new,
                     ModBlocks.QUICKSAND.get()).build(null));
 
+    /** A Coupling (Create integration): the stone it holds and its coupled faces' buffers. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.coupling.CouplingBlockEntity>> COUPLING =
+            BLOCK_ENTITIES.register("coupling", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.coupling.CouplingBlockEntity::new,
+                    ModBlocks.COUPLING.get()).build(null));
+
     /** The five workshop stations: an empty block entity so the client can draw an upgraded one's gems. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.StationBlockEntity>> WORKSHOP_STATION =
