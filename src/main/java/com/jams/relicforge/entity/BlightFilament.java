@@ -1,8 +1,10 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -98,7 +100,7 @@ public class BlightFilament extends Entity {
     public void snap(ServerLevel level, LivingEntity held) {
         if (held != null) held.removeEffect(ModEffects.ROOTED.get());
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1f, 1.4f);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 12, 0.2, 0.2, 0.2, 0.2);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, new Vec3(getX(), getY(), getZ()), 0.3f, 4); // was ELECTRIC_SPARK
         discard();
     }
 

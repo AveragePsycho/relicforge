@@ -1,9 +1,12 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.Tile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -58,8 +61,8 @@ public class HotelFurnitureBlock extends BackroomsFurnitureBlock {
         Direction d = state.getValue(FACING);
         double x = pos.getX() + 0.5 + d.getStepX() * 0.1 + (random.nextDouble() - 0.5) * 0.4;
         double z = pos.getZ() + 0.5 + d.getStepZ() * 0.1 + (random.nextDouble() - 0.5) * 0.4;
-        level.addParticle(ParticleTypes.SMALL_FLAME, x, pos.getY() + 0.25, z, 0, 0.01, 0);
-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 0.5, z, 0, 0.02, 0);
+        if (random.nextInt(3) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.VELVET, new Vec3(x, pos.getY() + 0.25, z), new Vec3(x, pos.getY() + 0.25, z).add((0) * 12, (0.01) * 12, (0) * 12), 0.3f, 1); // was SMALL_FLAME
+        if (random.nextInt(8) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.VELVET, new Vec3(x, pos.getY() + 0.5, z), new Vec3(x, pos.getY() + 0.5, z).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was SMOKE
         if (random.nextInt(12) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS,
                     0.7f + random.nextFloat() * 0.3f, 0.8f + random.nextFloat() * 0.3f, false);

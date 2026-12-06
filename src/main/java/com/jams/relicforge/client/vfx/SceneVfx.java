@@ -77,6 +77,13 @@ public final class SceneVfx {
         play(localFx, a, b, r, SceneTheme.encode(verb, look, strength), 0);
     }
 
+    /** {@link #local} tinted: the body takes rgb (a door's light, a stain's colour). */
+    public static void localTint(net.minecraft.world.level.Level level, int rgb, SceneVerb verb, SceneLook look, Vec3 a, Vec3 b, float r, int strength) {
+        if (!(level instanceof net.minecraft.client.multiplayer.ClientLevel cl)) return;
+        if (localFx == null || localFx.level != cl) localFx = new Fx(cl, 0, List.of(), "", 0);
+        play(localFx, a, b, r, SceneTheme.encode(verb, look, strength), rgb);
+    }
+
     /** The same, at a. */
     public static void local(net.minecraft.world.level.Level level, SceneVerb verb, SceneLook look, Vec3 a, float r, int strength) {
         local(level, verb, look, a, a, r, strength);

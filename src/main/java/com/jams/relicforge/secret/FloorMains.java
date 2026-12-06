@@ -1,5 +1,9 @@
 package com.jams.relicforge.secret;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.secret.FloorLayout;
 import com.jams.relicforge.core.secret.HouseMains;
@@ -12,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -369,7 +372,7 @@ public final class FloorMains {
         BlockPos flue = at(o, 0, 5, 0);
         if (level.isLoaded(flue)) {
             if (boiler.hot() && level.getGameTime() % 60 < 20) {
-                level.sendParticles(ParticleTypes.CLOUD, flue.getX() + 0.5, flue.getY() - 3, flue.getZ() + 0.5, 6, 1.2, 1.5, 1.2, 0.02);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(flue.getX() + 0.5, flue.getY() - 3, flue.getZ() + 0.5), 1.8f, 2); // was CLOUD
                 level.playSound(null, flue, BuildingSounds.STEAM, SoundSource.BLOCKS, 0.7f, 0.8f);
             }
             if (boiler.cracked && !wasCracked) crack(level, o);
@@ -385,8 +388,8 @@ public final class FloorMains {
     /** A boiler run too hot cracks: a burst of scalding steam round it, and the House notices. */
     private static void crack(ServerLevel level, int[] o) {
         BlockPos c = at(o, 0, 1, 0);
-        level.sendParticles(ParticleTypes.CLOUD, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 80, 2.5, 1.5, 2.5, 0.12);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5, 30, 1, 2, 1, 0.05);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5), 3.75f, 15); // was CLOUD
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5), 1.5f, 10); // was LARGE_SMOKE
         level.playSound(null, c, BuildingSounds.CRACK, SoundSource.BLOCKS, 1.6f, 0.6f);
         level.playSound(null, c, BuildingSounds.STEAM, SoundSource.BLOCKS, 2f, 0.5f);
         Player culprit = null;
@@ -470,7 +473,7 @@ public final class FloorMains {
             s.grid.branch[v.socket()] = 0;
             s.setDirty();
             level.playSound(null, pos, BuildingSounds.GRIND, SoundSource.BLOCKS, 1f, 0.4f);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.05);
+            SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5), 0.45f, 4); // was ELECTRIC_SPARK
             show(level, s, lastMaking);
             Security.rouse(level, pos, player);
             return;

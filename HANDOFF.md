@@ -15062,3 +15062,19 @@ crumbs. Folded loops: Crucible/Tender threads, Hegemon lines and safe paths, Pre
 TRAIL each; a Convergence arc is six; the lantern shell is one SWIRL plus a seam per slit; an open seal's flare is one
 JET and its spiral two SWIRLs every 6 ticks (was six dust arms every tick); a Breach gate's glow two SWIRLs; the
 stirred-Hive tell one RING. The Annex Construct's `line`/`ring` helpers are a TRAIL/RING with a strength.
+
+## rf817: world effects phase E, secrets, the strange side, Backrooms rooms, Plenum, Interstice (plan 04)
+
+Not playtested. Every vanilla particle in `secret/`, `strange/`, `backrooms/` (rooms and blocks), `plenum/` and
+`interstice/` is a scene cue. Looks: the House's seals, hauntings, black bars, tenants and strange-side rules HOUSE_INK;
+floor plans, clutter and copier pages PAPER; lab sparks, sentries and lamps TUBE_LIGHT; Research vats SPECIMEN; steam
+vents, boilers and valves BOILER_STEAM; the Abyss and air bladders BRINE; ceiling leaks DAMP_CARPET; hotel fireplaces
+VELVET; plant machines MILL_SPARK; staff doors, the Plenum and the Night Shift's day hazards PIPE_HEAT; the Interstice
+THREAD (its Blight road CHITIN). Also done here, so `entity/` holds only Facsimile mobs' vanilla particles: the shared
+`DepartmentHead` (refusal, outlines, Archivist mark, mirror tell) and the Blight entities (Construct, Copy, Filament,
+Hegemon severing, Resin trail). Folded loops: lab arcs, the sentry bolt and staff-door light are one TRAIL each; Night
+Shift and Lift Operator rings one RING; Blowdown jets a JET every 4 ticks (was a cloud a tick); Department Head outlines
+a RING and the Archivist mark a SWIRL every 6 ticks (were dust every tick). Client ambient blocks use `SceneVfx.local`,
+or new `SceneVfx.localTint(level, rgb, ...)` where the colour matters (door light by floor, Processing drips, Resin),
+with their random gates made rarer, since one cue draws several particles. Left on purpose: real BLOCK/ITEM crumbs, and
+the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle option).

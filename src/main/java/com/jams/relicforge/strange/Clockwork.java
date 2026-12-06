@@ -1,12 +1,15 @@
 package com.jams.relicforge.strange;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.backrooms.BackroomsPalette;
 import com.jams.relicforge.core.backrooms.OffPlanLevel;
 import com.jams.relicforge.secret.OffPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -149,7 +152,7 @@ public final class Clockwork {
             if (level.getBlockState(m) != want) level.setBlock(m, want, Block.UPDATE_CLIENTS);
         });
         if (level.getRandom().nextInt(3) == 0)
-            level.sendParticles(ParticleTypes.ASH, x0 + sx / 2.0, 2.5, z0 + sz / 2.0, 20, sx / 3.0, 1.0, sz / 3.0, 0.01);
+            SceneFx.play(level, SceneVerb.DRIP, SceneLook.DRAWER_WOOD, new Vec3(x0 + sx / 2.0, 2.5, z0 + sz / 2.0), (float) Math.max(0.2, Math.max(sx / 3.0, sz / 3.0) * 1.5), 7); // was ASH
         for (ServerPlayer p : level.players()) {
             // Anyone who wandered in mid-shift and finds a wall where they stand steps up out of it.
             if (p.getX() < x0 || p.getX() >= x0 + sx || p.getZ() < z0 || p.getZ() >= z0 + sz || level.noCollision(p)) continue;

@@ -1,7 +1,10 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -60,7 +63,7 @@ public class SteamVentBlock extends Block {
             e.push(0, 0.25, 0);
             e.hurtMarked = true;
         }
-        level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 6, 0.15, 0.1, 0.15, 0.08);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5), 0.225f, 2); // was CLOUD
         if (stage % 3 == 1) level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 0.6f);
         level.setBlock(pos, state.setValue(BURST, stage >= 8 ? 0 : stage + 1), Block.UPDATE_CLIENTS);
         if (stage < 8) level.scheduleTick(pos, this, STAGE);
@@ -69,8 +72,7 @@ public class SteamVentBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(BURST) == 0 && random.nextInt(12) == 0) {
-            level.addParticle(ParticleTypes.WHITE_ASH, pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 1.02,
-                    pos.getZ() + 0.3 + random.nextDouble() * 0.4, 0, 0.02, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.BOILER_STEAM, new Vec3(pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 1.02, pos.getZ() + 0.3 + random.nextDouble() * 0.4), new Vec3(pos.getX() + 0.3 + random.nextDouble() * 0.4, pos.getY() + 1.02, pos.getZ() + 0.3 + random.nextDouble() * 0.4).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was WHITE_ASH
         }
     }
 }

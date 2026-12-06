@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.blight.BlightBossBars;
 import com.jams.relicforge.blight.BlightSetPieces;
@@ -23,8 +26,6 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.network.BlightStrikePacket;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -59,7 +60,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.network.PacketDistributor;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -728,17 +728,12 @@ public class BlightHegemon extends Monster {
         Vec3 o = position();
         float yaw = getYRot();
         int c = aspect().colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.6f);
         for (int b : broke) {
             for (HegemonPose.Posed p : posed) {
                 if (!hangsFrom(g, p.index(), b)) continue;
                 Vec3 a = world(p.at(), o, yaw), e = world(p.end(), o, yaw);
-                int n = 2 + (int) (a.distanceTo(e) / 1.5);
-                for (int i = 0; i <= n; i++) {
-                    Vec3 at = a.lerp(e, i / (double) n);
-                    level.sendParticles(dust, at.x, at.y, at.z, 3, 0.3, 0.3, 0.3, 0);
-                    level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.2, 0.2, 0.2, 0.03);
-                }
+                SceneFx.tint(level, c, SceneVerb.SHATTER, SceneLook.CHITIN, a, e, 0.5f, 4); // was dust + END_ROD along the part
+                SceneFx.tint(level, c, SceneVerb.TRAIL, SceneLook.CHITIN, a, e, 0.3f, 3);
             }
             Vec3 at = partPoint(b, 0);
             com.jams.relicforge.blight.CrucibleWorks.shard(level, this, g.parts().get(b), at);
@@ -1026,7 +1021,7 @@ public class BlightHegemon extends Monster {
         }
         Vec3 c = Vec3.atBottomCenterOf(centre());
         Vec3 next = pos.add(want);
-        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = new Vec3(pos.x, pos.y, pos.z);
+        if (next.multiply(1, 0, 1).distanceTo(c.multiply(1, 0, 1)) > radius) next = pos;
         double ground = ground(level, next);
         double y = Double.isNaN(ground) ? next.y : Mth.lerp(0.08, next.y, ground);
         setPos(next.x, y, next.z);

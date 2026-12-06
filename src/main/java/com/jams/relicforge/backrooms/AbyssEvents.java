@@ -1,5 +1,8 @@
 package com.jams.relicforge.backrooms;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.AbyssLevel;
 import com.jams.relicforge.core.backrooms.LevelPlan;
@@ -285,9 +288,8 @@ public final class AbyssEvents {
                 if (Math.hypot(cx - player.getX(), cz - player.getZ()) > VENT_SEEN) continue;
                 // The copy of it nearest the player, round the loop.
                 double base = player.getY() + AbyssLevel.dy(player.getY(), t.y() + 2);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE_COLUMN_UP, cx, base + AbyssLevel.VENT_RISE / 2.0, cz,
-                        24, 0.5, AbyssLevel.VENT_RISE / 4.0, 0.5, 0.02);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, cx, base + 0.3, cz, 10, 0.7, 0.2, 0.7, 0.05);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(cx, base + AbyssLevel.VENT_RISE / 2.0, cz), 0.75f, 8); // was BUBBLE_COLUMN_UP
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(cx, base + 0.3, cz), 1.05f, 3); // was BUBBLE
             }
         }
     }

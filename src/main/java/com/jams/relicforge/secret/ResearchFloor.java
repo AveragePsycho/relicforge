@@ -1,5 +1,8 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.research.Dossier;
 import com.jams.relicforge.core.research.Finding;
@@ -549,13 +552,12 @@ public final class ResearchFloor {
     static void lamps(ServerLevel level) {
         int[] m = ResearchPlan.PLAN.model;
         if (m == null || level.players().isEmpty()) return;
-        var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.82f, 0.45f), 0.5f);
         int n = ResearchPlan.MODEL;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             double fx = (p.getX() - ORIGIN.getX()) / ResearchPlan.MODEL_SCALE, fz = (p.getZ() - ORIGIN.getZ()) / ResearchPlan.MODEL_SCALE;
             if (fx < 0 || fz < 0 || fx >= n || fz >= n) continue;
-            level.sendParticles(dust, ORIGIN.getX() + m[0] + fx, ORIGIN.getY() + m[1] + 1.15, ORIGIN.getZ() + m[2] + fz, 1, 0, 0, 0, 0);
+            SceneFx.tint(level, 0xFFD173, SceneVerb.RISE, SceneLook.TUBE_LIGHT, new Vec3(ORIGIN.getX() + m[0] + fx, ORIGIN.getY() + m[1] + 1.15, ORIGIN.getZ() + m[2] + fz), 0.45f, 1); // was dust
         }
     }
 
@@ -806,7 +808,7 @@ public final class ResearchFloor {
                 Blocks.GLASS.defaultBlockState()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2 + (int) (failing * 6), 0.1, 0.3, 0.3, 0.02);
         level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GLASS, SoundSource.BLOCKS, 0.4f + failing * 0.6f, 0.5f + rng.nextFloat() * 0.2f);
         if (rng.nextFloat() < failing)
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, at.getX() + 0.7, at.getY() + 0.9, at.getZ() + 0.5, 3, 0.1, 0.1, 0.3, 0);
+            SceneFx.play(level, SceneVerb.DRIP, SceneLook.SPECIMEN, new Vec3(at.getX() + 0.7, at.getY() + 0.9, at.getZ() + 0.5), 0.45f, 1); // was DRIPPING_DRIPSTONE_WATER
     }
 
     /** A season turn: the glass is mended where the floor is loaded, or the next time it's built. */

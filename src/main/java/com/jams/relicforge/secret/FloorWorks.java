@@ -1,13 +1,14 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.secret.Word;
 import com.jams.relicforge.core.secret.ResearchPlan;
 import com.jams.relicforge.secret.lab.HouseSlipItem;
 import com.jams.relicforge.secret.lab.LabRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
@@ -238,11 +239,11 @@ public final class FloorWorks {
                 if (now % 60 == 3) {
                     level.playSound(null, focus, BuildingSounds.CLANK, SoundSource.BLOCKS, 1.6f, 0.5f);
                     level.playSound(null, focus, BuildingSounds.GRIND, SoundSource.BLOCKS, 0.6f, 1.3f);
-                    level.sendParticles(ParticleTypes.CLOUD, focus.getX() + 0.5, focus.getY() + 1.1, focus.getZ() + 0.5, 12, 1.2, 0.1, 1.2, 0.02);
+                    SceneFx.play(level, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(focus.getX() + 0.5, focus.getY() + 1.1, focus.getZ() + 0.5), 1.8f, 4); // was CLOUD
                 } else if (!parts.isEmpty() && r.nextInt(2) == 0) {
                     BlockPos l = ResearchFloor.world(parts.get(r.nextInt(parts.size())));
                     level.playSound(null, l, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.4f, 1.6f);
-                    level.sendParticles(ParticleTypes.WHITE_ASH, l.getX() + 0.5, l.getY() + 2, l.getZ() + 0.5, 6, 1, 1, 0.3, 0);
+                    SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHALK, new Vec3(l.getX() + 0.5, l.getY() + 2, l.getZ() + 0.5), 1.5f, 2); // was WHITE_ASH
                 }
             }
             case "capacitor" -> {
@@ -252,7 +253,7 @@ public final class FloorWorks {
                     int[] p = parts.get(a), q = null;
                     for (int[] o : parts) if (o != p && Math.abs(o[0] - p[0]) + Math.abs(o[2] - p[2]) == 3) { q = o; if (r.nextBoolean()) break; }
                     if (q == null) continue;
-                    arc(level, ResearchFloor.world(p).getCenter(), ResearchFloor.world(q).getCenter(), ParticleTypes.ELECTRIC_SPARK);
+                    arc(level, ResearchFloor.world(p).getCenter(), ResearchFloor.world(q).getCenter(), SceneLook.TUBE_LIGHT);
                     if (r.nextInt(3) == 0) level.playSound(null, ResearchFloor.world(p), SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.5f, 1.8f);
                 }
                 for (int[] p : parts) {
@@ -260,7 +261,7 @@ public final class FloorWorks {
                     for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c.x - 0.9, c.y - 3.5, c.z - 0.9, c.x + 0.9, c.y + 0.5, c.z + 0.9))) {
                         if (e instanceof ServerPlayer sp && (sp.isCreative() || sp.isSpectator())) continue;
                         if (e.hurt(level.damageSources().lightningBolt(), 2)) {
-                            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 1, e.getZ(), 10, 0.3, 0.5, 0.3, 0.1);
+                            SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(e.getX(), e.getY() + 1, e.getZ()), 0.45f, 3); // was ELECTRIC_SPARK
                             level.playSound(null, e.blockPosition(), SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 1f, 2f);
                         }
                     }
@@ -275,7 +276,7 @@ public final class FloorWorks {
             case "incubator" -> {
                 for (int k = 0; k < 2 && !parts.isEmpty(); k++) {
                     BlockPos v = ResearchFloor.world(parts.get(r.nextInt(parts.size())));
-                    level.sendParticles(ParticleTypes.BUBBLE_POP, v.getX() + 0.5, v.getY() + 0.6, v.getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0);
+                    SceneFx.play(level, SceneVerb.BURST, SceneLook.SPECIMEN, new Vec3(v.getX() + 0.5, v.getY() + 0.6, v.getZ() + 0.5), 0.3f, 1); // was BUBBLE_POP
                 }
                 if (now % 80 == 3) level.playSound(null, focus, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.BLOCKS, 0.7f, 0.6f);
             }
@@ -283,27 +284,23 @@ public final class FloorWorks {
                 // Each bench's work drawn off to the lens.
                 if (!parts.isEmpty()) {
                     BlockPos l = ResearchFloor.world(parts.get(r.nextInt(parts.size())));
-                    arc(level, l.getCenter().add(0, 0.6, 0), focus.getCenter().add(0, 1, 0), ParticleTypes.ENCHANT);
+                    arc(level, l.getCenter().add(0, 0.6, 0), focus.getCenter().add(0, 1, 0), SceneLook.PAPER);
                 }
                 if (now % 80 == 3) level.playSound(null, focus, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
             }
             default -> {   // the test rig
                 if (!parts.isEmpty() && r.nextInt(2) == 0) {
                     BlockPos c = ResearchFloor.world(parts.get(r.nextInt(parts.size())));
-                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.getX() + 0.5, c.getY() + 0.9, c.getZ() + 0.5, 5, 0.25, 0.2, 0.25, 0.05);
+                    SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(c.getX() + 0.5, c.getY() + 0.9, c.getZ() + 0.5), 0.375f, 2); // was ELECTRIC_SPARK
                     level.playSound(null, c, BuildingSounds.CLANK, SoundSource.BLOCKS, 0.5f, 1.5f);
                 }
             }
         }
     }
 
-    /** A line of particles from a to b. */
-    private static void arc(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions kind) {
-        double len = a.distanceTo(b);
-        for (double t = 0; t <= len; t += 0.4) {
-            Vec3 p = a.lerp(b, t / len);
-            level.sendParticles(kind, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0);
-        }
+    /** A line from a to b: one trail cue. */
+    private static void arc(ServerLevel level, Vec3 a, Vec3 b, SceneLook look) {
+        SceneFx.play(level, SceneVerb.TRAIL, look, a, b, 0.2f, 2);
     }
 
     // --- the lens array's beam -------------------------------------------------------------------------------
@@ -354,10 +351,10 @@ public final class FloorWorks {
             if (e instanceof ServerPlayer sp && (sp.isCreative() || sp.isSpectator())) continue;
             if (e.hurt(level.damageSources().magic(), 3)) {
                 e.setSecondsOnFire(2);
-                level.sendParticles(ParticleTypes.END_ROD, e.getX(), e.getY() + 1, e.getZ(), 6, 0.2, 0.5, 0.2, 0.05);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.TUBE_LIGHT, new Vec3(e.getX(), e.getY() + 1, e.getZ()), 0.3f, 2); // was END_ROD
             }
         }
-        if (now % 20 == 3) level.sendParticles(ParticleTypes.END_ROD, cx, y0 + level.random.nextDouble() * (y1 - y0), cz, 2, 0.1, 0.5, 0.1, 0.01);
+        if (now % 20 == 3) SceneFx.play(level, SceneVerb.RISE, SceneLook.TUBE_LIGHT, new Vec3(cx, y0 + level.random.nextDouble() * (y1 - y0), cz), 0.2f, 1); // was END_ROD
         // Step 5 (M8 A): an amethyst shard in the beam takes the whole array's focus. It comes out a Seared Lens, and the
         // array burns out for the rest of the shift.
         for (net.minecraft.world.entity.item.ItemEntity it : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, col.inflate(0.3, 0, 0.3))) {
@@ -374,9 +371,9 @@ public final class FloorWorks {
         State s = of(level);
         s.burnt[i] = true;
         s.setDirty();
-        level.sendParticles(ParticleTypes.FLASH, at.x, at.y + 2, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 2, at.z, 80, 1.5, 3, 1.5, 0.15);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 1, at.z, 30, 1, 1, 1, 0.05);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(at.x, at.y + 2, at.z), 2f, 6); // was FLASH
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.TUBE_LIGHT, new Vec3(at.x, at.y + 2, at.z), 2.25f, 15); // was END_ROD
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(at.x, at.y + 1, at.z), 1.5f, 10); // was LARGE_SMOKE
         level.playSound(null, foot, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.2f, 1.4f);
         level.playSound(null, foot, BuildingSounds.CRACK, SoundSource.BLOCKS, 1.6f, 0.7f);
         net.minecraft.world.entity.player.Player culprit = null;

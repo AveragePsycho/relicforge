@@ -1,7 +1,10 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.Level;
@@ -46,8 +49,7 @@ public class CeilingTileBlock extends Block {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         // A leak: a drop gathers under the stain and falls to the carpet.
         if (state.getValue(TILE) == Kind.STAINED && random.nextInt(12) == 0 && level.getBlockState(pos.below()).isAir()) {
-            level.addParticle(ParticleTypes.DRIPPING_WATER, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() - 0.05,
-                    pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.DRIP, SceneLook.DAMP_CARPET, new Vec3(pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() - 0.05, pos.getZ() + 0.2 + random.nextDouble() * 0.6), new Vec3(pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() - 0.05, pos.getZ() + 0.2 + random.nextDouble() * 0.6).add((0) * 12, (0) * 12, (0) * 12), 0.3f, 1); // was DRIPPING_WATER
         }
     }
 }

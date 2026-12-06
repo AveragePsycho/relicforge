@@ -1,5 +1,9 @@
 package com.jams.relicforge.plenum;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.plenum.Mains;
@@ -99,8 +103,8 @@ public final class MainsTicker {
             data.set(seed, e.id(), now, Pressure.FULL);
             for (int[] g : Mains.gauges(seed, e)) {
                 if (rng.nextInt(3) != 0 || Math.abs(g[0] - p.getBlockX()) > 48 || Math.abs(g[2] - p.getBlockZ()) > 48) continue;
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, g[0] + 0.5, g[1] + 0.5, g[2] + 0.5, 6, 0.6, 0.3, 0.6, 0.1);
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, g[0] + 0.5, g[1] + 1, g[2] + 0.5, 3, 0.3, 0.2, 0.3, 0.02);
+                SceneFx.play(level, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, new Vec3(g[0] + 0.5, g[1] + 0.5, g[2] + 0.5), 0.9f, 2); // was LAVA
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(g[0] + 0.5, g[1] + 1, g[2] + 0.5), 0.45f, 1); // was CAMPFIRE_COSY_SMOKE
             }
         }
         if (rng.nextInt(3) == 0) {

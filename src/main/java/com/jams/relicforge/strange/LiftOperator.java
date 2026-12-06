@@ -1,10 +1,12 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.cast.Props;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses.Stop;
 import com.jams.relicforge.entity.DepartmentHead;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -73,10 +75,8 @@ public final class LiftOperator {
     /** The shaft streaming past: dust rising along the walls, a hum, a clank now and then. */
     private void ride(ServerLevel sl, int[] a) {
         if (head.tickCount % 4 == 0) {
-            for (int i = 0; i < 4; i++) {
-                double[] w = wallPoint(a, head.getRandom().nextInt(4), head.getRandom().nextDouble());
-                sl.sendParticles(ParticleTypes.ASH, w[0], a[1] + 0.2 + head.getRandom().nextDouble() * (a[4] - a[1]), w[1], 1, 0, 0.6, 0, 0.2);
-            }
+            double[] w = wallPoint(a, head.getRandom().nextInt(4), head.getRandom().nextDouble());
+            SceneFx.play(sl, SceneVerb.DRIP, SceneLook.ROPE_DUST, new Vec3(w[0], a[1] + 0.2 + head.getRandom().nextDouble() * (a[4] - a[1]), w[1]), 0.9f, 4); // was four ASH
         }
         if (head.tickCount % 80 == 0) sl.playSound(null, cx(a), a[1] + 1, cz(a), SoundEvents.MINECART_INSIDE, SoundSource.HOSTILE, 0.5f, 0.5f);
         if (head.tickCount % 140 == 70) sl.playSound(null, cx(a), a[4], cz(a), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.2f, 0.5f);
@@ -129,13 +129,13 @@ public final class LiftOperator {
                     if (p.getY() > a[1] + 1.5 || !p.onGround()) continue;   // up on something: out of the water
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 1, false, false));
                     if (t % 20 == 10) p.hurt(head.damageSources().drown(), (float) (dmg * 0.15));
-                    if (t % 5 == 0) sl.sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.3, p.getZ(), 4, 0.3, 0, 0.3, 0.1);
+                    if (t % 5 == 0) SceneFx.play(sl, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(p.getX(), p.getY() + 0.3, p.getZ()), 0.45f, 1); // was SPLASH
                 }
             }
             case HOT -> {
                 boolean live = t >= 30;
                 for (Vec3 h : hot) {
-                    if (t % 4 == 0) sl.sendParticles(live ? ParticleTypes.FLAME : ParticleTypes.SMOKE, h.x + 0.5, h.y + 0.05, h.z + 0.5, 3, 0.35, 0, 0.35, 0.01);
+                    if (t % 4 == 0) SceneFx.play(sl, live ? SceneVerb.SPARKS : SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(h.x + 0.5, h.y + 0.05, h.z + 0.5), 0.5f, 1); // was FLAME / SMOKE
                     if (t == 30) {
                         Display tile = Props.box(sl, new Vec3(h.x + 0.5, h.y + 0.01, h.z + 0.5), Blocks.MAGMA_BLOCK.defaultBlockState(), 1, 0.04f, 1, 0);
                         if (tile != null) props.add(tile);
@@ -176,7 +176,7 @@ public final class LiftOperator {
                         p.hurtMarked = true;
                     }
                 }
-                if (t % 3 == 0) sl.sendParticles(ParticleTypes.CLOUD, cx(a), a[1] + 1.2, cz(a), 3, 2, 0.4, 2, 0.05);
+                if (t % 3 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(cx(a), a[1] + 1.2, cz(a)), 3f, 1); // was CLOUD
                 if (t % 40 == 0) sl.playSound(null, d[0], a[1] + 1, d[1], SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 0.4f, 0.6f);
             }
         }
@@ -198,10 +198,7 @@ public final class LiftOperator {
         if (wasHidden) sl.playSound(null, cx(a), top, cz(a), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 1.4f, 0.5f);
         // Its shadow on the floor under it, and the crush as it reaches it.
         if (k % 3 == 0 && f < 0.6)
-            for (int i = 0; i < 12; i++) {
-                double r = StrangeBosses.CRUSH_REACH, an = Math.PI * 2 * i / 12;
-                sl.sendParticles(ParticleTypes.SQUID_INK, cx(a) + Math.cos(an) * r, bottom + 0.05, cz(a) + Math.sin(an) * r, 1, 0, 0, 0, 0);
-            }
+            SceneFx.play(sl, SceneVerb.RING, SceneLook.HOUSE_INK, new Vec3(cx(a), bottom + 0.05, cz(a)), (float) StrangeBosses.CRUSH_REACH, 2); // was twelve SQUID_INK
         if (k == (int) (StrangeBosses.PASS_TICKS * 0.6)) {
             sl.playSound(null, cx(a), bottom, cz(a), com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.HOSTILE, 2.0f, 0.4f);
             for (ServerPlayer p : in)

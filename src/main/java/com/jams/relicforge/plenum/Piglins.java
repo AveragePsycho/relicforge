@@ -1,5 +1,8 @@
 package com.jams.relicforge.plenum;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.random.SeededRandom;
@@ -10,7 +13,6 @@ import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.loot.UtilityLootModifier;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -229,7 +231,7 @@ public final class Piglins {
         ItemStack relic = hoardRelic(level.getRandom().nextLong());
         if (!p.getInventory().add(relic)) p.drop(relic, false);
         level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_GOLD, SoundSource.BLOCKS, 1f, 0.8f);
-        level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.02);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.PIPE_HEAT, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.45f, 4); // was WAX_OFF
         NetherEndDeeds.award(p, "plenum/hoard");
     }
 

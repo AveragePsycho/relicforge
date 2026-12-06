@@ -1,5 +1,8 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.cast.Props;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses;
 import com.jams.relicforge.entity.DepartmentHead;
@@ -108,7 +111,7 @@ public final class Clutter {
         for (Piece p : pieces) {
             if (p.look != null && home) {
                 Vec3 at = p.look.position();
-                sl.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.15);
+                SceneFx.play(sl, SceneVerb.RISE, SceneLook.PAPER, at, 0.2f, 1); // was END_ROD
             }
             Props.remove(p.look);
         }

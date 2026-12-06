@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.backrooms.BackroomsCarpetBlock;
 import com.jams.relicforge.backrooms.BossLairs;
@@ -35,7 +38,6 @@ import com.jams.relicforge.realm.PlacedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -62,7 +64,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -933,7 +934,6 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     }
 
     /** The Archivist's seal-blue: its mark on the Library's clerks once it's cured. */
-    private static final DustParticleOptions MARK = new DustParticleOptions(new org.joml.Vector3f(0.37f, 0.69f, 1f), 1.2f);
 
     /**
      * rf423 (design 7.3): once the Archivist is cured its clerks carry its mark, a slow ring of its seal turning over
@@ -945,10 +945,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (bossEvent().getColor() != want) bossEvent().setColor(want);
         if (!cured || !isAlive()) return;
         double r = Math.max(0.6, getBbWidth() * 0.45), y = getY() + getBbHeight() + 0.5, turn = tickCount * 0.05;
-        for (int i = 0; i < 4; i++) {
-            double a = turn + i * Math.PI / 2;
-            sl.sendParticles(MARK, getX() + Math.cos(a) * r, y, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
+        if (tickCount % 6 == 0) SceneFx.tint(sl, 0x5EB0FF, SceneVerb.SWIRL, SceneLook.PAPER, new Vec3(getX(), y, getZ()), (float) r, 1); // was four MARK dust a tick
     }
 
     @Override
@@ -977,7 +974,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                 && (floorPlan == null || !floorPlan.hits(source.getEntity()))) {
             if (tickCount - refusedAt > 10) {
                 refusedAt = tickCount;
-                fsl.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + getBbHeight() / 2, getZ(), 16, 0.3, 0.5, 0.3, 0.01);
+                SceneFx.play(fsl, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(getX(), getY() + getBbHeight() / 2, getZ()), 0.45f, 5); // was WHITE_ASH
                 fsl.playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 1.0f, 1.5f);
             }
             return false;
@@ -1045,16 +1042,11 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, 0.5f);
     }
 
-    private static final DustParticleOptions OUTLINE = new DustParticleOptions(new org.joml.Vector3f(0.85f, 0.9f, 1f), 0.9f);
 
     private void drawOutlines(ServerLevel sl) {
         double r = com.jams.relicforge.core.backrooms.boss.StrangeBosses.OUTLINE_RADIUS;
-        for (Vec3 o : outlines) {
-            for (int i = 0; i < 16; i++) {
-                double a = Math.PI * 2 * i / 16 + tickCount * 0.02;
-                sl.sendParticles(OUTLINE, o.x + Math.cos(a) * r, o.y + 0.1, o.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
-        }
+        if (tickCount % 6 != 0) return;
+        for (Vec3 o : outlines) SceneFx.tint(sl, 0xD9E6FF, SceneVerb.RING, SceneLook.TUBE_LIGHT, new Vec3(o.x, o.y + 0.1, o.z), (float) r, 2); // was sixteen OUTLINE dust a tick
     }
 
     /** SB8: as the move lands, whoever is still standing in an outline takes the hit it drew. */
@@ -1070,7 +1062,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                 break;
             }
         }
-        for (Vec3 o : outlines) sl.sendParticles(ParticleTypes.SWEEP_ATTACK, o.x, o.y + 0.5, o.z, 3, 0.8, 0.2, 0.8, 0);
+        for (Vec3 o : outlines) SceneFx.play(sl, SceneVerb.RING, SceneLook.HOUSE_INK, new Vec3(o.x, o.y + 0.5, o.z), 1.2f, 1); // was SWEEP_ATTACK
         outlines.clear();
     }
 
@@ -1380,7 +1372,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // The tell: a page turned, a mirror's shimmer, white motes off its blank face.
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.7f);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.2f, 0.8f);
-        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight() * 0.8, getZ(), 24, 0.4, 0.4, 0.4, 0.05);
+        SceneFx.play(sl, SceneVerb.RISE, SceneLook.PAPER, new Vec3(getX(), getY() + getBbHeight() * 0.8, getZ()), 0.6f, 8); // was END_ROD
     }
 
     /** The relic a player has up: the one selected, or else the first they can cast. */

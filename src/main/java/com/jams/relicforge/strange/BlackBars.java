@@ -1,12 +1,15 @@
 package com.jams.relicforge.strange;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.backrooms.BackroomsPalette;
 import com.jams.relicforge.core.backrooms.OffPlanLevel;
 import com.jams.relicforge.secret.OffPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -102,7 +105,7 @@ public final class BlackBars {
         }
         if (l.row % 2 == 0) {
             double cx = x0 + sx / 2.0, cz = z0 + sz / 2.0;
-            level.sendParticles(ParticleTypes.SQUID_INK, cx, 3, cz, 10, sx / 3.0, 1.5, sz / 3.0, 0.01);
+            SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(cx, 3, cz), (float) Math.max(0.2, Math.max(sx / 3.0, sz / 3.0) * 1.5), 3); // was SQUID_INK
         }
     }
 }

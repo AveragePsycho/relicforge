@@ -1,5 +1,8 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.FluorescentPanelBlock;
 import com.jams.relicforge.core.backrooms.HouseRule;
@@ -11,8 +14,6 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.secret.OffPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -33,7 +34,6 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -220,8 +220,7 @@ public final class FloorRules {
                 MARKED.remove(p.getUUID());
                 continue;
             }
-            if (now % 4 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1.1, p.getZ(),
-                    3, 0.25, 0.45, 0.25, 0.01);
+            if (now % 4 == 0) SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(p.getX(), p.getY() + 1.1, p.getZ()), 0.375f, 1); // was SQUID_INK
         }
     }
 
@@ -249,7 +248,7 @@ public final class FloorRules {
             BlockState s = level.getBlockState(light);
             LentBlocks.get(level).lendQuietly(level, light, s.setValue(FluorescentPanelBlock.LIT, false), level.getGameTime() + HouseRule.DARK_FOR);
             level.playSound(null, light, com.jams.relicforge.secret.BuildingSounds.BURNOUT, SoundSource.BLOCKS, 1.0f, 0.5f);
-            level.sendParticles(ParticleTypes.SMOKE, light.getX() + 0.5, light.getY() + 0.3, light.getZ() + 0.5, 8, 0.3, 0.1, 0.3, 0.01);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.TUBE_LIGHT, new Vec3(light.getX() + 0.5, light.getY() + 0.3, light.getZ() + 0.5), 0.45f, 3); // was SMOKE
             if (++fs.dark % HouseRule.DARK_WAKES == 0) bring(level, fs, p);
         }
     }
@@ -275,7 +274,6 @@ public final class FloorRules {
 
     // --- QUIET_HOURS ------------------------------------------------------------------------------
 
-    private static final DustParticleOptions AMBER = new DustParticleOptions(new Vector3f(1.0f, 0.62f, 0.12f), 1.6f);
 
     private static void quietHours(ServerLevel level, FloorState fs, List<ServerPlayer> on, long now) {
         for (long t = now - 4; t <= now; t++) {
@@ -290,7 +288,7 @@ public final class FloorRules {
                 ps.markedThisAmber = false;
                 continue;
             }
-            level.sendParticles(p, AMBER, true, p.getX(), p.getY() + 1.5, p.getZ(), 12, 6, 2, 6, 0);
+            SceneFx.tintTo(p, 0xFF9E1F, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(p.getX(), p.getY() + 1.5, p.getZ()), new Vec3(p.getX(), p.getY() + 1.5, p.getZ()), 9f, 4); // was AMBER
             if (ps.amberFrom == null) {
                 ps.amberFrom = p.position();
                 level.playSound(null, p.getX(), p.getY() + 3, p.getZ(), com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.AMBIENT, 0.8f, 0.5f);

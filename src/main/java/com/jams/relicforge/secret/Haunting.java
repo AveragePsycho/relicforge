@@ -1,5 +1,9 @@
 package com.jams.relicforge.secret;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.core.secret.Board;
@@ -10,7 +14,6 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.item.TornPageItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -267,7 +270,7 @@ public final class Haunting {
                 if (level == null || !level.isLoaded(s.pos()) || !(level.getBlockState(s.pos()).getBlock() instanceof ClueBlock)) continue;
                 // The room moved: a blink, the hum of a shift, and it isn't there.
                 level.setBlock(s.pos(), Blocks.AIR.defaultBlockState(), 3);
-                level.sendParticles(ParticleTypes.SMOKE, s.pos().getX() + 0.5, s.pos().getY() + 0.5, s.pos().getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
+                SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(s.pos().getX() + 0.5, s.pos().getY() + 0.5, s.pos().getZ() + 0.5), 0.3f, 2); // was SMOKE
                 level.playSound(null, s.pos(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.BLOCKS, 0.4f, 1.6f);
             }
         }

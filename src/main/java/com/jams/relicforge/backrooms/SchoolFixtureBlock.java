@@ -1,5 +1,9 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.Tile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -61,8 +65,7 @@ public class SchoolFixtureBlock extends BackroomsFurnitureBlock {
                 level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.35f, 1.6f + level.random.nextFloat() * 0.2f);
             } else {
                 for (int i = 0; i < 6; i++) {
-                    level.addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5,
-                            0, 0.05, 0);
+                    com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RING, SceneLook.POOL_WATER, new Vec3(pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5), new Vec3(pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5).add((0) * 12, (0.05) * 12, (0) * 12), 0.3f, 1); // was SPLASH
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
