@@ -8,12 +8,13 @@ chip of one of that place's textures) and a brass clasp, the one spot a hand goe
 Writes assets/relicforge/models/item/swatch_<place>.json and textures/item/swatch/{board,spine}_<place>.png, pages.png.
 Run from the repo root: python3 tools/gen_swatches.py. Deterministic.
 """
-import json, os, random, sys
+import json, os, sys
 
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
 import zfight  # noqa: E402
+import soft_pass  # noqa: E402
 from gen_backrooms import fit_uvs  # noqa: E402
 
 A = 'src/main/resources/assets/relicforge'
@@ -33,21 +34,20 @@ def clamp(v):
 
 def mean(tex):
     im = Image.open(f'{A}/textures/block/{tex}.png').convert('RGB')
-    px = list(im.crop((0, 0, 16, 16)).getdata())
+    c = im.crop((0, 0, 16, 16))
+    px = [c.getpixel((x, y)) for y in range(16) for x in range(16)]
     return tuple(sum(p[i] for p in px) / len(px) for i in range(3))
 
 
 def cloth(base, seed, spine=False):
-    """Bookcloth: a ramp of one hue, a faint weave (+-5), lit top and left edge, shaded bottom and right edge. The spine
-    is a step darker with two raised bands."""
-    rnd = random.Random(seed)
+    """Bookcloth in vanilla's soft manner (plan 09 rev 2): one flat tone of the place's wall colour, lit top and left
+    edge, shaded bottom and right edge, then soft_pass's weave (broad clumps and short horizontal streaks, no per-pixel
+    noise). The spine is a step darker with two raised bands."""
     im = Image.new('RGBA', (16, 16))
     px = im.load()
     k = 0.62 if spine else 0.82
     for y in range(16):
         for x in range(16):
-            n = rnd.uniform(-5, 5) + (2 if (x + y) % 2 == 0 else -2)
-            c = [base[i] * k + n for i in range(3)]
             d = 0
             if y == 0 or x == 0:
                 d = 24
@@ -57,21 +57,21 @@ def cloth(base, seed, spine=False):
                 d += 18
             elif spine and y in (4, 13):
                 d -= 14
-            px[x, y] = tuple(clamp(c[i] + d) for i in range(3)) + (255,)
+            px[x, y] = tuple(clamp(base[i] * k + d) for i in range(3)) + (255,)
+    soft_pass._frame(im, 0, seed, 'grain', 0.045, 'v' if spine else 'h')
     return im
 
 
 def pages(seed=77):
-    """Page edges: thin cream leaves, every other one a shade under, a lit top edge."""
-    rnd = random.Random(seed)
+    """Page edges: thin cream leaves, every other one a shade under, a lit top edge, softened along the leaves."""
     im = Image.new('RGBA', (16, 16))
     px = im.load()
     for y in range(16):
-        base = (226, 214, 186) if y % 2 == 0 else (204, 190, 160)
+        base = (226, 214, 186) if y % 2 == 0 else (206, 192, 162)
         for x in range(16):
-            n = rnd.uniform(-4, 4)
             d = 22 if y == 0 else -18 if y == 15 else 0
-            px[x, y] = tuple(clamp(base[i] + n + d) for i in range(3)) + (255,)
+            px[x, y] = tuple(clamp(base[i] + d) for i in range(3)) + (255,)
+    soft_pass._frame(im, 0, seed, 'grain', 0.035, 'h')
     return im
 
 

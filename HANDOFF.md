@@ -15128,3 +15128,11 @@ a RING and the Archivist mark a SWIRL every 6 ticks (were dust every tick). Clie
 or new `SceneVfx.localTint(level, rgb, ...)` where the colour matters (door light by floor, Processing drips, Resin),
 with their random gates made rarer, since one cue draws several particles. Left on purpose: real BLOCK/ITEM crumbs, and
 the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle option).
+
+## Decor palette matched to plan 09 rev 2 (2026-12-06, not playtested)
+
+- Decor blocks reuse the place and kiln texture files, so plan 09's repaints (soft_pass on backrooms_wallpaper_2,
+  pool_tile_4, the kiln iron) already show on them. The decor-owned textures were checked with `tools/texture_check.py`:
+  sooted brick and the three extra seared tiles sit inside vanilla's bands.
+- `tools/gen_swatches.py`: the Swatch cloth and page textures dropped per-pixel noise for soft_pass's grain clumps
+  (`soft_pass._frame`, 'grain'), the rev 2 manner. Previews in `previews/05-decor-palette/rev2/`.
