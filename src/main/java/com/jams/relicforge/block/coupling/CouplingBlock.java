@@ -105,7 +105,8 @@ public class CouplingBlock extends BaseEntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
-        if (!state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof CouplingBlockEntity c) c.spill();
+        // Moved by a contraption (Create carries the block entity and its buffers along): nothing spills.
+        if (!moved && !state.is(now.getBlock()) && level.getBlockEntity(pos) instanceof CouplingBlockEntity c) c.spill();
         super.onRemove(state, level, pos, now, moved);
     }
 }
