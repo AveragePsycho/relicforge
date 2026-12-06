@@ -15047,6 +15047,12 @@ playtested; nobody has heard the sounds.**
   into its stone. Drawn as the held stone (`client/coupling/CouplingModel`, ModelData HELD) with an iron flange and a
   hub that turns while things pass (`CouplingRenderer`). Anything reading a frame's stone must go through
   `CouplingBlock.seen`. Not playtested.
+- **Ore crossing** (design C2 A): a Runeworks Wash takes Create crushed ores (`#create:crushed_raw_materials`) as one grit
+  of their furnace ingot (`WorksOps.washes`); a Crush never takes them (not raw ores), so each ore crosses one crushing
+  step. Create fan washing turns grit into washed grit one for one (`tools/gen_create_recipes.py` writes
+  `recipes/compat/create/splashing/*`, one per metal since grit keeps its metal in NBT; all behind `forge:mod_loaded`).
+  Relicforge adds no ores of its own, so Create's Crushing Wheels need no recipes of ours. The Mana Kiln already smelts
+  Create's crushed ores (any furnace recipe).
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
