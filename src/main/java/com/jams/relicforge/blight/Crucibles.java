@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightConduitBlock;
@@ -25,7 +28,6 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -1087,13 +1089,8 @@ public final class Crucibles extends SavedData {
 
     /** A thread of light spun from {@code from} to the block going up at {@code to}. */
     private static void thread(ServerLevel level, Crucible c, Vec3 from, Vec3 to) {
-        DustParticleOptions d = dust(c.aspect, 1.1f);
-        int n = Math.max(3, (int) (from.distanceTo(to) / 1.5));
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = from.lerp(to, i / (double) n);
-            level.sendParticles(d, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.END_ROD, to.x, to.y, to.z, 2, 0.3, 0.3, 0.3, 0.01);
+        SceneFx.tint(level, c.aspect.colour, SceneVerb.TRAIL, SceneLook.CHITIN, from, to, 0.2f, 2); // was a line of dust
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, to, 0.45f, 1); // was END_ROD
     }
 
     private static int unbuild(ServerLevel level, Crucible c, Standing s, int most) {
@@ -1110,8 +1107,8 @@ public final class Crucibles extends SavedData {
             done++;
             // It comes apart along its seams, flakes rising.
             if (done % 2 == 0) {
-                level.sendParticles(d, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
-                level.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 0.7, at.getZ() + 0.5, 1, 0.2, 0.1, 0.2, 0.04);
+                SceneFx.tint(level, c.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), 0.45f, 1); // was d
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 0.7, at.getZ() + 0.5), 0.3f, 1); // was END_ROD
             }
         }
         if (done > 0 && level.getGameTime() % 5 == 0) level.playSound(null, at, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1f, 0.5f);
@@ -1148,7 +1145,7 @@ public final class Crucibles extends SavedData {
             at.set(p);
             if (!level.getBlockState(at).is(ModBlocks.BLIGHT_LATTICE.get())) continue;
             level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
-            level.sendParticles(d, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 4, 0.35, 0.35, 0.35, 0.02);
+            SceneFx.tint(level, c.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), 0.525f, 1); // was d
         }
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.5f, 0.5f);
     }
@@ -1182,7 +1179,7 @@ public final class Crucibles extends SavedData {
             List<int[]> cells = conduits.get(k).cells();
             for (int i = (int) (t % 6); i < cells.size(); i += 6) {
                 int[] cell = cells.get(i);
-                level.sendParticles(d, c.origin.getX() + cell[0] + 0.5, c.origin.getY() + 0.45, c.origin.getZ() + cell[1] + 0.5, 1, 0.1, 0.02, 0.1, 0);
+                SceneFx.tint(level, c.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.origin.getX() + cell[0] + 0.5, c.origin.getY() + 0.45, c.origin.getZ() + cell[1] + 0.5), 0.2f, 1); // was d
             }
         }
     }

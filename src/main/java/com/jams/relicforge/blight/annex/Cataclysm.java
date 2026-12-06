@@ -1,10 +1,12 @@
 package com.jams.relicforge.blight.annex;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.network.AnnexReachPacket;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,7 +75,7 @@ final class Cataclysm {
             // One whose moment passed while no one was here (they left, or logged out) never lands unwarned.
             if ((long) reach[1] < now - 25) continue;
             Vec3 at = (Vec3) reach[0];
-            annex.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
+            SceneFx.play(annex, SceneVerb.SHATTER, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.5, at.z), 3f, 10); // was EXPLOSION_EMITTER
             annex.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.5f);
             for (ServerPlayer p : here) {
                 if (p.isCreative() || p.isSpectator() || p.position().distanceTo(at) > 4.5) continue;

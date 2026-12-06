@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.backrooms.FluorescentPanelBlock;
 import com.jams.relicforge.backrooms.GuestDoorBlock;
@@ -15,7 +18,6 @@ import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,7 +33,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +50,6 @@ import java.util.WeakHashMap;
  * goes back by itself, and a fresh state finds its doors again.
  */
 public final class HotelRoom implements RoomMoves {
-    private static final DustParticleOptions LAMPLIGHT = new DustParticleOptions(new Vector3f(1.0f, 0.8f, 0.45f), 1.4f);
-    private static final DustParticleOptions CARD = new DustParticleOptions(new Vector3f(0.95f, 0.93f, 0.88f), 1.2f);
     /** Its tells' colours (polish 11): lamplight, the card's white, brass gone amber for a warning. */
     private static final int LAMP = 0xFFCC73, PAPER = 0xF2EDE0, AMBER = 0xF2BF33;
 
@@ -201,18 +200,18 @@ public final class HotelRoom implements RoomMoves {
                 // The desk bell rings three times at the door it's coming out of (the glow is the client's); it fades where it stands.
                 Door d = st.door;
                 if (d != null && st.tell % 13 == 1) Tells.cue(sl, front(d), "hotel.service_bell");
-                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.SMOKE, h.getX(), h.getY(0.5), h.getZ(), 4, h.getBbWidth() * 0.4, h.getBbHeight() * 0.3, h.getBbWidth() * 0.4, 0.01);
+                if (h.tickCount % 5 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.VELVET, new Vec3(h.getX(), h.getY(0.5), h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.4 * 1.5), 1); // was SMOKE
             }
             case HotelMoves.DO_NOT_DISTURB -> {
                 // The card held up: white flecks over its head (the ring is the client's).
-                if (h.tickCount % 5 == 0) sl.sendParticles(CARD, h.getX(), h.getY() + h.getBbHeight() + 0.4, h.getZ(), 5, 0.3, 0.2, 0.3, 0);
+                if (h.tickCount % 5 == 0) SceneFx.tint(sl, 0xF2EEE0, SceneVerb.RISE, SceneLook.VELVET, new Vec3(h.getX(), h.getY() + h.getBbHeight() + 0.4, h.getZ()), 0.45f, 2); // was CARD
             }
             case HotelMoves.CHECK_OUT -> {
                 // The door in its chest opening: lamplight spilling out toward its quarry.
                 if (target != null && h.tickCount % 4 == 0) {
                     Vec3 dir = flat(target.position().subtract(h.position()));
                     Vec3 at = h.position().add(dir.scale(h.getBbWidth() * 0.6)).add(0, h.getBbHeight() * 0.55, 0);
-                    sl.sendParticles(LAMPLIGHT, at.x, at.y, at.z, 4, 0.25, 0.4, 0.25, 0);
+                    SceneFx.tint(sl, 0xFFCC73, SceneVerb.RISE, SceneLook.VELVET, at, 0.375f, 1); // was LAMPLIGHT
                 }
             }
             case HotelMoves.WAKE_UP_CALL -> {
@@ -225,7 +224,7 @@ public final class HotelRoom implements RoomMoves {
                 if (st.tell % 8 == 0) flicker(h, sl, st);
                 if (st.chandelier != null && st.tell % 10 == 0) {
                     Tells.cue(sl, Vec3.atCenterOf(st.chandelier), "hotel.chain_creak");
-                    sl.sendParticles(ParticleTypes.ASH, st.chandelier.getX() + 0.5, st.chandelier.getY() + 0.2, st.chandelier.getZ() + 0.5, 6, 0.3, 0.1, 0.3, 0);
+                    SceneFx.play(sl, SceneVerb.DRIP, SceneLook.VELVET, new Vec3(st.chandelier.getX() + 0.5, st.chandelier.getY() + 0.2, st.chandelier.getZ() + 0.5), 0.45f, 2); // was ASH
                 }
             }
             default -> {}
@@ -309,7 +308,7 @@ public final class HotelRoom implements RoomMoves {
             target.teleportTo(at.x, at.y, at.z);
             target.setDeltaMovement(d.dx() * 0.4, 0.2, d.dz() * 0.4);
             target.hurtMarked = true;
-            sl.sendParticles(LAMPLIGHT, from.x, from.y + 1, from.z, 16, 0.3, 0.6, 0.3, 0);
+            SceneFx.tint(sl, 0xFFCC73, SceneVerb.BURST, SceneLook.VELVET, new Vec3(from.x, from.y + 1, from.z), 0.45f, 5); // was LAMPLIGHT
             Tells.cue(sl, from, "hotel.checked_out", 0.6f, 1f);
             Tells.cue(sl, at, "hotel.checked_out");
             return;
@@ -363,7 +362,7 @@ public final class HotelRoom implements RoomMoves {
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, was), lamp.getX() + 0.5, mid, lamp.getZ() + 0.5,
                     (int) Math.ceil(half * 6), 0.3, half * 0.5, 0.3, 0);
         }
-        sl.sendParticles(LAMPLIGHT, c.x, c.y + 0.3, c.z, 24, DROP_RADIUS * 0.5, 0.2, DROP_RADIUS * 0.5, 0);
+        SceneFx.tint(sl, 0xFFCC73, SceneVerb.RING, SceneLook.VELVET, new Vec3(c.x, c.y + 0.3, c.z), (float) Math.max(0.2, DROP_RADIUS * 0.5 * 1.5), 8); // was LAMPLIGHT
         Tells.impact(h, c, DROP_RADIUS, AMBER, 0.7);
         Tells.cue(sl, c, "hotel.chandelier");
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * DROP_SCALE);
@@ -439,8 +438,7 @@ public final class HotelRoom implements RoomMoves {
 
     /** Lamplight in a doorway (once, as a door opens). */
     private static void doorway(ServerLevel sl, Door d, int n) {
-        sl.sendParticles(LAMPLIGHT, d.x() + 0.5 - d.dx() * 0.4, d.y() + 1, d.z() + 0.5 - d.dz() * 0.4, n,
-                d.dx() != 0 ? 0.1 : 0.4, 0.6, d.dz() != 0 ? 0.1 : 0.4, 0);
+        SceneFx.tint(sl, 0xFFCC73, SceneVerb.RISE, SceneLook.VELVET, new Vec3(d.x() + 0.5 - d.dx() * 0.4, d.y() + 1, d.z() + 0.5 - d.dz() * 0.4), (float) Math.max(0.2, Math.max(d.dx() != 0 ? 0.1 : 0.4, d.dz() != 0 ? 0.1 : 0.4) * 1.5), Math.max(1, Math.min(15, (n) / 3))); // was LAMPLIGHT
     }
 
     /** The nearest door to {@code at}, other than {@code not} if there's another. */

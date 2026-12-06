@@ -1,8 +1,11 @@
 package com.jams.relicforge.blight.block;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Tenders;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -41,7 +44,7 @@ public class BlightSleeperBlock extends BlightLitBlock {
         if (level instanceof ServerLevel sl && !state.getValue(EMPTY)) {
             // It dies in the wall: a click, its light going out.
             sl.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 0.8f, 1.6f);
-            sl.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0.01);
+            SceneFx.play(sl, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 1); // was SCULK_SOUL
         }
         super.playerWillDestroy(level, pos, state, player);
     }

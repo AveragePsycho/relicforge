@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightSleeperBlock;
@@ -14,7 +17,6 @@ import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -264,7 +266,7 @@ public final class Tenders {
         Blight.sovereign(t, strain, h.aspect, h.id);
         if (!level.addFreshEntity(t)) return null;
         level.playSound(null, t.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 0.7f, 1.4f);
-        level.sendParticles(dust(h.aspect.colour), at.x, at.y + 0.3, at.z, 6, 0.25, 0.25, 0.25, 0);
+        SceneFx.tint(level, h.aspect.colour, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.3, at.z), 0.375f, 2); // was dust(h.aspect.colour)
         return t;
     }
 
@@ -598,7 +600,7 @@ public final class Tenders {
         Hives.Hive h = Hives.of(level).byId(t.hive);
         if (h == null) {
             // Its Hive is dead: it comes apart.
-            level.sendParticles(ParticleTypes.SMOKE, t.getX(), t.getY() + 0.2, t.getZ(), 6, 0.2, 0.1, 0.2, 0.01);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(t.getX(), t.getY() + 0.2, t.getZ()), 0.3f, 2); // was SMOKE
             t.discard();
             return;
         }
@@ -731,7 +733,7 @@ public final class Tenders {
         }
         t.getLookControl().setLookAt(Vec3.atCenterOf(task.pos));
         t.act(1);
-        if (++t.worked % 3 == 0) level.sendParticles(ParticleTypes.FALLING_HONEY, task.pos.getX() + 0.5, task.pos.getY() + 0.5, task.pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+        if (++t.worked % 3 == 0) SceneFx.play(level, SceneVerb.DRIP, SceneLook.CHITIN, new Vec3(task.pos.getX() + 0.5, task.pos.getY() + 0.5, task.pos.getZ() + 0.5), 0.45f, 1); // was FALLING_HONEY
         if (t.worked >= 10) {
             level.setBlock(task.pos, ModBlocks.BLIGHT_RESIN.get().defaultBlockState(), 3);
             level.playSound(null, task.pos, SoundEvents.HONEY_BLOCK_PLACE, SoundSource.HOSTILE, 1, 0.6f);
@@ -896,7 +898,7 @@ public final class Tenders {
         t.worked++;
         t.act(0.5f + 0.5f * (float) Math.sin(t.worked * 0.8));
         if (t.worked % 4 == 0) {
-            level.sendParticles(ParticleTypes.CRIT, s.pos.getX() + 0.5, s.pos.getY() + 0.2, s.pos.getZ() + 0.5, 3, 0.2, 0.1, 0.2, 0.05);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.CHITIN, new Vec3(s.pos.getX() + 0.5, s.pos.getY() + 0.2, s.pos.getZ() + 0.5), 0.3f, 1); // was CRIT
             level.playSound(null, s.pos, SoundEvents.SCULK_BLOCK_STEP, SoundSource.HOSTILE, 0.5f, 0.6f);
         }
         if (t.worked >= 40) {
@@ -1268,7 +1270,7 @@ public final class Tenders {
             }
             List<BlightTender> parts = there.size() >= Tender.ASSEMBLY ? there : new ArrayList<>(there) {{ addAll(coming); }};
             for (BlightTender t : parts) {
-                level.sendParticles(dust(h.aspect.colour), t.getX(), t.getY() + 0.2, t.getZ(), 4, 0.1, 0.1, 0.1, 0);
+                SceneFx.tint(level, h.aspect.colour, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(t.getX(), t.getY() + 0.2, t.getZ()), 0.2f, 1); // was dust(h.aspect.colour)
                 t.discard();
             }
             for (BlightTender t : coming) if (!parts.contains(t)) done(t);
@@ -1375,10 +1377,7 @@ public final class Tenders {
     /** A Mender's thread of light from its needle to the block it draws back in. */
     private static void thread(ServerLevel level, BlightTender t, BlockPos to, int colour) {
         Vec3 a = t.position().add(t.getLookAngle().scale(0.3)).add(0, 0.15, 0), b = Vec3.atCenterOf(to);
-        for (int i = 0; i <= 6; i++) {
-            Vec3 q = a.lerp(b, i / 6.0);
-            level.sendParticles(dust(colour), q.x, q.y, q.z, 1, 0, 0, 0, 0);
-        }
+        SceneFx.tint(level, colour, SceneVerb.TRAIL, SceneLook.CHITIN, a, b, 0.3f, 1); // was a line of dust
     }
 
     /** For tests and the debug command: a woken Tender's NBT (unused but kept for symmetry with other systems). */

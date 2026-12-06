@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.spine.Spine;
 import com.jams.relicforge.core.blight.Strain;
@@ -11,7 +15,6 @@ import com.jams.relicforge.party.Crews;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -122,8 +125,7 @@ public final class Couriers {
     }
 
     private static void fade(ServerLevel level, AnnexConstruct a) {
-        level.sendParticles(ParticleTypes.END_ROD, a.getX(), a.getY() + a.getBbHeight() / 2, a.getZ(), 30, a.getBbWidth() / 2, a.getBbHeight() / 2,
-                a.getBbWidth() / 2, 0.05);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(a.getX(), a.getY() + a.getBbHeight() / 2, a.getZ()), (float) Math.max(0.2, a.getBbWidth() / 2 * 1.5), 10); // was END_ROD
         STRUCK.remove(a.getUUID());
         a.discard();
     }

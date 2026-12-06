@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.cradle;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -13,8 +16,6 @@ import com.jams.relicforge.interstice.IntersticeRegistry;
 import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.support.Allies;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,7 +29,6 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -48,7 +48,6 @@ public final class CradleFx {
     private CradleFx() {}
 
     /** The strands' grey, a little blue. */
-    static final DustParticleOptions STRAND = new DustParticleOptions(new Vector3f(0.62f, 0.66f, 0.76f), 0.8f);
 
     /** Creatures on a leash: where it's tied, how long, until when, and whether the leash is drawn to a block. */
     private static final Map<UUID, Tie> TIED = new ConcurrentHashMap<>();
@@ -69,12 +68,13 @@ public final class CradleFx {
 
     /** A strand's particles from {@code a} to {@code b}. */
     public static void strand(ServerLevel level, Vec3 a, Vec3 b, double sag) {
-        Vec3 d = b.subtract(a);
-        int n = (int) Math.max(2, Math.min(48, d.length() * 2));
-        for (int i = 0; i <= n; i++) {
-            double t = i / (double) n;
+        // its sag as four straight runs (was a STRAND dust packet every half block)
+        Vec3 d = b.subtract(a), last = a;
+        for (int i = 1; i <= 4; i++) {
+            double t = i / 4.0;
             Vec3 p = a.add(d.scale(t)).add(0, -sag * 4 * t * (1 - t), 0);
-            level.sendParticles(STRAND, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, last, p, 0.2f, 1);
+            last = p;
         }
     }
 
@@ -120,7 +120,7 @@ public final class CradleFx {
             EffectPrimitives.apply(ctx, hit, target, target.position());
             EffectPrimitives.apply(ctx, hit, o, o.position());
             Vec3 m = target.position().add(o.position()).scale(0.5);
-            level.sendParticles(ParticleTypes.CRIT, m.x, m.y + 1, m.z, 20, 0.4, 0.4, 0.4, 0.3);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.THREAD, new Vec3(m.x, m.y + 1, m.z), 0.6f, 7); // was CRIT
             RelicSounds.play(level, m.x, m.y, m.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1f, 0.6f);
         });
     }
@@ -133,7 +133,7 @@ public final class CradleFx {
                 for (MobEffectInstance m : new ArrayList<>(target.getActiveEffects())) {
                     if (!m.getEffect().isBeneficial()) continue;
                     target.removeEffect(m.getEffect());
-                    level.sendParticles(STRAND, target.getX(), target.getY() + target.getBbHeight(), target.getZ(), 8, 0.3, 0.2, 0.3, 0);
+                    SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, new Vec3(target.getX(), target.getY() + target.getBbHeight(), target.getZ()), 0.45f, 3); // was STRAND
                     RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 0.8f, 1.4f);
                     break;
                 }

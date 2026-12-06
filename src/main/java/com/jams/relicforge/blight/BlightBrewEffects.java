@@ -1,10 +1,13 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.alchemy.BlightBrews;
 import com.jams.relicforge.core.blight.Strain;
 import com.jams.relicforge.registry.AlchemyEffects;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -64,13 +67,13 @@ public final class BlightBrewEffects {
         if (s == null) return;
         if (s.stage() == Strain.INFECTED) {
             Blight.clear(mob);
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mob.getX(), mob.getY() + mob.getBbHeight() * 0.6, mob.getZ(), 12, 0.4, 0.4, 0.4, 0);
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(mob.getX(), mob.getY() + mob.getBbHeight() * 0.6, mob.getZ()), 0.6f, 4); // was HAPPY_VILLAGER
             level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.ZOMBIE_VILLAGER_CURE, SoundSource.NEUTRAL, 0.6f, 1.4f);
             return;
         }
         double sear = BlightBrews.sear(tier) * strength * (BlightForms.lord(mob) ? 0.5 : 1);
         mob.hurt(mob.damageSources().indirectMagic(source, source), (float) sear);
-        level.sendParticles(ParticleTypes.WHITE_ASH, mob.getX(), mob.getY() + mob.getBbHeight() * 0.6, mob.getZ(), 30, 0.4, 0.5, 0.4, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(mob.getX(), mob.getY() + mob.getBbHeight() * 0.6, mob.getZ()), 0.6f, 10); // was WHITE_ASH
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1f, 0.6f);
     }
 }

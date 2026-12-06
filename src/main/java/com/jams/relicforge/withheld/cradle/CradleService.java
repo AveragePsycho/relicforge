@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.cradle;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -212,7 +215,7 @@ public final class CradleService {
         if (first == null || first.until() < now || first.level() != level || first.end().gone()
                 || first.end().at().distanceTo(at) > CradleRules.LONGEST || first.end().key().equals(end.key())) {
             PENDING.put(p.getUUID(), new Pending(level, end, now + 400));
-            level.sendParticles(CradleFx.STRAND, at.x, at.y, at.z, 10, 0.15, 0.15, 0.15, 0);
+            SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, at, 0.225f, 3); // was CradleFx.STRAND
             RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.LEASH_KNOT_PLACE, SoundSource.PLAYERS, 0.9f, 1.3f);
             return;
         }
@@ -253,7 +256,7 @@ public final class CradleService {
             }
         }
         Vec3 m = a.add(b).scale(0.5);
-        s.level().sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK, m.x, m.y, m.z, 3, 0.3, 0.3, 0.3, 0);
+        SceneFx.play(s.level(), SceneVerb.BURST, SceneLook.THREAD, m, 0.45f, 1); // was net.minecraft.core.particles.SWEEP_ATTACK
         RelicSounds.play(s.level(), m.x, m.y, m.z, SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 1.4f, 0.7f);
     }
 
@@ -385,7 +388,7 @@ public final class CradleService {
                     e.teleportTo(last.x, last.y, last.z);
                     e.setDeltaMovement(0, 0, 0);
                     e.hurtMarked = true;
-                    owner.serverLevel().sendParticles(CradleFx.STRAND, e.getX(), e.getY() + 1, e.getZ(), 12, 0.3, 0.5, 0.3, 0);
+                    SceneFx.play(owner.serverLevel(), SceneVerb.TRAIL, SceneLook.THREAD, new Vec3(e.getX(), e.getY() + 1, e.getZ()), 0.45f, 4); // was CradleFx.STRAND
                 }
             }
         }

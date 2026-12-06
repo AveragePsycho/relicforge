@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightConduitBlock;
@@ -14,8 +17,6 @@ import com.jams.relicforge.dimension.ModDimensions;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -37,7 +38,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -454,16 +454,16 @@ public final class Convergences extends SavedData {
                 b = new V3(o.getX() + 0.5, o.getY() + 1.5, o.getZ() + 0.5);
             }
             int col = c.aspects.get(Math.min(i + 1, c.aspects.size() - 1)).colour;
-            DustParticleOptions dust = new DustParticleOptions(new Vector3f(((col >> 16) & 255) / 255f, ((col >> 8) & 255) / 255f, (col & 255) / 255f), 4f);
             int points = Math.max(24, (int) (Math.hypot(b.x() - a.x(), b.z() - a.z()) / 6));
             double pulse = (now / 10 % 30) / 30.0;
-            for (int k = 0; k <= points; k++) {
-                V3 at = HegemonSpawn.arc(a, b, k / (double) points);
-                for (ServerPlayer p : watching) level.sendParticles(p, dust, true, at.x(), at.y(), at.z(), 1, 0.2, 0.2, 0.2, 0);
+            // The arc as six straight trails, one cue each (was one dust mote per point).
+            for (int k = 0; k < 6; k++) {
+                V3 u = HegemonSpawn.arc(a, b, k / 6.0), w = HegemonSpawn.arc(a, b, (k + 1) / 6.0);
+                for (ServerPlayer p : watching) SceneFx.tintTo(p, col, SceneVerb.TRAIL, SceneLook.CHITIN, new Vec3(u.x(), u.y(), u.z()), new Vec3(w.x(), w.y(), w.z()), 0.3f, Math.max(1, points / 24));
             }
             // A bright pulse running along it, Heart to Heart (or into the Spire).
             V3 at = HegemonSpawn.arc(a, b, pulse);
-            for (ServerPlayer p : watching) level.sendParticles(p, ParticleTypes.END_ROD, true, at.x(), at.y(), at.z(), 3, 0.3, 0.3, 0.3, 0.01);
+            for (ServerPlayer p : watching) SceneFx.tintTo(p, 0, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.x(), at.y(), at.z()), new Vec3(at.x(), at.y(), at.z()), 0.45f, 1); // was END_ROD
         }
     }
 
@@ -508,8 +508,7 @@ public final class Convergences extends SavedData {
             }
             if (y % 6 == 0) level.playSound(null, c.base.above(Math.max(0, y)), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 4f, 0.4f + y * 0.01f);
             if (y >= 0 && y % 2 == 0) {
-                level.sendParticles(ParticleTypes.SCULK_SOUL, c.base.getX() + 0.5, c.base.getY() + y, c.base.getZ() + 0.5, 12,
-                        plan.radiusAt(y) * 0.6, 0.5, plan.radiusAt(y) * 0.6, 0.02);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.base.getX() + 0.5, c.base.getY() + y, c.base.getZ() + 0.5), (float) Math.max(0.2, plan.radiusAt(y) * 0.6 * 1.5), 4); // was SCULK_SOUL
             }
             c.layer++;
             cs.setDirty();
@@ -699,7 +698,7 @@ public final class Convergences extends SavedData {
                 BlockPos mid = c.base.above(Math.max(0, y));
                 level.playSound(null, mid, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 4f, 0.5f);
                 double w = plan.radiusAt(Math.max(0, y)) * 0.6;
-                level.sendParticles(ParticleTypes.SCULK_SOUL, mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5, 10, w, 0.5, w, 0.02);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5), (float) Math.max(0.2, w * 1.5), 3); // was SCULK_SOUL
             }
             c.fall--;
             cs.setDirty();

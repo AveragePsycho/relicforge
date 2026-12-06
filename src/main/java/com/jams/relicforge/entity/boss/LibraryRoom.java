@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.backrooms.BackroomsVariantBlock;
 import com.jams.relicforge.backrooms.LibraryNoise;
@@ -21,7 +24,6 @@ import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -44,7 +46,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -69,10 +70,6 @@ import java.util.WeakHashMap;
  * Everything else is transient: the cards in flight end, and what it lends the room goes back by itself.
  */
 public final class LibraryRoom implements RoomMoves {
-    private static final DustParticleOptions PAPER = new DustParticleOptions(new Vector3f(0.95f, 0.93f, 0.86f), 0.9f);
-    private static final DustParticleOptions HUSH = new DustParticleOptions(new Vector3f(0.75f, 0.85f, 0.95f), 1.2f);
-    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.55f, 0.08f, 0.1f), 1.1f);
-    private static final DustParticleOptions LAMP = new DustParticleOptions(new Vector3f(0.35f, 0.85f, 0.45f), 1.0f);
     /** Its tells' colours (polish 11): the hush's pale blue, an index card, the stamp's ink, shelf dust, the glyphs it reads. */
     private static final int HUSH_C = 0xBFD9F2, PAPER_C = 0xF2EDDB, INK_C = 0x8C141A, SHELF_C = 0x8C6133, GLYPH_C = 0x9D7CFF;
     /** Slots: each card in flight has its own, from this one up. */
@@ -258,7 +255,7 @@ public final class LibraryRoom implements RoomMoves {
                 h.setTarget(loudest);
                 st.heard = null;
                 // Its lamp flares and it turns its head to the sound.
-                sl.sendParticles(LAMP, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 10, 0.3, 0.2, 0.3, 0);
+                SceneFx.tint(sl, 0x5AD873, SceneVerb.FLICKER, SceneLook.PAPER, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), 0.45f, 3); // was LAMP
                 Tells.cue(h, "library.heard");
             }
         }
@@ -371,13 +368,12 @@ public final class LibraryRoom implements RoomMoves {
             case LibraryMoves.SHUSH -> {
                 // A long hiss; breath curling out along the cone (the cone itself is the client's, Tells.cone).
                 if (st.tell % 10 == 0) Tells.cue(h, "library.hiss");
-                if (st.aim != null && h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.CLOUD, mouth.x + st.aim.x, mouth.y, mouth.z + st.aim.z, 0,
-                        st.aim.x, -0.05, st.aim.z, 0.25);
+                if (st.aim != null && h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.JET, SceneLook.PAPER, new Vec3(mouth.x + st.aim.x, mouth.y, mouth.z + st.aim.z), new Vec3(mouth.x + st.aim.x, mouth.y, mouth.z + st.aim.z).add(st.aim.x, -0.05, st.aim.z), 0.4f, 1); // was CLOUD
             }
             case LibraryMoves.CARD_FAN -> {
                 // Drawers sliding open: pale cards riffling at its chest.
                 if (st.tell % 5 == 0) Tells.cue(h, "library.riffle");
-                if (h.tickCount % 4 == 0) sl.sendParticles(PAPER, h.getX(), h.getY(0.55), h.getZ(), 6, h.getBbWidth() * 0.35, 0.3, h.getBbWidth() * 0.35, 0);
+                if (h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.RISE, SceneLook.PAPER, new Vec3(h.getX(), h.getY(0.55), h.getZ()), (float) Math.max(0.2, h.getBbWidth() * 0.35 * 1.5), 2); // was PAPER
             }
             case LibraryMoves.AVALANCHE -> {
                 // The shelf creaks and sheds dust; the strip it'll fall across is the client's lane (Tells.lane).
@@ -397,7 +393,7 @@ public final class LibraryRoom implements RoomMoves {
                 if (st.tell % 8 == 0) Tells.cue(h, "library.page");
                 if (target != null && h.tickCount % 4 == 0) {
                     Vec3 from = target.position().add(0, target.getBbHeight() * 0.6, 0);
-                    sl.sendParticles(ParticleTypes.ENCHANT, from.x, from.y, from.z, 6, 0.3, 0.4, 0.3, 0.5);
+                    SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.PAPER, from, 0.45f, 2); // was ENCHANT
                 }
             }
             default -> {}
@@ -433,7 +429,7 @@ public final class LibraryRoom implements RoomMoves {
             if (d > SHUSH_RANGE + h.getBbWidth() * 0.5 || Math.abs(to.y) > 4) continue;
             if (d > 1 && Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, flat(to).dot(aim))))) > SHUSH_ANGLE) continue;
             p.addEffect(new MobEffectInstance(ModEffects.SILENCED.get(), SILENCE_TICKS, 0), h);
-            sl.sendParticles(HUSH, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 10, 0.25, 0.1, 0.25, 0);
+            SceneFx.tint(sl, 0xC0D8F0, SceneVerb.RISE, SceneLook.PAPER, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ()), 0.375f, 3); // was HUSH
             // A hush over them while they're Silenced (and its next blow on them lands harder).
             Tells.mark(h, p, Tells.HUSH, HUSH_C, SILENCE_TICKS);
             StringTag id = StringTag.valueOf(p.getStringUUID());
@@ -461,7 +457,7 @@ public final class LibraryRoom implements RoomMoves {
         shushed.remove(id);
         h.roomData().put("Shushed", shushed);
         if (!victim.hasEffect(ModEffects.SILENCED.get())) return amount;
-        sl.sendParticles(HUSH, victim.getX(), victim.getY(0.6), victim.getZ(), 16, 0.3, 0.4, 0.3, 0.05);
+        SceneFx.tint(sl, 0xC0D8F0, SceneVerb.BURST, SceneLook.PAPER, new Vec3(victim.getX(), victim.getY(0.6), victim.getZ()), 0.45f, 5); // was HUSH
         Tells.unmark(h, victim);
         Tells.impact(h, victim.position(), 1.5, HUSH_C, 0.35);
         Tells.cue(sl, victim.position(), "library.hush_blow");
@@ -496,7 +492,7 @@ public final class LibraryRoom implements RoomMoves {
                 c.pos = c.pos.add(c.vel.scale(1 / 3.0));
                 BlockPos at = BlockPos.containing(c.pos);
                 if (!sl.isLoaded(at) || !sl.getBlockState(at).getCollisionShape(sl, at).isEmpty()) {
-                    sl.sendParticles(PAPER, c.pos.x, c.pos.y, c.pos.z, 4, 0.1, 0.1, 0.1, 0.02);
+                    SceneFx.play(sl, SceneVerb.BURST, SceneLook.PAPER, c.pos, 0.2f, 1); // was PAPER
                     done = true;
                     break;
                 }
@@ -504,7 +500,7 @@ public final class LibraryRoom implements RoomMoves {
                     if (h.spares(e) || c.hit.contains(e.getId()) || e instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
                     c.hit.add(e.getId());
                     e.hurt(sl.damageSources().mobProjectile(h, h), damage);
-                    sl.sendParticles(PAPER, c.pos.x, c.pos.y, c.pos.z, 6, 0.15, 0.15, 0.15, 0.05);
+                    SceneFx.play(sl, SceneVerb.BURST, SceneLook.PAPER, c.pos, 0.225f, 2); // was PAPER
                     if (++c.pierced > CARD_PIERCE) {
                         done = true;
                         break;
@@ -645,7 +641,7 @@ public final class LibraryRoom implements RoomMoves {
         fines.putLong(p.getStringUUID(), sl.getGameTime());
         h.roomData().put("Fines", fines);
         p.addEffect(new MobEffectInstance(ModEffects.MARKED.get(), FINE_SECONDS * 20, 0), h);
-        sl.sendParticles(INK, p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ(), 14, 0.3, 0.1, 0.3, 0);
+        SceneFx.tint(sl, 0x8C1418, SceneVerb.DRIP, SceneLook.PAPER, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.4, p.getZ()), 0.45f, 5); // was INK
         // The ink stays over them till they pay (hit it) or the fine runs out.
         Tells.mark(h, p, Tells.INK, INK_C, FINE_SECONDS * 20 + 20);
         Tells.impact(h, p.position(), 1.2, INK_C, 0.2);
@@ -679,7 +675,7 @@ public final class LibraryRoom implements RoomMoves {
             if (secs < 1) continue;
             float fine = (float) (Math.min(FINE_MOST, FINE_STEP * secs) * (1 + 0.15 * h.stage()));
             p.hurt(sl.damageSources().indirectMagic(h, h), fine);
-            sl.sendParticles(INK, p.getX(), p.getY() + p.getBbHeight() + 0.3, p.getZ(), 4, 0.2, 0.1, 0.2, 0);
+            SceneFx.tint(sl, 0x8C1418, SceneVerb.DRIP, SceneLook.PAPER, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.3, p.getZ()), 0.3f, 1); // was INK
             if (p instanceof ServerPlayer sp) {
                 sp.displayClientMessage(Component.translatable("message.relicforge.library.fine",
                         String.format(java.util.Locale.ROOT, "%.1f", fine)).withStyle(ChatFormatting.DARK_RED), true);
@@ -750,7 +746,7 @@ public final class LibraryRoom implements RoomMoves {
         CastContext ctx = CastContext.of(h, g, profile, h.castPower() * REWRITE_POWER, false, 0)
                 .aimed(BearerService.aim(h, target, g, profile));
         Tells.cue(h, "library.rewritten");
-        sl.sendParticles(ParticleTypes.ENCHANT, h.getX(), h.getY(0.7), h.getZ(), 30, 0.5, 0.6, 0.5, 0.8);
+        SceneFx.play(sl, SceneVerb.RISE, SceneLook.PAPER, new Vec3(h.getX(), h.getY(0.7), h.getZ()), 0.75f, 10); // was ENCHANT
         EffectRunner.fire(ctx);
     }
 

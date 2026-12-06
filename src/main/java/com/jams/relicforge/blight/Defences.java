@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightTetherBlock;
 import com.jams.relicforge.blight.block.BlightThornBlock;
@@ -18,7 +21,6 @@ import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -239,7 +241,7 @@ public final class Defences {
                             // Its pylon is down: this section falls.
                             level.removeBlock(q, false);
                             if (y == 0 || level.getRandom().nextInt(3) == 0)
-                                level.sendParticles(dust(h, 1.4f), q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+                                SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5), 0.45f, 1); // was dust(h, 1.4f)
                             if (y == 0) level.playSound(null, q, SoundEvents.HONEY_BLOCK_BREAK, SoundSource.HOSTILE, 1f, 0.5f);
                         }
                     }
@@ -394,7 +396,7 @@ public final class Defences {
         level.setBlock(pos, state.setValue(BlightThornBlock.PHASE, 1), 3);
         level.scheduleTick(pos, state.getBlock(), Defence.THORN_FLARE);
         level.playSound(null, pos, SoundEvents.SCULK_CLICKING, SoundSource.HOSTILE, 1.2f, 1.6f);
-        level.sendParticles(dust(hold != null ? hold[1] : h.aspect.colour, 1.1f), pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 8, 0.3, 0.02, 0.3, 0);
+        SceneFx.tint(level, (hold != null ? hold[1] : h.aspect.colour), SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5), 0.45f, 3); // was dust(hold != null ? hold[1] : h.aspect.colour, 1.1f)
     }
 
     /** A thorn cell's next phase: flaring to spiked (hurting whatever stands on it), spiked to resting, resting to quiet. */
@@ -509,7 +511,7 @@ public final class Defences {
         shard.setup(muzzle, at, colour, hive, strain);
         level.addFreshEntity(shard);
         level.playSound(null, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.HOSTILE, 2f, 0.5f);
-        level.sendParticles(dust(colour, 1.4f), muzzle.x, muzzle.y, muzzle.z, 10, 0.2, 0.2, 0.2, 0.02);
+        SceneFx.tint(level, colour, SceneVerb.BURST, SceneLook.CHITIN, muzzle, 0.3f, 3); // was dust(colour, 1.4f)
     }
 
     // --- in a Hold (rf233) ------------------------------------------------------------------------------------------
@@ -574,8 +576,8 @@ public final class Defences {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 2f, 0.6f);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.8f, 1.6f);
         show(level, at, 48, BlightStrikePacket.ring(at.x, at.y + 0.15, at.z, c, Defence.MORTAR_RING, 0, 14, 0, 0.12));
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.5, at.z, 30, 0.8, 0.4, 0.8, 0.4);
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.5, at.z), 1.2f, 10); // was ELECTRIC_SPARK
+        SceneFx.play(level, SceneVerb.SHATTER, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.5, at.z), 2f, 6); // was EXPLOSION
         double r = Defence.MORTAR_RING;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 2, r), e -> !kin(e))) {
             double dx = e.getX() - at.x, dz = e.getZ() - at.z, d = Math.sqrt(dx * dx + dz * dz);
@@ -607,7 +609,7 @@ public final class Defences {
             st.portAt.put(key, now + Defence.SENTRY_EVERY);
             level.playSound(null, p, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.5f, 1.4f);
             level.playSound(null, p, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 1.2f);
-            level.sendParticles(dust(h, 1.2f), p.getX() + 0.5, p.getY() + 0.8, p.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(p.getX() + 0.5, p.getY() + 0.8, p.getZ() + 0.5), 0.45f, 5); // was dust(h, 1.2f)
         }
     }
 
@@ -663,10 +665,8 @@ public final class Defences {
                 s.zapAt = s.tickCount + Defence.SENTRY_ZAP_EVERY;
                 t.hurt(level.damageSources().indirectMagic(s, s), Defence.sentryDamage(s.strain));
                 Vec3 a = s.position().add(0, 0.35, 0), b = t.position().add(0, t.getBbHeight() * 0.6, 0);
-                for (double k = 0; k <= 1; k += 0.1) {
-                    Vec3 q = a.lerp(b, k);
-                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0);
-                }
+                SceneFx.play(level, SceneVerb.TRAIL, SceneLook.CHITIN, a, b, 0.2f, 2); // was a line of ELECTRIC_SPARK
+                SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, b, 0.3f, 1);
                 level.playSound(null, s.blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 1.5f, 2f);
             }
             return;
@@ -706,7 +706,7 @@ public final class Defences {
                 // The Apex brightens: light up its spine and round its plinth.
                 int top = HivePlan.apexHeight(apex.shapeStrain);
                 for (int y = HivePlan.PLINTH_TOP; y <= top; y += 3)
-                    level.sendParticles(dust(h, 1.8f), h.heart.getX() + 0.5, h.heart.getY() + apex.y + y, h.heart.getZ() + 0.5, 3, 1.2, 0.8, 1.2, 0);
+                    SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(h.heart.getX() + 0.5, h.heart.getY() + apex.y + y, h.heart.getZ() + 0.5), 1.8f, 1); // was dust(h, 1.8f)
                 show(level, Vec3.atBottomCenterOf(h.heart), field + 64, BlightStrikePacket.ring(h.heart.getX() + 0.5, h.heart.getY() + apex.y + 0.2,
                         h.heart.getZ() + 0.5, h.aspect.colour, r0 + 0.6, 0, 30, 0, 0.12));
             }

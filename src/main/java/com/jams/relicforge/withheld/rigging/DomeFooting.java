@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.rigging;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
@@ -167,7 +170,7 @@ public final class DomeFooting implements Vaults.Builder {
         f.setHealth(f.getMaxHealth());
         f.getPersistentData().putBoolean(FLYMAN, true);
         level.addFreshEntity(f);
-        level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + up - 1, at.getZ() + 0.5, 30, 1, 0.2, 1, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.ROPE_DUST, new Vec3(at.getX() + 0.5, at.getY() + up - 1, at.getZ() + 0.5), 1.5f, 10); // was CLOUD
         RiggingFx.rope(level, new Vec3(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5), f.position().add(0, f.getBbHeight(), 0));
         return f;
     }
@@ -214,7 +217,7 @@ public final class DomeFooting implements Vaults.Builder {
         Vec3 at = target.position();
         Vec3 top = RiggingFx.anchor(level, at);
         RiggingFx.rope(level, top, top.add(0, -1.5, 0));
-        level.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.05, at.z, 16, 0.8, 0, 0.8, 0);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.ROPE_DUST, new Vec3(at.x, at.y + 0.05, at.z), 1.2f, 5); // was SMOKE
         RelicSounds.play(level, top.x, top.y, top.z, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.HOSTILE, 1f, 0.8f);
         int ticks = RiggingRules.fallTicks(top.y - at.y) + 10;
         com.jams.relicforge.effect.RelicScheduler.later(ticks, () -> {
@@ -253,14 +256,12 @@ public final class DomeFooting implements Vaults.Builder {
         int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, door.getX(), door.getZ() + 6);
         BlockPos sky = new BlockPos(door.getX(), gy, door.getZ() + 6);
         if (!level.isRaining() && wrongShadow(level.getDayTime())) {
-            net.minecraft.core.particles.DustParticleOptions shade = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.04f, 0.04f, 0.06f), 2.2f);
-            for (int dx = 2; dx <= 14; dx++)
-                for (int dz = 2; dz <= 10; dz++) {
-                    if (Math.abs(dz - 6) > 1 + (14 - dx) / 6 || level.random.nextInt(3) != 0) continue;
-                    int x = door.getX() + dx, z = door.getZ() + dz;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                    level.sendParticles(shade, x + level.random.nextDouble(), y + 0.05, z + level.random.nextDouble(), 1, 0, 0, 0, 0);
-                }
+            // the wrong shadow: ink seeping out over the ground east of the door (was a dust packet per block of it)
+            for (int dx : new int[] {4, 9}) {
+                int x = door.getX() + dx, z = door.getZ() + 6;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(x + 0.5, y + 0.05, z + 0.5), dx < 6 ? 2.5f : 1.8f, 5);
+            }
             return;
         }
         if (!level.isRaining() || !level.getBiome(sky).value().hasPrecipitation()) return;

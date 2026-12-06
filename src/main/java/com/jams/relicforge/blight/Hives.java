@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
@@ -643,10 +647,10 @@ public final class Hives extends SavedData {
             }
         }
         if (spot == null) spot = h.heart.above();
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(mob.getX(), mob.getY() + 1, mob.getZ()), 0.6f, 13); // was REVERSE_PORTAL
         mob.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
         mob.getNavigation().stop();
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.4, 0.8, 0.4, 0.05);
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(mob.getX(), mob.getY() + 1, mob.getZ()), 0.6f, 13); // was REVERSE_PORTAL
         level.playSound(null, spot, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
@@ -1022,12 +1026,8 @@ public final class Hives extends SavedData {
      */
     static void stirredTell(ServerLevel level, Hive h, long now) {
         double x = h.heart.getX() + 0.5, y = h.heart.getY() + 0.6, z = h.heart.getZ() + 0.5;
-        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_CHARGE_POP, x, y, z, 10, 0.5, 0.5, 0.5, 0.02);
-        for (int i = 0; i < 6; i++) {
-            double a = (now / 40 % 12) * 0.52 + i * Math.PI / 3, d = 2 + (now / 40 % 4) * 1.5;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, x + Math.cos(a) * d, h.heart.getY() + 0.2,
-                    z + Math.sin(a) * d, 1, 0.1, 0, 0.1, 0.01);
-        }
+        SceneFx.play(level, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(x, y, z), 0.75f, 3); // was SCULK_CHARGE_POP
+        SceneFx.play(level, SceneVerb.RING, SceneLook.CHITIN, new Vec3(x, h.heart.getY() + 0.2, z), (float) (2 + (now / 40 % 4) * 1.5), 2); // was six SCULK_SOUL
         level.playSound(null, h.heart, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.2f, 1.3f);
     }
 
@@ -1042,8 +1042,7 @@ public final class Hives extends SavedData {
         int pace = pace(level);
         int strain = h.strain(now), r = h.radius();
         boolean sealed = h.sealed(now);
-        if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
-                h.heart.getZ() + 0.5, 12, 0.6, 0.6, 0.6, 0.4);
+        if (sealed) SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(h.heart.getX() + 0.5, h.heart.getY() + 1.2, h.heart.getZ() + 0.5), 0.9f, 4); // was ENCHANT
         else veins(level, hs, h, r);
         if (h.stirred() && !sealed) stirredTell(level, h, now);
         if (!Outposts.is(level)) {

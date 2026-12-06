@@ -166,6 +166,10 @@ class QuillTest {
             return shelf.size();
         }
 
+        public boolean same(Hand h) {
+            return !shelf.isEmpty() && shelf.peek().item.equals(h.item);
+        }
+
         double charge = 100, vented;
 
         public double draw(double want) {

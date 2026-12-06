@@ -476,7 +476,7 @@ public final class WorksRuntime {
             Map<Long, ModuleKind> kinds = new HashMap<>();
             for (Node b : c.modules) {
                 ModuleState bm = b.ins.module;
-                if (b == a || taken.contains(b) || bm == null || bm.formed == null || !bm.formed.ok() || !compoundable(b.kind())) continue;
+                if (b == a || taken.contains(b) || bm == null || bm.formed == null || !bm.formed.ok() || !partnerable(b.kind())) continue;
                 if (bm.grid != null && bm.grid.seal() != null || !b.ins.needsWrit || !WritService.lang(b.ins, b.kind())) continue;
                 if (!a.ins.owner.equals(b.ins.owner) && !com.jams.relicforge.party.Crews.of(c.level.getServer()).same(a.ins.owner, b.ins.owner)) continue;
                 boolean any = false;
@@ -518,6 +518,11 @@ public final class WorksRuntime {
     /** Whether a module of {@code kind} can share a compound wall: an item module working stack by stack, with no loop of its own. */
     private static boolean compoundable(ModuleKind kind) {
         return kind.handlesItems && !kind.grand() && kind != ModuleKind.TENDER && !WorksQuill.looped(kind);
+    }
+
+    /** A module another's wall can run onto as a partner: a looped one too, its Deed I its loop, fed from the host's buffer. */
+    private static boolean partnerable(ModuleKind kind) {
+        return compoundable(kind) || kind.handlesItems && WorksQuill.looped(kind);
     }
 
     /** The box round a formed grand work's blocks, two out, where the frames it reads hang. */
