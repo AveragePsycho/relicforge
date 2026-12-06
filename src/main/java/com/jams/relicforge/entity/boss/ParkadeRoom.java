@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.backrooms.FluorescentPanelBlock;
 import com.jams.relicforge.backrooms.ParkedCarBlock;
 import com.jams.relicforge.backrooms.ShopWindowBlock;
@@ -15,7 +18,6 @@ import com.jams.relicforge.registry.ModEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -27,7 +29,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -43,8 +44,6 @@ import java.util.WeakHashMap;
  * Display, Car Alarm and Exhaust. Its stages take the parked cars (the bays go empty), the lamps, then the ticket booth.
  */
 public final class ParkadeRoom implements RoomMoves {
-    private static final DustParticleOptions SODIUM = new DustParticleOptions(new Vector3f(1.0f, 0.62f, 0.15f), 1.6f);
-    private static final DustParticleOptions TICKET = new DustParticleOptions(new Vector3f(1.0f, 0.9f, 0.3f), 1.0f);
     /** Its tells' colours (polish 11): sodium light, the barrier's red, a ticket's yellow, exhaust. */
     private static final int LAMP = 0xFFA028, RED = 0xE0261A, PAPER = 0xFFE64D, FUMES = 0x9A9A8A;
 
@@ -236,14 +235,14 @@ public final class ParkadeRoom implements RoomMoves {
                     float pitch = (st.tell / 5) % 2 == 0 ? 1f : 0.7f;
                     for (BlockPos c : st.alarm) {
                         Tells.cue(sl, Vec3.atCenterOf(c), "parkade.alarm_chirp", 0.7f, pitch);
-                        if (st.tell % 10 == 0) sl.sendParticles(SODIUM, c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5, 12, 1.2, 0.3, 1.6, 0);
+                        if (st.tell % 10 == 0) SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.HEADLIGHT, new Vec3(c.getX() + 0.5, c.getY() + 1.2, c.getZ() + 0.5), 2.4f, 4); // was SODIUM
                     }
                 }
             }
             case ParkadeMoves.EXHAUST -> {
                 if (h.tickCount % 4 == 0 && target != null) {
                     Vec3 back = h.position().subtract(flat(target.position().subtract(h.position())).scale(h.getBbWidth() * 0.6));
-                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, h.getY(0.3), back.z, 4, 0.3, 0.2, 0.3, 0.02);
+                    SceneFx.play(sl, SceneVerb.PUFF, SceneLook.HEADLIGHT, new Vec3(back.x, h.getY(0.3), back.z), 0.45f, 1); // was LARGE_SMOKE
                 }
             }
             default -> {}
@@ -293,7 +292,7 @@ public final class ParkadeRoom implements RoomMoves {
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, BLIND_TICKS, 0), h);
         }
         beams(h, sl, dir, true);
-        sl.sendParticles(ParticleTypes.FLASH, h.getX() + dir.x * 1.5, h.getY(0.5), h.getZ() + dir.z * 1.5, 1, 0, 0, 0, 0);
+        SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.HEADLIGHT, new Vec3(h.getX() + dir.x * 1.5, h.getY(0.5), h.getZ() + dir.z * 1.5), 1.5f, 6); // was FLASH
         Tells.cue(h, "parkade.high_beams_land");
         st.charge = CHARGE_TICKS;
         st.chargeDir = dir;
@@ -313,7 +312,7 @@ public final class ParkadeRoom implements RoomMoves {
         h.setDeltaMovement(d.x * CHARGE_SPEED, h.getDeltaMovement().y, d.z * CHARGE_SPEED);
         h.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
         h.yBodyRot = h.getYRot();
-        if (st.charge % 2 == 0) sl.sendParticles(ParticleTypes.CLOUD, h.getX() - d.x * h.getBbWidth() * 0.5, h.getY() + 0.1, h.getZ() - d.z * h.getBbWidth() * 0.5, 4, 0.3, 0, 0.3, 0.01);
+        if (st.charge % 2 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.HEADLIGHT, new Vec3(h.getX() - d.x * h.getBbWidth() * 0.5, h.getY() + 0.1, h.getZ() - d.z * h.getBbWidth() * 0.5), 0.45f, 1); // was CLOUD
         float damage = (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.3);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, h.getBoundingBox().inflate(0.5))) {
             if (h.spares(e) || !st.run.add(e.getUUID())) continue;   // rf282: its own lessers, not every Facsimile
@@ -371,7 +370,7 @@ public final class ParkadeRoom implements RoomMoves {
         st.cloudTicks--;
         double r = CLOUD_RADIUS + 0.5 * h.stage();
         Vec3 c = st.cloud;
-        if (h.tickCount % 4 == 0) sl.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.8, c.z, 12, r * 0.5, 0.5, r * 0.5, 0.01);
+        if (h.tickCount % 4 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.HEADLIGHT, new Vec3(c.x, c.y + 0.8, c.z), (float) Math.max(0.2, r * 0.5 * 1.5), 4); // was LARGE_SMOKE
         if (h.tickCount % 10 != 0) return;
         for (Player p : sl.getEntitiesOfClass(Player.class, new net.minecraft.world.phys.AABB(c, c).inflate(r, 3, r))) {
             if (p.isCreative() || p.isSpectator() || flat2(p.position().subtract(c)) > r) continue;
@@ -387,7 +386,7 @@ public final class ParkadeRoom implements RoomMoves {
             if (p.isCreative() || p.isSpectator()) continue;
             p.addEffect(new MobEffectInstance(ModEffects.MARKED.get(), FINE_TICKS + 20, 0), h);
             st.fines.add(new Fine(p.getUUID(), due, p.position()));
-            sl.sendParticles(TICKET, p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ(), 12, 0.3, 0.2, 0.3, 0);
+            SceneFx.tint(sl, 0xFFE64C, SceneVerb.RISE, SceneLook.HEADLIGHT, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ()), 0.45f, 4); // was TICKET
             // The ticket hangs over them till the fine lands (and where they stood, so running shows).
             Tells.mark(h, p, Tells.TICKET, PAPER, FINE_TICKS);
             Tells.ring(h, 50 + st.fines.size() % 20, p.position(), MOVED_ON, PAPER, FINE_TICKS);
@@ -406,7 +405,7 @@ public final class ParkadeRoom implements RoomMoves {
             }
             if (now < f.due()) {
                 if ((f.due() - now) % 20 == 0) {
-                    sl.sendParticles(TICKET, p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ(), 4, 0.2, 0.1, 0.2, 0);
+                    SceneFx.tint(sl, 0xFFE64C, SceneVerb.RISE, SceneLook.HEADLIGHT, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ()), 0.3f, 1); // was TICKET
                     Tells.cue(sl, p.position(), "parkade.fine_tick", 0.6f, 1f);
                 }
                 continue;
@@ -415,7 +414,7 @@ public final class ParkadeRoom implements RoomMoves {
             // Ran from where you were ticketed: the fine goes up.
             double scale = p.position().distanceTo(f.at()) >= MOVED_ON ? RAN_SCALE : 1;
             p.hurt(sl.damageSources().indirectMagic(h, h), (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * FINE_SCALE * scale));
-            sl.sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.6), p.getZ(), 16, 0.3, 0.4, 0.3, 0.1);
+            SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.HEADLIGHT, new Vec3(p.getX(), p.getY(0.6), p.getZ()), 0.45f, 5); // was CRIT
             Tells.impact(h, p.position(), 1.5, PAPER, 0.2);
             Tells.cue(sl, p.position(), "parkade.fine");
         }
@@ -533,10 +532,9 @@ public final class ParkadeRoom implements RoomMoves {
         for (int s = -1; s <= 1; s += 2) {
             Vec3 lamp = front.add(side.scale(s));
             // The lamps glare; the beams themselves are the cone the client draws (Tells.cone), a few motes down them.
-            sl.sendParticles(locked ? ParticleTypes.FLASH : ParticleTypes.END_ROD, lamp.x, lamp.y, lamp.z, 1, 0, 0, 0, 0);
-            Vec3 q = lamp.add(dir.scale(BEAM_RANGE * 0.4));
-            sl.sendParticles(ParticleTypes.END_ROD, q.x, q.y, q.z, 4, BEAM_RANGE * spread * 0.15 + Math.abs(dir.x) * 3, 0.1,
-                    BEAM_RANGE * spread * 0.15 + Math.abs(dir.z) * 3, 0);
+            SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.HEADLIGHT, lamp, 0.6f, locked ? 6 : 2); // was locked ? FLASH : END_ROD
+            // motes down the beam (was END_ROD)
+            SceneFx.play(sl, SceneVerb.TRAIL, SceneLook.HEADLIGHT, lamp.add(dir.scale(1.5)), lamp.add(dir.scale(BEAM_RANGE * 0.8)), 0.3f, 1);
         }
     }
 

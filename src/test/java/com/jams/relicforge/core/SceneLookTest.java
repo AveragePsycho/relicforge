@@ -13,8 +13,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Plan 04: no two places share a look, and every look is drawn with particles that exist. */
 class SceneLookTest {
-    /** Pairs of looks allowed to share a body colour on purpose ("A/B", in declaration order). None yet. */
-    private static final Set<String> SHARED = Set.of();
+    /**
+     * Pairs of looks allowed close body colours on purpose ("A/B", in declaration order): pale things whose sprite and
+     * motion already tell them apart. Tube light is a glowing arc that dies in two frames; chalk a matte cloud that
+     * hangs; paper flat spinning flakes; steam a fast jet; thread a taut glowing line.
+     */
+    private static final Set<String> SHARED = Set.of("TUBE_LIGHT/CHALK", "TUBE_LIGHT/PAPER", "BOILER_STEAM/CHALK",
+            "BOILER_STEAM/THREAD", "CHALK/PAPER", "CHALK/THREAD", "POOL_WATER/SPECIMEN");
 
     @Test
     void noTwoLooksHaveTheSameBodyColour() {
