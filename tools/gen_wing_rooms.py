@@ -33,8 +33,8 @@ BASE = os.path.join('src', 'main', 'resources', 'data', 'relicforge', 'structure
 
 
 class Wing:
-    """A wing's palette. `roles` (tools/wing_architecture.py) converts it to the architecture kit; without them its
-    walls are the old random mix of `walls`."""
+    """A wing's palette and its architecture `roles` (tools/wing_architecture.py, tools/wing_suites.py). `walls` is the
+    old random wall mix, now only read for its first block (the arena hall's catwalk ring and its four columns)."""
     def __init__(self, suite, walls, floor, ceiling, light, deco, hang=True, roles=None):
         self.suite, self.walls, self.floor, self.ceiling, self.light, self.deco, self.hang = suite, walls, floor, ceiling, light, deco, hang
         self.roles = roles
@@ -53,24 +53,11 @@ class Room(Architecture, fly.Room):
         self.cells.update({})
 
     def brick(self):
-        if self.wing.roles:
-            return MASS       # coursed by dress()
-        r, acc = self.rng.random(), 0
-        for s, w in self.wing.walls:
-            acc += w
-            if r < acc:
-                return s
-        return self.wing.walls[0][0]
+        return MASS       # coursed by dress() (create-tier plan 03: no random wall mix any more)
 
     def lamp(self, x, z, drop=1):
-        """A light hung from the ceiling (or set in it, for wings whose lights are ceiling panels). A converted wing
-        only notes it: dress() hangs it once the beams are in."""
-        if self.wing.roles:
-            self.lamps.append((x, z, drop))
-        elif self.wing.hang:
-            self.chain(x, z, self.sy - 2, self.sy - 1 - drop, lantern=True)
-        else:
-            self.set(x, self.sy - 1, z, self.wing.light)
+        """Asks for a light near (x, z); dress() hangs it (or sets a ceiling panel) once the beams are in."""
+        self.lamps.append((x, z, drop))
 
     def scatter(self, n, y=1):
         """A few of the wing's props along the walls."""
@@ -82,8 +69,8 @@ class Room(Architecture, fly.Room):
                 self.set(x, y, z, self.rng.choice(self.wing.deco))
 
     def finish(self):
-        if self.wing.roles:
-            self.dress()
+        assert self.wing.roles, self.wing.suite + ' has no architecture roles'
+        self.dress()
         return self
 
     def write_to(self):
@@ -441,7 +428,7 @@ def cradle_setpiece(r):
 CRADLE = Roles(field=st('end_stone_bricks'), trim=st('purpur_block'), structure=pillar, accent=st('purpur_block'),
                worn=st('end_stone'), rubble='end_stone_brick_slab', shelf='purpur_slab',
                sconce=lambda f: st('end_rod', facing=f), glow=st('pearlescent_froglight', axis='y'),
-               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece)
+               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece, arena=suites.weaver_arena)
 
 
 # ---- the wings ----------------------------------------------------------------------------------------------------

@@ -28,7 +28,7 @@ YAW = 225
 def rooms(suite):
     out = []
     if suite == 'rigging':
-        out += [make() for make in kit.ROOMS]
+        out += more.loft_rooms()
     for w, rs in wings.all_rooms() + more.all_rooms():
         if w.suite == suite:
             out += rs

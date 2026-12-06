@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/carpet",
+ "textures": {
+  "wool": "relicforge:block/hotel_carpet_4"
+ }
+}

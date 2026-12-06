@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_office_carpet"
+ },
+ "result": "relicforge:decor_damp_office_carpet",
+ "count": 1
+}

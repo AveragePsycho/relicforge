@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_parkade_concrete"
+ },
+ "result": "relicforge:decor_oil_stained_concrete",
+ "count": 1
+}

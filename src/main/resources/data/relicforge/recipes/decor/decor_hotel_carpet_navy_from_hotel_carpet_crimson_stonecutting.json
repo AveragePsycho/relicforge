@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_hotel_carpet_crimson"
+ },
+ "result": "relicforge:decor_hotel_carpet_navy",
+ "count": 1
+}

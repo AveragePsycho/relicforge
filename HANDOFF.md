@@ -15047,6 +15047,18 @@ playtested; nobody has heard the sounds.**
   into its stone. Drawn as the held stone (`client/coupling/CouplingModel`, ModelData HELD) with an iron flange and a
   hub that turns while things pass (`CouplingRenderer`). Anything reading a frame's stone must go through
   `CouplingBlock.seen`. Not playtested.
+- **Ore crossing** (design C2 A): a Runeworks Wash takes Create crushed ores (`#create:crushed_raw_materials`) as one grit
+  of their furnace ingot (`WorksOps.washes`); a Crush never takes them (not raw ores), so each ore crosses one crushing
+  step. Create fan washing turns grit into washed grit one for one (`tools/gen_create_recipes.py` writes
+  `recipes/compat/create/splashing/*`, one per metal since grit keeps its metal in NBT; all behind `forge:mod_loaded`).
+  Relicforge adds no ores of its own, so Create's Crushing Wheels need no recipes of ours. The Mana Kiln already smelts
+  Create's crushed ores (any furnace recipe).
+- **Mixer brews** (design C8 A): `recipes/compat/create/mixing/brew.json` is an empty `create:mixing` recipe (no
+  ingredients, no results, heated); `mixin/compat/CreateBasinBrewMixin` takes over `BasinRecipe.apply` for that one id
+  and runs `compat/create/CreateBrews.brew`: reagents in a Basin over KINDLED heat or more brew as a Crude Cauldron
+  (no minigames, toxicity rolled), Basin water is the base when no reagent is one (and stays), out comes brew fluid.
+  If the mixin ever fails to apply, the recipe makes nothing. `BasinBlockEntity.getHeatLevel` is package-private in
+  Create, so heat is read with the public static `getHeatLevelOf`. Create's JEI shows the recipe as an empty mixing card.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
@@ -15054,6 +15066,13 @@ playtested; nobody has heard the sounds.**
 - The `brick()` random-mix fallback stays only because rigging's rf797 rooms (gen_wing_rooms2 RIGGING) still use it; phase C converts rigging and removes it.
 - One commit per suite; cradle and rigging files unchanged; reruns byte-identical; Stacks.KIT 3 -> 4. compile_check + WingKitsTest/WingBuilderTest (7) pass.
 - Previews (`<suite>_before/after.png`, `<suite>_closeups_before_after.png`) in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+## Create-tier plan 03, phase C: Fly Loft, guardian arenas, shortcuts, wear (2026-12-06, Jams "Continue", not playtested)
+- Rigging on the kit: `gen_wing_rooms2.loft_rooms()` turns `gen_fly_loft_rooms.ROOMS` into wing Rooms (stone bricks -> MASS) and dresses them with `wing_suites.RIGGING` (pin rails with belaying pins, painted backcloth frames, sandbag stacks); `gen_fly_loft_rooms.py` writes through it. Every WINGS entry has roles now: `Room.brick()` always returns MASS (the random-mix fallback is gone), `finish()` asserts roles.
+- Arena dressing per guardian (`Roles.arena`, called from `dress()` before niches; only the outer third of an arena floor and its walls): Flyman sandbags + hung weights, Clerk's lockers, Pipefitter's outlets, Weaver's strands (cradle), Diver's weights, Prototype's shed plates, Clerk of Works's ruled floor, the Drawer's fronts. Helpers `wing_suites.gallery/outer/floor_y/hang_weights`.
+- One-way shortcuts: `DungeonPlan.shortcuts(max)` picks a sealed horizontal socket in a room 3+ joins deep (no cache/arena/entry, each room once, longest saving first) facing a room nearer the entry through open ground up to `SHORTCUT_REACH` 14. `WingBuilder.shortcuts()` (a grow step after dressing, `SHORTCUTS` 2) digs a palette passage, cuts the near wall and hangs an iron door facing back with a lever on the deep side only, so it opens from the deep end. Passages join `w.rooms` so they clear at regrowth. About 1 wing in 4 gets one; `WingKitsTest.shortcutsLeadBackThroughOpenGround`.
+- Wear per regrowth: `core/withheld/dungeon/WingWear` (pure) + `WingBuilder.wear(room)` after `Elements.dress`. From growth 2, 6% more hung lanterns go dark (lantern removed) and fluorescent panels go out (palette ceiling) each growth, capped at 40% (arenas half); a cobweb more under the ceiling every second growth, up to 4. Draws are a hash of seed/room/pos, so a light once out stays out. Skips socket fronts and ladders. `WingWearTest`.
+- Stacks.KIT 4 -> 5 so built wings regrow on the new Fly Loft and arena rooms. Reruns byte-identical; compile_check + WingKitsTest/WingWearTest pass.
+- Previews: `rigging_before/after.png`, `rigging_close.png`, `arenas_after.png` in the same previews folder.
 ## rf814: world effects phase B, the Department Heads and the Leviathan (plan 04)
 
 Not playtested. Looks for every place in the plan are now defined (`SceneLook`, 18): POOL_WATER, BOILER_STEAM,
@@ -15137,6 +15156,30 @@ the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle opt
 - `tools/gen_swatches.py`: the Swatch cloth and page textures dropped per-pixel noise for soft_pass's grain clumps
   (`soft_pass._frame`, 'grain'), the rev 2 manner. Previews in `previews/05-decor-palette/rev2/`.
 
+## Decor palette phase B (create-tier plan 05, Jams 2026-12-05 "continue"; not playtested)
+
+- 87 decor blocks now (57 new) and 8 Swatches. Each new place's Swatch comes from its Department Head and Lost Property
+  as in phase A (`Swatches`, unchanged: it reads `DecorPalette.SWATCHES`).
+  - Hotel: four wall finishes (Crimson Damask, Panelled, Ruby Damask, Cream Striped; one ring of oak planks, then a
+    stonecutter loop), three carpets (Crimson, Navy, Green, each with a thin layer), Hotel Marble (stairs, slab, wall),
+    Walnut Panel (stairs, slab).
+  - Boiler Rooms: Boiler Brick (stairs, slab, wall), Riveted Plate (stairs, slab), Catwalk Grate (the Boiler Rooms' own
+    `CatwalkGrateBlock`: top-half plate, see-through, waterloggable).
+  - Parkade: Parkade Concrete (stairs, slab, wall), Hazard Stripe (stairs, slab; its own tiling texture
+    `decor/hazard_stripe.png`, since the pillar's breaks at every block), Sodium Lamp (the Light Panel block).
+  - Library: Library Parquet (stairs, slab), Panelled Bookcase (column, two shelf looks at random).
+  - School: Linoleum (stairs, slab), Chalkboard Panel, Locker Fronts in blue, red, green, grey (`DecorFacingBlock`).
+  - Mall: Mall Tile (stairs, slab, wall), Shopfront Glass (translucent `GlassBlock`) and its pane (`IronBarsBlock`, 3D item).
+  - Worn (stonecutter from the clean block): Stained Ceiling Tile, Damp Office Carpet, Peeled Wallpaper, Grimy Pool Tile,
+    Crumbling Boiler Brick, Oil-Stained Concrete. Worn blocks mix in the clean texture at random (weights) where the
+    wear would otherwise repeat every block.
+  - Hive: `blight_chitin_stairs/slab/wall` already existed and dropped; they now have crafting and stonecutter recipes.
+- Tiling fixes from the sheets: no texture variants that differ in tone (they checkered), Hotel Marble mixes mirrored
+  models so its veins don't grid (`flip`).
+- Sounds: seared brick, office carpet and ceiling tile now use plan 07's `ModSoundTypes` (SEARED, OFFICE_CARPET,
+  CEILING_TILE); the rest use vanilla sets.
+- Previews: `previews/05-decor-palette/phaseB/` (the offline renderer drops translucent pixels, so Shopfront Glass
+  shows only its pane edges there).
 ## rf819: screen house rules (plan 08 part 1, 2026-12-06, not playtested)
 
 Every `client/**/*Screen.java` now keeps the plan 08 house rules, and `ScreenRulesTest` checks them as text: no hex

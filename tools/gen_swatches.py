@@ -25,6 +25,12 @@ B = 'relicforge:block/'
 PLACES = {
     'lobby': ('backrooms_wallpaper_0', [('backrooms_wallpaper_0', 2, 6), ('backrooms_carpet', 5, 5), ('backrooms_ceiling', 3, 4)]),
     'pool_rooms': ('pool_tile_2', [('pool_tile_0', 0, 0), ('pool_tile_2', 0, 0), ('pool_tile_4', 0, 0)]),
+    'hotel': ('hotel_wall_0', [('hotel_wall_0', 2, 2), ('hotel_carpet_0', 6, 6), ('hotel_marble', 4, 4)]),
+    'boiler_rooms': ('boiler_brick_0', [('boiler_brick_0', 1, 1), ('steel_plate', 5, 5), ('boiler_floor_4', 0, 0)]),
+    'parkade': ('parkade_floor_0', [('parkade_pillar_1', 2, 2), ('parkade_floor_0', 4, 4), ('sodium_lens_on', 6, 6)]),
+    'library': ('library_wall_1', [('library_floor_0', 2, 2), ('library_bookshelf_0', 3, 2), ('library_baize', 4, 4)]),
+    'school': ('school_wall_1', [('linoleum_0', 3, 3), ('chalkboard_0', 4, 4), ('locker_front_0', 2, 3)]),
+    'mall': ('mall_wall_6', [('mall_tile_0', 3, 3), ('mall_wall_4', 4, 4), ('mall_tile_4', 4, 5)]),
 }
 
 

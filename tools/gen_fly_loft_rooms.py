@@ -373,6 +373,8 @@ def cabinet():
 ROOMS = [entry, shaft, gallery, counterweight, flown, key, lock, rest, conservator, font, arena, cabinet]
 
 if __name__ == '__main__':
+    # Create-tier plan 03 phase C: written dressed by the architecture kit (tools/gen_wing_rooms2.loft_rooms).
     os.makedirs(OUT, exist_ok=True)
-    for make in ROOMS:
-        make().write()
+    import gen_wing_rooms2
+    for r in gen_wing_rooms2.loft_rooms():
+        r.write_to()

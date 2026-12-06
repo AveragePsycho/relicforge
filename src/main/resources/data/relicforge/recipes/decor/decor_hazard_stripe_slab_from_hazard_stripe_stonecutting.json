@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_hazard_stripe"
+ },
+ "result": "relicforge:decor_hazard_stripe_slab",
+ "count": 2
+}

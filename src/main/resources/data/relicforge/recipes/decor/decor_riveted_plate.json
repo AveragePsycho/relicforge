@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_block"
+  },
+  "S": {
+   "item": "relicforge:swatch_boiler_rooms"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_riveted_plate",
+  "count": 8
+ }
+}

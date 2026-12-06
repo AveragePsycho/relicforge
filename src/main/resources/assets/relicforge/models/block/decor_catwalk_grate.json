@@ -1,0 +1,7 @@
+{
+ "parent": "relicforge:block/catwalk_grate",
+ "textures": {
+  "grate": "relicforge:block/catwalk_grate",
+  "edge": "relicforge:block/catwalk_grate_edge"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_parkade_concrete"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_parkade_concrete_stairs",
+  "count": 4
+ }
+}

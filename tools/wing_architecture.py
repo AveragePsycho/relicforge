@@ -42,7 +42,7 @@ PASSABLE = {'minecraft:air', 'minecraft:ladder', 'minecraft:scaffolding'}
 
 class Roles:
     def __init__(self, field, trim, structure, accent, worn, rubble, shelf, sconce, glow, props, setpiece=None, rooms=None,
-                 lamp=None, border=None, lintel=None, kinds=None, wear=0.06):
+                 lamp=None, border=None, lintel=None, kinds=None, wear=0.06, arena=None):
         self.field, self.trim, self.accent, self.worn, self.props = field, trim, accent, worn, props
         self.glow = glow or accent            # a medallion's centre
         self.lamp = lamp or st('lantern', hanging='true', waterlogged='false')   # what hangs on a lamp's chain
@@ -50,6 +50,7 @@ class Roles:
         self.lintel = lintel                  # the state in the middle of every door's lintel, or None for structure
         self.kinds = kinds                    # (room, kinds dict) -> None, to change a room's ceiling/floor kinds
         self.wear = wear                      # the share of field blocks worn
+        self.arena = arena                    # (room) -> None: the guardian's own dressing in the wing's arenas
         self.structure = structure            # axis ('x' | 'y' | 'z') -> state
         self.rubble, self.shelf = rubble, shelf  # slab block names
         self.sconce = sconce                  # facing -> state, or None for no light over the doors
@@ -431,6 +432,8 @@ class Architecture:
         self.floor(k['floor'])
         if not k['small'] and min(self.sx, self.sz) >= 11 and self.wing.roles.setpiece:
             self.wing.roles.setpiece(self)
+        if k['arena'] and self.wing.roles.arena:
+            self.wing.roles.arena(self)
         if not k['small'] and not k['arena']:
             self.niches()
         self.lights()

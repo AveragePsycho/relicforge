@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "waterlogged=false": {
+   "model": "relicforge:block/decor_catwalk_grate"
+  },
+  "waterlogged=true": {
+   "model": "relicforge:block/decor_catwalk_grate"
+  }
+ }
+}

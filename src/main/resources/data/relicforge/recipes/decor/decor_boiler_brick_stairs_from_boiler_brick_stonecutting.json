@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_boiler_brick"
+ },
+ "result": "relicforge:decor_boiler_brick_stairs",
+ "count": 1
+}

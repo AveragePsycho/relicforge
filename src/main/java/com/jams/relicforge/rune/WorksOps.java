@@ -108,7 +108,7 @@ final class WorksOps {
                 yield Outcome.of(List.of(GritItem.of(ModItems.GRIT.get(), metal, WorksRules.roll(WorksRules.CRUSH_YIELD + c.bend().yield(), RNG))), cost);
             }
             case WASH -> {
-                String source = one.is(ModItems.GRIT.get()) ? GritItem.source(one) : null;
+                String source = washes(c.level(), one);
                 if (source != null) {
                     List<ItemStack> out = new ArrayList<>();
                     out.add(GritItem.of(ModItems.WASHED_GRIT.get(), source, WorksRules.roll(WorksRules.WASH_YIELD + c.bend().yield(), RNG)));
@@ -262,6 +262,24 @@ final class WorksOps {
         return id == null ? null : id.toString();
     }
 
+    /** Create's crushed ores (Create integration): already through a crushing step, so they enter at the Wash. */
+    static final TagKey<Item> CRUSHED = TagKey.create(Registries.ITEM, new ResourceLocation("create", "crushed_raw_materials"));
+
+    /**
+     * The metal a Wash washes {@code one} for: grit's own, or a Create crushed ore's (its furnace ingot), worth one grit.
+     * Crushed ores aren't raw ores, so a Crush never takes them: each ore crosses one crushing step (design C2 A).
+     */
+    static String washes(ServerLevel level, ItemStack one) {
+        if (one.is(ModItems.GRIT.get())) return GritItem.source(one);
+        if (!one.is(CRUSHED)) return null;
+        Optional<SmeltingRecipe> recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SimpleContainer(one), level);
+        if (recipe.isEmpty()) return null;
+        ItemStack result = recipe.get().assemble(new SimpleContainer(one), level.registryAccess());
+        if (result.isEmpty() || !(result.is(Tags.Items.INGOTS) || result.is(Items.NETHERITE_SCRAP))) return null;
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(result.getItem());
+        return id == null ? null : id.toString();
+    }
+
     /** Whether a data input ("ns:item" or "#ns:tag") names {@code stack}. */
     static boolean matches(String input, ItemStack stack) {
         if (input.startsWith("#")) {
@@ -300,7 +318,7 @@ final class WorksOps {
                 yield metal == null ? null : Outcome.of(List.of(GritItem.of(ModItems.DUST.get(), metal, 1)), cost);
             }
             case WASH -> {
-                String source = one.is(ModItems.GRIT.get()) ? GritItem.source(one) : null;
+                String source = washes(c.level(), one);
                 yield source == null ? null : Outcome.of(List.of(GritItem.of(ModItems.SLURRY.get(), source, 1)), cost);
             }
             default -> null;
@@ -321,8 +339,8 @@ final class WorksOps {
                     return List.of(new ItemStack(net.minecraft.world.item.Items.FLINT));
             }
             case WASH -> {
-                if (source != null && one.is(ModItems.GRIT.get()) && RNG.nextDouble() < WorksRules.GREAT_WASH)
-                    return List.of(GritItem.of(ModItems.SLURRY.get(), source, 1));
+                String washed = washes(level, one);
+                if (washed != null && RNG.nextDouble() < WorksRules.GREAT_WASH) return List.of(GritItem.of(ModItems.SLURRY.get(), washed, 1));
             }
             case MILL -> {
                 if (source != null && one.is(ModItems.WASHED_GRIT.get()) && RNG.nextDouble() < WorksRules.GREAT_MILL)

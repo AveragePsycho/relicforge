@@ -66,7 +66,7 @@ public final class Stacks {
     static final String CAME = "RelicforgeStacksCame";
 
     /** The room kits' version: a wing grown from an older one is regrown when it's next empty. */
-    static final int KIT = 4;   // 3: plan 03 phase A (Unwoven Knot re-dressed); 4: phase B (the other six generated wings)
+    static final int KIT = 5;   // 3: plan 03 phase A (Unwoven Knot re-dressed); 4: phase B (the other six generated wings); 5: phase C (Fly Loft, arenas, shortcuts)
 
     /** What a suite's wing looks like and puts in its rooms. */
     public interface Wing {
@@ -168,7 +168,9 @@ public final class Stacks {
             b.dress(r);
             wing(s).dress(level, plan, r, origin, growth);
             com.jams.relicforge.withheld.stacks.element.Elements.dress(level, plan, r, origin, wing(s).shutter());
+            b.wear(r);
         });
+        steps.add(b::shortcuts);
         steps.add(() -> {
             w.growth = growth;
             w.kit = KIT;
@@ -183,6 +185,7 @@ public final class Stacks {
                 w.rooms.add(new int[] {origin.getX() + r.x(), origin.getY() + r.y(), origin.getZ() + r.z(),
                         origin.getX() + r.x() + r.sx() - 1, origin.getY() + r.y() + r.sy() - 1, origin.getZ() + r.z() + r.sz() - 1});
             }
+            w.rooms.addAll(b.passages());   // (cleared with the rooms at the next growth)
             d.setDirty();
             orders(level, s, w);
         });

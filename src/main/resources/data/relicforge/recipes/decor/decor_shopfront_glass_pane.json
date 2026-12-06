@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GGG",
+  "GGG"
+ ],
+ "key": {
+  "G": {
+   "item": "relicforge:decor_shopfront_glass"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_shopfront_glass_pane",
+  "count": 16
+ }
+}

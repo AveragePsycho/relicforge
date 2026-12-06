@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "relicforge:block/hotel_marble",
+  "top": "relicforge:block/hotel_marble",
+  "side": "relicforge:block/hotel_marble"
+ }
+}

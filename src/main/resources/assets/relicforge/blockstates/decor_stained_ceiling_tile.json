@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_stained_ceiling_tile"
+   },
+   {
+    "model": "relicforge:block/decor_stained_ceiling_tile_1",
+    "weight": 2
+   }
+  ]
+ }
+}

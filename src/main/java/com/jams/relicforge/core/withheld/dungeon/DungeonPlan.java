@@ -195,6 +195,86 @@ public record DungeonPlan(long seed, List<Placed> rooms, List<Link> links, List<
         return out;
     }
 
+    /**
+     * Create-tier plan 03 phase C: one-way shortcuts. A socket nothing joins, in a room three joins or more from the
+     * entry, that faces a nearer room's wall straight on (side by side, or across up to {@link #SHORTCUT_REACH} blocks of
+     * open ground no room stands in) with that room's floor level with it, as {deep room, its socket, near room, the
+     * cell just inside the near room's wall (x, y, z), passage length}: the wing digs through there and hangs a door
+     * that opens only from the deep side, a way back
+     * toward the entry once you're through. The near room must be at least three joins nearer. Never from or into a
+     * cache, an arena or an entry; no room in more than one; the longest way saved first.
+     */
+    public List<int[]> shortcuts(int max) {
+        int[] d = depths();
+        List<int[]> found = new ArrayList<>();
+        for (int[] s : sealed) {
+            Placed a = rooms.get(s[0]);
+            Facing f = a.facing(s[1]);
+            if (f.vertical() || d[s[0]] < 0 || !shortcutRoom(a)) continue;
+            int[] c = a.cell(s[1]);
+            for (Placed b : rooms) {
+                if (b.index == a.index || d[b.index] < 0 || d[s[0]] - d[b.index] < 3 || !shortcutRoom(b) || b.room().drawn()) continue;
+                int[] in = through(b, rooms, c, f);
+                if (in != null) {
+                    found.add(new int[] {s[0], s[1], b.index, in[0], in[1], in[2], in[3]});
+                    break;
+                }
+            }
+        }
+        found.sort((x, y) -> {
+            int gx = d[x[0]] - d[x[2]], gy = d[y[0]] - d[y[2]];
+            return gx != gy ? Integer.compare(gy, gx) : x[0] != y[0] ? Integer.compare(x[0], y[0]) : Integer.compare(x[1], y[1]);
+        });
+        List<int[]> out = new ArrayList<>();
+        Set<Integer> used = new HashSet<>();
+        for (int[] f : found) {
+            if (out.size() >= max || used.contains(f[0]) || used.contains(f[2])) continue;
+            used.add(f[0]);
+            used.add(f[2]);
+            out.add(f);
+        }
+        return out;
+    }
+
+    /**
+     * Where a cut from socket cell {@code c} facing {@code f} comes out inside {@code b}: b's wall one or two blocks
+     * on, its inside the block after, its floor level with the socket's bottom, the whole three wide opening in a
+     * straight run of b's wall clear of its corners. Null if it doesn't.
+     */
+    static int[] through(Placed b, List<Placed> all, int[] c, Facing f) {
+        for (int gap = 1; gap <= SHORTCUT_REACH; gap++) {
+            int wx = c[0] + f.dx * gap, wz = c[2] + f.dz * gap, y = c[1];
+            if (!b.contains(wx, y, wz)) {
+                if (tunnelClear(all, wx, y, wz, f)) continue;   // open ground between: a passage is dug through it
+                return null;
+            }
+            int lx = wx - b.x, ly = y - b.y, lz = wz - b.z;
+            if (ly != 1 || ly + 2 >= b.sy() - 1) return null;
+            boolean xWall = lx == 0 || lx == b.sx() - 1, zWall = lz == 0 || lz == b.sz() - 1;
+            if (f.dx != 0 ? !xWall : !zWall) return null;
+            int along = f.dx != 0 ? lz : lx, len = f.dx != 0 ? b.sz() : b.sx();
+            if (along < 3 || along > len - 4) return null;
+            int ix = wx + f.dx, iz = wz + f.dz;
+            return b.contains(ix, y, iz) ? new int[] {ix, y, iz, gap - 1} : null;
+        }
+        return null;
+    }
+
+    /** How far a shortcut's passage may run between two rooms' walls. */
+    public static final int SHORTCUT_REACH = 14;
+
+    /** No room in a passage's slice five wide and five tall round its middle cell (floor, walls and roof included). */
+    static boolean tunnelClear(List<Placed> all, int x, int y, int z, Facing f) {
+        int ax = f.dx == 0 ? 1 : 0, az = f.dz == 0 ? 1 : 0;
+        for (Placed p : all) for (int a = -2; a <= 2; a++) for (int h = -1; h <= 3; h++)
+            if (p.contains(x + ax * a, y + h, z + az * a)) return false;
+        return true;
+    }
+
+    static boolean shortcutRoom(Placed p) {
+        return p.kind() != Kind.CACHE && p.kind() != Kind.ARENA && p.kind() != Kind.ENTRY;
+    }
+
     /** Rooms that aren't code-drawn corridors (what "15-30 rooms" counts). */
     public int roomCount() {
         int n = 0;

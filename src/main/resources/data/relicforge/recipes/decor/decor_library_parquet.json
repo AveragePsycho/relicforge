@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:oak_planks"
+  },
+  "S": {
+   "item": "relicforge:swatch_library"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_library_parquet",
+  "count": 8
+ }
+}

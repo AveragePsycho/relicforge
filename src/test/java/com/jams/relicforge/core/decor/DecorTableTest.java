@@ -97,9 +97,10 @@ class DecorTableTest {
             assertEquals(s.item(), DecorPalette.swatchFor(s.level()));
             assertTrue(Files.exists(A.resolve("models/item/" + s.item() + ".json")), s.item() + " has no item model");
         }
-        for (String secret : List.of("research_floor", "off_plan", "annex", "archivist")) assertNull(DecorPalette.swatchFor(secret));
+        for (String secret : List.of("research_floor", "off_plan", "annex", "archivist", "abyss")) assertNull(DecorPalette.swatchFor(secret));
         for (DecorPalette.Entry e : DecorPalette.BLOCKS) {
-            assertTrue(Set.of("workshop", "lobby", "pool_rooms").contains(e.place()), e.id() + " comes from " + e.place());
+            boolean known = e.place().equals("workshop") || DecorPalette.SWATCHES.stream().anyMatch(sw -> sw.place().equals(e.place()));
+            assertTrue(known, e.id() + " comes from " + e.place() + ", which has no Swatch");
             if (e.parent() != null) assertNotNull(DecorPalette.BLOCKS.stream().filter(b -> b.id().equals(e.parent())).findAny().orElse(null));
         }
         assertTrue(DecorPalette.LOST_PROPERTY_CHANCE > 0 && DecorPalette.LOST_PROPERTY_CHANCE < 0.2);
