@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "relicforge:block/decor_boiler_brick_slab"
+  },
+  "type=top": {
+   "model": "relicforge:block/decor_boiler_brick_slab_top"
+  },
+  "type=double": {
+   "model": "relicforge:block/decor_boiler_brick"
+  }
+ }
+}

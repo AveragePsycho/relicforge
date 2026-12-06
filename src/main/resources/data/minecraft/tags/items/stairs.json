@@ -6,6 +6,15 @@
     "relicforge:decor_seared_tile_stairs",
     "relicforge:decor_ceiling_tile_stairs",
     "relicforge:decor_pool_tile_stairs",
-    "relicforge:decor_pool_tile_trim_stairs"
+    "relicforge:decor_pool_tile_trim_stairs",
+    "relicforge:decor_hotel_marble_stairs",
+    "relicforge:decor_walnut_panel_stairs",
+    "relicforge:decor_boiler_brick_stairs",
+    "relicforge:decor_riveted_plate_stairs",
+    "relicforge:decor_parkade_concrete_stairs",
+    "relicforge:decor_hazard_stripe_stairs",
+    "relicforge:decor_library_parquet_stairs",
+    "relicforge:decor_linoleum_stairs",
+    "relicforge:decor_mall_tile_stairs"
   ]
 }

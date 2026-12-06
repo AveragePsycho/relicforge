@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_hazard_stripe"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_hazard_stripe_stairs",
+  "count": 4
+ }
+}

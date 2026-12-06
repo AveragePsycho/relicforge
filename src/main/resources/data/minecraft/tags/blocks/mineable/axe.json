@@ -39,6 +39,19 @@
     "relicforge:rune_book_stand",
     "relicforge:kiln_bellows",
     "relicforge:decor_yellowed_wallpaper",
-    "relicforge:decor_yellowed_lattice_wallpaper"
+    "relicforge:decor_yellowed_lattice_wallpaper",
+    "relicforge:decor_hotel_wall_crimson",
+    "relicforge:decor_hotel_wall_panelled",
+    "relicforge:decor_hotel_wall_ruby",
+    "relicforge:decor_hotel_wall_cream",
+    "relicforge:decor_walnut_panel",
+    "relicforge:decor_walnut_panel_stairs",
+    "relicforge:decor_walnut_panel_slab",
+    "relicforge:decor_library_parquet",
+    "relicforge:decor_library_parquet_stairs",
+    "relicforge:decor_library_parquet_slab",
+    "relicforge:decor_panelled_bookcase",
+    "relicforge:decor_chalkboard_panel",
+    "relicforge:decor_peeled_wallpaper"
   ]
 }

@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_green_locker_front"
+ },
+ "result": "relicforge:decor_grey_locker_front",
+ "count": 1
+}

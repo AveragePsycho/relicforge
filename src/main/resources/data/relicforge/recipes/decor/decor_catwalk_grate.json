@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_bars"
+  },
+  "S": {
+   "item": "relicforge:swatch_boiler_rooms"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_catwalk_grate",
+  "count": 8
+ }
+}

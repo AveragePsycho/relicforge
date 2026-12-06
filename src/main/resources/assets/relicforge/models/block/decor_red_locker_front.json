@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "relicforge:block/locker_front_1",
+  "side": "relicforge:block/locker_side_1",
+  "top": "relicforge:block/locker_side_1"
+ }
+}

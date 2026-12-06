@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_oil_stained_concrete"
+   },
+   {
+    "model": "relicforge:block/decor_oil_stained_concrete_1",
+    "weight": 3
+   }
+  ]
+ }
+}

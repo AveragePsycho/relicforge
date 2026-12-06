@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "relicforge:block/mall_tile_0",
+  "top": "relicforge:block/mall_tile_0",
+  "side": "relicforge:block/mall_tile_0"
+ }
+}

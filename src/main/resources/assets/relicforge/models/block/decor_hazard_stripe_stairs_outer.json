@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "relicforge:block/decor/hazard_stripe",
+  "top": "relicforge:block/decor/hazard_stripe",
+  "side": "relicforge:block/decor/hazard_stripe"
+ }
+}

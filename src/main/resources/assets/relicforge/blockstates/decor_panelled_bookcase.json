@@ -1,0 +1,12 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_panelled_bookcase"
+   },
+   {
+    "model": "relicforge:block/decor_panelled_bookcase_1"
+   }
+  ]
+ }
+}

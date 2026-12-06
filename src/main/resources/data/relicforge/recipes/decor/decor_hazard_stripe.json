@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:yellow_concrete"
+  },
+  "S": {
+   "item": "relicforge:swatch_parkade"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_hazard_stripe",
+  "count": 8
+ }
+}

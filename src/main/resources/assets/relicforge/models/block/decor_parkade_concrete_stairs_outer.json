@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "relicforge:block/parkade_floor_0",
+  "top": "relicforge:block/parkade_floor_0",
+  "side": "relicforge:block/parkade_floor_0"
+ }
+}

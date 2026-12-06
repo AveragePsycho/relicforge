@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:blight_chitin"
+ },
+ "result": "relicforge:blight_chitin_stairs",
+ "count": 1
+}

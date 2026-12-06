@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_hotel_wall_cream"
+ },
+ "result": "relicforge:decor_hotel_wall_crimson",
+ "count": 1
+}

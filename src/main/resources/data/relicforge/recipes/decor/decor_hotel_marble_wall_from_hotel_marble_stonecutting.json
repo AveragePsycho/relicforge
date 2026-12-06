@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_hotel_marble"
+ },
+ "result": "relicforge:decor_hotel_marble_wall",
+ "count": 1
+}

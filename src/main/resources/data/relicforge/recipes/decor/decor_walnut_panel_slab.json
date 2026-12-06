@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_walnut_panel"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_walnut_panel_slab",
+  "count": 6
+ }
+}

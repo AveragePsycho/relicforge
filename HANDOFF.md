@@ -15136,3 +15136,28 @@ the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle opt
   sooted brick and the three extra seared tiles sit inside vanilla's bands.
 - `tools/gen_swatches.py`: the Swatch cloth and page textures dropped per-pixel noise for soft_pass's grain clumps
   (`soft_pass._frame`, 'grain'), the rev 2 manner. Previews in `previews/05-decor-palette/rev2/`.
+
+## Decor palette phase B (create-tier plan 05, Jams 2026-12-05 "continue"; not playtested)
+
+- 87 decor blocks now (57 new) and 8 Swatches. Each new place's Swatch comes from its Department Head and Lost Property
+  as in phase A (`Swatches`, unchanged: it reads `DecorPalette.SWATCHES`).
+  - Hotel: four wall finishes (Crimson Damask, Panelled, Ruby Damask, Cream Striped; one ring of oak planks, then a
+    stonecutter loop), three carpets (Crimson, Navy, Green, each with a thin layer), Hotel Marble (stairs, slab, wall),
+    Walnut Panel (stairs, slab).
+  - Boiler Rooms: Boiler Brick (stairs, slab, wall), Riveted Plate (stairs, slab), Catwalk Grate (the Boiler Rooms' own
+    `CatwalkGrateBlock`: top-half plate, see-through, waterloggable).
+  - Parkade: Parkade Concrete (stairs, slab, wall), Hazard Stripe (stairs, slab; its own tiling texture
+    `decor/hazard_stripe.png`, since the pillar's breaks at every block), Sodium Lamp (the Light Panel block).
+  - Library: Library Parquet (stairs, slab), Panelled Bookcase (column, two shelf looks at random).
+  - School: Linoleum (stairs, slab), Chalkboard Panel, Locker Fronts in blue, red, green, grey (`DecorFacingBlock`).
+  - Mall: Mall Tile (stairs, slab, wall), Shopfront Glass (translucent `GlassBlock`) and its pane (`IronBarsBlock`, 3D item).
+  - Worn (stonecutter from the clean block): Stained Ceiling Tile, Damp Office Carpet, Peeled Wallpaper, Grimy Pool Tile,
+    Crumbling Boiler Brick, Oil-Stained Concrete. Worn blocks mix in the clean texture at random (weights) where the
+    wear would otherwise repeat every block.
+  - Hive: `blight_chitin_stairs/slab/wall` already existed and dropped; they now have crafting and stonecutter recipes.
+- Tiling fixes from the sheets: no texture variants that differ in tone (they checkered), Hotel Marble mixes mirrored
+  models so its veins don't grid (`flip`).
+- Sounds: seared brick, office carpet and ceiling tile now use plan 07's `ModSoundTypes` (SEARED, OFFICE_CARPET,
+  CEILING_TILE); the rest use vanilla sets.
+- Previews: `previews/05-decor-palette/phaseB/` (the offline renderer drops translucent pixels, so Shopfront Glass
+  shows only its pane edges there).

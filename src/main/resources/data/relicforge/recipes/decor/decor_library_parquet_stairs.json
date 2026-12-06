@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_library_parquet"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_library_parquet_stairs",
+  "count": 4
+ }
+}

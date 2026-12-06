@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:glass"
+  },
+  "S": {
+   "item": "relicforge:swatch_mall"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_shopfront_glass",
+  "count": 8
+ }
+}

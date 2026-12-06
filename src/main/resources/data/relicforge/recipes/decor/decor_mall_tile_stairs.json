@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_mall_tile"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_mall_tile_stairs",
+  "count": 4
+ }
+}
