@@ -221,7 +221,8 @@ dependencies {
     // compile checks (tools/compile_check.sh); Gradle compiles against the real jar, so CI proves they match.
     // Not run through fg.deobf (which finds nothing for Create's published jar): compat/create only calls Create's own
     // API methods with Minecraft class names, which are the same in Create's published names and ours.
-    compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
+    // The "all" jar is the one with Create's classes (the plain artifact the module metadata picks has none).
+    compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}:all") { transitive = false }
 
     // Pure-Java unit tests for the relic core (no Minecraft needed to run them).
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
