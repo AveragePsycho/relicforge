@@ -25,6 +25,8 @@ public final class SchoolLevel extends GridLevel {
     static final int BALCONY = 2;
     /** The share of regions with a canteen on their ground storey (polish pass). */
     static final double CANTEENS = 0.55;
+    /** G8: the share of new-generation regions with an assembly hall on one storey. */
+    static final double ASSEMBLY = 0.15;
 
     public enum Mood {
         /** A school day, but nobody here. */
@@ -47,7 +49,8 @@ public final class SchoolLevel extends GridLevel {
     }
 
     /** {@code canteen}: the region's canteen if this storey has it (polish pass). */
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, Span canteen, int epoch, boolean lair) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span gym, Span canteen, Span assembly, int epoch,
+                  boolean lair) implements Mazed {}
 
     public SchoolLevel(long worldSeed) {
         super(worldSeed, "school", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -79,10 +82,21 @@ public final class SchoolLevel extends GridLevel {
         List<int[]> rooms = new ArrayList<>();
         if (gym != null && gym.covers(floor)) rooms.add(gym.cells());
         if (canteen != null) rooms.add(canteen.cells());
+        Span assembly = assembly(rx, rz, epoch, fl, gym);
+        if (assembly != null && assembly.covers(floor)) rooms.add(assembly.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
-        return new Storey(m[0], m[1], mood, up, down, gym, canteen, epoch, gym != null && lair(rx, rz, epoch));
+        return new Storey(m[0], m[1], mood, up, down, gym, canteen, assembly, epoch, gym != null && lair(rx, rz, epoch));
+    }
+
+    /**
+     * Generation G8: the region's assembly hall, now and then (new generation only): four cells by three on one storey, clear
+     * of the gym, the ground storey's canteen and the stairs. A stage across one end, a lectern on it, rows of chairs facing
+     * it with an aisle up the middle; one chair in the front rows sits turned round, facing the room.
+     */
+    Span assembly(int rx, int rz, int epoch, Flight[] fl, Span gym) {
+        return setPiece(rx, rz, epoch, fl, 4, 3, ASSEMBLY, "assembly", null, lair(rx, rz, epoch), gym, canteen(rx, rz, epoch, 0, fl, gym));
     }
 
     /**
@@ -136,14 +150,15 @@ public final class SchoolLevel extends GridLevel {
         boolean in = inSpan(gym, f, ax, az, lxc, lzc);
         boolean upper = in && f > gym.floor(), gal = in && gallery(gym, rx, rz, x, z, BALCONY);
         boolean canteen = inSpan(st.canteen(), f, ax, az, lxc, lzc);
+        boolean assembly = inSpan(st.assembly(), f, ax, az, lxc, lzc);
         // Cells a flight runs through stay bare: a desk or a locker beside the stairs could shut a gap.
         boolean flightCell = (st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc));
-        boolean classroom = !in && !canteen && !flightCell && part == Part.INSIDE && classroom(cache, f, ax, az);
+        boolean classroom = !in && !canteen && !assembly && !flightCell && part == Part.INSIDE && classroom(cache, f, ax, az);
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
         if (downStep < STAIR_OPEN) {
-            out.set(x, b, z, upper && !gal ? Tile.AIR : canteen ? Tile.of(Tile.LINOLEUM, 4) : floorTile(st, f, x, z, ax, az, in, classroom, gym, rx, rz));
+            out.set(x, b, z, upper && !gal ? Tile.AIR : canteen ? Tile.of(Tile.LINOLEUM, 4) : assembly ? Tile.of(Tile.GYM_FLOOR, 0) : floorTile(st, f, x, z, ax, az, in, classroom, gym, rx, rz));
         }
         if (upStep >= 0) {
             stairs(st.up(), upStep, b, x, z, out);
@@ -193,6 +208,8 @@ public final class SchoolLevel extends GridLevel {
         else if (in && !upper) hoop(cache, st, f, gym, rx, rz, x, z, b, out);
         if (canteen) {
             canteen(spanLocal(st.canteen(), rx, rz, x, z), b, x, z, plainWall(cache, f, x, z, Tile.N), out);
+        } else if (assembly) {
+            assembly(spanLocal(st.assembly(), rx, rz, x, z), ep, f, b, x, z, plainWall(cache, f, x, z, Tile.N), out);
         } else if (classroom) {
             classroom(cache, f, ax, az, b, x, z, out);
         } else if (!in && !flightCell && part == Part.INSIDE) {
@@ -278,6 +295,32 @@ public final class SchoolLevel extends GridLevel {
     }
 
     /**
+     * G8: an assembly hall's fit-out ({@code l} the column's span-local place). The stage across the north end, a block up,
+     * two rows in from the end wall and two in from each side (so a way along every wall stays open), two steps up its
+     * front in the middle, the lectern on it facing the hall; the clock on the end wall over it; rows of chairs from the
+     * seventh row back to two short of the south wall, every other row, an aisle two wide up the middle and a gap every
+     * seventh seat.
+     */
+    private void assembly(int[] l, int ep, int f, int b, int x, int z, boolean wallNorth, Out out) {
+        int u = l[0], v = l[1], w = l[2], d = l[3], mid = w / 2;
+        boolean side = u >= 2 && u <= w - 3;
+        if (side && v >= 1 && v <= 3) {
+            out.set(x, b + 1, z, DADO);
+            if (v == 2 && u == mid) out.set(x, b + 2, z, Tile.piece(Tile.LIBRARY_FIXTURE, Tile.S, Tile.LIB_LECTERN));
+        } else if (v == 4 && (u == mid - 1 || u == mid)) {
+            out.set(x, b + 1, z, Tile.of(Tile.SCHOOL_STAIR, Tile.N));
+        } else if (v == 0 && u == mid && wallNorth) {
+            out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_CLOCK));
+        } else if (side && v >= 7 && v <= d - 3 && (v - 7) % 2 == 0 && u != mid - 1 && u != mid && (u - 2) % 7 != 6) {
+            // The one turned round: a seat in the first three rows, the same for everyone who comes in.
+            int rows = (d - 3 - 7) / 2 + 1, row = (int) (hash(ep, x - u, z - v, f, 183) * Math.min(3, rows));
+            int seat = 2 + (int) (hash(ep, x - u, z - v, f, 184) * (w - 4));
+            boolean turned = (v - 7) / 2 == row && u == seat;
+            out.set(x, b + 1, z, Tile.of(Tile.CHAIR, turned ? Tile.S : Tile.N));
+        }
+    }
+
+    /**
      * A gym's hoops (polish pass, not the lair's): one on the middle of each end wall, under the balcony; and caged lamps
      * round its walls under the balcony every four blocks, so the court isn't left in the dark.
      */
@@ -321,7 +364,7 @@ public final class SchoolLevel extends GridLevel {
     private boolean pillar(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az) {
         if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
         int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
-        if (inSpan(st.gym(), f, ax, az, lxc, lzc) || inSpan(st.canteen(), f, ax, az, lxc, lzc)) return false;
+        if (inSpan(st.gym(), f, ax, az, lxc, lzc) || inSpan(st.canteen(), f, ax, az, lxc, lzc) || inSpan(st.assembly(), f, ax, az, lxc, lzc)) return false;
         if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
         return !classroom(cache, f, ax, az);
     }
@@ -339,6 +382,7 @@ public final class SchoolLevel extends GridLevel {
             Span gym = st.gym();
             if (gym != null && gym.covers(f) && spanPost(gym, lx, lz)) return 0;
             if (st.canteen() != null && st.canteen().covers(f) && spanPost(st.canteen(), lx, lz)) return 0;
+            if (st.assembly() != null && st.assembly().covers(f) && spanPost(st.assembly(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
