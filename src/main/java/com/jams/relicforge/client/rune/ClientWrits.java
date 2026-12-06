@@ -283,7 +283,7 @@ public final class ClientWrits {
 
     private static void chips(ClientLevel level, Shown w, int budgetPerBlock) {
         for (Map.Entry<BlockPos, List<double[]>> e : w.pieces().entrySet()) {
-            BlockState state = level.getBlockState(e.getKey());
+            BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, e.getKey());
             if (state.isAir()) continue;
             ClientInscriptions.Face f = face(e.getKey(), w.side());
             for (int k = 0; k < budgetPerBlock; k++) {
@@ -323,7 +323,7 @@ public final class ClientWrits {
             int colour = pulse <= 0 ? w.colour() : mix(w.colour(), HOT, 0.55f * pulse);
             for (Map.Entry<BlockPos, List<double[]>> e : w.pieces().entrySet()) {
                 BlockPos pos = e.getKey();
-                BlockState state = level.getBlockState(pos);
+                BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, pos);
                 if (state.isAir()) continue;
                 ClientInscriptions.Face f = face(pos, w.side());
                 Vec3 n = new Vec3(w.side().getStepX(), w.side().getStepY(), w.side().getStepZ());
@@ -407,7 +407,7 @@ public final class ClientWrits {
         double lift = ClientInscriptions.lift(dist), step = ClientInscriptions.step(dist);
         int light = LightTexture.FULL_BRIGHT;
         for (Map.Entry<BlockPos, List<double[]>> e : pieces.entrySet()) {
-            BlockState state = level.getBlockState(e.getKey());
+            BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, e.getKey());
             if (state.isAir()) continue;
             TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
             ClientInscriptions.grooves(blocks, last, Vec3.ZERO, face(e.getKey(), side), e.getValue(), sprite, light, lift, step);

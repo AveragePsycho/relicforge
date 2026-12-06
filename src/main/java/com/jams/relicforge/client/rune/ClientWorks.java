@@ -261,7 +261,7 @@ public final class ClientWorks {
         for (ClientInscriptions.Face f : ClientInscriptions.modules()) {
             String kind = kind(f);
             if (f.pos().distToCenterSqr(cam) > RANGE * RANGE || !("crush".equals(kind) || "mill".equals(kind))) continue;
-            BlockState state = level.getBlockState(f.pos());
+            BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, f.pos());
             if (state.isAir()) continue;
             long key = f.pos().asLong() * 6 + f.dir().ordinal();
             Long worked = WORKED.get(key);

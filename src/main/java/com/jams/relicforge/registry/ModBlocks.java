@@ -310,6 +310,17 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.DESTROY)));
 
     /** Ground turned to quicksand (rf97d): drawn as the block it was, sets back into it on its own. */
+    /**
+     * A Coupling (Create integration): a Runeworks port's frame stone, swapped in by itself where a Create funnel or pipe
+     * meets the port (rune/Couplings). It breaks, sounds and drops as the stone it holds; there's no item.
+     */
+    public static final RegistryObject<com.jams.relicforge.block.coupling.CouplingBlock> COUPLING = BLOCKS.register("coupling",
+            () -> new com.jams.relicforge.block.coupling.CouplingBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(1.5f, 6.0f)
+                    .requiresCorrectToolForDrops()
+                    .pushReaction(PushReaction.BLOCK)));
+
     public static final RegistryObject<com.jams.relicforge.block.QuicksandBlock> QUICKSAND = BLOCKS.register("quicksand",
             () -> new com.jams.relicforge.block.QuicksandBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SAND)

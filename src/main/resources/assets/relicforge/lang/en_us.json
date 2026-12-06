@@ -3791,6 +3791,7 @@
   "tooltip.relicforge.delivery_hint.telekinesis": "Hold to grip a creature or tear a block loose. Let go to throw it",
   "demo.relicforge.telekinesis": "Hold cast on a mob: it lifts off the ground and floats where you look. Release to hurl it into a wall. Try it on a dirt block too: it tears loose and flies.",
   "block.relicforge.quicksand": "Quicksand",
+  "block.relicforge.coupling": "Coupling",
   "relicforge.payload.quicksand": "Quicksand",
   "relicforge.motif.deep": "Deep",
   "explain.relicforge.effect.quicksand": "The ground within %s blocks of where it lands turns to quicksand for %ss, %s blocks deep. Creatures wade at a crawl and sink, and smother once their heads go under. You walk on it as ground. Jumping climbs out, and Might helps. When it sets, anyone in it is pushed back up.",

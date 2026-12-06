@@ -283,7 +283,7 @@ public final class ClientInscriptions {
         if (level == null) return;
         BlockPos pos = BlockPos.of(msg.pos());
         Direction dir = Direction.from3DDataValue(msg.face());
-        BlockState state = level.getBlockState(pos);
+        BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, pos);
         if (state.isAir()) return;
         Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.get(ChunkPos.asLong(pos));
         EnumMap<Direction, Face> faces = chunk == null ? null : chunk.get(pos.asLong());
@@ -332,7 +332,7 @@ public final class ClientInscriptions {
     /** The jolting block itself: a copy drawn pushed out along the face (the real one never moves). */
     private static void joltBlock(ClientLevel level, PoseStack stack, MultiBufferSource.BufferSource buffers, Vec3 cam, BlockPos pos,
                                   Direction dir, float out, java.util.Set<RenderType> used) {
-        BlockState state = level.getBlockState(pos);
+        BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, pos);
         if (state.getRenderShape() != RenderShape.MODEL) return;
         BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
         stack.pushPose();
@@ -381,7 +381,7 @@ public final class ClientInscriptions {
 
     /** Chips of the block flicked off along {@code strokes} (more for a cut, fewer for a scrape). */
     private static void chips(ClientLevel level, BlockPos pos, Direction dir, List<Stroke> strokes, int perSegment) {
-        BlockState state = level.getBlockState(pos);
+        BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, pos);
         if (state.isAir()) return;
         Face f = new Face(pos, dir, strokes, 0, 0, false, 0, false, (byte) 0, 0);
         int budget = 48;
@@ -439,7 +439,7 @@ public final class ClientInscriptions {
                     if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())
                             && !com.jams.relicforge.client.form.ClientTruesight.sees(Vec3.atCenterOf(f.pos()))
                             && !revealed(level, key(f.pos(), f.dir()))) continue;
-                    BlockState state = level.getBlockState(f.pos());
+                    BlockState state = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, f.pos());
                     if (state.isAir()) continue;
                     // Faces turned away can't be seen.
                     Vec3 n = new Vec3(f.dir().getStepX(), f.dir().getStepY(), f.dir().getStepZ());

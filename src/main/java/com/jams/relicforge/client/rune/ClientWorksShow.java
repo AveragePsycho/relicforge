@@ -217,7 +217,7 @@ public final class ClientWorksShow {
                 ringLater(over.add(0, -0.15, 0), Direction.UP, 0.32, -now * 9, colour, (int) (150 * fade));
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     BlockPos side = table.relative(d);
-                    if (WorksTerrain.tierOf(level.getBlockState(side)) < 0) continue;
+                    if (WorksTerrain.tierOf(com.jams.relicforge.block.coupling.CouplingBlock.seen(level, side)) < 0) continue;
                     beamLater(Vec3.atCenterOf(side).add(0, 0.5, 0), over, 0.12, colour, (int) (170 * fade));
                 }
             }
@@ -228,7 +228,7 @@ public final class ClientWorksShow {
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     BlockPos foot = centre.relative(d, 2);
                     int h = 0;
-                    while (h < 4 && WorksTerrain.tierOf(level.getBlockState(foot.above(h))) >= 0) h++;
+                    while (h < 4 && WorksTerrain.tierOf(com.jams.relicforge.block.coupling.CouplingBlock.seen(level, foot.above(h))) >= 0) h++;
                     if (h == 0) continue;
                     beamLater(Vec3.atCenterOf(foot.above(h - 1)).add(0, 0.5, 0), over, 0.14, colour, (int) (190 * fade));
                 }
@@ -289,7 +289,7 @@ public final class ClientWorksShow {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos n = r.relative(d);
                 if (!seen.add(n)) continue;
-                if (WorksTerrain.tierOf(level.getBlockState(n)) < 0 || !level.getBlockState(n.below()).isAir()) continue;
+                if (WorksTerrain.tierOf(com.jams.relicforge.block.coupling.CouplingBlock.seen(level, n)) < 0 || !level.getBlockState(n.below()).isAir()) continue;
                 todo.add(n);
             }
         }

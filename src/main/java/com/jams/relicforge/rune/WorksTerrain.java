@@ -69,7 +69,7 @@ public final class WorksTerrain implements Terrain {
     public Kind kind(Cell c) {
         BlockPos p = pos(c);
         if (!level.isLoaded(p)) return Kind.OTHER;
-        BlockState s = level.getBlockState(p);
+        BlockState s = com.jams.relicforge.block.coupling.CouplingBlock.seen(level, p); // a coupled port is still its stone
         if (tierOf(s) >= 0) return Kind.FRAME;
         if (s.getBlock() instanceof TrapDoorBlock) return Kind.GRATE;
         if (s.getFluidState().is(FluidTags.WATER) && s.getFluidState().isSource() && s.getCollisionShape(level, p).isEmpty()) return Kind.WATER;
@@ -114,6 +114,6 @@ public final class WorksTerrain implements Terrain {
     @Override
     public int tier(Cell c) {
         BlockPos p = pos(c);
-        return level.isLoaded(p) ? tierOf(level.getBlockState(p)) : -1;
+        return level.isLoaded(p) ? tierOf(com.jams.relicforge.block.coupling.CouplingBlock.seen(level, p)) : -1;
     }
 }
