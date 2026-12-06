@@ -1,7 +1,10 @@
 package com.jams.relicforge.plenum;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -28,9 +31,9 @@ public class MainHatchBlock extends TrapDoorBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource rng) {
-        if (!state.getValue(OPEN) || rng.nextInt(3) != 0) return;
+        if (!state.getValue(OPEN) || rng.nextInt(6) != 0) return;
         double x = pos.getX() + 0.2 + rng.nextDouble() * 0.6, z = pos.getZ() + 0.2 + rng.nextDouble() * 0.6;
-        level.addParticle(ParticleTypes.CLOUD, x, pos.getY() + 0.9, z, 0, 0.08 + rng.nextDouble() * 0.06, 0);
+        com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(x, pos.getY() + 0.9, z), new Vec3(x, pos.getY() + 0.9, z).add((0) * 12, (0.08 + rng.nextDouble() * 0.06) * 12, (0) * 12), 0.3f, 1); // was CLOUD
         if (rng.nextInt(40) == 0) level.playLocalSound(pos, com.jams.relicforge.secret.BuildingSounds.STEAM, net.minecraft.sounds.SoundSource.BLOCKS, 0.25f, 0.6f, false);
     }
 }

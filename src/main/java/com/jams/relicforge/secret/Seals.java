@@ -1,5 +1,8 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.research.Deed;
 import com.jams.relicforge.core.research.Qualifier;
@@ -168,7 +171,7 @@ public final class Seals {
         for (SecretWeb.Seal seal : SealRules.at(w, site, WorldSecrets.openSeals(server))) {
             for (int f : seal.facts()) {
                 if (answered.contains(f) || !WorldSecrets.answer(server, f)) continue;
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, lower.getX() + 0.5, lower.getY() + 1, lower.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.03);
+                SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(lower.getX() + 0.5, lower.getY() + 1, lower.getZ() + 0.5), 0.6f, 10); // was FLAME
                 level.playSound(null, lower, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1f, 0.7f);
                 level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.0f, 0.5f);
                 if (SealRules.complete(seal, WorldSecrets.answered(server))) open(server, seal, level, lower);

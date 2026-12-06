@@ -1,5 +1,8 @@
 package com.jams.relicforge.interstice;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.advancement.CodeAdvancements;
 import com.jams.relicforge.blight.spine.Spine;
@@ -13,7 +16,6 @@ import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.rune.BreachEngines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -161,7 +163,7 @@ public final class KnotPulls {
         t.remove("Lapsed");
         BlockPos tear = new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"));
         sl.playSound(null, tear, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 3f, 0.5f);
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5, 120, 1.5, 2, 1.5, 0.3);
+        SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5), 2.25f, 15); // was REVERSE_PORTAL
         if (cut) {
             t.putLong("Stun", sl.getGameTime() + KnotPull.STUN);
             d.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
@@ -192,15 +194,15 @@ public final class KnotPulls {
                 d.setDeltaMovement(Vec3.ZERO);
                 d.setPos(at.x, at.y, at.z);
                 if (d.getPhaseManager().getCurrentPhase().getPhase() != EnderDragonPhase.HOVERING) d.getPhaseManager().setPhase(EnderDragonPhase.HOVERING);
-                if (now % 10 == 0) sl.sendParticles(ParticleTypes.CRIT, d.getX(), d.getY() + 3, d.getZ(), 12, 2, 1, 2, 0.1);
+                if (now % 10 == 0) SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.THREAD, new Vec3(d.getX(), d.getY() + 3, d.getZ()), 3f, 4); // was CRIT
             }
         }
         if (!t.getBoolean("Open") || now % 10 != 0) return;
         Room room = last(d);
         BlockPos tear = new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"));
         int glow = room == null ? 0xFFFFFF : room.glow;
-        sl.sendParticles(new DustParticleOptions(rgb(glow), 2.5f), tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5, 16, 0.4, 2.2, 0.4, 0);
-        sl.sendParticles(ParticleTypes.PORTAL, tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5, 20, 0.3, 1.8, 0.3, 0.6);
+        SceneFx.tint(sl, glow, SceneVerb.RISE, SceneLook.THREAD, new Vec3(tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5), 0.6f, 5); // was glow dust
+        SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(tear.getX() + 0.5, tear.getY() + 2, tear.getZ() + 0.5), 0.45f, 7); // was PORTAL
         if (now >= t.getLong("Until")) {
             // Closed on its own: the knots fray away and the ward goes with them, with no stun.
             t.putBoolean("Lapsed", true);
@@ -265,7 +267,7 @@ public final class KnotPulls {
             return false;
         }
         sl.addFreshEntityWithPassengers(m);
-        sl.sendParticles(ParticleTypes.PORTAL, m.getX(), m.getY() + 1, m.getZ(), 20, 0.4, 0.8, 0.4, 0.2);
+        SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(m.getX(), m.getY() + 1, m.getZ()), 0.6f, 7); // was PORTAL
         return true;
     }
 

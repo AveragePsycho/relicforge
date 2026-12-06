@@ -1,11 +1,14 @@
 package com.jams.relicforge.secret;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.secret.ResearchPlan;
 
 import com.jams.relicforge.core.secret.InvestigationClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -114,7 +117,7 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         // Jams 2026-11-02: the cell's ring of runes lights round, gold, with every turn.
         HouseRunes.ring(server, v.cell, Math.min(1f, v.turns / (float) TURNS));
         level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
-        server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
+        SceneFx.play(server, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.45f, Math.max(1, Math.min(15, (2 + v.turns) / 3))); // was SMOKE
         if (v.turns >= TURNS) {
             v.turns = 0;
             java.util.Set<String> hands = new java.util.LinkedHashSet<>();

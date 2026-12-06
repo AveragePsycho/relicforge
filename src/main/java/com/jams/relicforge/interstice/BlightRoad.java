@@ -1,5 +1,8 @@
 package com.jams.relicforge.interstice;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.Cured;
 import com.jams.relicforge.blight.Couriers;
@@ -21,7 +24,6 @@ import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -305,7 +307,7 @@ public final class BlightRoad {
         int u = mid(s, k);
         int[] c = s.corner(u);
         double cx = (s.alongZ ? c[0] : u) + s.width / 2.0, cz = (s.alongZ ? u : c[0]) + s.width / 2.0;
-        level.sendParticles(ParticleTypes.SCULK_SOUL, cx, c[1] + s.width, cz, 40, s.alongZ ? 1.5 : 18, 0.5, s.alongZ ? 18 : 1.5, 0.02);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(cx, c[1] + s.width, cz), (float) Math.max(0.2, Math.max(s.alongZ ? 1.5 : 18, s.alongZ ? 18 : 1.5) * 1.5), 13); // was SCULK_SOUL
         level.playSound(null, at, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5f, 0.5f);
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1.2f, 0.6f);
         if (by != null) {

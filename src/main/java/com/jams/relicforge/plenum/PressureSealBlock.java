@@ -1,7 +1,10 @@
 package com.jams.relicforge.plenum;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -67,6 +70,6 @@ public class PressureSealBlock extends Block {
             x = pos.getX() + rng.nextDouble();
             z = pos.getZ() + (t - pos.getX() < 0.5 ? 0.05 : 0.95);
         }
-        level.addParticle(ParticleTypes.WHITE_ASH, x, pos.getY() + 1.02, z, 0, 0.02, 0);
+        com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.PIPE_HEAT, new Vec3(x, pos.getY() + 1.02, z), new Vec3(x, pos.getY() + 1.02, z).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was WHITE_ASH
     }
 }

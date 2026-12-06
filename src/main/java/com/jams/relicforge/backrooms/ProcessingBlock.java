@@ -1,13 +1,14 @@
 package com.jams.relicforge.backrooms;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.BoilerLevel;
 import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -21,7 +22,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.joml.Vector3f;
 
 /**
  * A processing line's fittings in the Boiler Rooms' plants (rf164), the {@code LINE_} parts of {@link Tile}. Belts run
@@ -145,7 +145,6 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
         level.scheduleTick(pos, this, FEED + random.nextInt(FEED));
     }
 
-    private static final DustParticleOptions DRIP = new DustParticleOptions(new Vector3f(0.36f, 0.04f, 0.05f), 0.7f);
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
@@ -153,16 +152,16 @@ public class ProcessingBlock extends BackroomsFurnitureBlock {
         switch (piece(state)) {
             case Tile.LINE_FORM_LOW -> {
                 // It drips.
-                if (random.nextInt(4) == 0) level.addParticle(DRIP, c.x + (random.nextDouble() - 0.5) * 0.3, pos.getY() - 0.3, c.z + (random.nextDouble() - 0.5) * 0.3, 0, -0.1, 0);
+                if (random.nextInt(10) == 0) com.jams.relicforge.client.vfx.SceneVfx.localTint(level, 0x5C0A0D, SceneVerb.DRIP, SceneLook.SPECIMEN, new Vec3(c.x + (random.nextDouble() - 0.5) * 0.3, pos.getY() - 0.3, c.z + (random.nextDouble() - 0.5) * 0.3), new Vec3(c.x + (random.nextDouble() - 0.5) * 0.3, pos.getY() - 0.3, c.z + (random.nextDouble() - 0.5) * 0.3).add((0) * 12, (-0.1) * 12, (0) * 12), 0.3f, 1); // was DRIP
                 if (random.nextInt(60) == 0) PlantSound.local(level, pos, SoundEvents.CHAIN_STEP, 0.3f, 0.5f, random);
             }
             case Tile.LINE_VAT -> {
-                if (random.nextInt(2) == 0) level.addParticle(ParticleTypes.BUBBLE_POP, c.x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.85, c.z + (random.nextDouble() - 0.5) * 0.7, 0, 0.02, 0);
-                if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CLOUD, c.x + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 0.9, c.z + (random.nextDouble() - 0.5) * 0.6, 0, 0.03, 0);
+                if (random.nextInt(6) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.BURST, SceneLook.SPECIMEN, new Vec3(c.x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.85, c.z + (random.nextDouble() - 0.5) * 0.7), new Vec3(c.x + (random.nextDouble() - 0.5) * 0.7, pos.getY() + 0.85, c.z + (random.nextDouble() - 0.5) * 0.7).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was BUBBLE_POP
+                if (random.nextInt(8) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.SPECIMEN, new Vec3(c.x + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 0.9, c.z + (random.nextDouble() - 0.5) * 0.6), new Vec3(c.x + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 0.9, c.z + (random.nextDouble() - 0.5) * 0.6).add((0) * 12, (0.03) * 12, (0) * 12), 0.3f, 1); // was CLOUD
                 if (random.nextInt(12) == 0) PlantSound.local(level, pos, SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 0.4f, 0.6f, random);
             }
             case Tile.LINE_BLADE -> {
-                if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CRIT, c.x, pos.getY() + 1.2, c.z, 0, 0.05, 0);
+                if (random.nextInt(8) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(c.x, pos.getY() + 1.2, c.z), new Vec3(c.x, pos.getY() + 1.2, c.z).add((0) * 12, (0.05) * 12, (0) * 12), 0.3f, 1); // was CRIT
                 if (random.nextInt(8) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.15f, 1.9f, random);
             }
             case Tile.LINE_BELT -> {

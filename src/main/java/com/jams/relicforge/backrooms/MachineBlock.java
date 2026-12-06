@@ -1,5 +1,8 @@
 package com.jams.relicforge.backrooms;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
@@ -181,21 +184,20 @@ public class MachineBlock extends BackroomsFurnitureBlock {
                 // Sparks off the wheels, both sides.
                 Direction side = state.getValue(FACING).getClockWise();
                 for (int s = -1; s <= 1; s += 2) {
-                    if (random.nextInt(2) == 0) continue;
-                    level.addParticle(ParticleTypes.ELECTRIC_SPARK, c.x + side.getStepX() * 0.35 * s, pos.getY() + 0.7,
-                            c.z + side.getStepZ() * 0.35 * s, (random.nextDouble() - 0.5) * 0.2, 0.05, (random.nextDouble() - 0.5) * 0.2);
+                    if (random.nextInt(6) != 0) continue;
+                    com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.FLICKER, SceneLook.MILL_SPARK, new Vec3(c.x + side.getStepX() * 0.35 * s, pos.getY() + 0.7, c.z + side.getStepZ() * 0.35 * s), new Vec3(c.x + side.getStepX() * 0.35 * s, pos.getY() + 0.7, c.z + side.getStepZ() * 0.35 * s).add(((random.nextDouble() - 0.5) * 0.2) * 12, (0.05) * 12, ((random.nextDouble() - 0.5) * 0.2) * 12), 0.3f, 1); // was ELECTRIC_SPARK
                 }
                 if (random.nextInt(6) == 0) PlantSound.local(level, pos, SoundEvents.GRINDSTONE_USE, 0.4f, 1.4f, random);
             }
             case Tile.MACH_SAW -> {
-                if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.CRIT, c.x, pos.getY() + 0.85, c.z, 0, 0.05, 0);
+                if (random.nextInt(8) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(c.x, pos.getY() + 0.85, c.z), new Vec3(c.x, pos.getY() + 0.85, c.z).add((0) * 12, (0.05) * 12, (0) * 12), 0.3f, 1); // was CRIT
                 if (random.nextInt(10) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.15f, 1.8f, random);
             }
             case Tile.MACH_LATHE, Tile.MACH_FLYWHEEL, Tile.MACH_DRILL_HEAD -> {
                 if (random.nextInt(8) == 0) PlantSound.local(level, pos, SoundEvents.MINECART_INSIDE, 0.12f, 0.6f, random);
             }
             case Tile.MACH_PRESS_RAM -> {
-                if (state.getValue(ACTIVE)) level.addParticle(ParticleTypes.SMOKE, c.x, pos.getY() - 0.8, c.z, 0, 0.02, 0);
+                if (state.getValue(ACTIVE) && random.nextInt(4) == 0) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(c.x, pos.getY() - 0.8, c.z), new Vec3(c.x, pos.getY() - 0.8, c.z).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was SMOKE
             }
             default -> {}
         }

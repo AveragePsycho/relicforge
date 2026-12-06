@@ -1,9 +1,12 @@
 package com.jams.relicforge.entity;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.blight.Tenders;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -130,7 +133,7 @@ public class BlightConstruct extends Monster {
         voice.tick();
         // rf312: a Hive that died while this stood unloaded never came for it; it comes apart on its own.
         if (hive != 0 && tickCount % 100 == 37 && isAlive() && orphaned(sl)) {
-            sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + getBbHeight() / 2, getZ(), 24, 0.5, 0.8, 0.5, 0.01);
+            SceneFx.play(sl, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(getX(), getY() + getBbHeight() / 2, getZ()), 0.75f, 8); // was SMOKE
             MobVoice.playAt(sl, getX(), getY(), getZ(), BlightVoices.CONSTRUCT_DEATH, SoundSource.HOSTILE, 0.8f, 1f);
             discard();
         }

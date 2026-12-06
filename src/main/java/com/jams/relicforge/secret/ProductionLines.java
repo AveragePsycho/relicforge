@@ -1,5 +1,9 @@
 package com.jams.relicforge.secret;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.secret.DefenderBodies;
 import com.jams.relicforge.core.secret.ResearchPlan;
@@ -9,7 +13,6 @@ import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.secret.lab.LabRegistry;
 import com.jams.relicforge.secret.lab.LineValveBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
@@ -352,7 +355,7 @@ public final class ProductionLines {
             if (i < 0 || i >= lines.size()) { f.discard(); continue; }
             BlockPos at = ResearchFloor.world(lines.get(i).end());
             if (f.position().distanceToSqr(at.getCenter()) < 2.5 || f.getPersistentData().getLong(UNIT + "_home") > 0 && now - f.getPersistentData().getLong(UNIT + "_home") > 1200) {
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, f.getX(), f.getY() + 1, f.getZ(), 10, 0.3, 0.6, 0.3, 0.05);
+                SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(f.getX(), f.getY() + 1, f.getZ()), 0.45f, 3); // was ELECTRIC_SPARK
                 level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 0.7f, 0.6f);
                 f.discard();
                 continue;
@@ -382,7 +385,7 @@ public final class ProductionLines {
         for (ServerPlayer p : level.players())
             if (!p.isSpectator() && !p.isCreative() && (near == null || p.distanceToSqr(f) < near.distanceToSqr(f))) near = p;
         if (near != null && near.distanceToSqr(f) < 96 * 96) f.setTarget(near);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 16, 0.3, 0.8, 0.3, 0.05);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.45f, 5); // was ELECTRIC_SPARK
         level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 1f, 0.5f);
         level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.HOSTILE, 0.8f, 1.4f);
         return f;

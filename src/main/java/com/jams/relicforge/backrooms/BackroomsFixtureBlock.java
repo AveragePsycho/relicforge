@@ -1,5 +1,9 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -99,8 +103,7 @@ public class BackroomsFixtureBlock extends HorizontalDirectionalBlock implements
             sl.playSound(null, pos, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.5f);
             if (!com.jams.relicforge.entity.boss.BoilerRoom.turned(sl, pos, player) & !com.jams.relicforge.entity.Leviathan.valve(sl, pos, player)
                     & !com.jams.relicforge.plenum.Halls.turned(sl, pos, player)) {
-                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4,
-                        0.2, 0.2, 0.2, 0.02);
+                SceneFx.play(sl, SceneVerb.PUFF, SceneLook.BOILER_STEAM, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.3f, 1); // was CLOUD
             }
         }
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);

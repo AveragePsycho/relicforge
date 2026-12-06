@@ -15112,3 +15112,19 @@ shuffles or regrows. Lair regions are skipped where the lair owns the storey.
 - Parkade: full bays (3x3, 20%, never the roof), every stall taken, all one colour, all one side.
 Rates are per region; measured 15-41 of 196 regions. `SetPiecesTest` guards old epochs, purity and the border margin.
 Previews: /mnt/project-files/backrooms/previews/g8/.
+
+## rf818: world effects phase E, secrets, the strange side, Backrooms rooms, Plenum, Interstice (plan 04)
+
+Not playtested. Every vanilla particle in `secret/`, `strange/`, `backrooms/` (rooms and blocks), `plenum/` and
+`interstice/` is a scene cue. Looks: the House's seals, hauntings, black bars, tenants and strange-side rules HOUSE_INK;
+floor plans, clutter and copier pages PAPER; lab sparks, sentries and lamps TUBE_LIGHT; Research vats SPECIMEN; steam
+vents, boilers and valves BOILER_STEAM; the Abyss and air bladders BRINE; ceiling leaks DAMP_CARPET; hotel fireplaces
+VELVET; plant machines MILL_SPARK; staff doors, the Plenum and the Night Shift's day hazards PIPE_HEAT; the Interstice
+THREAD (its Blight road CHITIN). Also done here, so `entity/` holds only Facsimile mobs' vanilla particles: the shared
+`DepartmentHead` (refusal, outlines, Archivist mark, mirror tell) and the Blight entities (Construct, Copy, Filament,
+Hegemon severing, Resin trail). Folded loops: lab arcs, the sentry bolt and staff-door light are one TRAIL each; Night
+Shift and Lift Operator rings one RING; Blowdown jets a JET every 4 ticks (was a cloud a tick); Department Head outlines
+a RING and the Archivist mark a SWIRL every 6 ticks (were dust every tick). Client ambient blocks use `SceneVfx.local`,
+or new `SceneVfx.localTint(level, rgb, ...)` where the colour matters (door light by floor, Processing drips, Resin),
+with their random gates made rarer, since one cue draws several particles. Left on purpose: real BLOCK/ITEM crumbs, and
+the Interstice knot's AreaEffectCloud dust (a cloud needs a vanilla particle option).

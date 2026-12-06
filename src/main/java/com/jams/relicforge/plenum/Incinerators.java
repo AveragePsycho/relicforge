@@ -1,5 +1,8 @@
 package com.jams.relicforge.plenum;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.core.plenum.Pressure;
@@ -8,7 +11,6 @@ import com.jams.relicforge.interstice.NetherEndDeeds;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -140,8 +142,8 @@ public final class Incinerators {
             burnt++;
         }
         if (burnt > 0) {
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 10 + burnt * 2, BURN * 0.5, BURN * 0.5, BURN * 0.5, 0.02);
-            sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, burnt * 2, BURN * 0.5, BURN * 0.5, BURN * 0.5, 0.02);
+            SceneFx.play(sl, SceneVerb.PUFF, SceneLook.PIPE_HEAT, at, (float) Math.max(0.2, BURN * 0.5 * 1.5), Math.max(1, Math.min(15, (10 + burnt * 2) / 3))); // was LARGE_SMOKE
+            SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, at, (float) Math.max(0.2, BURN * 0.5 * 1.5), Math.max(1, Math.min(15, (burnt * 2) / 3))); // was SOUL_FIRE_FLAME
             sl.playSound(null, mid, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.HOSTILE, 1.2f, 0.6f);
         }
     }
@@ -169,7 +171,7 @@ public final class Incinerators {
         BlockPos gauge = new BlockPos(g[0], g[1], g[2]);
         if (!hot) {
             // A dead flue: what's sat in it comes back out at whoever turned it.
-            level.sendParticles(ParticleTypes.CLOUD, wheel.getX() + 0.5, wheel.getY() + 0.5, wheel.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.15);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(wheel.getX() + 0.5, wheel.getY() + 0.5, wheel.getZ() + 0.5), 0.6f, 10); // was CLOUD
             level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.4f, 0.5f);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(wheel).inflate(2))) {
                 if (e instanceof WitherBoss) continue;
@@ -187,7 +189,7 @@ public final class Incinerators {
         level.playSound(null, wheel, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.5f, 0.5f);
         for (int d = 1; d <= ValveHalls.HALF * 2 - 1; d++) {
             double x = wheel.getX() + 0.5 + in.getStepX() * d, z = wheel.getZ() + 0.5 + in.getStepZ() * d;
-            level.sendParticles(ParticleTypes.CLOUD, x, wheel.getY() + 0.5, z, 8, 0.3, 1.2, 0.3, 0.12);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(x, wheel.getY() + 0.5, z), 0.45f, 3); // was CLOUD
         }
         int[] m = h.incineratorMiddle();
         AABB room = new AABB(m[0] - ValveHalls.HALF, h.base(), m[2] - ValveHalls.HALF, m[0] + ValveHalls.HALF + 1, h.bottom(), m[2] + ValveHalls.HALF + 1);
@@ -197,7 +199,7 @@ public final class Incinerators {
             w.setDeltaMovement(in.getStepX() * 0.6, -1.2, in.getStepZ() * 0.6);
             HELD_UNTIL.put(w.getUUID(), now + HELD);
             STRIPPED_UNTIL.put(w.getUUID(), now + STRIPPED);
-            level.sendParticles(ParticleTypes.FLAME, w.getX(), w.getY() + 1, w.getZ(), 30, 0.8, 1, 0.8, 0.05);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, new Vec3(w.getX(), w.getY() + 1, w.getZ()), 1.2f, 10); // was FLAME
             if (player instanceof ServerPlayer sp) NetherEndDeeds.award(sp, "plenum/flue");
         }
         for (Player p : level.getEntitiesOfClass(Player.class, room)) {
@@ -219,7 +221,7 @@ public final class Incinerators {
             else {
                 Vec3 v = w.getDeltaMovement();
                 w.setDeltaMovement(v.x * 0.5, Math.min(v.y, -0.3), v.z * 0.5);
-                if (now % 10 == 0) sl.sendParticles(ParticleTypes.LARGE_SMOKE, w.getX(), w.getY() + 1.5, w.getZ(), 6, 0.6, 0.6, 0.6, 0.02);
+                if (now % 10 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(w.getX(), w.getY() + 1.5, w.getZ()), 0.9f, 2); // was LARGE_SMOKE
             }
         }
         // Near the Blight with nobody to fight, it sends its skulls at the Blight instead.

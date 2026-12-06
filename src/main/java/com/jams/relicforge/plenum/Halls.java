@@ -1,5 +1,8 @@
 package com.jams.relicforge.plenum;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.plenum.Pressure;
@@ -7,7 +10,6 @@ import com.jams.relicforge.core.plenum.ValveHalls;
 import com.jams.relicforge.core.plenum.ValvePuzzle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -116,8 +118,8 @@ public final class Halls {
             BlockState s = level.getBlockState(at);
             Direction out = s.getBlock() instanceof MainGaugeBlock ? s.getValue(MainGaugeBlock.FACING) : Direction.UP;
             Vec3 from = Vec3.atCenterOf(at).add(out.getStepX() * 0.6, 0, out.getStepZ() * 0.6);
-            level.sendParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 30, 0.25, 0.25, 0.25, 0.25);
-            level.sendParticles(ParticleTypes.POOF, from.x, from.y - 1, from.z, 12, 0.6, 0.6, 0.6, 0.05);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, from, 0.375f, 10); // was CLOUD
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(from.x, from.y - 1, from.z), 0.9f, 4); // was POOF
         }
         level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.6f, 0.5f);
         level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1.0f, 0.45f);
@@ -142,7 +144,7 @@ public final class Halls {
         if (open) {
             level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.4f, 0.4f);
             level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.2f, 0.7f);
-            level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 40, 0.6, 0.6, 0.6, 0.12);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), 0.9f, 13); // was CLOUD
         } else {
             level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.0f, 0.4f);
         }
@@ -177,7 +179,7 @@ public final class Halls {
         // The whole Main takes it up: a long groan through the steel overhead.
         level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.2f, 0.4f);
         level.playSound(null, pos.above(8), com.jams.relicforge.secret.BuildingSounds.RELAY, SoundSource.BLOCKS, 2.0f, 0.5f);
-        level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0.06);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 5); // was CLOUD
     }
 
     /** A player opens a Plant Cache: their own find, once (a late joiner still finds it full). */

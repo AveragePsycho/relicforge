@@ -1,5 +1,8 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
@@ -22,7 +25,6 @@ import com.jams.relicforge.dome.Pillar;
 import com.jams.relicforge.item.TornPageItem;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -197,16 +199,16 @@ public final class DeepSeals {
         switch (seal.kind()) {
             case SKY_HATCH -> {
                 level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.2f, 0.4f);
-                level.sendParticles(ParticleTypes.CLOUD, c.x, c.y, c.z, 20, 0.6, 0.2, 0.6, 0.02);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, c, 0.9f, 7); // was CLOUD
             }
             case BREACH_WORD -> {
                 level.playSound(null, at, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0f, 0.5f);
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.5, c.z, 40, 0.5, 0.1, 0.5, 0.02);
+                SceneFx.play(level, SceneVerb.SWIRL, SceneLook.HOUSE_INK, new Vec3(c.x, c.y + 0.5, c.z), 0.75f, 13); // was REVERSE_PORTAL
             }
             case ARCHIVIST_NAME -> level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 0.4f);
             case CANON_RECIPE -> {
                 level.playSound(null, at, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0f, 0.5f);
-                level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.6, c.z, 30, 0.4, 0.3, 0.4, 0.4);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.PAPER, new Vec3(c.x, c.y + 0.6, c.z), 0.6f, 10); // was ENCHANT
             }
             case THE_AUTHOR -> author(level, at, there);
             case UNWRITTEN_GLYPHS -> {
@@ -345,7 +347,7 @@ public final class DeepSeals {
                 ServerLevel level = p.serverLevel();
                 Vec3 c = Vec3.atCenterOf(at);
                 level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.BLOCKS, 0.5f, 1.4f);
-                level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.6, c.z, 18, 0.3, 0.2, 0.3, 0.3);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.PAPER, new Vec3(c.x, c.y + 0.6, c.z), 0.45f, 6); // was ENCHANT
                 return;
             }
         }

@@ -1,5 +1,8 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.Props;
 import com.jams.relicforge.core.backrooms.HouseRule;
@@ -8,7 +11,6 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.secret.OffPlan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -108,7 +110,7 @@ public final class Tenants {
         Vec3 back = p.getLookAngle().multiply(-1, 0, -1).normalize().scale(9);
         BlockPos at = FloorRules.stand(level, p.getX() + back.x, p.getY(), p.getZ() + back.z);
         if (at != null && t.distanceTo(p) > 12) {
-            level.sendParticles(ParticleTypes.SQUID_INK, t.getX(), t.getY() + 1, t.getZ(), 20, 0.3, 0.6, 0.3, 0.02);
+            SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(t.getX(), t.getY() + 1, t.getZ()), 0.45f, 7); // was SQUID_INK
             t.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         }
         hunt(h, t, p, 600);
@@ -250,7 +252,7 @@ public final class Tenants {
                 it.remove();
                 Props.remove(pc.look);
                 level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WOOD_BREAK, SoundSource.PLAYERS, 1.4f, 0.5f);
-                level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ(), 16, 0.3, 0.3, 0.3, 0.02);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(p.getX(), p.getY() + p.getBbHeight() + 0.5, p.getZ()), 0.45f, 5); // was POOF
                 if (OffPlan.evict(level.getServer(), h.slot) >= HouseRule.FURNITURE) leave(level, h);
             }
         }
@@ -271,7 +273,7 @@ public final class Tenants {
         LivingEntity t = body(level, h);
         if (t != null) {
             level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, 2.0f, 0.3f);
-            level.sendParticles(ParticleTypes.SQUID_INK, t.getX(), t.getY() + 1, t.getZ(), 40, 0.4, 0.9, 0.4, 0.02);
+            SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(t.getX(), t.getY() + 1, t.getZ()), 0.6f, 13); // was SQUID_INK
             t.discard();
         }
         for (Piece pc : h.pieces) {

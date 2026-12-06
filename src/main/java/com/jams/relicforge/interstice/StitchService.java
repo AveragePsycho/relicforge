@@ -1,5 +1,9 @@
 package com.jams.relicforge.interstice;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.spine.Spine;
 import com.jams.relicforge.config.ServerConfig;
@@ -14,7 +18,6 @@ import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.research.Research;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -132,7 +135,7 @@ public final class StitchService {
         u.openUntil = level.getGameTime() + Stitches.OPEN_TICKS;
         StitchBlock.set(level, u.pos, Stitches.STITCHES, true);
         level.playSound(null, u.pos, IntersticeRegistry.STITCH_OPEN.get(), SoundSource.BLOCKS, 1.4f, 1.0f);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, u.pos.getX() + 0.5, u.pos.getY() + 1, u.pos.getZ() + 0.5, 40, 0.3, 0.9, 0.3, 0.05);
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(u.pos.getX() + 0.5, u.pos.getY() + 1, u.pos.getZ() + 0.5), 0.45f, 13); // was REVERSE_PORTAL
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "stitch");
     }
 
@@ -141,7 +144,7 @@ public final class StitchService {
         int k = Stitches.STITCHES - picked;
         double y = lower.getY() + (k < 3 ? 0.2 + k * 0.31 : 1.2 + (k - 3) * 0.31);
         level.playSound(null, lower, IntersticeRegistry.STITCH_POP.get(), SoundSource.BLOCKS, 0.9f, 0.85f + picked * 0.06f);
-        level.sendParticles(ParticleTypes.CRIT, lower.getX() + 0.5, y, lower.getZ() + 0.5, 6, 0.25, 0.05, 0.25, 0.15);
+        SceneFx.play(level, SceneVerb.SPARKS, SceneLook.THREAD, new Vec3(lower.getX() + 0.5, y, lower.getZ() + 0.5), 0.375f, 2); // was CRIT
     }
 
     private static void refuse(ServerLevel level, BlockPos lower, ServerPlayer p) {

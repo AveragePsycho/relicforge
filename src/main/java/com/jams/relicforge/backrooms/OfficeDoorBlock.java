@@ -1,5 +1,9 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.dimension.DimensionTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -91,14 +95,12 @@ public class OfficeDoorBlock extends Block {
             whisper = whisper(to);
             pitch = 0.7f;
         }
-        if (random.nextInt(3) == 0) {
-            // A sliver of light along the gap under the door, on its face side.
-            double along = random.nextDouble() - 0.5;
-            double x = pos.getX() + 0.5 + out.getStepX() * 0.53 + out.getStepZ() * along * 0.8;
-            double z = pos.getZ() + 0.5 + out.getStepZ() * 0.53 + out.getStepX() * along * 0.8;
-            org.joml.Vector3f c = new org.joml.Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-            level.addParticle(new net.minecraft.core.particles.DustParticleOptions(c, 0.45f), x, pos.getY() + 0.04, z,
-                    out.getStepX() * 0.01, 0, out.getStepZ() * 0.01);
+        if (random.nextInt(8) == 0) {
+            // A sliver of light along the gap under the door, on its face side: one short trail across it.
+            double x = pos.getX() + 0.5 + out.getStepX() * 0.53, z = pos.getZ() + 0.5 + out.getStepZ() * 0.53;
+            Vec3 across = new Vec3(out.getStepZ() * 0.4, 0, out.getStepX() * 0.4);
+            com.jams.relicforge.client.vfx.SceneVfx.localTint(level, rgb, SceneVerb.TRAIL, SceneLook.TUBE_LIGHT,
+                    new Vec3(x, pos.getY() + 0.04, z).subtract(across), new Vec3(x, pos.getY() + 0.04, z).add(across), 0.3f, 1); // was dust
         }
         if (random.nextInt(500) == 0) {
             level.playLocalSound(pos.getX() + 0.5 + out.getStepX() * 0.5, pos.getY() + 0.1, pos.getZ() + 0.5 + out.getStepZ() * 0.5,
@@ -114,18 +116,15 @@ public class OfficeDoorBlock extends Block {
         double along = random.nextDouble() - 0.5;
         double x = pos.getX() + 0.5 + out.getStepX() * 0.55 + out.getStepZ() * along * 0.8;
         double z = pos.getZ() + 0.5 + out.getStepZ() * 0.55 + out.getStepX() * along * 0.8;
-        level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.55f, 0.15f), 0.7f),
-                x, pos.getY() + 0.05, z, out.getStepX() * 0.02, 0, out.getStepZ() * 0.02);
+        if (random.nextInt(3) == 0) com.jams.relicforge.client.vfx.SceneVfx.localTint(level, 0xFF8C26, SceneVerb.TRAIL, SceneLook.PIPE_HEAT, new Vec3(x, pos.getY() + 0.05, z), new Vec3(x, pos.getY() + 0.05, z).add((out.getStepX() * 0.02) * 12, (0) * 12, (out.getStepZ() * 0.02) * 12), 0.3f, 1); // was orange dust
         if (random.nextInt(6) == 0) {
-            level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, x, pos.getY() + 0.04, z,
-                    out.getStepX() * 0.015, 0.005, out.getStepZ() * 0.015);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, new Vec3(x, pos.getY() + 0.04, z), new Vec3(x, pos.getY() + 0.04, z).add((out.getStepX() * 0.015) * 12, (0.005) * 12, (out.getStepZ() * 0.015) * 12), 0.3f, 1); // was SMALL_FLAME
         }
         if (random.nextInt(14) == 0) {
-            level.addParticle(net.minecraft.core.particles.ParticleTypes.LAVA, x, pos.getY() + 0.1, z, 0, 0, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, new Vec3(x, pos.getY() + 0.1, z), new Vec3(x, pos.getY() + 0.1, z).add((0) * 12, (0) * 12, (0) * 12), 0.3f, 1); // was LAVA
         }
-        if (random.nextInt(4) == 0) {
-            level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, x + out.getStepX() * 0.1, pos.getY() + 0.1 + random.nextDouble() * 0.3,
-                    z + out.getStepZ() * 0.1, out.getStepX() * 0.01, 0.03, out.getStepZ() * 0.01);
+        if (random.nextInt(10) == 0) {
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.PIPE_HEAT, new Vec3(x + out.getStepX() * 0.1, pos.getY() + 0.1 + random.nextDouble() * 0.3, z + out.getStepZ() * 0.1), new Vec3(x + out.getStepX() * 0.1, pos.getY() + 0.1 + random.nextDouble() * 0.3, z + out.getStepZ() * 0.1).add((out.getStepX() * 0.01) * 12, (0.03) * 12, (out.getStepZ() * 0.01) * 12), 0.3f, 1); // was SMOKE
         }
         if (random.nextInt(160) == 0) {
             level.playLocalSound(pos.getX() + 0.5 + out.getStepX() * 0.5, pos.getY() + 0.1, pos.getZ() + 0.5 + out.getStepZ() * 0.5,

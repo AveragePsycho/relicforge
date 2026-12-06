@@ -1,12 +1,13 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses;
 import com.jams.relicforge.core.fight.FightRead;
 import com.jams.relicforge.effect.LentBlocks;
 import com.jams.relicforge.entity.DepartmentHead;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -111,7 +112,7 @@ public final class NightShift {
 
     private void land(ServerLevel sl, Wound w, @Nullable DepartmentHead night) {
         DepartmentHead shows = w.onNight || night == null ? head : night;
-        sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, shows.getX(), shows.getY() + shows.getBbHeight() * 0.6, shows.getZ(), 10, 0.3, 0.3, 0.3, 0.1);
+        SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.HOUSE_INK, new Vec3(shows.getX(), shows.getY() + shows.getBbHeight() * 0.6, shows.getZ()), 0.45f, 3); // was DAMAGE_INDICATOR
         sl.playSound(null, shows.getX(), shows.getY(), shows.getZ(), SoundEvents.GLASS_HIT, SoundSource.HOSTILE, 1.4f, 0.6f);
         sl.getChunkSource().broadcast(shows, new net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket(shows));   // the flinch
         head.woundLands(sl, w.amount, w.by);
@@ -135,25 +136,23 @@ public final class NightShift {
         double dmg = head.getAttributeValue(Attributes.ATTACK_DAMAGE) * StrangeBosses.HAZARD_SHARE;
         for (Iterator<Hazard> it = hazards.iterator(); it.hasNext(); ) {
             Hazard h = it.next();
-            ParticleOptions look = h.fromNight ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
+            SceneLook look = h.fromNight ? SceneLook.HOUSE_INK : SceneLook.PIPE_HEAT;
             if (--h.left > 0) {
                 if (h.left % 3 == 0) ring(sl, h.tell, look);
                 continue;
             }
             it.remove();
             ring(sl, h.land, look);
-            sl.sendParticles(h.fromNight ? ParticleTypes.SCULK_SOUL : ParticleTypes.LAVA, h.land.x, h.land.y + 0.2, h.land.z, 20, 0.8, 0.2, 0.8, 0.05);
+            SceneFx.play(sl, h.fromNight ? SceneVerb.SEEP : SceneVerb.SPARKS, look, new Vec3(h.land.x, h.land.y + 0.2, h.land.z), 1.2f, 7); // was SCULK_SOUL / LAVA
             sl.playSound(null, h.land.x, h.land.y, h.land.z, h.fromNight ? com.jams.relicforge.secret.BuildingSounds.SHRIEK : SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.4f, 0.8f);
             for (ServerPlayer p : players(sl))
                 if (p.position().distanceTo(h.land) < StrangeBosses.HAZARD_REACH) p.hurt(head.damageSources().mobAttack(head), (float) dmg);
         }
     }
 
-    private static void ring(ServerLevel sl, Vec3 at, ParticleOptions look) {
-        for (int i = 0; i < 16; i++) {
-            double t = Math.PI * 2 * i / 16;
-            sl.sendParticles(look, at.x + Math.cos(t) * StrangeBosses.HAZARD_REACH, at.y + 0.1, at.z + Math.sin(t) * StrangeBosses.HAZARD_REACH, 1, 0, 0, 0, 0);
-        }
+    /** The hazard's edge: one ring cue (was sixteen flames round it). */
+    private static void ring(ServerLevel sl, Vec3 at, SceneLook look) {
+        SceneFx.play(sl, SceneVerb.RING, look, new Vec3(at.x, at.y + 0.1, at.z), (float) StrangeBosses.HAZARD_REACH, 2);
     }
 
     private void swap(ServerLevel sl, int[] a, int[] g, ServerPlayer p) {
@@ -170,7 +169,7 @@ public final class NightShift {
             if (sl.getBlockState(b).isAir() && sl.getBlockState(b.above()).isAir() && !sl.getBlockState(b.below()).isAir()) to = b;
         }
         if (to == null) return;
-        sl.sendParticles(ParticleTypes.REVERSE_PORTAL, p.getX(), p.getY() + 1, p.getZ(), 30, 0.3, 0.6, 0.3, 0.05);
+        SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.HOUSE_INK, new Vec3(p.getX(), p.getY() + 1, p.getZ()), 0.45f, 10); // was REVERSE_PORTAL
         p.teleportTo(m[0], to.getY(), m[1]);
         sl.playSound(null, m[0], to.getY(), m[1], SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.0f, 1.6f);
     }

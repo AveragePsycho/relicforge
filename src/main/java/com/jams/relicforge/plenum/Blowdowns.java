@@ -1,5 +1,9 @@
 package com.jams.relicforge.plenum;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.plenum.Mains;
@@ -7,7 +11,6 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -155,8 +158,8 @@ public final class Blowdowns {
         }
         // Heard a long way off.
         level.playSound(null, b.centre, PlenumRegistry.BURST.get(), SoundSource.BLOCKS, 10f, 1f);
-        level.sendParticles(ParticleTypes.CLOUD, cx + 0.5, b.centre.getY(), cz + 0.5, 120, b.half * 0.4, 2, b.half * 0.4, 0.2);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, cx + 0.5, b.lo + 3 + 2 * b.half, cz + 0.5, 40, 1.5, 1, 1.5, 0.1);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(cx + 0.5, b.centre.getY(), cz + 0.5), (float) Math.max(0.2, b.half * 0.4 * 1.5), 15); // was CLOUD
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(cx + 0.5, b.lo + 3 + 2 * b.half, cz + 0.5), 2.25f, 13); // was LARGE_SMOKE
         // Plate and cores torn loose.
         for (int k = 0; k < LOOSE_PLATE + LOOSE_CORES; k++) {
             ItemStack stack = k < LOOSE_CORES ? new ItemStack(PlenumRegistry.PRESSURE_CORE.get())
@@ -222,14 +225,15 @@ public final class Blowdowns {
                 if (phase < TELL && phase % 4 == 0) {
                     for (int k = g; k < b.jets.size(); k += 2) {
                         BlockPos j = b.jets.get(k);
-                        level.sendParticles(ParticleTypes.WHITE_ASH, j.getX() + 0.5, j.getY() + 0.1, j.getZ() + 0.5, 3, 0.2, 0.05, 0.2, 0.01);
+                        SceneFx.play(level, SceneVerb.RISE, SceneLook.PIPE_HEAT, new Vec3(j.getX() + 0.5, j.getY() + 0.1, j.getZ() + 0.5), 0.3f, 1); // was WHITE_ASH
                     }
                 }
                 continue;
             }
             for (int k = g; k < b.jets.size(); k += 2) {
                 BlockPos j = b.jets.get(k);
-                level.sendParticles(ParticleTypes.CLOUD, j.getX() + 0.5, j.getY() + 1.2, j.getZ() + 0.5, 6, 0.2, 1.0, 0.2, 0.12);
+                if (phase % 4 == 0) SceneFx.play(level, SceneVerb.JET, SceneLook.PIPE_HEAT, new Vec3(j.getX() + 0.5, j.getY() + 1.2, j.getZ() + 0.5),
+                        new Vec3(j.getX() + 0.5, j.getY() + 4.5, j.getZ() + 0.5), 0.3f, 6); // was a CLOUD column every tick
                 if (phase % 5 != 0) continue;
                 AABB col = new AABB(j).expandTowards(0, 3.5, 0).inflate(0.2, 0, 0.2);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, col)) {
@@ -279,7 +283,7 @@ public final class Blowdowns {
             boolean shut = n + 1 >= TURNS;
             level.playSound(null, pos, shut ? com.jams.relicforge.secret.BuildingSounds.HATCH : com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1f,
                     0.5f + 0.15f * (n + 1));
-            level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, shut ? 4 : 10, 0.2, 0.2, 0.2, 0.05);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5), 0.3f, Math.max(1, Math.min(15, (shut ? 4 : 10) / 3))); // was CLOUD
             return true;
         }
         return false;

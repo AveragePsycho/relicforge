@@ -1,5 +1,8 @@
 package com.jams.relicforge.backrooms;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
 import com.jams.relicforge.core.backrooms.Epochs;
@@ -9,7 +12,6 @@ import com.jams.relicforge.core.backrooms.pieces.Shaft;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -130,7 +132,7 @@ public final class LobbyPieces {
             level.playSound(null, at, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.8f, 1.9f);
             level.playSound(null, at, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6f, 0.6f);
             level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 0.8f);
-            level.sendParticles(ParticleTypes.WHITE_ASH, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 30, 0.4, 0.5, 0.4, 0.01);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.6f, 10); // was WHITE_ASH
             return true;
         }
         return false;

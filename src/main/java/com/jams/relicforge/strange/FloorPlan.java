@@ -1,12 +1,14 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.cast.Props;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.effect.LentBlocks;
 import com.jams.relicforge.entity.DepartmentHead;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -128,7 +130,7 @@ public final class FloorPlan {
         x = Math.max(room[0] + 1.5, Math.min(room[2] - 0.5, x));
         z = Math.max(room[1] + 1.5, Math.min(room[3] - 0.5, z));
         int y = floor(sl, a, (int) Math.floor(x), (int) Math.floor(z));
-        sl.sendParticles(ParticleTypes.WHITE_ASH, head.getX(), head.getY() + 1, head.getZ(), 40, 0.4, 0.8, 0.4, 0.02);
+        SceneFx.play(sl, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(head.getX(), head.getY() + 1, head.getZ()), 0.6f, 13); // was WHITE_ASH
         if (y != Integer.MIN_VALUE) head.teleportTo(x, y, z);
         sl.playSound(null, x, head.getY(), z, SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 1.4f, 0.8f);
     }
@@ -165,7 +167,7 @@ public final class FloorPlan {
             Props.remove(c.line);
             c.line = null;
             c.state = State.ERASED;
-            sl.sendParticles(ParticleTypes.WHITE_ASH, c.x + 0.5, c.base + 0.1, c.z + 0.5, 12, 0.3, 0.05, 0.3, 0.01);
+            SceneFx.play(sl, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(c.x + 0.5, c.base + 0.1, c.z + 0.5), 0.45f, 4); // was WHITE_ASH
             sl.playSound(null, c.x + 0.5, c.base, c.z + 0.5, SoundEvents.BRUSH_SAND, SoundSource.HOSTILE, 0.8f, 1.2f);
             return true;
         }
@@ -177,7 +179,7 @@ public final class FloorPlan {
         for (ServerPlayer p : in) {
             if (!p.isCrouching() || Math.hypot(p.getX() - (c.x + 0.5), p.getZ() - (c.z + 0.5)) > 1.3) continue;
             int t = rubbing.merge(p.getUUID(), 1, Integer::sum);
-            if (t % 4 == 0) sl.sendParticles(ParticleTypes.WHITE_ASH, c.x + 0.5, c.base + 1, c.z + 0.5, 6, 0.3, 0.5, 0.3, 0.01);
+            if (t % 4 == 0) SceneFx.play(sl, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(c.x + 0.5, c.base + 1, c.z + 0.5), 0.45f, 2); // was WHITE_ASH
             if (t < StrangeBosses.RUB_TICKS) return;
             rubbing.remove(p.getUUID());
             for (BlockPos b : c.lent) LentBlocks.get(sl).giveBackNow(sl, b);

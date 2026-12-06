@@ -1,5 +1,8 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.core.secret.DefenderBodies;
@@ -10,8 +13,6 @@ import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.server.level.ServerLevel;
@@ -42,7 +43,6 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
@@ -328,7 +328,7 @@ public final class Security {
         f.setYHeadRot(d.yaw());
         f.yBodyRot = d.yaw();
         level.addFreshEntity(f);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 12, 0.3, 0.8, 0.3, 0.05);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.45f, 4); // was ELECTRIC_SPARK
         level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.HOSTILE, 0.6f, 1.6f);
         return f;
     }
@@ -357,7 +357,7 @@ public final class Security {
         s.head = head.getUUID();
         s.setDirty();
         rouse(level, at, culprit);
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5, 60, 1.5, 2, 1.5, 0.2);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5), 2.25f, 15); // was ELECTRIC_SPARK
         level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.HOSTILE, 3f, 0.4f);
         return true;
     }
@@ -472,7 +472,6 @@ public final class Security {
      * ticks, and if its quarry is still in sight it lands; break the line (a pillar, a corner) and the charge is lost.
      */
     public static final class SentryGoal extends Goal {
-        private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1f, 0.15f, 0.1f), 1.2f);
         private final Facsimile f;
         private int charge, cooldown;
 
@@ -517,7 +516,7 @@ public final class Security {
             charge++;
             if (charge % 2 == 0) {
                 Vec3 lens = eye.add(f.getLookAngle().scale(0.6));
-                sl.sendParticles(RED, lens.x, lens.y, lens.z, 1 + charge / 10, 0.05, 0.05, 0.05, 0);
+                SceneFx.tint(sl, 0xFF2619, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, lens, 0.2f, Math.max(1, Math.min(15, (1 + charge / 10) / 3))); // was RED dust
             }
             if (charge < SecurityRules.CHARGE) return;
             charge = 0;
@@ -525,11 +524,7 @@ public final class Security {
             Vec3 to = t.getBoundingBox().getCenter();
             HitResult block = sl.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, f));
             Vec3 end = block.getType() == HitResult.Type.MISS ? to : block.getLocation();
-            int steps = (int) Math.ceil(eye.distanceTo(end) * 2);
-            for (int i = 0; i <= steps; i++) {
-                Vec3 q = eye.lerp(end, i / (double) Math.max(1, steps));
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0);
-            }
+            SceneFx.play(sl, SceneVerb.TRAIL, SceneLook.TUBE_LIGHT, eye, end, 0.2f, 2); // was a line of ELECTRIC_SPARK
             sl.playSound(null, eye.x, eye.y, eye.z, com.jams.relicforge.secret.BuildingSounds.CRACK, SoundSource.HOSTILE, 0.5f, 2f);
             if (block.getType() != HitResult.Type.MISS) return;
             float dmg = (float) (f.getAttributeValue(Attributes.ATTACK_DAMAGE) * SecurityRules.BOLT_SCALE);

@@ -1,8 +1,11 @@
 package com.jams.relicforge.plenum;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -52,7 +55,7 @@ public class MainGaugeBlock extends HorizontalDirectionalBlock {
         if (band < 3 || rng.nextInt(band == 4 ? 4 : 30) != 0) return;
         Direction f = state.getValue(FACING);
         double x = pos.getX() + 0.5 + f.getStepX() * 0.55, y = pos.getY() + 0.8, z = pos.getZ() + 0.5 + f.getStepZ() * 0.55;
-        level.addParticle(ParticleTypes.CLOUD, x, y, z, f.getStepX() * 0.05, 0.03, f.getStepZ() * 0.05);
+        com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(x, y, z), new Vec3(x, y, z).add((f.getStepX() * 0.05) * 12, (0.03) * 12, (f.getStepZ() * 0.05) * 12), 0.3f, 1); // was CLOUD
         if (band == 4 && rng.nextInt(12) == 0) level.playLocalSound(pos, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 0.2f, 1.6f, false);
     }
 }

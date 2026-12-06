@@ -1,5 +1,9 @@
 package com.jams.relicforge.entity;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.core.blight.works.Pattern;
 import net.minecraft.core.BlockPos;
@@ -180,7 +184,7 @@ public class BlightCopy extends PathfinderMob {
         voice.tick();
         if (tickCount % 100 != 0) return;
         if (Hives.of(sl).byId(hive) == null) {
-            sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1, getZ(), 12, 0.3, 0.6, 0.3, 0.01);
+            SceneFx.play(sl, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(getX(), getY() + 1, getZ()), 0.45f, 4); // was SMOKE
             MobVoice.playAt(sl, getX(), getY(), getZ(), BlightVoices.COPY_UNMADE, SoundSource.HOSTILE, 1f, 1f);
             discard();
         }

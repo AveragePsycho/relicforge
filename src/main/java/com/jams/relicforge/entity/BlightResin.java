@@ -1,5 +1,6 @@
 package com.jams.relicforge.entity;
 
+import net.minecraft.world.phys.Vec3;
 import com.jams.relicforge.blight.HiveMind;
 import com.jams.relicforge.core.blight.Behaviour;
 import com.jams.relicforge.registry.ModEntities;
@@ -103,11 +104,9 @@ public class BlightResin extends ThrowableItemProjectile {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
-            int c = colour();
-            var dust = new net.minecraft.core.particles.DustParticleOptions(
-                    new org.joml.Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 0.8f);
-            level().addParticle(dust, xo, yo + 0.15, zo, 0, 0, 0);
-            if (random.nextInt(3) == 0) level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, xo, yo + 0.15, zo, 0, 0.01, 0);
+            // A trail behind it every other tick (was a dust and a smoke a tick).
+            if (tickCount % 2 == 0) com.jams.relicforge.client.vfx.SceneVfx.localTint(level(), colour(), com.jams.relicforge.core.visual.SceneVerb.TRAIL,
+                    com.jams.relicforge.core.visual.SceneLook.CHITIN, new Vec3(xo, yo + 0.15, zo), position().add(0, 0.15, 0), 0.2f, 1);
         } else if (tickCount > 100) {
             discard();
         }

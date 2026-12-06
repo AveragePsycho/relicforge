@@ -1,8 +1,11 @@
 package com.jams.relicforge.backrooms;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -91,8 +94,8 @@ public class AirBladderBlock extends Block implements SimpleWaterloggedBlock {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(REACH))) {
             e.setAirSupply(Math.min(e.getMaxAirSupply(), e.getAirSupply() + AIR));
         }
-        level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, 0.3, 0.4, 0.3, 0.05);
-        level.sendParticles(ParticleTypes.BUBBLE, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 30, 0.6, 1.2, 0.6, 0.1);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 13); // was BUBBLE_COLUMN_UP
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5), 0.9f, 10); // was BUBBLE
         level.playSound(null, pos, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.0f, 0.7f);
         level.playSound(null, pos, SoundEvents.PLAYER_BREATH, SoundSource.PLAYERS, 0.8f, 0.8f);
     }

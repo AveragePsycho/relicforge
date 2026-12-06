@@ -1,5 +1,8 @@
 package com.jams.relicforge.strange;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.Props;
 import com.jams.relicforge.core.backrooms.boss.StrangeBosses;
@@ -199,7 +202,7 @@ public final class Vacancy {
     private static void relight(ServerLevel sl, Fixture f) {
         f.lit = true;
         sl.playSound(null, f.at.x, f.at.y, f.at.z, SoundEvents.LEVER_CLICK, SoundSource.HOSTILE, 1.0f, 1.4f);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, f.at.x, f.at.y + 0.85, f.at.z, 8, 0.2, 0.2, 0.2, 0.05);
+        SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.TUBE_LIGHT, new Vec3(f.at.x, f.at.y + 0.85, f.at.z), 0.3f, 3); // was ELECTRIC_SPARK
         lamp(sl, f);
     }
 
