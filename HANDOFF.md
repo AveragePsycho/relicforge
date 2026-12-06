@@ -15062,3 +15062,21 @@ crumbs. Folded loops: Crucible/Tender threads, Hegemon lines and safe paths, Pre
 TRAIL each; a Convergence arc is six; the lantern shell is one SWIRL plus a seam per slit; an open seal's flare is one
 JET and its spiral two SWIRLs every 6 ticks (was six dust arms every tick); a Breach gate's glow two SWIRLs; the
 stirred-Hive tell one RING. The Annex Construct's `line`/`ring` helpers are a TRAIL/RING with a strength.
+
+## rf817: Backrooms G8, set pieces on the other floors
+
+Not playtested. The rare rooms G8 promised for every floor past the Lobby (design doc 2S4JXtCenifo3ZVct7KSuZ, GQ all A:
+mostly subtle, layout only, no loot, new only when a region shuffles). One helper, `GridLevel.setPiece(rx, rz, epoch,
+flights, w, d, chance, what, floors, lair, clear...)`, picks a span a cell in from the region border (never reads the next
+region), clear of the storey's flights and the named big rooms, on its own random stream, and only on `Epochs.modern`
+epochs: rooms already standing at an old epoch draw exactly as before, and a region gets (or loses) its set piece when it
+shuffles or regrows. Lair regions are skipped where the lair owns the storey.
+- School: assembly hall (4x3, 15%), stage + lectern + steps, rows of chairs facing it, one turned round.
+- Hotel: banquet hall (4x2, 15%), one long table laid with chairs, armchair at the head, fireplace, chandelier.
+- Library: close stacks (3x3, 25%), full-height shelf rows with gaps, shelves across the aisles.
+- Mall: department store (3x2, 20%), a grid of mannequins all facing the middle between racks.
+- Pool: lane pool (5x1, 20%), roped lanes, one empty lifeguard chair.
+- Boiler: manifold room (4x3, 20%), brick piers hung with valves and pipes, steam vents.
+- Parkade: full bays (3x3, 20%, never the roof), every stall taken, all one colour, all one side.
+Rates are per region; measured 15-41 of 196 regions. `SetPiecesTest` guards old epochs, purity and the border margin.
+Previews: /mnt/project-files/backrooms/previews/g8/.
