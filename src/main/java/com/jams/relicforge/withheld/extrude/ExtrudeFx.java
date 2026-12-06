@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.extrude;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Casters;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -140,7 +143,7 @@ public final class ExtrudeFx {
         t.hurtMarked = true;
         t.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
         t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1, false, true));
-        level.sendParticles(ParticleTypes.WHITE_ASH, t.getX(), t.getY() + 1, t.getZ(), 16, 0.2, 0.6, 0.2, 0);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.DRAWER_WOOD, new Vec3(t.getX(), t.getY() + 1, t.getZ()), 0.3f, 5); // was WHITE_ASH
         RelicSounds.play(level, t.getX(), t.getY(), t.getZ(), SoundEvents.PAINTING_PLACE, SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 
@@ -167,7 +170,7 @@ public final class ExtrudeFx {
         t.teleportTo(to.x, to.y, to.z);
         t.setDeltaMovement(0, 0, 0);
         t.hurtMarked = true;
-        level.sendParticles(ParticleTypes.CLOUD, to.x, to.y + 0.5, to.z, 10, 0.2, 0.3, 0.2, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.DRAWER_WOOD, new Vec3(to.x, to.y + 0.5, to.z), 0.3f, 3); // was CLOUD
         RelicSounds.play(level, to.x, to.y, to.z, SoundEvents.SHULKER_BOX_CLOSE, SoundSource.PLAYERS, 1.2f, 0.6f + (float) Math.min(0.4, v.length() * 0.05));
     }
 
@@ -191,7 +194,7 @@ public final class ExtrudeFx {
         double sh = ExtrudeRules.paper(share, n);
         if (sh <= 0) return;
         EffectPrimitives.apply(ctx, EffectSpec.of("damage", "share", sh), t, t.position());
-        level.sendParticles(ParticleTypes.WHITE_ASH, t.getX(), t.getY() + 1, t.getZ(), 6 + n * 2, 0.4, 0.5, 0.4, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.DRAWER_WOOD, new Vec3(t.getX(), t.getY() + 1, t.getZ()), 0.6f, Math.max(1, Math.min(15, (6 + n * 2) / 3))); // was WHITE_ASH
     }
 
     /** close_quarters: a share more by how walled in the caster is (solid blocks within 3). */

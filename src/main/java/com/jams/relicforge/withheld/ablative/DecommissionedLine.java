@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.ablative;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.annex.Breaches;
 import com.jams.relicforge.core.blight.annex.AnnexRegions;
@@ -21,7 +24,6 @@ import com.jams.relicforge.withheld.Vaults;
 import com.jams.relicforge.withheld.Withheld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -337,7 +339,7 @@ public final class DecommissionedLine extends SavedData implements Vaults.Builde
             RelicScheduler.later(i * 9, () -> {
                 RelicSounds.play(level, c.x, c.y, c.z, SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 1.5f, 0.45f);
                 for (int dx : new int[]{-1, 1})
-                    level.sendParticles(ParticleTypes.LAVA, door.getX() + 0.5 + dx * 0.6, door.getY() + 2.2, door.getZ() - 0.1, 2, 0.05, 0.3, 0.05, 0);
+                    SceneFx.play(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(door.getX() + 0.5 + dx * 0.6, door.getY() + 2.2, door.getZ() - 0.1), 0.2f, 1); // was LAVA
             });
     }
 }

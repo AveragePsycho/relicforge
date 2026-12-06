@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.cradle;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
@@ -17,7 +20,6 @@ import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -265,14 +267,18 @@ public final class UnwovenKnot implements Vaults.Builder {
         if (beat % 3 != 0) return;
         int sx = door.getX() + LEDGE + 1;
         int i = (int) (beat / 3 % 2 == 0 ? (beat % (RUN + 1)) : RUN - beat % (RUN + 1));
-        for (int k = 0; k <= RUN; k += 2) {
+        // the strand in four runs, plucked where the beat is (was a STRAND packet every two blocks)
+        Vec3 last = null;
+        for (int k = 0; k <= RUN; k += Math.max(1, RUN / 4)) {
             double tt = k / (double) RUN;
             double y = door.getY() - 1 - SAG * 4 * tt * (1 - tt) + 0.6;
-            level.sendParticles(CradleFx.STRAND, sx + k + 0.5, y + (Math.abs(k - i) < 3 ? 0.4 : 0), door.getZ() + 0.5, 1, 0, 0.05, 0, 0);
+            Vec3 p = new Vec3(sx + k + 0.5, y + (Math.abs(k - i) < 3 ? 0.4 : 0), door.getZ() + 0.5);
+            if (last != null) SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, last, p, 0.2f, 1);
+            last = p;
         }
         if (beat % 6 == 0) {
             RelicSounds.play(level, sx + RUN / 2.0, door.getY() - 2, door.getZ() + 0.5, IntersticeRegistry.THRUM.get(), SoundSource.AMBIENT, 2.5f, 0.7f);
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, sx + RUN / 2.0, door.getY() - 3, door.getZ() + 0.5, 6, 3, 0.2, 0.2, 0.01);
+            SceneFx.play(level, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(sx + RUN / 2.0, door.getY() - 3, door.getZ() + 0.5), 4.5f, 2); // was REVERSE_PORTAL
         }
     }
 }

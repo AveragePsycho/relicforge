@@ -15047,3 +15047,68 @@ playtested; nobody has heard the sounds.**
   into its stone. Drawn as the held stone (`client/coupling/CouplingModel`, ModelData HELD) with an iron flange and a
   hub that turns while things pass (`CouplingRenderer`). Anything reading a frame's stone must go through
   `CouplingBlock.seen`. Not playtested.
+
+## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
+- `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
+- Kit additions (`tools/wing_architecture.py`): `Roles(lamp, border, lintel, kinds, wear)`, sconce None, glow None -> accent; wings with `hang=False` set their light into the ceiling clear of beams; `BUILDING` (wallpaper, carpet, ceiling, panels) aren't treated as elements; puzzle_lamps never gets door sconces (any wing). Set pieces fit into free runs of wall face (`wing_suites.bays`), so they land in the 2-3 wide gaps between piers and door frames.
+- The `brick()` random-mix fallback stays only because rigging's rf797 rooms (gen_wing_rooms2 RIGGING) still use it; phase C converts rigging and removes it.
+- One commit per suite; cradle and rigging files unchanged; reruns byte-identical; Stacks.KIT 3 -> 4. compile_check + WingKitsTest/WingBuilderTest (7) pass.
+- Previews (`<suite>_before/after.png`, `<suite>_closeups_before_after.png`) in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+## rf814: world effects phase B, the Department Heads and the Leviathan (plan 04)
+
+Not playtested. Looks for every place in the plan are now defined (`SceneLook`, 18): POOL_WATER, BOILER_STEAM,
+HEADLIGHT, CHALK, PAPER, VELVET, NEON, SPECIMEN, ROPE_DUST, PIPE_HEAT, THREAD, BRINE, MILL_SPARK, DRAWER_WOOD, CHITIN,
+HOUSE_INK (append-only). Colour changes from the plan, to keep bodies 40 apart: HEADLIGHT is sodium orange FFB04A (the
+plan's FFE9B0 read as tube light), ROPE_DUST D0A868, CHITIN 6E6A50, PIPE_HEAT A8A098. Pale looks that sprite and motion
+already tell apart are listed in `SceneLookTest.SHARED`.
+- Every vanilla particle in `entity/boss/{Pool,Boiler,Parkade,School,Library,Hotel,Mall,Research}Room` and
+  `entity/Leviathan` is a scene cue; only `BLOCK`/`ITEM` crumbs and two block-coloured `FALLING_DUST` falls are left.
+  Each room's dust colours (ink, hush, price tags, lockers, rubber, tickets...) became `SceneFx.tint` in the room's look;
+  the dust constants are gone. Old intent is a `// was X` comment at each site.
+- Loops of packets were folded: the Research sweep and arcs are one TRAIL each (were a particle every half block), the
+  Pool's whistle and flop are one BURST / two RINGs (were 8 and 12 packets), the Leviathan's grate draw-down is one
+  SWIRL every 6 ticks (was 3 packets every 2), its flooded pockets one RISE (was a packet per block in four), and its
+  lure bubbles a server cue every 6 ticks (was a client-side vanilla BUBBLE).
+- `SceneFx.play/tint(level, [rgb,] verb, look, a, radius, strength)` overloads for a point effect.
+- Swatch card of all looks: `python3 tools/scene_look_card.py <out.png>`.
+
+## rf815: world effects phase C, the Vault suites (plan 04)
+
+Not playtested. Every vanilla particle in `withheld/` is a scene cue in its suite's look (ablative MILL_SPARK, ballast
+BRINE, confiscation and refiling PAPER, cradle THREAD, extrude DRAWER_WOOD, pipework PIPE_HEAT, rigging ROPE_DUST; the
+House's own stacks elements, the Index card and the leaks HOUSE_INK; each puzzle in its suite's look). Left: real
+`BLOCK` crumbs (Ablative shrapnel is iron block crumbs). Folded loops: a Cradle strand is four TRAILs along its sag
+(was a packet every half block), a peg-to-peg strand one TRAIL, the Unwoven Knot's strand four, a Rigging rope one
+tinted TRAIL, Refiling's outline twelve edge TRAILs, the Dome Footing's wrong shadow two HOUSE_INK SEEPs (was a dust
+packet per block). New `client/vfx/SceneVfx.local(level, verb, look, a, [b,] r, strength)` draws a scene on the client
+with no packet, for a block's animateTick (the staff kettle's steam uses it).
+
+## rf816: world effects phase D, the Blight (plan 04)
+
+Not playtested. Every vanilla particle in `blight/` and `entity/AnnexConstruct.java` is a scene cue: Hives, Holds,
+Crucibles, Tenders, Hegemon set pieces, Ledger, Takeovers and the overworld Blight in CHITIN, tinted by the Hive's
+aspect colour (`aspect.colour`, `BlightBlocks.colour(state)`); the Annex, Couriers, Pressure lines and the Annex
+Construct in MILL_SPARK (Annex blue `0x2E9BFF`). Client blocks (Heart, resin, sleeper, ward lantern, cache) use
+`SceneVfx.local`. Player-only effects (Convergence arcs, Pressure lines) use `SceneFx.tintTo`. Left: real `BLOCK`
+crumbs. Folded loops: Crucible/Tender threads, Hegemon lines and safe paths, Pressure lines and sentry zaps are one
+TRAIL each; a Convergence arc is six; the lantern shell is one SWIRL plus a seam per slit; an open seal's flare is one
+JET and its spiral two SWIRLs every 6 ticks (was six dust arms every tick); a Breach gate's glow two SWIRLs; the
+stirred-Hive tell one RING. The Annex Construct's `line`/`ring` helpers are a TRAIL/RING with a strength.
+
+## rf817: Backrooms G8, set pieces on the other floors
+
+Not playtested. The rare rooms G8 promised for every floor past the Lobby (design doc 2S4JXtCenifo3ZVct7KSuZ, GQ all A:
+mostly subtle, layout only, no loot, new only when a region shuffles). One helper, `GridLevel.setPiece(rx, rz, epoch,
+flights, w, d, chance, what, floors, lair, clear...)`, picks a span a cell in from the region border (never reads the next
+region), clear of the storey's flights and the named big rooms, on its own random stream, and only on `Epochs.modern`
+epochs: rooms already standing at an old epoch draw exactly as before, and a region gets (or loses) its set piece when it
+shuffles or regrows. Lair regions are skipped where the lair owns the storey.
+- School: assembly hall (4x3, 15%), stage + lectern + steps, rows of chairs facing it, one turned round.
+- Hotel: banquet hall (4x2, 15%), one long table laid with chairs, armchair at the head, fireplace, chandelier.
+- Library: close stacks (3x3, 25%), full-height shelf rows with gaps, shelves across the aisles.
+- Mall: department store (3x2, 20%), a grid of mannequins all facing the middle between racks.
+- Pool: lane pool (5x1, 20%), roped lanes, one empty lifeguard chair.
+- Boiler: manifold room (4x3, 20%), brick piers hung with valves and pipes, steam vents.
+- Parkade: full bays (3x3, 20%, never the roof), every stall taken, all one colour, all one side.
+Rates are per region; measured 15-41 of 196 regions. `SetPiecesTest` guards old epochs, purity and the border margin.
+Previews: /mnt/project-files/backrooms/previews/g8/.

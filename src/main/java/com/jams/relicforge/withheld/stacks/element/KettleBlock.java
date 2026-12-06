@@ -1,7 +1,6 @@
 package com.jams.relicforge.withheld.stacks.element;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -48,7 +47,10 @@ public class KettleBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(CUPS) > 0 && random.nextInt(4) == 0)
-            level.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5, 0, 0.03, 0);
+            // steam off the spout (was a vanilla CAMPFIRE_COSY_SMOKE)
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, com.jams.relicforge.core.visual.SceneVerb.JET,
+                    com.jams.relicforge.core.visual.SceneLook.HOUSE_INK, new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5),
+                    new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5), 0.2f, 1);
     }
 
     @Override

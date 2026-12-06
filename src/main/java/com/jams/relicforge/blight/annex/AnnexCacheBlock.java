@@ -1,8 +1,11 @@
 package com.jams.relicforge.blight.annex;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.Aspect;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,7 +22,6 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 
@@ -91,8 +93,7 @@ public class AnnexCacheBlock extends BaseEntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         int c = Aspect.ANNEX.colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.2f);
         for (int i = 0; i < 2; i++)
-            level.addParticle(dust, pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 1.1 + random.nextDouble() * 2.5, pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.6, 0, 0.05, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 1.1 + random.nextDouble() * 2.5, pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.6), new Vec3(pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.6, pos.getY() + 1.1 + random.nextDouble() * 2.5, pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.6).add((0) * 12, (0.05) * 12, (0) * 12), 0.3f, 1); // was dust
     }
 }

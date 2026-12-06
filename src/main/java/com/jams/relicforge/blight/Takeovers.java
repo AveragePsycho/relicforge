@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.works.HivePlan;
 import com.jams.relicforge.core.blight.works.Part;
 import com.jams.relicforge.core.blight.works.Takeover;
@@ -352,7 +356,7 @@ public final class Takeovers {
                 p.villagers++;
                 h.food += 2;
                 h.ate("minecraft:villager");
-                level.sendParticles(HiveWorks.dust(h), v.getX(), v.getY() + 1, v.getZ(), 30, 0.3, 0.6, 0.3, 0);
+                SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(v.getX(), v.getY() + 1, v.getZ()), 0.45f, 10); // was HiveWorks.dust(h)
                 v.discard();
             }
         }
@@ -403,7 +407,7 @@ public final class Takeovers {
         p.remember(pos, s);
         level.setBlock(pos, to, 2 | 16);
         if (level.getRandom().nextInt(3) == 0)
-            level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 1); // was HiveWorks.dust(h)
         return true;
     }
 
@@ -634,7 +638,7 @@ public final class Takeovers {
         if (com.jams.relicforge.realm.PlacedBlocks.get(level).spared(pos) || !allowed(level, pos, s)) return false;
         p.remember(pos, s);
         level.setBlock(pos, to, 3);
-        if (level.getRandom().nextInt(2) == 0) level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+        if (level.getRandom().nextInt(2) == 0) SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 1); // was HiveWorks.dust(h)
         return true;
     }
 
@@ -777,8 +781,7 @@ public final class Takeovers {
             }
             if (now % 8 == 0) for (long ch : p.chimneys) {
                 BlockPos at = BlockPos.of(ch);
-                level.sendParticles(HiveWorks.dust(h), at.getX() + 0.5, at.getY() + 1.5 + level.getRandom().nextDouble() * 3, at.getZ() + 0.5,
-                        2, 0.15, 0.3, 0.15, 0);
+                SceneFx.tint(level, h.aspect.colour, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 1.5 + level.getRandom().nextDouble() * 3, at.getZ() + 0.5), 0.225f, 1); // was HiveWorks.dust(h)
             }
         }
     }

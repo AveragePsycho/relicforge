@@ -209,6 +209,11 @@ public final class WorksQuill {
         }
 
         @Override
+        public boolean same(Hand hand) {
+            return own.same(hand);
+        }
+
+        @Override
         public double draw(double want) {
             return own.draw(want);
         }
@@ -336,6 +341,17 @@ public final class WorksQuill {
             m.out.clear();
             for (ItemStack s : m.in) (supplies(n.kind(), s) ? mine : aside).add(s);
             m.in.clear();
+            // A partner on a compound wall spends supplies waiting in its host's buffer, and gives back there what's left.
+            boolean partner = back != m.in;
+            if (partner) {
+                for (java.util.Iterator<ItemStack> it = back.iterator(); it.hasNext(); ) {
+                    ItemStack s = it.next();
+                    if (!s.isEmpty() && supplies(n.kind(), s)) {
+                        mine.add(s);
+                        it.remove();
+                    }
+                }
+            }
             for (ItemStack s : hand.items) if (!s.isEmpty()) m.in.add(s);
             m.in.addAll(mine);
             hand.items.clear();
@@ -361,6 +377,10 @@ public final class WorksQuill {
             m.out.clear();
             m.out.addAll(kept);
             m.in.addAll(aside);
+            if (partner) {
+                for (ItemStack s : m.in) if (!s.isEmpty()) ModuleState.add(back, s);
+                m.in.clear();
+            }
             String why = w.status;
             if (w.worked > before) return null;
             w.status = was;
@@ -528,6 +548,14 @@ public final class WorksQuill {
         @Override
         public int shelf() {
             return m.shelf.size();
+        }
+
+        @Override
+        public boolean same(Hand hand) {
+            if (m.shelf.isEmpty()) return false;
+            ItemStack a = hand.first();
+            for (ItemStack b : m.shelf.get(m.shelf.size() - 1)) if (!b.isEmpty()) return !a.isEmpty() && ItemStack.isSameItemSameTags(a, b);
+            return false;
         }
 
         @Override
@@ -782,8 +810,8 @@ public final class WorksQuill {
         c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, mid.x, mid.y, mid.z, 2 + 2 * Math.max(0, s.grade()), 0.15, 0.15, 0.15, 0.01);
     }
 
-    /** Cracked glyphs on mossy stone regrow a minute after they cracked. Whether any did. */
-    private static boolean regrow(WorksRuntime.Cycle c, Writ w, ModuleState m, java.util.function.Function<Long, String> id) {
+    /** Cracked glyphs on mossy stone, or anywhere in a Verdant writ, regrow a minute after they cracked. Whether any did. */
+    private static boolean regrow(WorksRuntime.Cycle c, Writ w, ModuleState m, java.util.function.Function<Long, String> id, boolean verdant) {
         if (w.cracked.isEmpty()) {
             m.mossCracked.clear();
             return false;
@@ -792,7 +820,7 @@ public final class WorksQuill {
         m.mossCracked.keySet().retainAll(w.cracked);
         boolean grew = false;
         for (long k : java.util.List.copyOf(w.cracked)) {
-            if (com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.MOSSY) continue;
+            if (!verdant && com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.MOSSY) continue;
             long at = m.mossCracked.computeIfAbsent(k, x -> now);
             if (now - at < REGROW) continue;
             w.cracked.remove(k);
@@ -865,7 +893,7 @@ public final class WorksQuill {
         java.util.Map<net.minecraft.core.BlockPos, Boolean> cool = new java.util.HashMap<>();
         java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
         var id = ids(c, w);
-        boolean grew = regrow(c, w, m, id);
+        boolean grew = regrow(c, w, m, id, "verdant".equals(n.element));
         // A Tender's Cool wears off.
         m.tended.replaceAll((k, v) -> v - 1);
         m.tended.values().removeIf(v -> v < 0);

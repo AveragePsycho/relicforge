@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.core.blight.works.HiveLayout;
 import com.jams.relicforge.core.blight.works.HiveRegrade;
@@ -507,7 +511,7 @@ public final class HiveWorks {
         }
         if (last != null) {
             level.playSound(null, last, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.HOSTILE, 0.6f, 0.5f + level.getRandom().nextFloat() * 0.3f);
-            level.sendParticles(dust(h), last.getX() + 0.5, last.getY() + 0.5, last.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(last.getX() + 0.5, last.getY() + 0.5, last.getZ() + 0.5), 0.6f, 2); // was dust(h)
         }
     }
 
@@ -676,7 +680,7 @@ public final class HiveWorks {
             // The ground it renders, rising up the bore.
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, from), bore.getX() + 0.5, bore.getY() + 3, bore.getZ() + 0.5,
                     10, 0.7, 3, 0.7, 0.05);
-            level.sendParticles(dust(h), bore.getX() + 0.5, bore.getY() + HivePlan.BORE_DEPTH + 13, bore.getZ() + 0.5, 4, 0.3, 1.5, 0.3, 0);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(bore.getX() + 0.5, bore.getY() + HivePlan.BORE_DEPTH + 13, bore.getZ() + 0.5), 0.45f, 1); // was dust(h)
             if (now >= siphon.jobAt) {
                 siphon.jobAt = now + HivePlan.SIPHON_EVERY;
                 // A taken mineshaft is more of its tunnels (rf221): one more each.
@@ -700,8 +704,8 @@ public final class HiveWorks {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, matter), c.getX() + 0.5 + Math.cos(a) * rr,
                         c.getY() + 3 + i, c.getZ() + 0.5 + Math.sin(a) * rr, 2, 0.1, 0.2, 0.1, 0);
             }
-            level.sendParticles(ParticleTypes.WHITE_ASH, c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 2.5, c.getZ() + 0.5, 12, 1.5, 0.5, 1.5, 0.02);
-            level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 3, c.getZ() + 0.5, 3, 1.2, 1.2, 1.2, 0);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 2.5, c.getZ() + 0.5), 2.25f, 4); // was WHITE_ASH
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.getX() + 0.5, c.getY() + HivePlan.TANK_TOP + 3, c.getZ() + 0.5), 1.8f, 1); // was dust(h)
         }
         Work mast = h.works.get(HivePlan.Kind.MAST);
         if (mast != null && mast.ready()) {
@@ -710,15 +714,15 @@ public final class HiveWorks {
             BlockPos c = h.heart.offset(s.x(), mast.y, s.z());
             // The light climbing it, the beat carried up and out.
             double up = (now % 80) / 80.0 * top;
-            level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 2 + up, c.getZ() + 0.5, 8, 0.9, 0.4, 0.9, 0);
-            level.sendParticles(ParticleTypes.END_ROD, c.getX() + 0.5, c.getY() + top + 6, c.getZ() + 0.5, 2, 0.4, 0.4, 0.4, 0.02);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.getX() + 0.5, c.getY() + 2 + up, c.getZ() + 0.5), 1.35f, 3); // was dust(h)
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.getX() + 0.5, c.getY() + top + 6, c.getZ() + 0.5), 0.6f, 1); // was END_ROD
         }
         Work index = h.works.get(HivePlan.Kind.INDEX);
         if (index != null && index.stood && now % 200 == 0) specimens(level, h);
         if (now % 200 == 100) bodies(level, h);
         if (index != null && index.ready() && !h.hoard.isEmpty()) {
             BlockPos c = indexCourt(h);
-            if (c != null) level.sendParticles(dust(h), c.getX() + 0.5, c.getY() + 3.5, c.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+            if (c != null) SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.getX() + 0.5, c.getY() + 3.5, c.getZ() + 0.5), 0.45f, 1); // was dust(h)
         }
     }
 
@@ -802,8 +806,8 @@ public final class HiveWorks {
             // It builds the creature up layer by layer on the bed.
             w.printing = Math.max(0, w.printing - 40);
             double up = 2.0 * (HivePlan.PRINT_TICKS - w.printing) / HivePlan.PRINT_TICKS;
-            level.sendParticles(dust(h), bed.getX() + 0.5, bed.getY() + up, bed.getZ() + 0.5, 24, 0.45, 0.05, 0.45, 0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5, 6, 0.2, 3, 0.2, 0.1);
+            SceneFx.tint(level, h.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(bed.getX() + 0.5, bed.getY() + up, bed.getZ() + 0.5), 0.675f, 8); // was dust(h)
+            SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, new Vec3(bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5), 0.3f, 2); // was ELECTRIC_SPARK
             level.playSound(null, bed, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 1, 0.6f);
             if (w.printing == 0 && w.printType.startsWith(COPY)) {
                 printCopy(level, h, bed, w.printType.substring(COPY.length()));

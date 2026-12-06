@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.spine;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.core.blight.Aspect;
@@ -10,7 +14,6 @@ import com.jams.relicforge.realm.PlacedBlocks;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -120,7 +123,7 @@ public final class Summons {
             return;
         }
         for (UUID o : owners) Spine.setSummons(level.getServer(), o, Spine.NONE);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 60, 0.3, 1.5, 0.3, 0.2);
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5), 0.45f, 15); // was REVERSE_PORTAL
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     }
 
@@ -136,8 +139,8 @@ public final class Summons {
             Spine.setSummons(level.getServer(), o, Spine.NONE);
             if (Spine.reprisal(level.getServer(), o) > reprisal) Spine.setReprisal(level.getServer(), o, reprisal);
         }
-        level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 24, 0.3, 0.4, 0.3, 0.02);
-        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 30, 0.35, 0.2, 0.35, 0.01);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5), 0.45f, 8); // was SCULK_SOUL
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5), 0.525f, 10); // was SMOKE
         level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.5f);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.HOSTILE, 1.5f, 0.4f);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);

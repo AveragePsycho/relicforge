@@ -654,7 +654,7 @@ public final class LobbyRoom implements RoomMoves {
 
     /** Plan 04: the Lobby's own effects (tube light, and the wet out of its ceiling and carpet), one cue each. */
     private static void scene(ServerLevel sl, SceneVerb verb, SceneLook look, Vec3 a, float radius, int strength) {
-        SceneFx.play(sl, verb, look, a, a, radius, strength);
+        SceneFx.play(sl, verb, look, a, radius, strength);
     }
 
     /** A point up its middle, {@code frac} of its height off its feet. */

@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.backrooms.AbyssEvents;
 import com.jams.relicforge.backrooms.AirBladderBlock;
@@ -657,10 +660,9 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                 : 0.12f + 0.08f * (float) Math.sin(tickCount * 0.05);
         mouth += (want - mouth) * (want > mouth ? 0.25f : 0.12f);
         // The lure's glow and the bubbles off it.
-        if (tickCount % 3 == 0) {
-            Vec3 h = headAt();
-            level().addParticle(ParticleTypes.BUBBLE, h.x + (random.nextDouble() - 0.5) * 3, h.y + (random.nextDouble() - 0.5) * 3,
-                    h.z + (random.nextDouble() - 0.5) * 3, 0, 0.05, 0);
+        if (tickCount % 6 == 0 && level() instanceof ServerLevel lure) {
+            // bubbles rising off the lure (was a client-side vanilla BUBBLE every 3 ticks)
+            SceneFx.play(lure, SceneVerb.RISE, SceneLook.BRINE, headAt(), 1.5f, 2);
         }
     }
 
@@ -1090,14 +1092,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             e.setDeltaMovement(e.getDeltaMovement().add(to.scale(1 / d).add(swirl).normalize().scale(pull)));
             e.hurtMarked = true;
         }
-        if (actTicks % 2 == 0) {
-            double a = actTicks * 0.3;
-            for (int k = 0; k < 3; k++) {
-                double r = 2 + random.nextDouble() * 10, h = random.nextDouble() * 20;
-                sl.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, grate[0] + 0.5 + Math.cos(a + k * 2) * r, grate[1] + 1 + h,
-                        grate[2] + 0.5 + Math.sin(a + k * 2) * r, 1, 0, 0, 0, 0);
-            }
-        }
+        // the water drawn down round the grate (was 3 BUBBLE_COLUMN_UP every 2 ticks)
+        if (actTicks % 6 == 0) SceneFx.play(sl, SceneVerb.SWIRL, SceneLook.BRINE, new Vec3(grate[0] + 0.5, grate[1] + 4, grate[2] + 0.5), 8f, 10);
         if (actTicks >= SUCTION_TICKS) {
             nextGap();
             act(SUMP);
@@ -1406,7 +1402,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                             BlockState s = sl.getBlockState(m);
                             if (!(s.getBlock() instanceof AirBladderBlock) || !s.getValue(AirBladderBlock.FULL)) continue;
                             sl.setBlock(m, s.setValue(AirBladderBlock.FULL, false), 3);
-                            sl.sendParticles(ParticleTypes.BUBBLE_POP, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 10, 0.4, 0.4, 0.4, 0.05);
+                            SceneFx.play(sl, SceneVerb.BURST, SceneLook.BRINE, Vec3.atCenterOf(m), 0.6f, 3); // was BUBBLE_POP
                             burst++;
                         }
                 }
@@ -1425,8 +1421,9 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                     if (!sl.isLoaded(m) || !sl.getBlockState(m).isAir() || lent.lent(m)) continue;
                     if (plan.tile(m.getX(), m.getY(), m.getZ(), epochs) != Tile.AIR) continue;
                     lend(sl, lent, m.immutable(), due);
-                    if (sl.random.nextInt(4) == 0) sl.sendParticles(ParticleTypes.BUBBLE, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
                 }
+        // the pockets filling: bubbles rising out of them (was a vanilla BUBBLE at one block in four)
+        SceneFx.play(sl, SceneVerb.RISE, SceneLook.BRINE, Vec3.atCenterOf(at), (float) POCKET_REACH, 8);
     }
 
     /** Floods {@code pos} till {@code due}, remembering it so a reset or its death gives it back at once. */
@@ -1528,7 +1525,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             heard = true;
             if (lv.turned.add(pos.asLong())) {
                 com.jams.relicforge.entity.boss.Tells.cue(sl, Vec3.atCenterOf(pos), "abyss.valve", 0.8f, 1f);
-                sl.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 20, 0.4, 0.4, 0.4, 0.1);
+                SceneFx.play(sl, SceneVerb.JET, SceneLook.BRINE, Vec3.atCenterOf(pos), Vec3.atCenterOf(pos).add(0, 4, 0), 0.6f, 6); // was BUBBLE_COLUMN_UP
                 if (by instanceof ServerPlayer p) {
                     p.displayClientMessage(Component.translatable("message.relicforge.leviathan.valve", lv.turned.size(), lv.valves.size()), true);
                 }

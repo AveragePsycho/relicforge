@@ -393,6 +393,42 @@ public abstract class GridLevel implements LevelPlan {
         return null;
     }
 
+    /**
+     * Generation G8 (Jams 2026-12-06): a level's set piece, a rare one-storey room of {@code w} by {@code d} cells (turned
+     * a quarter at random) with its own fit-out. Only on new-generation epochs ({@link Epochs#MODERN}), so rooms already
+     * built keep their plan and set pieces appear as regions shuffle and regrow; never in a lair region. Like any span it
+     * is a pure function of the region and its epoch, a cell in from the region's border, clear of the flights reaching
+     * its storey and a cell clear of every room in {@code clear} on that storey. {@code floors} limits the storeys it may
+     * take (null: any).
+     */
+    protected Span setPiece(int rx, int rz, int epoch, Flight[] flights, int w, int d, double chance, String what, int[] onFloors,
+                            boolean lair, Span... clear) {
+        if (!Epochs.modern(epoch) || lair) return null;
+        SeededRandom r = rand(rx, rz, epoch, 0, "set piece " + what);
+        if (!r.chance(chance)) return null;
+        if (r.chance(0.5)) {
+            int t = w;
+            w = d;
+            d = t;
+        }
+        if (w > cells - 2 || d > cells - 2) return null;
+        for (int attempt = 0; attempt < 24; attempt++) {
+            int f = onFloors == null ? r.nextInt(floors) : onFloors[r.nextInt(onFloors.length)];
+            int x0 = r.nextInt(1, cells - w - 1), z0 = r.nextInt(1, cells - d - 1);
+            boolean clash = false;
+            for (Flight fl : flights) {
+                if (fl == null || fl.floor() < f - 1 || fl.floor() > f) continue;
+                for (int z = z0 - 1; z <= z0 + d; z++) for (int x = x0 - 1; x <= x0 + w; x++) if (fl.touches(x, z)) clash = true;
+            }
+            for (Span s : clear) {
+                if (s == null || !s.covers(f)) continue;
+                if (x0 <= s.cx1() && x0 + w >= s.cx0() && z0 <= s.cz1() && z0 + d >= s.cz0()) clash = true;
+            }
+            if (!clash) return new Span(f, 1, x0, z0, x0 + w, z0 + d);
+        }
+        return null;
+    }
+
     /** Span-local offsets {x, z, width, depth} of a column, from the span's first inside block. */
     protected int[] spanLocal(Span s, int rx, int rz, int x, int z) {
         int[] cx = cuts(true, rx), cz = cuts(false, rz);

@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.blight.Aspect;
@@ -15,7 +19,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
@@ -342,7 +345,7 @@ public final class Roots {
             if (over.isLoaded(o.heart)) {
                 over.playSound(null, o.heart, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 3f, 0.4f);
                 over.playSound(null, o.heart, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.5f, 0.5f);
-                over.sendParticles(ParticleTypes.SCULK_SOUL, o.heart.getX() + 0.5, o.heart.getY() + 0.5, o.heart.getZ() + 0.5, 30, 1.2, 0.4, 1.2, 0.02);
+                SceneFx.play(over, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(o.heart.getX() + 0.5, o.heart.getY() + 0.5, o.heart.getZ() + 0.5), 1.8f, 10); // was SCULK_SOUL
             }
         }
         Hives.of(over).setDirty();
@@ -545,8 +548,8 @@ public final class Roots {
         BlockPos top = BlockPos.of(blocks.getLong(blocks.size() - 1));
         if (!level.isLoaded(top)) return;
         // The sea drawn up it.
-        level.sendParticles(ParticleTypes.LAVA, top.getX() + 0.5, top.getY() + 1, top.getZ() + 0.5, 3, 0.3, 0.2, 0.3, 0);
-        level.sendParticles(ParticleTypes.FLAME, top.getX() + 0.5, top.getY() - 3, top.getZ() + 0.5, 6, 0.7, 3, 0.7, 0.01);
+        SceneFx.play(level, SceneVerb.SPARKS, SceneLook.CHITIN, new Vec3(top.getX() + 0.5, top.getY() + 1, top.getZ() + 0.5), 0.45f, 1); // was LAVA
+        SceneFx.play(level, SceneVerb.JET, SceneLook.CHITIN, new Vec3(top.getX() + 0.5, top.getY() - 3, top.getZ() + 0.5), 1.05f, 2); // was FLAME
         if (now - d.fed.getOrDefault(h.id, now) >= HivePlan.SIPHON_EVERY) {
             d.fed.put(h.id, now);
             h.food++;

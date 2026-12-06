@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.pipework;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
@@ -16,7 +19,6 @@ import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -201,7 +203,7 @@ public final class BlindMain implements Vaults.Builder {
         f.getPersistentData().putBoolean(PIPEFITTER, true);
         f.getPersistentData().putLong(PIPEFITTER_DOOR, door.asLong());
         level.addFreshEntity(f);
-        level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 30, 0.6, 0.6, 0.6, 0.05);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.9f, 10); // was CLOUD
         return f;
     }
 
@@ -239,7 +241,7 @@ public final class BlindMain implements Vaults.Builder {
             RelicSounds.play(level, to.x, to.y, to.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.2f, 0.6f);
         } else if (beat == 2) {
             RelicSounds.play(level, f.getX(), f.getY(), f.getZ(), SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.6f);
-            level.sendParticles(ParticleTypes.SMOKE, f.getX(), f.getY() + 1, f.getZ(), 10, 0.3, 0.5, 0.3, 0.01);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(f.getX(), f.getY() + 1, f.getZ()), 0.45f, 3); // was SMOKE
         } else if (beat == 3) {
             Vec3 c = f.position();
             for (int i = 0; i < 3; i++) steam(level, c.add(0, i * 0.6, 0));
@@ -271,7 +273,7 @@ public final class BlindMain implements Vaults.Builder {
     }
 
     static void steam(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.8, at.z, 24, 0.5, 0.6, 0.5, 0.08);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(at.x, at.y + 0.8, at.z), 0.75f, 8); // was CLOUD
     }
 
     // --- the tells ---------------------------------------------------------------------------------------
@@ -284,7 +286,7 @@ public final class BlindMain implements Vaults.Builder {
     public void tell(ServerLevel level, BlockPos door, Suite suite) {
         long beat = level.getGameTime() / 20;
         Vec3 mid = Vec3.atCenterOf(door.offset(-HALF, 1, 0));
-        if (beat % 3 == 0) level.sendParticles(ParticleTypes.CLOUD, door.getX() - HALF + 2.5, door.getY() + 1.5, door.getZ() + 3.6, 4, 0.1, 0.1, 0.1, 0.03);
+        if (beat % 3 == 0) SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(door.getX() - HALF + 2.5, door.getY() + 1.5, door.getZ() + 3.6), 0.2f, 1); // was CLOUD
         if (beat % 12 != 0) return;
         int[] groups = Vaults.knocks(level.getServer(), suite);
         int delay = 0;

@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight.annex;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.blight.BlightLoad;
 import com.jams.relicforge.core.blight.Aspect;
@@ -8,8 +11,6 @@ import com.jams.relicforge.core.blight.annex.AnnexRegions;
 import com.jams.relicforge.core.blight.annex.Attention;
 import com.jams.relicforge.entity.AnnexConstruct;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -20,7 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -101,9 +101,8 @@ final class AnnexLife {
         if (!annex.noCollision(mob) || !annex.addFreshEntity(mob)) return null;
         Blight.blight(mob, r.strain() + r.attention.strain() + extra, Aspect.ANNEX, Breaches.hive(r.cell));
         int col = Aspect.ANNEX.colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((col >> 16) & 255) / 255f, ((col >> 8) & 255) / 255f, (col & 255) / 255f), 1.4f);
-        annex.sendParticles(dust, bed.getX() + 0.5, bed.getY() + 1, bed.getZ() + 0.5, 40, 0.45, 1, 0.45, 0);
-        annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5, 12, 0.2, 3, 0.2, 0.1);
+        SceneFx.tint(annex, col, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(bed.getX() + 0.5, bed.getY() + 1, bed.getZ() + 0.5), 0.675f, 13); // was dust
+        SceneFx.play(annex, SceneVerb.FLICKER, SceneLook.MILL_SPARK, new Vec3(bed.getX() + 0.5, bed.getY() + 8.5, bed.getZ() + 0.5), 0.3f, 4); // was ELECTRIC_SPARK
         annex.playSound(null, bed, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
         return mob;
     }
@@ -164,7 +163,7 @@ final class AnnexLife {
             m.setDeltaMovement(out.scale(1.1).add(0, 0.35, 0));
             m.hurtMarked = true;
             m.getNavigation().stop();
-            annex.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, m.getX(), m.getY() + m.getBbHeight() / 2, m.getZ(), 6, 0.2, 0.3, 0.2, 0.02);
+            SceneFx.play(annex, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(m.getX(), m.getY() + m.getBbHeight() / 2, m.getZ()), 0.3f, 2); // was SOUL_FIRE_FLAME
         }
     }
 

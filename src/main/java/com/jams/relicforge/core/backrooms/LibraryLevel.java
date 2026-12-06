@@ -44,7 +44,7 @@ public final class LibraryLevel extends GridLevel {
     }
 
     /** {@code lair} (rf291): the region holds the Archivist's lair at this epoch (its hall is drawn and dressed for it). */
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span hall, int epoch, boolean lair) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span hall, Span close, int epoch, boolean lair) implements Mazed {}
 
     public LibraryLevel(long worldSeed) {
         super(worldSeed, "library", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -72,12 +72,40 @@ public final class LibraryLevel extends GridLevel {
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
-        List<int[]> rooms = hall != null && hall.covers(floor) ? List.of(hall.cells()) : List.of();
+        Span close = closeStacks(rx, rz, epoch, fl, hall);
+        if (close != null && !close.covers(floor)) close = null;
+        List<int[]> rooms = new ArrayList<>();
+        if (hall != null && hall.covers(floor)) rooms.add(hall.cells());
+        if (close != null) rooms.add(close.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the hall and the stairs.
+        Span closed = close;
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, (lx, lz) -> !(hall != null && hall.covers(floor) && hall.in(lx, lz))
-                && !(up != null && up.touches(lx, lz)) && !(down != null && down.touches(lx, lz)));
-        return new Storey(m[0], m[1], mood, up, down, hall, epoch, lair(rx, rz, epoch));
+                && !(closed != null && closed.in(lx, lz)) && !(up != null && up.touches(lx, lz)) && !(down != null && down.touches(lx, lz)));
+        return new Storey(m[0], m[1], mood, up, down, hall, close, epoch, lair(rx, rz, epoch));
+    }
+
+    /** G8: the share of new-generation regions with the close stacks on one storey. */
+    static final double CLOSE_STACKS = 0.25;
+
+    /**
+     * Generation G8: the close stacks, now and then (new generation only): three cells square on one storey, clear of the
+     * reading hall and the stairs, its walls between cells gone and its floor packed with shelves from floor to ceiling, rows
+     * three apart with aisles two wide, now and then a shelf across an aisle so it ends in a wall of books. A clear way runs
+     * round the inside of its walls, so every aisle has a way out at an end and every door in stays open.
+     */
+    Span closeStacks(int rx, int rz, int epoch, Flight[] fl, Span hall) {
+        return setPiece(rx, rz, epoch, fl, 3, 3, CLOSE_STACKS, "close stacks", null, lair(rx, rz, epoch), hall);
+    }
+
+    /** G8: the close stacks at one inside column ({@code l} span-local): shelf (a full-height bookcase), or nothing. */
+    private boolean closeShelf(Storey st, int f, int[] l, int ox, int oz) {
+        int u = l[0], v = l[1], w = l[2], d = l[3];
+        if (u < 2 || u > w - 3 || v < 2 || v > d - 3) return false;
+        if (v % 3 == 2) return hash(st.epoch(), ox, oz, f, v, u / 4, 191) >= 0.12;   // a row, gapped now and then
+        // A shelf across the aisle (one row to the next), never in the end columns, so the aisle splits into two dead ends.
+        int across = 4 + (int) (hash(st.epoch(), ox, oz, f, v / 3, 192) * Math.max(1, w - 8));
+        return u == across && hash(st.epoch(), ox, oz, f, v / 3, 193) < 0.5;
     }
 
     @Override
@@ -120,11 +148,12 @@ public final class LibraryLevel extends GridLevel {
         Span hall = st.hall();
         boolean in = inSpan(hall, f, ax, az, lxc, lzc);
         boolean upper = in && f > hall.floor(), gal = in && gallery(hall, rx, rz, x, z, GALLERY);
+        boolean close = inSpan(st.close(), f, ax, az, lxc, lzc);
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
         boolean flightCell = (st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc));
-        int use = in ? READING : flightCell ? BARE : use(st, f, ax[0], az[0]);
+        int use = in ? READING : flightCell || close ? BARE : use(st, f, ax[0], az[0]);
         if (downStep < STAIR_OPEN) out.set(x, b, z, upper && !gal ? Tile.AIR : floorTile(st, f, x, z, ax, az, part, use));
         if (upStep >= 0) {
             stairs(st.up(), upStep, b, x, z, out);
@@ -147,6 +176,13 @@ public final class LibraryLevel extends GridLevel {
             return;
         }
         for (int y = b + 1; y <= b + 7; y++) out.set(x, y, z, Tile.AIR);
+        if (close) {
+            int[] l = spanLocal(st.close(), rx, rz, x, z);
+            if (closeShelf(st, f, l, x - l[0], z - l[1])) for (int y = b + 1; y <= b + 7; y++) out.set(x, y, z, shelf(st, x, y, z, f));
+            else if (hash(ep, x, z, f, 194) < 0.015) out.set(x, b + 1, z, piece((int) (hash(ep, x, z, f, 195) * 4), Tile.LIB_PILE));
+            ceiling(st, false, false, f, ax, az, b, x, z, out);
+            return;
+        }
         int railSide = st.down() == null ? -1 : rimSide(st.down(), rx, rz, x, z, STAIR_OPEN);
         if (railSide >= 0) out.set(x, b + 1, z, Tile.of(Tile.WOOD_RAIL, railSide));
         if (upper) {
@@ -298,6 +334,7 @@ public final class LibraryLevel extends GridLevel {
             int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
             Span hall = st.hall();
             if (hall != null && hall.covers(f) && spanPost(hall, lx, lz)) return 0;
+            if (st.close() != null && spanPost(st.close(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;

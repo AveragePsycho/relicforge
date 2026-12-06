@@ -101,6 +101,11 @@ public final class Quill {
             return null;
         }
 
+        /** Whether the hand is the very item on top of the Shelf (an Is on quartz); false with nothing on it. */
+        default boolean same(H hand) {
+            return false;
+        }
+
         /** Whether the next stack waiting is of kind {@code kind}, without taking it (a Psychic writ's peek). */
         default boolean peekIs(String kind) {
             return false;
@@ -777,6 +782,16 @@ public final class Quill {
                         String bad = m.deed(q.hand, g.op() == Glyph.Op.THIRD ? 2 : g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great, q.flask.mana > 0 ? q.flask : null));
                         note(q, g, bad == null ? "worked" : bad);
                         if (bad != null) fail(bad);
+                        // Amethyst echoes: the nearest same deed elsewhere on the wall works the hand once more, as its own stone bends it.
+                        Long echo = bad == null && g.op() == Glyph.Op.DEED && q.hand != null ? echo(q, g) : null;
+                        if (echo != null) {
+                            WritStone at = lang.stone().apply(echo);
+                            double es = (at == WritStone.NETHER_BRICKS ? 1.25 : at == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1);
+                            m.at(q.writ, echo);
+                            String eb = m.deed(q.hand, g.arg(), new Bend(1, q.element, es, at == WritStone.GRANITE ? 0.9 : 1, false, null));
+                            if (eb == null) retag(q, "echoed");
+                            m.at(q.writ, WritGrid.key(q.c, q.r));
+                        }
                     }
                     // Purpur floats: after a deed there, the quill turns to face up.
                     if (stone(q) == WritStone.PURPUR) q.dir = UP;
@@ -789,8 +804,20 @@ public final class Quill {
                     note(q, g, null);
                     WritStone st = stone(q);
                     Glyph mark = ahead(q, Glyph.Op.MARK);
-                    if (mark == null || mark.element() || mark.source()) {
+                    // Quartz is precise: with something on the Shelf, an Is there asks for that very item, not its kind (no mark needed).
+                    boolean precise = st == WritStone.QUARTZ && m.shelf() > 0;
+                    if (!precise && (mark == null || mark.element() || mark.source())) {
                         fail("no_mark", retag(q, "no_mark"));
+                        break;
+                    }
+                    if (precise) {
+                        boolean yes = q.hand != null && m.same(q.hand);
+                        // A mark after it is passed over as usual, so a sorter's layout holds; the turn is made at it.
+                        if (mark != null && !mark.element() && !mark.source()) {
+                            if (!onto(q, mark, yes ? "matched" : "unmatched")) return "beats";
+                        } else retag(q, yes ? "matched" : "unmatched");
+                        if (g.arg() == 1 && "corrosive".equals(dialect)) yes = !yes;
+                        if (yes) q.dir = (q.dir + 1) % 4;
                         break;
                     }
                     boolean yes = test(q, mark.of());
@@ -803,6 +830,8 @@ public final class Quill {
                             if (!onto(q, second, yes ? "matched" : "unmatched")) return "beats";
                         }
                     } else if (!onto(q, mark, yes ? "matched" : "unmatched")) return "beats";
+                    // Corrosive: an Is cut mirrored means "is not".
+                    if (g.arg() == 1 && "corrosive".equals(dialect)) yes = !yes;
                     // Obsidian is inert: an Is there never branches.
                     if (yes && st != WritStone.OBSIDIAN) q.dir = (q.dir + 1) % 4;
                 }
@@ -956,7 +985,9 @@ public final class Quill {
                 }
                 case RING -> {
                     m.ring(q.writ, WritGrid.key(q.c, q.r), Math.min(15, q.tally));
-                    note(q, g, "rang");
+                    Long echo = echo(q, g);
+                    if (echo != null) m.ring(q.writ, echo, Math.min(15, q.tally));
+                    note(q, g, echo != null ? "echoed" : "rang");
                 }
                 case DRAW -> {
                     double want = q.tally > 0 ? q.tally : Glyph.DRAW_PLAIN;
@@ -1041,6 +1072,27 @@ public final class Quill {
         boolean test(Q<H> q, String kind) {
             if (q.hand != null) return m.is(q.hand, kind);
             return "psychic".equals(dialect) && m.peekIs(kind);
+        }
+
+        /**
+         * The cell an amethyst glyph echoes to: the nearest other cell of the crown with the same glyph (same deed, same
+         * numeral-less Ring), or null off amethyst or when there's none.
+         */
+        Long echo(Q<H> q, Glyph g) {
+            if (q.writ != 0 || stone(q) != WritStone.AMETHYST) return null;
+            long here = WritGrid.key(q.c, q.r);
+            Long best = null;
+            int bd = Integer.MAX_VALUE;
+            for (Map.Entry<Long, Glyph> e : grids.get(0).glyphs().entrySet()) {
+                Glyph o = e.getValue();
+                if (e.getKey() == here || o.op() != g.op() || o.arg() != g.arg() || !usable(o)) continue;
+                int d = Math.abs(WritGrid.col(e.getKey()) - q.c) + Math.abs(WritGrid.row(e.getKey()) - q.r);
+                if (d < bd) {
+                    bd = d;
+                    best = e.getKey();
+                }
+            }
+            return best;
         }
 
         /**

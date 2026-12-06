@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.refiling;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -10,7 +13,6 @@ import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.support.Allies;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -48,10 +50,10 @@ public final class RefilingFx {
         int n = (int) Math.max(2, Math.min(20, d.length()));
         for (int i = 0; i <= n; i++) {
             Vec3 p = a.add(d.scale(i / (double) n)).add(0, 1, 0);
-            level.sendParticles(ParticleTypes.WHITE_ASH, p.x, p.y, p.z, 3, 0.2, 0.3, 0.2, 0);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, p, 0.3f, 1); // was WHITE_ASH
         }
-        level.sendParticles(ParticleTypes.POOF, a.x, a.y + 1, a.z, 6, 0.3, 0.5, 0.3, 0.02);
-        level.sendParticles(ParticleTypes.POOF, b.x, b.y + 1, b.z, 6, 0.3, 0.5, 0.3, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(a.x, a.y + 1, a.z), 0.45f, 2); // was POOF
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(b.x, b.y + 1, b.z), 0.45f, 2); // was POOF
         RelicSounds.play(level, b.x, b.y, b.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.2f, 0.7f);
     }
 
@@ -140,7 +142,7 @@ public final class RefilingFx {
             return;
         }
         if (!(t instanceof Mob m)) return;
-        level.sendParticles(ParticleTypes.WHITE_ASH, m.getX(), m.getY() + m.getBbHeight(), m.getZ(), 12, 0.3, 0.2, 0.3, 0);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(m.getX(), m.getY() + m.getBbHeight(), m.getZ()), 0.45f, 4); // was WHITE_ASH
         for (int i = 0; i < ticks; i += 10) {
             RelicScheduler.later(i, () -> {
                 if (!m.isAlive()) return;
@@ -172,7 +174,7 @@ public final class RefilingFx {
         if (!c.level().getBlockState(c.getOnPos()).is(t.level().getBlockState(t.getOnPos()).getBlock())) return;
         EffectPrimitives.apply(ctx, EffectSpec.of("damage", "share", share), t, t.position());
         if (t.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.WHITE_ASH, t.getX(), t.getY() + 0.1, t.getZ(), 10, 0.4, 0, 0.4, 0);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(t.getX(), t.getY() + 0.1, t.getZ()), 0.6f, 3); // was WHITE_ASH
     }
 
     // --- filed_away ----------------------------------------------------------------------------------------
@@ -219,7 +221,7 @@ public final class RefilingFx {
         t.teleportTo(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
         t.setDeltaMovement(0, 0, 0);
         if (t.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.POOF, t.getX(), t.getY() + 1, t.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(t.getX(), t.getY() + 1, t.getZ()), 0.45f, 3); // was POOF
             RelicSounds.play(level, t.getX(), t.getY(), t.getZ(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.PLAYERS, 1.2f, 0.8f);
         }
     }

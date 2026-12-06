@@ -1,8 +1,11 @@
 package com.jams.relicforge.withheld.stacks;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.withheld.Suite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -62,7 +65,7 @@ public final class Rooms {
         List<BlockPos> shut = find(level, pos, s -> s.getBlock() instanceof ShutterBlock);
         for (BlockPos d : shut) {
             level.setBlock(d, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.sendParticles(ParticleTypes.CLOUD, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5), 0.45f, 1); // was CLOUD
         }
         if (!shut.isEmpty() && sound != null) level.playSound(null, shut.get(0), sound, SoundSource.BLOCKS, 1f, 0.6f);
         return !shut.isEmpty();
@@ -71,7 +74,7 @@ public final class Rooms {
     /** The shutters in {@code pos}'s room shudder: the puzzle isn't done. */
     public static void shudder(ServerLevel level, BlockPos pos, SoundEvent sound) {
         List<BlockPos> shut = find(level, pos, s -> s.getBlock() instanceof ShutterBlock);
-        for (BlockPos d : shut) level.sendParticles(ParticleTypes.POOF, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, 1, 0.3, 0.3, 0.3, 0.01);
+        for (BlockPos d : shut) SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5), 0.45f, 1); // was POOF
         if (!shut.isEmpty()) level.playSound(null, shut.get(0), sound, SoundSource.BLOCKS, 0.8f, 0.6f);
     }
 }

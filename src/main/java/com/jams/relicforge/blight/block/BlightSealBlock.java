@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.block;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Holds;
 import com.jams.relicforge.dimension.DimensionTravel;
 import net.minecraft.core.BlockPos;
@@ -97,8 +101,7 @@ public class BlightSealBlock extends Block {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(OPEN)) {
             for (int i = 0; i < 4; i++) BlightBlocks.flake(state, level, pos, random, 0.2 + random.nextDouble() * 2.5);
-            if (state.getValue(KIND) != Kind.DOOR) level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
-                    pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 0, 0.06, 0);
+            if (state.getValue(KIND) != Kind.DOOR) com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5), new Vec3(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5).add((0) * 12, (0.06) * 12, (0) * 12), 0.3f, 1); // was END_ROD
         } else if (random.nextInt(8) == 0) {
             BlightBlocks.flake(state, level, pos, random, 1.05);
         }

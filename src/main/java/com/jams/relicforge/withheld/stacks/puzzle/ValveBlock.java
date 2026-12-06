@@ -1,9 +1,12 @@
 package com.jams.relicforge.withheld.stacks.puzzle;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.withheld.stacks.Rooms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -56,8 +59,7 @@ public class ValveBlock extends PlateBlock {
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!right(state)) {
             Direction f = state.getValue(FACING);
-            level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5 + f.getStepX() * 0.4, pos.getY() + 0.7, pos.getZ() + 0.5 + f.getStepZ() * 0.4,
-                    6, 0.15, 0.1, 0.15, 0.03);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(pos.getX() + 0.5 + f.getStepX() * 0.4, pos.getY() + 0.7, pos.getZ() + 0.5 + f.getStepZ() * 0.4), 0.225f, 2); // was CLOUD
             level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.4f, 1.6f);
         }
         level.scheduleTick(pos, this, HISS + random.nextInt(10));

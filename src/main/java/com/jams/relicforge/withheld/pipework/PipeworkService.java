@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.pipework;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -16,7 +19,6 @@ import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.plenum.PlenumRegistry;
 import com.jams.relicforge.rite.RiteHandler;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -200,7 +202,7 @@ public final class PipeworkService {
         if (c != null) run.props.add(c);
         if (i == 0 && rite.flag("tap") && byMain(level, at)) {
             run.tapped = true;
-            level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 6, 0.2, 0.2, 0.2, 0);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.PIPE_HEAT, at, 0.3f, 2); // was LAVA
             RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.6f, 0.5f);
         }
         if (i == 1) run.capped = now;
@@ -229,7 +231,7 @@ public final class PipeworkService {
         int n = run.joints.size();
         boolean tees = rite.flag("tees");
         Vec3 inlet = run.joints.get(0);
-        level.sendParticles(ParticleTypes.SMOKE, inlet.x, inlet.y, inlet.z, 10, 0.2, 0.2, 0.2, 0.02);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, inlet, 0.3f, 3); // was SMOKE
         RelicSounds.play(level, inlet.x, inlet.y, inlet.z, SoundEvents.BUCKET_EMPTY_LAVA, SoundSource.PLAYERS, 0.8f, 0.7f);
         // The cast runs the line (a puff at each joint as it passes), then comes out of every outlet.
         for (int i = 1; i < n; i++) {
@@ -237,7 +239,7 @@ public final class PipeworkService {
             int delay = i * 2;
             boolean outlet = PipeworkRules.outlet(i, n, tees);
             com.jams.relicforge.effect.RelicScheduler.later(delay, () -> {
-                level.sendParticles(ParticleTypes.CLOUD, j.x, j.y, j.z, outlet ? 6 : 2, 0.1, 0.1, 0.1, 0.02);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, j, 0.2f, Math.max(1, Math.min(15, (outlet ? 6 : 2) / 3))); // was CLOUD
                 if (outlet) PipeworkFx.spray(out, level, j);
             });
         }
@@ -253,7 +255,7 @@ public final class PipeworkService {
                 p.hurtMarked = true;
                 p.fallDistance = 0;
                 p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false), p);
-                level.sendParticles(ParticleTypes.CLOUD, last.x, last.y, last.z, 30, 0.4, 0.4, 0.4, 0.15);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, last, 0.6f, 10); // was CLOUD
                 RelicSounds.play(level, last.x, last.y, last.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1f, 0.6f);
             });
         }
@@ -271,7 +273,7 @@ public final class PipeworkService {
             double len = a.distanceTo(b);
             for (double s = 0; s <= len; s += 1) {
                 Vec3 q = a.add(b.subtract(a).scale(len < 1.0e-3 ? 0 : s / len));
-                level.sendParticles(ParticleTypes.CLOUD, q.x, q.y, q.z, 2, 0.2, 0.2, 0.2, 0.04);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, q, 0.3f, 1); // was CLOUD
                 hit.addAll(level.getEntitiesOfClass(LivingEntity.class, new AABB(q, q).inflate(1.5), e -> PipeworkFx.foe(p, e)));
             }
         }

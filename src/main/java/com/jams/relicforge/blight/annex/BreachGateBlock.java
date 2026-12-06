@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.annex;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,10 +84,9 @@ public class BreachGateBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (state.getValue(OPEN)) {
-            level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 0, 0.06, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5), new Vec3(pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5).add((0) * 12, (0.06) * 12, (0) * 12), 0.3f, 1); // was END_ROD
         } else if (random.nextInt(6) == 0) {
-            level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + random.nextDouble(), pos.getY() + 1.05,
-                    pos.getZ() + random.nextDouble(), 0, 0.02, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(pos.getX() + random.nextDouble(), pos.getY() + 1.05, pos.getZ() + random.nextDouble()), new Vec3(pos.getX() + random.nextDouble(), pos.getY() + 1.05, pos.getZ() + random.nextDouble()).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was REVERSE_PORTAL
         }
     }
 }

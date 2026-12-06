@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
@@ -1537,7 +1540,7 @@ public final class Holds extends SavedData {
             ServerLevel home = server.getLevel(hold.dim);
             Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
             if (h == null || !Crucibles.allowed(home, hold.heart)) return false;
-            level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 30, 0.6, 0.8, 0.6, 0.04);
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.9f, 10); // was SCULK_SOUL
             level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2f, 0.4f);
             return ascend(server, hold, h.strain(home.getGameTime()));
         }
@@ -1548,10 +1551,9 @@ public final class Holds extends SavedData {
     public static void unmake(ServerLevel level, BlightSovereign sov) {
         DustParticleOptions dust = new DustParticleOptions(new org.joml.Vector3f(0.3f, 0.6f, 0.95f), 2.5f);
         for (int i = 0; i < 6; i++) {
-            level.sendParticles(dust, sov.getX(), sov.getY() + sov.getBbHeight() * (i / 6.0), sov.getZ(), 30,
-                    sov.getBbWidth() * 0.6, 0.4, sov.getBbWidth() * 0.6, 0.02);
+            SceneFx.tint(level, 0x4D99F2, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(sov.getX(), sov.getY() + sov.getBbHeight() * (i / 6.0), sov.getZ()), (float) Math.max(0.2, sov.getBbWidth() * 0.6 * 1.5), 10); // was dust
         }
-        level.sendParticles(ParticleTypes.SCULK_SOUL, sov.getX(), sov.getY() + 1, sov.getZ(), 40, 1.5, 2, 1.5, 0.05);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(sov.getX(), sov.getY() + 1, sov.getZ()), 2.25f, 13); // was SCULK_SOUL
         level.playSound(null, sov.blockPosition(), SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3f, 0.5f);
         sov.discard();
     }
@@ -1904,12 +1906,9 @@ public final class Holds extends SavedData {
             level.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.5f, 0.6f);
             level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.7f);
             // A flare up through its gate, so the way down is seen opening from across the room (rf227).
-            DustParticleOptions dust = dust(s, 1.6f);
-            for (int i = 0; i < 40; i++) {
-                double a = i * 0.7, r = 0.2 + i / 40.0;
-                level.sendParticles(dust, p.getX() + 0.5 + Math.cos(a) * r, p.getY() + 1 + i * 0.1, p.getZ() + 0.5 + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
-            level.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1.5, p.getZ() + 0.5, 30, 0.15, 1.2, 0.15, 0.02);
+            SceneFx.tint(level, BlightBlocks.colour(s), SceneVerb.JET, SceneLook.CHITIN, new Vec3(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5),
+                    new Vec3(p.getX() + 0.5, p.getY() + 5, p.getZ() + 0.5), 0.8f, 12); // was a spiral of 40 dust motes
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(p.getX() + 0.5, p.getY() + 1.5, p.getZ() + 0.5), 0.225f, 10); // was END_ROD
         }
     }
 
@@ -1984,21 +1983,18 @@ public final class Holds extends SavedData {
                     if (!s.is(ModBlocks.BLIGHT_SEAL.get())) continue;
                     double cx = seal.getX() + 0.5, cy = seal.getY() + 1, cz = seal.getZ() + 0.5;
                     if (!s.getValue(BlightSealBlock.OPEN)) {
-                        if (t % 20 == 0) level.sendParticles(dust(s, 0.8f), cx, cy + 0.1, cz, 3, 0.8, 0.05, 0.8, 0);
+                        if (t % 20 == 0) SceneFx.tint(level, BlightBlocks.colour(s), SceneVerb.SEEP, SceneLook.CHITIN, new Vec3(cx, cy + 0.1, cz), 1.2f, 1); // was dust(s, 0.8f)
                         continue;
                     }
                     boolean down = s.getValue(BlightSealBlock.KIND) == BlightSealBlock.Kind.DOWN;
-                    DustParticleOptions dust = dust(s, 1.3f);
-                    for (int arm = 0; arm < 6; arm++) {
-                        double a = t * 0.3 + arm * Math.PI * 2 / 3;
-                        // Down: it starts wide at the crown and narrows into the pit. Up: it rises out of the pit and widens.
-                        double h = (t * 0.04 + arm / 6.0) % 1.0, y = down ? 1 - h : h;
-                        double r = 0.25 + 0.75 * y;
-                        level.sendParticles(dust, cx + Math.cos(a) * r, cy + y * (com.jams.relicforge.core.blight.works.SealFrame.CROWN - 1.2),
-                                cz + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                    // One swirl every 6 ticks (was six dust arms every tick): wide at the crown, narrow at the pit.
+                    if (t % 6 == 0) {
+                        double span = com.jams.relicforge.core.blight.works.SealFrame.CROWN - 1.2;
+                        SceneFx.tint(level, BlightBlocks.colour(s), SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(cx, cy + span * 0.75, cz), 0.9f, 2);
+                        SceneFx.tint(level, BlightBlocks.colour(s), SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(cx, cy + span * 0.2, cz), 0.4f, 1);
                     }
                     if (t % 8 == 0) {
-                        level.sendParticles(ParticleTypes.END_ROD, cx, down ? cy + 2.6 : cy, cz, 0, 0, down ? -1 : 1, 0, 0.08);
+                        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(cx, down ? cy + 2.6 : cy, cz), new Vec3(cx, down ? cy + 2.6 : cy, cz).add(0, down ? -1 : 1, 0), 0.4f, 1); // was END_ROD
                     }
                 }
             }
@@ -2024,9 +2020,9 @@ public final class Holds extends SavedData {
 
     /** The flash a player leaves (and arrives) in. */
     private static void flash(ServerLevel level, Vec3 at, BlockState seal, boolean down) {
-        level.sendParticles(dust(seal, 1.8f), at.x, at.y + 1, at.z, 50, 0.5, 1, 0.5, 0);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 60, 0.4, 0.9, 0.4, 0.15);
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 16, 0.3, 0.1, 0.3, 0.08);
+        SceneFx.tint(level, BlightBlocks.colour(seal), SceneVerb.BURST, SceneLook.CHITIN, new Vec3(at.x, at.y + 1, at.z), 0.75f, 15); // was dust(seal, 1.8f)
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(at.x, at.y + 1, at.z), 0.6f, 15); // was REVERSE_PORTAL
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.2, at.z), 0.45f, 5); // was END_ROD
         level.playSound(null, at.x, at.y, at.z, down ? SoundEvents.BEACON_DEACTIVATE : SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 1.3f);
     }
 

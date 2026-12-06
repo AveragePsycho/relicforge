@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_fly_loft_rooms as fly  # noqa: E402
 from gen_fly_loft_rooms import st, AIR  # noqa: E402
 from wing_architecture import Architecture, Roles, MASS, DIRS, bays, slab  # noqa: E402
+import wing_suites as suites  # noqa: E402
 
 BASE = os.path.join('src', 'main', 'resources', 'data', 'relicforge', 'structures', 'withheld')
 
@@ -440,8 +441,7 @@ def cradle_setpiece(r):
 CRADLE = Roles(field=st('end_stone_bricks'), trim=st('purpur_block'), structure=pillar, accent=st('purpur_block'),
                worn=st('end_stone'), rubble='end_stone_brick_slab', shelf='purpur_slab',
                sconce=lambda f: st('end_rod', facing=f), glow=st('pearlescent_froglight', axis='y'),
-               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece,
-               rooms={'puzzle_lamps': {'sconces': False}})
+               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece)
 
 
 # ---- the wings ----------------------------------------------------------------------------------------------------
@@ -453,23 +453,24 @@ def mod(n):
 WINGS = [
     (Wing('confiscation', [(mod('backrooms_wallpaper'), 0.75), (st('white_concrete'), 0.25)], mod('backrooms_carpet'),
           mod('backrooms_ceiling'), mod('fluorescent_panel'), [barrel(), st('white_wool'), st('scaffolding', bottom='false', distance='0', waterlogged='false')],
-          hang=False), signoff),
+          hang=False, roles=suites.CONFISCATION), signoff),
     (Wing('pipework', [(st('polished_blackstone_bricks'), 0.5), (st('blackstone'), 0.3), (st('basalt', axis='y'), 0.2)],
-          st('smooth_basalt'), st('blackstone'), st('shroomlight'), [barrel(), st('magma_block'), st('chain', axis='y')]), valves),
+          st('smooth_basalt'), st('blackstone'), st('shroomlight'), [barrel(), st('magma_block'), st('chain', axis='y')], roles=suites.PIPEWORK), valves),
     (Wing('cradle', [(st('end_stone_bricks'), 0.6), (st('purpur_block'), 0.3), (st('end_stone'), 0.1)], st('end_stone_bricks'),
           st('end_stone_bricks'), st('pearlescent_froglight'), [st('purpur_pillar', axis='y'), st('end_rod', facing='up')],
           roles=CRADLE), strands),
     (Wing('ballast', [(st('waxed_weathered_cut_copper'), 0.5), (st('waxed_cut_copper'), 0.3), (st('iron_block'), 0.2)],
-          st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')]), ballast),
+          st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')],
+          roles=suites.BALLAST), ballast),
     (Wing('ablative', [(st('polished_deepslate'), 0.5), (st('deepslate_tiles'), 0.3), (st('iron_block'), 0.2)], st('deepslate_tiles'),
-          st('deepslate_tiles'), st('verdant_froglight'), [st('anvil', facing='east'), barrel(), st('iron_block')]), press_line),
+          st('deepslate_tiles'), st('verdant_froglight'), [st('anvil', facing='east'), barrel(), st('iron_block')], roles=suites.ABLATIVE), press_line),
     (Wing('refiling', [(st('black_concrete'), 0.6), (mod('backrooms_wallpaper'), 0.4)], mod('backrooms_carpet'), mod('backrooms_ceiling'),
           mod('fluorescent_panel'), [barrel(), st('chiseled_bookshelf', facing='north', slot_0_occupied='false', slot_1_occupied='false',
                                                   slot_2_occupied='false', slot_3_occupied='false', slot_4_occupied='false', slot_5_occupied='false')],
-          hang=False), cells),
+          hang=False, roles=suites.REFILING), cells),
     (Wing('extrude', [(st('oak_planks'), 0.5), (st('stripped_oak_wood', axis='y'), 0.3), (st('spruce_planks'), 0.2)], st('white_wool'),
           st('smooth_stone'), st('ochre_froglight'), [barrel(), st('chiseled_bookshelf', facing='south', slot_0_occupied='true', slot_1_occupied='false',
-                                                                    slot_2_occupied='true', slot_3_occupied='false', slot_4_occupied='true', slot_5_occupied='false')]),
+                                                                    slot_2_occupied='true', slot_3_occupied='false', slot_4_occupied='true', slot_5_occupied='false')], roles=suites.EXTRUDE),
      drawers),
 ]
 

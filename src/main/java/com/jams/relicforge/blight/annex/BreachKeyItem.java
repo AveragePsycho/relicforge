@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.annex;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.annex.AnnexPlan;
 import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.registry.ModBlocks;
@@ -86,13 +90,13 @@ public class BreachKeyItem extends Item {
                 && !com.jams.relicforge.blight.spine.Spine.attuned(sp)) {
             com.jams.relicforge.juice.Juice.refused(sp, -1, com.jams.relicforge.core.juice.JuiceRules.Refusal.OTHER);
             server.playSound(null, pos, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2f, 0.6f);
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.01);
+            SceneFx.play(server, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5), 0.45f, 4); // was SMOKE
             return InteractionResult.FAIL;
         }
         // Secrets step 10: the Breach word. Until it's cut into a gate's frame, no key takes; it thunks off, kept.
         if (com.jams.relicforge.secret.DeepSeals.gateHeld(server.getServer())) {
             server.playSound(null, pos, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2f, 0.4f);
-            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.01);
+            SceneFx.play(server, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5), 0.45f, 4); // was SMOKE
             return InteractionResult.FAIL;
         }
         ItemStack stack = ctx.getItemInHand();

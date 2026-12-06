@@ -21,9 +21,31 @@ public final class SceneFx {
         play(level, verb, look, a, a, 1, 0);
     }
 
+    /** The verb at a (b the same point), radius wide, at strength 0-15. */
+    public static void play(ServerLevel level, SceneVerb verb, SceneLook look, Vec3 a, float radius, int strength) {
+        play(level, verb, look, a, a, radius, strength);
+    }
+
+    /** The same in a colour of the thing's own, at a. */
+    public static void tint(ServerLevel level, int rgb, SceneVerb verb, SceneLook look, Vec3 a, float radius, int strength) {
+        tint(level, rgb, verb, look, a, a, radius, strength);
+    }
+
     /** The verb from a (to b), radius wide, strength 0-15 (0 the default amount, 4 the same, 1 a quarter, 15 nearly four times). */
     public static void play(ServerLevel level, SceneVerb verb, SceneLook look, Vec3 a, Vec3 b, float radius, int strength) {
         tint(level, 0, verb, look, a, b, radius, strength);
+    }
+
+    /**
+     * The same for one player only, at any distance they can see (what used to go out as a forced particle to one player:
+     * a line only its owner sees, a far flare).
+     */
+    public static void tintTo(net.minecraft.server.level.ServerPlayer player, int rgb, SceneVerb verb, SceneLook look, Vec3 a, Vec3 b,
+                              float radius, int strength) {
+        com.jams.relicforge.network.VfxPacket packet = new com.jams.relicforge.network.VfxPacket(
+                com.jams.relicforge.network.VfxPacket.Kind.CUE, rgb & 0xFFFFFFL, 0, "", java.util.List.of(), a, b, radius,
+                PowerCue.SCENE.ordinal() + 256f * SceneTheme.encode(verb, look, strength));
+        com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
     /** The same in a colour of the thing's own (a Hive's): rgb replaces the look's body colours; 0 keeps them. */

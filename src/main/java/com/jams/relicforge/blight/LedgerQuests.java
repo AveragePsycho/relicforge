@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.alchemy.Seals;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
@@ -12,7 +16,6 @@ import com.jams.relicforge.core.blight.ledger.Renown;
 import com.jams.relicforge.core.blight.works.Takeover;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -241,7 +244,7 @@ public final class LedgerQuests {
                 m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 400, 0));
             }
             if (level.addFreshEntity(e)) {
-                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 16, 0.4, 0.6, 0.4, 0);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.6f, 5); // was HAPPY_VILLAGER
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.2f);
             }
         }
@@ -570,7 +573,7 @@ public final class LedgerQuests {
             }
             if (target != null) m.setTarget(target);
             else m.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.0);
-            d.level.sendParticles(ParticleTypes.SCULK_SOUL, m.getX(), m.getY() + 1, m.getZ(), 8, 0.3, 0.5, 0.3, 0.02);
+            SceneFx.play(d.level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(m.getX(), m.getY() + 1, m.getZ()), 0.45f, 3); // was SCULK_SOUL
             d.mobs.add(m.getUUID());
         }
         d.out = true;
@@ -619,8 +622,8 @@ public final class LedgerQuests {
         Hives.of(level).setDirty();
         Ledger.of(level.getServer()).stale();
         var c = net.minecraft.world.phys.Vec3.atCenterOf(h.heart);
-        level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.5, c.z, 80, 0.8, 0.8, 0.8, 1.0);
-        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 24, 0.5, 0.5, 0.5, 0.05);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.x, c.y + 0.5, c.z), 1.2f, 15); // was ENCHANT
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, c, 0.75f, 8); // was END_ROD
         level.playSound(null, h.heart, SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.BLOCKS, 1.5f, 0.7f);
         level.playSound(null, h.heart, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.2f, 0.5f);
     }

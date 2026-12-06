@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.refiling;
 
+import com.jams.relicforge.cast.SceneFx;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.core.visual.SceneVerb;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.Casters;
@@ -18,7 +21,6 @@ import com.jams.relicforge.rite.RiteHandler;
 import com.jams.relicforge.support.Allies;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -41,7 +43,6 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -73,7 +74,7 @@ public final class RefilingService {
     record Drift(ServerLevel level, List<BlockPos> at, List<BlockState> was, List<BlockState> put) {}
 
     private static final List<Drift> DRIFTS = new ArrayList<>();
-    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.85f, 0.8f, 0.6f), 1f);
+    private static final int INK = 0xD9CC99;
 
     public static final RiteHandler HANDLER = new RiteHandler() {
         @Override
@@ -248,10 +249,12 @@ public final class RefilingService {
     /** A folder's edges, drawn in ink. */
     static void outline(ServerLevel level, BlockPos c, int half) {
         double lo = -half, hi = half + 1;
-        for (double t = lo; t <= hi; t += 0.5)
-            for (double[] e : new double[][]{{t, lo, lo}, {t, hi, lo}, {t, lo, hi}, {t, hi, hi}, {lo, t, lo}, {hi, t, lo}, {lo, t, hi}, {hi, t, hi},
-                    {lo, lo, t}, {hi, lo, t}, {lo, hi, t}, {hi, hi, t}})
-                level.sendParticles(INK, c.getX() + e[0], c.getY() + e[1], c.getZ() + e[2], 1, 0, 0, 0, 0);
+        // its twelve edges, one trail each (was an INK dust packet every half block of them)
+        Vec3 o = new Vec3(c.getX(), c.getY(), c.getZ());
+        for (double[] e : new double[][]{{lo, lo, lo, hi, lo, lo}, {lo, hi, lo, hi, hi, lo}, {lo, lo, hi, hi, lo, hi}, {lo, hi, hi, hi, hi, hi},
+                {lo, lo, lo, lo, hi, lo}, {hi, lo, lo, hi, hi, lo}, {lo, lo, hi, lo, hi, hi}, {hi, lo, hi, hi, hi, hi},
+                {lo, lo, lo, lo, lo, hi}, {hi, lo, lo, hi, lo, hi}, {lo, hi, lo, lo, hi, hi}, {hi, hi, lo, hi, hi, hi}})
+            SceneFx.tint(level, INK, SceneVerb.TRAIL, SceneLook.PAPER, o.add(e[0], e[1], e[2]), o.add(e[3], e[4], e[5]), 0.2f, 1);
     }
 
     /** Whether a block may be re-filed: not unbreakable, no block entity, not part of a Vault, and the caster may edit it. */

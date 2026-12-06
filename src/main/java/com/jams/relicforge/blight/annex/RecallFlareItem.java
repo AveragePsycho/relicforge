@@ -1,11 +1,13 @@
 package com.jams.relicforge.blight.annex;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.annex.AnnexRules;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +23,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -52,11 +53,10 @@ public class RecallFlareItem extends Item {
     public void onUseTick(Level level, LivingEntity user, ItemStack stack, int left) {
         if (!(level instanceof ServerLevel sl) || !(user instanceof ServerPlayer p)) return;
         int c = Aspect.ANNEX.colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 2f);
         double h = (AnnexRules.RECALL_TICKS - left) * 0.4;
-        sl.sendParticles(dust, p.getX(), p.getY() + 2 + h, p.getZ(), 4, 0.15, 0.4, 0.15, 0);
+        SceneFx.tint(sl, c, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(p.getX(), p.getY() + 2 + h, p.getZ()), 0.225f, 1); // was dust
         if (left % 20 != 0) return;
-        sl.sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 2 + h, p.getZ(), 10, 0.3, 0.3, 0.3, 0.05);
+        SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(p.getX(), p.getY() + 2 + h, p.getZ()), 0.45f, 3); // was FIREWORK
         sl.playSound(null, p.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 2f, 0.5f + 0.1f * (AnnexRules.RECALL_TICKS - left) / 20f);
         // The call: everything near comes for you.
         double r = AnnexRules.RECALL_CALL;

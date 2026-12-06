@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.ballast;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -9,7 +12,6 @@ import com.jams.relicforge.effect.RelicScheduler;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.support.Allies;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -68,7 +70,7 @@ public final class BallastFx {
     public static void heavy(LivingEntity target, int ticks) {
         if (!(target.level() instanceof ServerLevel level)) return;
         HEAVY.merge(target.getUUID(), level.getGameTime() + ticks, Math::max);
-        level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, target.getX(), target.getY() + target.getBbHeight(), target.getZ(), 10, 0.3, 0.2, 0.3, 0);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(target.getX(), target.getY() + target.getBbHeight(), target.getZ()), 0.45f, 3); // was BUBBLE_COLUMN_UP
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4f, 0.5f);
     }
 
@@ -84,7 +86,7 @@ public final class BallastFx {
         int rise = (int) Math.round(height * 7);
         target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, rise, 2, false, false));
         target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, rise + 60, 0, false, false));
-        level.sendParticles(ParticleTypes.BUBBLE_POP, target.getX(), target.getY() + 0.5, target.getZ(), 16, 0.4, 0.4, 0.4, 0.05);
+        SceneFx.play(level, SceneVerb.BURST, SceneLook.BRINE, new Vec3(target.getX(), target.getY() + 0.5, target.getZ()), 0.6f, 5); // was BUBBLE_POP
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.PLAYERS, 1f, 1.2f);
     }
 
@@ -104,8 +106,7 @@ public final class BallastFx {
         double s = BallastRules.overburden(share, above);
         if (s <= 0) return;
         EffectPrimitives.apply(ctx, EffectSpec.of("damage", "share", s), target, target.position());
-        level.sendParticles(ParticleTypes.ASH, target.getX(), target.getY() + target.getBbHeight(),
-                target.getZ(), 6 + above * 2, 0.4, 0.2, 0.4, 0);
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.BRINE, new Vec3(target.getX(), target.getY() + target.getBbHeight(), target.getZ()), 0.6f, Math.max(1, Math.min(15, (6 + above * 2) / 3))); // was ASH
     }
 
     @SubscribeEvent
@@ -122,7 +123,7 @@ public final class BallastFx {
                     e.setDeltaMovement(v.x * 0.8, Math.min(v.y, 0) - (flier ? 0.2 : 0.08), v.z * 0.8);
                     e.hurtMarked = true;
                     if (flier && e.tickCount % 10 == 0)
-                        level.sendParticles(ParticleTypes.BUBBLE, e.getX(), e.getY() + e.getBbHeight(), e.getZ(), 4, 0.2, 0.1, 0.2, 0);
+                        SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(e.getX(), e.getY() + e.getBbHeight(), e.getZ()), 0.3f, 1); // was BUBBLE
                 }
             }
         }
@@ -139,7 +140,7 @@ public final class BallastFx {
                     double s = BallastRules.bends(b.share, b.moved) / 2;
                     b.moved = 0;
                     EffectPrimitives.apply(b.ctx, EffectSpec.of("damage", "share", s), e, e.position());
-                    level.sendParticles(ParticleTypes.BUBBLE_POP, e.getX(), e.getY() + 1, e.getZ(), 6, 0.3, 0.4, 0.3, 0.02);
+                    SceneFx.play(level, SceneVerb.BURST, SceneLook.BRINE, new Vec3(e.getX(), e.getY() + 1, e.getZ()), 0.45f, 2); // was BUBBLE_POP
                 }
             }
         }
@@ -164,10 +165,9 @@ public final class BallastFx {
             int t = i;
             RelicScheduler.later(i, () -> {
                 if (!target.isAlive()) return;
-                level.sendParticles(ParticleTypes.BUBBLE, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 10,
-                        target.getBbWidth() * 0.6, target.getBbHeight() * 0.5, target.getBbWidth() * 0.6, 0);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ()), (float) Math.max(0.2, target.getBbWidth() * 0.6 * 1.5), 3); // was BUBBLE
                 if (t == 36) {
-                    level.sendParticles(ParticleTypes.BUBBLE_POP, target.getX(), target.getY() + 1, target.getZ(), 30, 0.6, 0.6, 0.6, 0.1);
+                    SceneFx.play(level, SceneVerb.BURST, SceneLook.BRINE, new Vec3(target.getX(), target.getY() + 1, target.getZ()), 0.9f, 10); // was BUBBLE_POP
                     RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.PLAYERS, 1.4f, 0.8f);
                 }
             });
@@ -177,10 +177,10 @@ public final class BallastFx {
     /** depth_charge: a moment after it goes in, the ground over it bursts up, throwing what stands there. */
     public static void depthCharge(CastContext ctx, Vec3 at, double radius) {
         if (!(ctx.caster().level() instanceof ServerLevel level)) return;
-        level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, at.x, at.y, at.z, 20, radius * 0.3, 0.1, radius * 0.3, 0.05);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, at, (float) Math.max(0.2, radius * 0.3 * 1.5), 7); // was BUBBLE_COLUMN_UP
         RelicScheduler.later(14, () -> {
-            level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 2, radius * 0.3, 0.2, radius * 0.3, 0);
-            level.sendParticles(ParticleTypes.BUBBLE_POP, at.x, at.y + 1, at.z, 40, radius * 0.4, 0.8, radius * 0.4, 0.15);
+            SceneFx.play(level, SceneVerb.SHATTER, SceneLook.BRINE, new Vec3(at.x, at.y + 0.5, at.z), (float) Math.max(0.2, radius * 0.6), 8); // was EXPLOSION
+            SceneFx.play(level, SceneVerb.BURST, SceneLook.BRINE, new Vec3(at.x, at.y + 1, at.z), (float) Math.max(0.2, radius * 0.4 * 1.5), 13); // was BUBBLE_POP
             RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8f, 0.5f);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius, 2, radius), e -> foe(ctx.caster(), e))) {
                 if (EffectPrimitives.boss(e)) continue;

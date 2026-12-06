@@ -35,6 +35,8 @@ public final class HotelLevel extends GridLevel {
     static final double ROOMS = 0.8;
     /** The share of regions with an atrium (rf172), of storeys with a lounge, of corridor walls with a dumbwaiter. */
     static final double ATRIUMS = 0.35, LOUNGES = 0.4, DUMBWAITERS = 0.06;
+    /** G8: the share of new-generation regions with a banquet hall on one storey. */
+    static final double BANQUETS = 0.15;
 
     public enum Mood {
         /** Every sconce lit, the carpet clean. */
@@ -58,7 +60,8 @@ public final class HotelLevel extends GridLevel {
     }
 
     /** {@code ballroom}: the region's ballroom or, when {@code atrium}, its atrium (rf172); {@code lounge} this storey's lounge. */
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span ballroom, boolean atrium, Span lounge, int epoch) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span ballroom, boolean atrium, Span lounge, Span banquet,
+                  int epoch) implements Mazed {}
 
     public HotelLevel(long worldSeed) {
         super(worldSeed, "hotel", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -90,12 +93,17 @@ public final class HotelLevel extends GridLevel {
         Span atrium = atrium(rx, rz, epoch, fl);
         Span ballroom = atrium != null ? atrium : span(rx, rz, epoch, fl, 3, 3, 2, 0.5, "ballroom");
         Span lounge = lounge(rx, rz, epoch, floor, fl, ballroom);
+        Span banquet = banquet(rx, rz, epoch, fl, ballroom);
+        if (banquet != null && !banquet.covers(floor)) banquet = null;
+        if (banquet != null && lounge != null && lounge.cx0() <= banquet.cx1() && lounge.cx1() >= banquet.cx0()
+                && lounge.cz0() <= banquet.cz1() && lounge.cz1() >= banquet.cz0()) lounge = null;   // the banquet takes its place
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = new ArrayList<>();
         if (ballroom != null && ballroom.covers(floor)) rooms.add(ballroom.cells());
         if (lounge != null) rooms.add(lounge.cells());
+        if (banquet != null) rooms.add(banquet.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 2, rooms, up, down);
@@ -109,7 +117,17 @@ public final class HotelLevel extends GridLevel {
             for (int lx = atrium.cx0(); lx < atrium.cx1(); lx++)
                 if (atrium.cz1() < CELLS && m[1][lx + atrium.cz1() * CELLS] == Edge.OPEN) m[1][lx + atrium.cz1() * CELLS] = Edge.DOOR;
         }
-        return new Storey(m[0], m[1], mood, up, down, ballroom, atrium != null, lounge, epoch);
+        return new Storey(m[0], m[1], mood, up, down, ballroom, atrium != null, lounge, banquet, epoch);
+    }
+
+    /**
+     * Generation G8: the region's banquet hall, now and then (new generation only): four cells by two on one storey, clear of
+     * the ballroom or atrium and the stairs (it takes the place of a lounge it would meet). One long table laid down its
+     * middle with chairs all along both sides, an armchair at its head, nobody at the far end; a fireplace on the far wall,
+     * palms in the corners, chandeliers over the table.
+     */
+    Span banquet(int rx, int rz, int epoch, Flight[] fl, Span ballroom) {
+        return setPiece(rx, rz, epoch, fl, 4, 2, BANQUETS, "banquet", null, lair(rx, rz, epoch), ballroom);
     }
 
     /** A storey's lounge (rf172), if it has one: two cells square, clear of the hall and the stairs, a cell in from the border. */
@@ -155,6 +173,7 @@ public final class HotelLevel extends GridLevel {
         boolean upper = in && f > ball.floor(), gal = in && gallery(ball, rx, rz, x, z, BALCONY);
         boolean lobby = in && st.atrium() && f == ball.floor();
         boolean lounge = inSpan(st.lounge(), f, ax, az, lxc, lzc);
+        boolean banquet = inSpan(st.banquet(), f, ax, az, lxc, lzc);
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
@@ -166,7 +185,7 @@ public final class HotelLevel extends GridLevel {
             else if (rl != null) floorTile = rug(rl);
             else if (lobby) floorTile = lobbyFloor(spanLocal(ball, rx, rz, x, z));
             else if (lounge) floorTile = loungeFloor(spanLocal(st.lounge(), rx, rz, x, z));
-            else floorTile = carpet(cache, st, f, x, z, ax, az, part, in && !st.atrium());
+            else floorTile = carpet(cache, st, f, x, z, ax, az, part, banquet || in && !st.atrium());
             out.set(x, b, z, floorTile);
         }
         if (upStep >= 0) {
@@ -224,6 +243,18 @@ public final class HotelLevel extends GridLevel {
         if ((lobby || lounge) && !byDoor(cache, f, x, z)) {
             if (lobby) lobby(st, spanLocal(ball, rx, rz, x, z), b, x, z, plainWallNorth(cache, f, x, z), out);
             else lounge(st, spanLocal(st.lounge(), rx, rz, x, z), b, x, z, out);
+        }
+        if (banquet) {
+            int[] l = spanLocal(st.banquet(), rx, rz, x, z);
+            if (!byDoor(cache, f, x, z)) banquet(st, l, b, x, z, out);
+            ceiling(st, false, false, f, ax, az, b, x, z, out);
+            boolean alongX = l[2] >= l[3];
+            int along = alongX ? l[0] : l[1], across = alongX ? l[1] : l[0], len = alongX ? l[2] : l[3], wide = alongX ? l[3] : l[2];
+            if (across == wide / 2 && along >= 3 && along <= len - 4 && (along - 3) % 4 == 1) {
+                Mood m = st.mood();
+                out.set(x, b + 5, z, Tile.of(Tile.CHANDELIER, lampState(hash(ep, x, z, f, 13), m.dead * 0.5, m.flicker)));
+            }
+            return;
         }
         if (rl != null) {
             furnish(st, re, rl, f, ax[0], az[0], b, x, z, out);
@@ -312,7 +343,7 @@ public final class HotelLevel extends GridLevel {
     private boolean pillar(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az) {
         if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
         int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
-        if (inSpan(st.ballroom(), f, ax, az, lxc, lzc) || inSpan(st.lounge(), f, ax, az, lxc, lzc)) return false;
+        if (inSpan(st.ballroom(), f, ax, az, lxc, lzc) || inSpan(st.lounge(), f, ax, az, lxc, lzc) || inSpan(st.banquet(), f, ax, az, lxc, lzc)) return false;
         if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
         return room(cache, f, ax[0], az[0]) < 0;
     }
@@ -326,6 +357,7 @@ public final class HotelLevel extends GridLevel {
             Span ball = st.ballroom();
             if (ball != null && ball.covers(f) && spanPost(ball, lx, lz)) return 0;
             if (spanPost(st.lounge(), lx, lz)) return 0;
+            if (spanPost(st.banquet(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
@@ -482,6 +514,7 @@ public final class HotelLevel extends GridLevel {
         Span ball = st.ballroom();
         if (ball != null && ball.covers(f) && ball.in(lx, lz)) return -1;
         if (st.lounge() != null && st.lounge().in(lx, lz)) return -1;
+        if (st.banquet() != null && st.banquet().in(lx, lz)) return -1;
         if (st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz)) return -1;
         if (hash(st.epoch(), cx, cz, f, 101) >= ROOMS) return -1;
         // rf658: no guest room against a lair atrium's lobby (west, south or east): that wall is for its ring doors.
@@ -670,6 +703,26 @@ public final class HotelLevel extends GridLevel {
      * A lounge (rf172): a fireplace in the middle of its north wall with an armchair either side of the hearth, a settee
      * facing it across the rug, palms in the corners, a writing desk against the east wall.
      */
+    /** G8: a banquet hall's fit-out ({@code l} the column's span-local place), along its long side. */
+    private void banquet(Storey st, int[] l, int b, int x, int z, Out out) {
+        boolean alongX = l[2] >= l[3];
+        int along = alongX ? l[0] : l[1], across = alongX ? l[1] : l[0], len = alongX ? l[2] : l[3], wide = alongX ? l[3] : l[2];
+        int mid = wide / 2, toHead = alongX ? Tile.W : Tile.N, toFoot = (toHead + 2) & 3;
+        int fromLow = alongX ? Tile.S : Tile.E, fromHigh = (fromLow + 2) & 3;
+        if (across == mid && along >= 3 && along <= len - 4) {
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.N, Tile.FIX_TABLE));
+        } else if (Math.abs(across - mid) == 1 && along >= 3 && along <= len - 4) {
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, across < mid ? fromLow : fromHigh, Tile.FIX_CHAIR));
+        } else if (across == mid && along == 2) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, toFoot, Tile.FURN_ARMCHAIR));
+        } else if (across == mid && along == len - 1) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FURNITURE, toHead, Tile.FURN_FIREPLACE));
+        } else if ((along == 0 || along == len - 1) && (across == 0 || across == wide - 1)) {
+            out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FIXTURE, Tile.S, Tile.LOBBY_PALM));
+            out.set(x, b + 2, z, Tile.piece(Tile.HOTEL_FIXTURE, (int) (hash(st.epoch(), x, z, 63) * 4), Tile.LOBBY_PALM_TOP));
+        }
+    }
+
     private void lounge(Storey st, int[] l, int b, int x, int z, Out out) {
         int u = l[0], v = l[1], w = l[2], d = l[3];
         int cu = w / 2, cv = d / 2 + 1;

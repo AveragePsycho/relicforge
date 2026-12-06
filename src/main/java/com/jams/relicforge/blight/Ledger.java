@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.blight.BlightLoot;
@@ -572,8 +576,7 @@ public final class Ledger extends SavedData {
      */
     static void watch(ServerLevel level, Crucibles.Crucible c, ServerPlayer p, com.jams.relicforge.core.blight.hegemon.HegemonGenome g) {
         int t = WATCHING.merge(p.getUUID(), 5, Integer::sum);
-        if (t % 20 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, c.centre().getX() + 0.5, c.centre().getY() + 4,
-                c.centre().getZ() + 0.5, 6, 3, 3, 3, 0.01);
+        if (t % 20 == 0) SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(c.centre().getX() + 0.5, c.centre().getY() + 4, c.centre().getZ() + 0.5), 4.5f, 2); // was SCULK_SOUL
         if (t < WITNESS_TICKS) return;
         WATCHING.remove(p.getUUID());
         Ledger l = of(level.getServer());

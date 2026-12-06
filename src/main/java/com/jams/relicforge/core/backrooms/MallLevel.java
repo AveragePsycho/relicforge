@@ -58,7 +58,7 @@ public final class MallLevel extends GridLevel {
     }
 
     /** {@code lair} (rf289): the region holds the Floorwalker's lair at this epoch (its atrium is dressed for it). */
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span atrium, int epoch, boolean lair) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Span atrium, Span store, int epoch, boolean lair) implements Mazed {}
 
     public MallLevel(long worldSeed) {
         super(worldSeed, "mall", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -187,11 +187,43 @@ public final class MallLevel extends GridLevel {
         List<int[]> forced = new ArrayList<>();
         if (up != null) forced.add(crossing(up));
         if (down != null) forced.add(crossing(down));
-        List<int[]> rooms = atrium != null && atrium.covers(floor) ? List.of(atrium.cells()) : List.of();
+        Span store = store(rx, rz, epoch, fl, atrium);
+        if (store != null && !store.covers(floor)) store = null;
+        List<int[]> rooms = new ArrayList<>();
+        if (atrium != null && atrium.covers(floor)) rooms.add(atrium.cells());
+        if (store != null) rooms.add(store.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 2, rooms, up, down);
-        return new Storey(m[0], m[1], mood, up, down, atrium, epoch, lair(rx, rz, epoch));
+        return new Storey(m[0], m[1], mood, up, down, atrium, store, epoch, lair(rx, rz, epoch));
+    }
+
+    /** G8: the share of new-generation regions with a department store on one storey. */
+    static final double STORES = 0.2;
+
+    /**
+     * Generation G8: a department store, now and then (new generation only): three cells by two on one storey, clear of the
+     * atrium and the escalators, its inside walls gone. A grid of mannequins on the shop floor, every one turned to face the
+     * middle of the room, racks of clothes between them, a counter by the far wall; a clear way round the inside of its walls.
+     */
+    Span store(int rx, int rz, int epoch, Flight[] fl, Span atrium) {
+        return setPiece(rx, rz, epoch, fl, 3, 2, STORES, "store", null, lair(rx, rz, epoch), atrium);
+    }
+
+    /** G8: a department store's fit-out at one inside column ({@code l} span-local). */
+    private static void store(int[] l, int b, int x, int z, Out out) {
+        int u = l[0], v = l[1], w = l[2], d = l[3];
+        if (u < 3 || u > w - 4 || v < 3 || v > d - 4) return;
+        int gu = u - 3, gv = v - 3;
+        if (gv % 3 != 0) return;
+        if (gu % 6 == 0) {
+            int du = 2 * u - (w - 1), dv = 2 * v - (d - 1);
+            int facing = Math.abs(du) >= Math.abs(dv) ? (du > 0 ? Tile.W : Tile.E) : (dv > 0 ? Tile.N : Tile.S);
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN));
+            out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, facing, Tile.FIX_MANNEQUIN_TOP));
+        } else if (gu % 6 == 3) {
+            out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, gv % 6 == 0 ? Tile.N : Tile.E, Tile.FIX_RACK));
+        }
     }
 
     @Override
@@ -220,6 +252,7 @@ public final class MallLevel extends GridLevel {
         Span at = st.atrium();
         boolean in = inSpan(at, f, ax, az, lxc, lzc);
         boolean upper = in && f > at.floor(), gal = in && gallery(at, rx, rz, x, z, GALLERY);
+        boolean store = inSpan(st.store(), f, ax, az, lxc, lzc);
 
         int downStep = st.down() == null ? -1 : flightStep(st.down(), rx, rz, x, z);
         int upStep = st.up() == null ? -1 : flightStep(st.up(), rx, rz, x, z);
@@ -250,6 +283,8 @@ public final class MallLevel extends GridLevel {
             } else {
                 fountain(at, rx, rz, x, z, b, out);
             }
+        } else if (store) {
+            store(spanLocal(st.store(), rx, rz, x, z), b, x, z, out);
         } else if (part == Part.INSIDE && fitOut(cache, st, f, ax, az, b, x, z, out)) {
             // a shop's fittings, a food court, a payphone
         } else if (part == Part.INSIDE) {
@@ -368,6 +403,7 @@ public final class MallLevel extends GridLevel {
         int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
         Span at = st.atrium();
         if (at != null && at.covers(f) && at.in(lx, lz)) return -1;
+        if (st.store() != null && st.store().in(lx, lz)) return -1;
         if (st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz)) return -1;
         return deadEnd(cache, f, cx, cz);
     }
@@ -518,6 +554,7 @@ public final class MallLevel extends GridLevel {
             int lx = Math.floorMod(cx, CELLS), lz = Math.floorMod(cz, CELLS);
             Span at = st.atrium();
             if (at != null && at.covers(f) && spanPost(at, lx, lz)) return 0;
+            if (st.store() != null && spanPost(st.store(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.3 ? 1 : 0;

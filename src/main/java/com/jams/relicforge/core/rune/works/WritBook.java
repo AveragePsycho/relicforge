@@ -200,6 +200,9 @@ public final class WritBook {
         }
         GlyphDef g = glyphByShape.get(shape);
         if (g != null) return new Glyph(g.op(), g.arg(), g.of(), g.tier(), g.id());
+        // An Is cut mirrored: a Corrosive writ reads it as "is not" (arg 1), any other as a plain Is.
+        GlyphDef mirrored = glyphByShape.get(com.jams.relicforge.core.rune.Stroke.canonical(mirror(shape)));
+        if (mirrored != null && mirrored.op() == Glyph.Op.IS && byShape.get(shape) == null) return new Glyph(Glyph.Op.IS, 1, null, mirrored.tier(), mirrored.id());
         if (kind.grand()) {
             // A grand work's writ speaks words: its own, its matter, its countersign (any rune or mark, read by being stepped on).
             String w = word(s, runes);
@@ -208,6 +211,19 @@ public final class WritBook {
         Mark m = byShape.get(shape);
         if (m != null && m.mark().equals("element")) return new Glyph(Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT, m.id());
         return null;
+    }
+
+    /** A shape drawn as in a mirror: every left turn a right. */
+    static String mirror(String shape) {
+        StringBuilder b = new StringBuilder(shape.length());
+        for (char c : shape.toCharArray()) b.append(switch (c) {
+            case 'q' -> 'e';
+            case 'e' -> 'q';
+            case 'a' -> 'd';
+            case 'd' -> 'a';
+            default -> c;
+        });
+        return b.toString();
     }
 
     /** The language's own glyphs, by id. */

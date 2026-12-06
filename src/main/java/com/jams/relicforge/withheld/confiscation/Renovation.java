@@ -1,5 +1,9 @@
 package com.jams.relicforge.withheld.confiscation;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.backrooms.BackroomsPalette;
@@ -21,7 +25,6 @@ import com.jams.relicforge.withheld.Vaults;
 import com.jams.relicforge.withheld.Withheld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -422,7 +425,7 @@ public final class Renovation extends SavedData {
             f.setHealth(f.getMaxHealth());
             f.getPersistentData().putBoolean(CLERK, true);
             level.addFreshEntity(f);
-            level.sendParticles(ParticleTypes.POOF, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 20, 0.5, 0.8, 0.5, 0.02);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.PAPER, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.75f, 7); // was POOF
             return f;
         }
     }

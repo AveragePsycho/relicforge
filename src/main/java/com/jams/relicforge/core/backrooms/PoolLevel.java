@@ -62,7 +62,7 @@ public final class PoolLevel extends GridLevel {
      * undercroft round its tank), or null; {@code lidos}: this storey's big rooms that hold one pool.
      */
     record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Chute chute, Chute chuteAbove, Span hall,
-                  List<Span> lidos, int epoch) implements Mazed {}
+                  List<Span> lidos, Span lanes, int epoch) implements Mazed {}
 
     public PoolLevel(long worldSeed) {
         super(worldSeed, "pool_rooms", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -205,6 +205,9 @@ public final class PoolLevel extends GridLevel {
         List<int[]> rooms = new ArrayList<>();
         List<Span> lidos = new ArrayList<>();
         if (hall != null) rooms.add(hall.cells());
+        Span lanes = lanes(rx, rz, epoch, fl, hall);
+        if (lanes != null && (!lanes.covers(floor) || chute != null && lanes.in(chute.cx(), chute.cz()))) lanes = null;
+        if (lanes != null) rooms.add(lanes.cells());
         var r = rand(rx, rz, epoch, floor, "rooms");
         int n = mood == Mood.CORRIDORS ? 0 : r.nextInt(1, mood == Mood.OPEN ? 5 : 3);
         double big = mood == Mood.OPEN ? 0.6 : 0.35;
@@ -213,6 +216,7 @@ public final class PoolLevel extends GridLevel {
             int x0 = r.nextInt(0, CELLS - w), z0 = r.nextInt(0, CELLS - d);
             Span room = new Span(floor, 1, x0, z0, x0 + w, z0 + d);
             if (hall != null && overlap(room, hall)) continue;
+            if (lanes != null && overlap(room, lanes)) continue;   // G8: the lane pool keeps its room
             rooms.add(room.cells());
             boolean clear = r.chance(mood.pools + LIDOS);
             for (int z = z0; z < z0 + d; z++) for (int x = x0; x < x0 + w; x++) {
@@ -225,7 +229,36 @@ public final class PoolLevel extends GridLevel {
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
-        return new Storey(m[0], m[1], mood, up, down, chute, above, hall, lidos, epoch);
+        return new Storey(m[0], m[1], mood, up, down, chute, above, hall, lidos, lanes, epoch);
+    }
+
+    /** G8: the share of new-generation regions with a lane pool on one storey. */
+    static final double LANES = 0.2;
+
+    /**
+     * Generation G8: the lane pool, now and then (new generation only): five cells by one on one storey, clear of the hall and
+     * the stairs, its walls between cells gone. One pool down nearly all its length, a deck round it, lane ropes the whole
+     * way, and one lifeguard's chair at the far end, empty, facing back down the water.
+     */
+    Span lanes(int rx, int rz, int epoch, Flight[] fl, Span hall) {
+        return setPiece(rx, rz, epoch, fl, 5, 1, LANES, "lanes", null, lair(rx, rz, epoch), hall);
+    }
+
+    /** G8: a lane pool's column ({@code l} span-local): its floor, water, ropes, the chair, and the ceiling's lights. */
+    private void lanes(Storey st, int[] l, int f, int b, int x, int z, Out out) {
+        boolean alongX = l[2] >= l[3];
+        int along = alongX ? l[0] : l[1], across = alongX ? l[1] : l[0], len = alongX ? l[2] : l[3], wide = alongX ? l[3] : l[2];
+        boolean water = across >= 1 && across <= wide - 2 && along >= 2 && along <= len - 3;
+        out.set(x, b, z, water ? Tile.of(Tile.WATER, 0) : floorTile(st.epoch(), x, z, f));
+        for (int y = b + 1; y <= b + 8; y++) out.set(x, y, z, Tile.AIR);
+        if (water && across >= 2 && across <= wide - 3 && across % 2 == 0 && along >= 3 && along <= len - 4) {
+            out.set(x, b + 1, z, Tile.piece(Tile.POOL_FIXTURE, alongX ? Tile.E : Tile.N, Tile.POOL_ROPE));
+        } else if (along == len - 1 && across == wide / 2) {
+            int face = alongX ? Tile.W : Tile.N;
+            out.set(x, b + 1, z, Tile.piece(Tile.POOL_FIXTURE, face, Tile.POOL_CHAIR));
+            out.set(x, b + 2, z, Tile.piece(Tile.POOL_FIXTURE, face, Tile.POOL_CHAIR_TOP));
+        }
+        out.set(x, b + 9, z, across == wide / 2 && along % 4 == 2 ? light(st.epoch(), x, z, f, st.mood()) : WHITE);
     }
 
     private static boolean overlap(Span a, Span b) {
@@ -273,6 +306,10 @@ public final class PoolLevel extends GridLevel {
         // The chute coming down from the storey above owns this column's ceiling and the tube under it.
         Chute above = st.chuteAbove();
         int tubeHere = above != null && above.cx() == lxc && above.cz() == lzc ? tube(ax, az) : 0;
+        if (wall == 0 && tubeHere == 0 && inSpan(st.lanes(), f, ax, az, lxc, lzc)) {
+            lanes(st, spanLocal(st.lanes(), rx, rz, x, z), f, b, x, z, out);
+            return;
+        }
 
         if (downStep < STAIR_OPEN) {
             boolean water = lido != null ? wall == 0 && lidoWater(st, lido, ll, f) : part == Part.INSIDE && !flightCell && pool(ep, ax, az, f, st, lxc, lzc);
@@ -591,7 +628,7 @@ public final class PoolLevel extends GridLevel {
     private boolean pillar(Storey st, int f, int[] ax, int[] az) {
         if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
         int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
-        if (inSpan(st.hall(), f, ax, az, lxc, lzc)) return false;
+        if (inSpan(st.hall(), f, ax, az, lxc, lzc) || inSpan(st.lanes(), f, ax, az, lxc, lzc)) return false;
         for (Span s : st.lidos()) if (inSpan(s, f, ax, az, lxc, lzc)) return false;
         if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
         for (Chute c : new Chute[] {st.chute(), st.chuteAbove()}) if (c != null && c.cx() == lxc && c.cz() == lzc) return false;
@@ -605,6 +642,7 @@ public final class PoolLevel extends GridLevel {
         if (part == Part.POST) {
             Span hall = st.hall();
             if (hall != null && spanPost(hall, Math.floorMod(cx, CELLS), Math.floorMod(cz, CELLS))) return 0;
+            if (spanPost(st.lanes(), Math.floorMod(cx, CELLS), Math.floorMod(cz, CELLS))) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;

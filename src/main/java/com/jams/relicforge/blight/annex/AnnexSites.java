@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.annex;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.blight.Crucibles;
@@ -15,7 +19,6 @@ import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -314,7 +317,7 @@ public final class AnnexSites {
                 p.set(c[0] + t.x() + dx, y, c[1] + t.z() + dz);
                 if (!annex.isLoaded(p) || !annex.getBlockState(p).is(ModBlocks.BLIGHT_RESIN.get())) continue;
                 annex.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-                if (((dx * 7 + dz * 13) & 15) == 0) annex.sendParticles(ParticleTypes.FALLING_LAVA, p.getX() + 0.5, y + 0.6, p.getZ() + 0.5, 1, 0.3, 0, 0.3, 0);
+                if (((dx * 7 + dz * 13) & 15) == 0) SceneFx.play(annex, SceneVerb.DRIP, SceneLook.MILL_SPARK, new Vec3(p.getX() + 0.5, y + 0.6, p.getZ() + 0.5), 0.45f, 1); // was FALLING_LAVA
             }
         }
         annex.playSound(null, new BlockPos(c[0] + t.x(), y, c[1] + t.z()), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 3f, 0.5f);
@@ -465,7 +468,7 @@ public final class AnnexSites {
         annex.setBlock(exit, ModBlocks.BLIGHT_SEAL.get().defaultBlockState().setValue(BlightBlocks.ASPECT, Aspect.ANNEX.ordinal())
                 .setValue(BlightSealBlock.KIND, BlightSealBlock.Kind.EXIT).setValue(BlightSealBlock.OPEN, true), 3);
         for (int k = 1; k <= 2; k++) if (!annex.getBlockState(exit.above(k)).isAir()) annex.setBlock(exit.above(k), Blocks.AIR.defaultBlockState(), 3);
-        annex.sendParticles(ParticleTypes.END_ROD, exit.getX() + 0.5, exit.getY() + 1.5, exit.getZ() + 0.5, 40, 0.4, 1.5, 0.4, 0.05);
+        SceneFx.play(annex, SceneVerb.RISE, SceneLook.MILL_SPARK, new Vec3(exit.getX() + 0.5, exit.getY() + 1.5, exit.getZ() + 0.5), 0.6f, 13); // was END_ROD
         annex.playSound(null, exit, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3f, 0.7f);
         return true;
     }

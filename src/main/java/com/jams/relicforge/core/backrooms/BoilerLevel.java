@@ -92,7 +92,7 @@ public final class BoilerLevel extends GridLevel {
         }
     }
 
-    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Hall hall, Shop shop, int epoch) implements Mazed {}
+    record Storey(Edge[] west, Edge[] north, Mood mood, Flight up, Flight down, Hall hall, Shop shop, Span manifold, int epoch) implements Mazed {}
 
     public BoilerLevel(long worldSeed) {
         super(worldSeed, "boiler_rooms", CELLS, CELL, MIN_CELL, MAX_CELL, FLOORS, STOREY);
@@ -189,6 +189,36 @@ public final class BoilerLevel extends GridLevel {
                 ox + cx[s.cx1()] - 1, base(s.floor() + 1) + STOREY - 1, oz + cz[s.cz1()] - 1};
     }
 
+    /** G8: the share of new-generation regions with a manifold room on one storey. */
+    static final double MANIFOLDS = 0.2;
+
+    /**
+     * Generation G8: the manifold room, now and then (new generation only): four cells by three on one storey, clear of the
+     * boiler hall, the plant and the stairs, its walls between cells gone. A forest of brick piers in rows, pipes run along
+     * their heads, a valve on each side of every one, all turned to the same notch; steam vents here and there between them.
+     */
+    Span manifold(int rx, int rz, int epoch, Flight[] fl, boolean lair, Hall hall, Shop shop) {
+        Span h = hall == null ? null : new Span(hall.floor(), 2, hall.cx0(), hall.cz0(), hall.cx1(), hall.cz1());
+        Span p = shop == null ? null : new Span(shop.floor(), shop.storeys(), shop.cx0(), shop.cz0(), shop.cx1(), shop.cz1());
+        return setPiece(rx, rz, epoch, fl, 4, 3, MANIFOLDS, "manifold", null, lair, h, p);
+    }
+
+    /** G8: a manifold room's column ({@code l} span-local) on the storey's open floor: a pier, a valve, a vent or nothing. */
+    private void manifold(Storey st, int[] l, int f, int b, int x, int z, Out out) {
+        int u = l[0], v = l[1], w = l[2], d = l[3];
+        if (u < 2 || u > w - 3 || v < 2 || v > d - 3) return;
+        int pu = (u - 2) % 4, pv = (v - 2) % 4;
+        if (pu == 0 && pv == 0) {
+            for (int y = b + 1; y <= b + 4; y++) out.set(x, y, z, brick(st.epoch(), x, z, f + y, st.mood()));
+        } else if (pv == 0 && (pu == 1 || pu == 3) && (pu == 1 ? u - 1 : u + 1) <= w - 3) {
+            int faces = pu == 1 ? Tile.E : Tile.W;
+            out.set(x, b + 2, z, Tile.of(Tile.VALVE, faces));
+            out.set(x, b + 4, z, Tile.of(Tile.PIPES, faces));
+        } else if (pu == 2 && pv == 2 && hash(st.epoch(), x, z, f, 196) < 0.3) {
+            out.set(x, b, z, Tile.of(Tile.STEAM_VENT, 0));
+        }
+    }
+
     Storey storey(int rx, int rz, int epoch, int floor) {
         Mood mood = mood(rx, rz, epoch, floor);
         Flight[] fl = flights(rx, rz, epoch, STAIR_WIDTH, STAIR_RUN, 1);
@@ -197,6 +227,8 @@ public final class BoilerLevel extends GridLevel {
         Shop lair = lair(rx, rz, epoch, fl);
         Hall hall = lair != null ? null : hall(rx, rz, epoch, fl);
         Shop shop = lair != null ? lair : shop(rx, rz, epoch, fl, hall);
+        Span manifold = manifold(rx, rz, epoch, fl, lair != null, hall, shop);
+        if (manifold != null && !manifold.covers(floor)) manifold = null;
         if (shop != null && !shop.covers(floor)) shop = null;
         if (hall != null && !hall.covers(floor)) hall = null;
         List<int[]> forced = new ArrayList<>();
@@ -205,10 +237,11 @@ public final class BoilerLevel extends GridLevel {
         List<int[]> rooms = new ArrayList<>();
         if (hall != null) rooms.add(new int[] {hall.cx0(), hall.cz0(), hall.cx1(), hall.cz1()});
         if (shop != null) rooms.add(new int[] {shop.cx0(), shop.cz0(), shop.cx1(), shop.cz1()});
+        if (manifold != null) rooms.add(manifold.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
-        return new Storey(m[0], m[1], mood, up, down, hall, shop, epoch);
+        return new Storey(m[0], m[1], mood, up, down, hall, shop, manifold, epoch);
     }
 
     @Override
@@ -300,6 +333,11 @@ public final class BoilerLevel extends GridLevel {
         int side = rail ? railSide(st.down(), rx, rz, x, z) : -1;
         if (side >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, side));
         if (inShop && plant(ep, f, sl, shop.tall(), b, x, z, out)) return;
+        if (inSpan(st.manifold(), f, ax, az, lxc, lzc)) {
+            manifold(st, spanLocal(st.manifold(), rx, rz, x, z), f, b, x, z, out);
+            ceiling(st, inHall, hall, f, x, z, b, ep, out, false);
+            return;
+        }
         if (part == Part.INSIDE && !(inHall && hall.floor() + 1 == f)) {
             // Along the walls: pipes at the top, a caged bulb, a valve.
             int against = against(cache, f, ax, az);
@@ -388,6 +426,7 @@ public final class BoilerLevel extends GridLevel {
             if (h != null && lx > h.cx0() && lx < h.cx1() && lz > h.cz0() && lz < h.cz1()) return 0; // inside a hall
             Shop s = st.shop();
             if (s != null && lx > s.cx0() && lx < s.cx1() && lz > s.cz0() && lz < s.cz1()) return 0; // inside a shop
+            if (spanPost(st.manifold(), lx, lz)) return 0;
             boolean any = west(cache, cx, cz, f) != Edge.OPEN || west(cache, cx, cz - 1, f) != Edge.OPEN
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
