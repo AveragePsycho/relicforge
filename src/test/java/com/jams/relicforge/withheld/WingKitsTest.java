@@ -160,6 +160,45 @@ class WingKitsTest {
         }
     }
 
+    /** Create-tier plan 03 phase C: one-way shortcuts join a deep room back to a much nearer one through open ground. */
+    @Test
+    void shortcutsLeadBackThroughOpenGround() throws IOException {
+        int total = 0;
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) {
+            DungeonKit kit = kit(suite);
+            for (int week = 1; week <= 25; week++) {
+                String at = suite.id + " week " + week;
+                DungeonPlan plan = DungeonPlanner.grow(kit, DungeonPlanner.seed(4242, suite.ordinal(), week), DungeonPlanner.Shape.WING);
+                assertNotNull(plan, at);
+                int[] d = plan.depths();
+                java.util.Set<Integer> used = new java.util.HashSet<>();
+                List<int[]> cuts = plan.shortcuts(2);
+                assertTrue(cuts.size() <= 2, at);
+                for (int[] c : cuts) {
+                    total++;
+                    assertTrue(used.add(c[0]) && used.add(c[2]), at + ": a room in two shortcuts");
+                    assertTrue(d[c[0]] - d[c[2]] >= 3, at + ": a shortcut that saves nothing");
+                    boolean sealed = false;
+                    for (int[] s : plan.sealed()) if (s[0] == c[0] && s[1] == c[1]) sealed = true;
+                    assertTrue(sealed, at + ": a shortcut through a join");
+                    for (int r : new int[] {c[0], c[2]}) {
+                        DungeonKit.Kind k = plan.room(r).kind();
+                        assertTrue(k != DungeonKit.Kind.CACHE && k != DungeonKit.Kind.ARENA && k != DungeonKit.Kind.ENTRY, at + ": shortcut in a " + k);
+                    }
+                    DungeonPlan.Placed deep = plan.room(c[0]);
+                    com.jams.relicforge.core.withheld.dungeon.Facing f = deep.facing(c[1]);
+                    int[] cell = deep.cell(c[1]);
+                    assertTrue(plan.room(c[2]).contains(c[3], c[4], c[5]), at + ": the cut comes out outside the near room");
+                    for (int k = 1; k <= c[6]; k++) {
+                        int x = cell[0] + f.dx * k, z = cell[2] + f.dz * k;
+                        for (DungeonPlan.Placed p : plan.rooms()) assertTrue(!p.contains(x, cell[1], z), at + ": the passage runs through " + p.room().id());
+                    }
+                }
+            }
+        }
+        assertTrue(total >= 10, "only " + total + " shortcuts in 200 wings");
+    }
+
     record ListOf(CompoundTag file) {
         CompoundTag state(int i) {
             return file.getList("palette", Tag.TAG_COMPOUND).getCompound(i);

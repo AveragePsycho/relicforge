@@ -169,6 +169,7 @@ public final class Stacks {
             wing(s).dress(level, plan, r, origin, growth);
             com.jams.relicforge.withheld.stacks.element.Elements.dress(level, plan, r, origin, wing(s).shutter());
         });
+        steps.add(b::shortcuts);
         steps.add(() -> {
             w.growth = growth;
             w.kit = KIT;
@@ -183,6 +184,7 @@ public final class Stacks {
                 w.rooms.add(new int[] {origin.getX() + r.x(), origin.getY() + r.y(), origin.getZ() + r.z(),
                         origin.getX() + r.x() + r.sx() - 1, origin.getY() + r.y() + r.sy() - 1, origin.getZ() + r.z() + r.sz() - 1});
             }
+            w.rooms.addAll(b.passages());   // (cleared with the rooms at the next growth)
             d.setDirty();
             orders(level, s, w);
         });

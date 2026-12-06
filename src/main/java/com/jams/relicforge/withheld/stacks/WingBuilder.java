@@ -17,6 +17,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -430,6 +434,64 @@ public final class WingBuilder {
         BlockState d = ModBlocks.VAULT_DOOR.get().defaultBlockState().setValue(VaultDoorBlock.FACING, facing);
         level.setBlock(lower, d.setValue(VaultDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_ALL);
         level.setBlock(lower.above(), d.setValue(VaultDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+    }
+
+    /** Create-tier plan 03 phase C: how many one-way shortcuts a wing may have. */
+    static final int SHORTCUTS = 2;
+    /** The passages dug for this growth's shortcuts ({min x, y, z, max x, y, z}), cleared with the rooms next time. */
+    private final List<int[]> passages = new ArrayList<>();
+
+    /**
+     * Create-tier plan 03 phase C: one-way shortcuts ({@link DungeonPlan#shortcuts}). From a room deep in the wing, an
+     * iron door in a wall nothing joins through, a lever beside it on that side only; behind it a passage dug straight
+     * to a room much nearer the entry, its wall cut open. From the near side it's a shut iron door at the end of a
+     * blind passage with nothing to open it: you find out what it is by coming back the other way. Skipped where the
+     * rooms' own things stand in the way.
+     */
+    void shortcuts() {
+        for (int[] s : plan.shortcuts(SHORTCUTS)) {
+            DungeonPlan.Placed deep = plan.room(s[0]);
+            Direction out = direction(deep.facing(s[1]));
+            Direction along = out.getClockWise(), back = out.getOpposite();
+            BlockPos door = world(deep.cell(s[1]));
+            BlockPos inside = world(new int[] {s[3], s[4], s[5]});
+            BlockPos wall = inside.relative(back);
+            int len = s[6];
+            // Room to stand at both ends: the deep room in front of the door and at its lever, the near room inside the cut.
+            List<BlockPos> must = new ArrayList<>();
+            for (int d = 1; d <= 2; d++) for (int h = 0; h < 2; h++) must.add(door.relative(back, d).above(h));
+            must.add(door.relative(along).relative(back));
+            for (int a = -1; a <= 1; a++) for (int h = 0; h < 3; h++) for (int d = 0; d < 2; d++) must.add(inside.relative(along, a).relative(out, d).above(h));
+            boolean clear = true;
+            for (BlockPos p : must) if (!level.getBlockState(p).isAir()) clear = false;
+            if (!clear) continue;
+            // The passage: floor, walls and roof round a way three wide and three tall.
+            BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+            for (int k = 1; k <= len; k++) {
+                BlockPos c = door.relative(out, k);
+                for (int a = -2; a <= 2; a++) for (int h = -1; h <= 3; h++) {
+                    m.set(c.relative(along, a).above(h));
+                    boolean edge = Math.abs(a) == 2 || h == -1 || h == 3;
+                    level.setBlock(m, !edge ? Blocks.AIR.defaultBlockState() : h == -1 && Math.abs(a) < 2 ? palette.floor : palette.wall, FLAGS);
+                }
+            }
+            for (int a = -1; a <= 1; a++) for (int h = 0; h < 3; h++) level.setBlock(wall.relative(along, a).above(h), Blocks.AIR.defaultBlockState(), FLAGS);
+            // The door, the lever on the deep side.
+            for (BlockPos p : opening(door, deep.facing(s[1]), 3, 3)) level.setBlock(p, palette.wall, FLAGS);
+            BlockState d = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING, back).setValue(DoorBlock.HINGE, DoorHingeSide.LEFT)
+                    .setValue(DoorBlock.OPEN, false).setValue(DoorBlock.POWERED, false);
+            level.setBlock(door, d.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS);
+            level.setBlock(door.above(), d.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+            level.setBlock(door.relative(along).relative(back), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL)
+                    .setValue(LeverBlock.FACING, back).setValue(LeverBlock.POWERED, false), Block.UPDATE_ALL);
+            BlockPos a = door.relative(out).relative(along, -2).below(), b = door.relative(out, Math.max(1, len)).relative(along, 2).above(3);
+            passages.add(new int[] {Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
+                    Math.max(a.getX(), b.getX()), Math.max(a.getY(), b.getY()), Math.max(a.getZ(), b.getZ())});
+        }
+    }
+
+    List<int[]> passages() {
+        return passages;
     }
 
     /** Where you arrive: the middle of the entry room's floor. */
