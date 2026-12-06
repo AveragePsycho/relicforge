@@ -14948,6 +14948,38 @@ casting, reagents, grit, the per-player reagent reveal) waits for Jams's OK on t
   are built from the data the server sent at login; a later `/reload` doesn't rebuild JEI's list.
 
 
+## Recipe viewer, phase B (create-tier plan 02, 2026-12-06; not playtested)
+
+Jams OK'd phase A's look ("Look's good, onwards."). Phase B fills in every other category and the per-player reveal.
+- **Categories** (ids under `relicforge:`): `works_<op>` for wash, sift, mill, press, chill as well as crush (one
+  `WorksCategory`, icons water bucket / trapdoor / smooth slab / piston / packed ice, titles from
+  `works.relicforge.module.<op>`); ore chain rows grit -> washed grit (+ slurry chance) -> dust at a Crude mill's yield,
+  slurry -> that metal's byproducts (data `byproduct/`). `kiln_melt` (repair item of every artifact material, ores
+  joined to their metal's row, heat pips 1..StationLevel.MAX, lava note at the top step, relic shards melting to their
+  rank's essence), `kiln_alloy` (named alloys, a slot per part with its share), `casting` (Ingot Mold 1 unit, Basin 9,
+  then each kind's mold by `Mold.units`), `reagent` (Athanor: aspects as bars, element chip, toxicity pips), `grit`
+  (furnace/blast furnace: grit -> ingot, which is now hidden from JEI's own smelting categories).
+- **Shared drawing**: `compat/jei/CardCategory` base (blank background, tick timer, `painter`), `Views` records;
+  every card in `core/viewer/ViewerCard` (pure, previewed offline). Rows in `core/viewer/ViewerRecipes`, built client
+  side by `compat/jei/ViewerRows`.
+- **Reveal**: item tag `relicforge:viewer_hidden` (Blight ichor/chitin/comb, Hegemon kernel, Annex lattice, Annex and
+  Index Regalia) keeps those out of every row. Named alloys are added at runtime (`IRecipeManager.addRecipes`) only once
+  the player has made them (`FoundAlloys.listen`). Reagents are always listed but draw "?" for aspects, element and
+  toxicity until the player has put that reagent in an Athanor brew: server `alchemy/ReagentKnowledge` (player NBT
+  `RelicforgeReagentsUsed`, wiped with KNOWLEDGE at a season; crewmates within 16 blocks in sight learn too, like
+  sundries), synced by `ReagentKnownPacket` (protocol 130) to `client/alchemy/ClientReagents`. Works cauldron steeping
+  does not teach.
+- **Subtypes**: `useNbtForSubtypes` on grit, washed grit, slurry, dust, pure dust and the mold, so "uses" of iron grit
+  is iron's rows only.
+- **Preview**: `tools/ui_preview/viewer_preview.sh [frames] [step] [scale]` renders one sheet of every category,
+  `build/viewer_preview/viewer_sheet.png` and `.gif` (copies in the plan's previews folder).
+- **Tests**: `ViewerRecipesTest` (ore chain rows, melts + hidden filter, ore metals, alloys fit their card, casts,
+  reagents skip bases and keep 4 aspects, hidden tag matches). `SeasonKeysTest` covers the new key.
+- **Not checked**: anything in game. EMI may ignore JEI's runtime `addRecipes`/`hideRecipes`: then named alloys never
+  appear in EMI (fails safe) and EMI's own furnace view still lists grit -> ingot. Press 3x3 compression and Matrix relic
+  casting are not shown.
+
+
 
 ## rf811: the settings screen (plan 08 part 2, create-tier 2026-11-15)
 

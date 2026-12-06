@@ -118,11 +118,13 @@ public final class LabService {
         BrewState state = BrewState.of(plan, tier, seed);
         // Take what the plan used, slot by slot as it read them: one of the base (its bucket or bottle comes
         // back), up to four of everything else.
+        List<String> used = new ArrayList<>();
         for (int i = 0; i < AthanorBlockEntity.INPUTS; i++) {
             ItemStack s = items.getStackInSlot(i);
             if (s.isEmpty()) continue;
             var r = Lab.reagent(s);
             if (r.isEmpty()) continue;
+            if (!r.get().isBase()) used.add(r.get().id());
             int take = r.get().isBase() ? 1 : Math.min(BrewPlan.PER_STACK, s.getCount());
             ItemStack left = s.getCraftingRemainingItem();
             ItemStack copy = s.copy();
@@ -133,6 +135,7 @@ public final class LabService {
         ItemStack b = items.getStackInSlot(AthanorBlockEntity.BOTTLES).copy();
         b.shrink(plan.flasks());
         items.setStackInSlot(AthanorBlockEntity.BOTTLES, b);
+        ReagentKnowledge.used(player, used); // the recipe viewer shows them now (create-tier plan 02)
 
         Vec3 top = Vec3.atCenterOf(athanor).add(0, 0.6, 0);
         level.playSound(null, athanor, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1f, 0.8f);

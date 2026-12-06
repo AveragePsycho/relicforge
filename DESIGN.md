@@ -4468,7 +4468,13 @@ With JEI installed (and EMI, which shows JEI's categories), the recipe and uses 
 drawn in the Forge Kit's walnut and brass. Phase A has the Crushing Wheel: every raw ore and ore block a furnace smelts
 to an ingot (1 grit sure, a second at 50%; worked Rich, 1 dust) and every crush data recipe, with chances under the
 outputs. The viewer shows only what a player learns by working a thing once; no secret content, no info pages of text.
-The mod runs the same with no viewer installed. The rest (the other Works, kiln, casting, reagents) is phase B.
+The mod runs the same with no viewer installed.
+
+Phase B (2026-12-06) adds every other Works module (wash, sift, mill, press, chill, the ore chain end to end), the kiln
+(what melts, at what heat), named alloys with each part's share, casting (molds, ingot, block), Athanor reagents and
+grit smelting. What a player learns by doing stays theirs: a named alloy appears once they have made it, and a reagent
+shows its aspects, element and toxicity only once they (or a crewmate beside them) have put it in a brew. Blight, Annex
+and Vault materials are never listed.
 
 
 ## rf811: the settings screen (plan 08, create-tier 2026-11-15)

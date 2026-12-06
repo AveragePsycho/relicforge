@@ -66,7 +66,7 @@ public final class PlayerKeys {
         put(WipeSection.RELICS, "relicforge_transcend_deeds");
         put(WipeSection.LEDGER, "relicforge_ledger_quarry", "relicforge_ledger_incursion", "relicforge_gauges_read",
                 "relicforge_warden_shards");
-        put(WipeSection.KNOWLEDGE, "ArchivistHand", "RelicforgeAlloys", "RelicforgeSundriesSeen", "RelicforgeGlyphsCut",
+        put(WipeSection.KNOWLEDGE, "ArchivistHand", "RelicforgeAlloys", "RelicforgeReagentsUsed", "RelicforgeSundriesSeen", "RelicforgeGlyphsCut",
                 "relicforge:brewed", "relicforge_brews", "relicforge_encroachment_found", "relicforge_runes_drawn",
                 "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens",
                 "relicforge_casebook", "relicforge_casebook_given", "relicforge_casebook_filed", "relicforge_canon", "relicforge_canon_roll",

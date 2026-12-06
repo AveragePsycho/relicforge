@@ -10,9 +10,21 @@ public final class FoundAlloys {
 
     private FoundAlloys() {}
 
+    /** Told when the set changes (the recipe viewer adds the newly made alloys' rows); no viewer types here. */
+    private static volatile Runnable listener = () -> {};
+
     public static void set(List<String> alloys) {
         FOUND.clear();
         FOUND.addAll(alloys);
+        listener.run();
+    }
+
+    public static void listen(Runnable r) {
+        listener = r == null ? () -> {} : r;
+    }
+
+    public static Set<String> all() {
+        return Set.copyOf(FOUND);
     }
 
     public static boolean has(String alloy) {

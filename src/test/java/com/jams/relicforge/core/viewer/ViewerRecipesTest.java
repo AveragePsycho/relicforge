@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.viewer;
 
+import com.jams.relicforge.core.alchemy.ReagentBook;
+import com.jams.relicforge.core.artifact.ArtifactPool;
 import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.rune.works.ProcessBook;
 import com.jams.relicforge.core.rune.works.WorksRules;
@@ -24,12 +26,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ViewerRecipesTest {
     private static final Path DATA = Path.of("src/main/resources/data/relicforge/relicforge");
 
-    static ProcessBook shipped() throws IOException {
+    static List<PoolLoader.RawFile> data(String dir) throws IOException {
         List<PoolLoader.RawFile> files = new ArrayList<>();
-        try (Stream<Path> walk = Files.walk(DATA.resolve("process"))) {
+        try (Stream<Path> walk = Files.walk(DATA.resolve(dir))) {
             for (Path p : walk.filter(f -> f.toString().endsWith(".json")).sorted().toList())
                 files.add(new PoolLoader.RawFile("relicforge", DATA.relativize(p).toString().replace('\\', '/'), Files.readString(p)));
         }
+        return files;
+    }
+
+    static ProcessBook shipped() throws IOException {
+        List<PoolLoader.RawFile> files = new ArrayList<>(data("process"));
+        files.addAll(data("byproduct"));
         ProcessBook.Result r = ProcessBook.load(files);
         assertTrue(r.errors().isEmpty(), r.errors().toString());
         return r.book();
@@ -120,5 +128,120 @@ class ViewerRecipesTest {
         double[] start = ViewerCard.light(0), end = ViewerCard.light(ViewerCard.LOOP - 1);
         assertTrue(start[0] < 0.1 && start[1] == 0);
         assertEquals(1, end[1], 1e-9);
+    }
+
+    static ArtifactPool pool() throws IOException {
+        ArtifactPool.Result r = ArtifactPool.load(data("artifact"));
+        assertTrue(r.errors().isEmpty(), r.errors().toString());
+        return r.pool();
+    }
+
+    static ReagentBook reagentBook() throws IOException {
+        ReagentBook.Result r = ReagentBook.load(data("reagent"));
+        assertTrue(r.errors().isEmpty(), r.errors().toString());
+        return r.book();
+    }
+
+    static final Set<String> HIDDEN = Set.of("relicforge:blight_ichor", "relicforge:blight_chitin", "relicforge:blight_comb",
+            "relicforge:hegemon_kernel", "relicforge:lattice_ingot", "relicforge:regalia_annex", "relicforge:regalia_index");
+
+    @Test
+    void hiddenTagMatchesTheTest() throws IOException {
+        String tag = Files.readString(Path.of("src/main/resources/data/relicforge/tags/items/viewer_hidden.json"));
+        for (String s : HIDDEN) assertTrue(tag.contains("\"" + s + "\""), "tag lacks " + s);
+        Set<String> own = ownIds();
+        // Regalia are registered in a loop (one per Aspect), so they're checked against their materials instead.
+        Set<String> repairs = new HashSet<>();
+        pool().materials().forEach(m -> repairs.add(m.repair()));
+        for (String s : HIDDEN) assertTrue(own.contains(s) || repairs.contains(s), "no item " + s);
+    }
+
+    @Test
+    void oreChainRows() throws IOException {
+        String iron = "minecraft:iron_ingot";
+        List<ViewerRecipes.WorksRecipe> wash = ViewerRecipes.oreWash(iron);
+        assertEquals(2, wash.size());
+        assertEquals(List.of(ViewerRecipes.GRIT), wash.get(0).inputs());
+        assertEquals(ViewerRecipes.SLURRY, wash.get(0).outputs().get(wash.get(0).outputs().size() - 1).item());
+        assertTrue(wash.get(0).outputs().size() <= ViewerRecipes.MAX_OUTPUTS);
+        assertTrue(wash.get(1).rich());
+        ViewerRecipes.WorksRecipe mill = ViewerRecipes.oreMill(iron);
+        assertEquals(List.of(ViewerRecipes.WASHED), mill.inputs());
+        assertTrue(mill.outputs().stream().allMatch(o -> o.item().equals(ViewerRecipes.DUST)));
+        ViewerRecipes.WorksRecipe sift = ViewerRecipes.oreSift(shipped(), iron);
+        assertFalse(sift.outputs().isEmpty(), "iron slurry sifts to nothing");
+        assertTrue(sift.outputs().size() <= ViewerRecipes.MAX_OUTPUTS);
+    }
+
+    @Test
+    void meltsCoverTheMaterialsAndHideTheSecret() throws IOException {
+        ArtifactPool pool = pool();
+        List<ViewerRecipes.MeltRecipe> all = ViewerRecipes.melts(pool, Set.of()), shown = ViewerRecipes.melts(pool, HIDDEN);
+        assertFalse(shown.isEmpty());
+        assertTrue(shown.size() <= all.size());
+        for (ViewerRecipes.MeltRecipe r : shown) {
+            assertFalse(r.items().isEmpty());
+            assertTrue(r.heat() >= 1 && r.heat() <= ViewerRecipes.MAX_HEAT, r.material() + " heat " + r.heat());
+            for (String i : r.items()) assertFalse(HIDDEN.contains(i), "hidden item melts in view: " + i);
+        }
+        // A shard row per rank ends the list.
+        assertTrue(shown.get(shown.size() - 1).material().startsWith(ViewerRecipes.ESSENCE));
+        assertTrue(shown.stream().anyMatch(r -> r.items().contains("minecraft:iron_ingot")));
+    }
+
+    @Test
+    void oresMeltAsTheirMetal() throws IOException {
+        assertEquals("iron", ViewerRecipes.oreMetal("minecraft:raw_iron"));
+        assertEquals("iron", ViewerRecipes.oreMetal("minecraft:deepslate_iron_ore"));
+        assertEquals("gold", ViewerRecipes.oreMetal("minecraft:nether_gold_ore"));
+        assertEquals(null, ViewerRecipes.oreMetal("minecraft:raw_iron_block"));
+        assertEquals(null, ViewerRecipes.oreMetal("minecraft:iron_ingot"));
+        ArtifactPool pool = pool();
+        List<ViewerRecipes.MeltRecipe> rows = ViewerRecipes.withOres(ViewerRecipes.melts(pool, Set.of()), pool, List.of("minecraft:raw_iron"));
+        assertTrue(rows.stream().anyMatch(r -> r.items().contains("minecraft:iron_ingot") && r.items().contains("minecraft:raw_iron")));
+        assertTrue(rows.stream().filter(r -> r.items().contains("minecraft:raw_iron")).allMatch(r -> r.items().contains("minecraft:iron_ingot")));
+    }
+
+    @Test
+    void alloysOpenOutTheirParts() throws IOException {
+        List<ViewerRecipes.AlloyRecipe> alloys = ViewerRecipes.alloys(pool(), HIDDEN);
+        assertFalse(alloys.isEmpty());
+        for (ViewerRecipes.AlloyRecipe a : alloys) {
+            assertFalse(a.parts().isEmpty());
+            int w = ViewerCard.alloyWidth(a.parts().size());
+            assertTrue(ViewerCard.alloyOutX(a.parts().size()) + 16 <= w - 6, a.id() + " overruns its card");
+            for (ViewerRecipes.AlloyPart p : a.parts()) {
+                assertFalse(p.items().isEmpty());
+                assertTrue(p.min() <= p.max());
+                for (String i : p.items()) assertFalse(HIDDEN.contains(i));
+            }
+        }
+        assertEquals("30-50%", new ViewerRecipes.AlloyPart(List.of("a:b"), 0, 0.3, 0.5).share());
+        assertEquals("25%", new ViewerRecipes.AlloyPart(List.of("a:b"), 0, 0.25, 0.25).share());
+    }
+
+    @Test
+    void castsRunSmallestFirst() {
+        List<ViewerRecipes.CastRecipe> casts = ViewerRecipes.casts();
+        assertEquals(ViewerRecipes.CastShape.INGOT, casts.get(0).shape());
+        assertEquals(ViewerRecipes.CastShape.BLOCK, casts.get(1).shape());
+        for (int i = 3; i < casts.size(); i++) assertTrue(casts.get(i - 1).units() <= casts.get(i).units());
+        assertTrue(casts.stream().allMatch(c -> c.units() > 0));
+    }
+
+    @Test
+    void reagentsSkipBasesAndKeepFourAspects() throws IOException {
+        ReagentBook book = reagentBook();
+        List<ViewerRecipes.ReagentRecipe> rows = ViewerRecipes.reagents(book, HIDDEN);
+        assertFalse(rows.isEmpty());
+        for (ViewerRecipes.ReagentRecipe r : rows) {
+            assertTrue(r.aspects().size() <= ViewerRecipes.MAX_ASPECTS);
+            for (int i = 1; i < r.aspects().size(); i++) assertTrue(r.aspects().get(i - 1).value() >= r.aspects().get(i).value());
+            for (ViewerRecipes.AspectLine l : r.aspects()) assertTrue(l.value() <= ViewerRecipes.FULL_ASPECT + 1e-9, r.id() + " " + l.aspect());
+            assertTrue(r.toxicity() <= ViewerRecipes.MAX_TOXICITY, r.id() + " toxicity");
+            assertFalse(HIDDEN.contains(r.item()));
+        }
+        assertTrue(book.all().stream().filter(com.jams.relicforge.core.alchemy.Reagent::isBase)
+                .noneMatch(b -> rows.stream().anyMatch(r -> r.id().equals(b.id()))), "a base is shown");
     }
 }

@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "relicforge:blight_ichor",
+      "required": false
+    },
+    {
+      "id": "relicforge:blight_chitin",
+      "required": false
+    },
+    {
+      "id": "relicforge:blight_comb",
+      "required": false
+    },
+    {
+      "id": "relicforge:hegemon_kernel",
+      "required": false
+    },
+    {
+      "id": "relicforge:lattice_ingot",
+      "required": false
+    },
+    {
+      "id": "relicforge:regalia_annex",
+      "required": false
+    },
+    {
+      "id": "relicforge:regalia_index",
+      "required": false
+    }
+  ]
+}

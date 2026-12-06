@@ -1,7 +1,7 @@
 #!/bin/bash
 # Renders the recipe viewer's Crushing Wheel category offline (create-tier plan 02), to PNG frames, a still and a GIF.
 #   tools/ui_preview/viewer_preview.sh [frames] [ticks per frame] [scale]
-# Output: build/viewer_preview/works_crush.png (a still mid-light) and works_crush.gif (one turn of the groove's light).
+# Output: build/viewer_preview/viewer_sheet.png (a still mid-light) and viewer_sheet.gif (one turn of the groove's light).
 set -e
 cd "$(dirname "$0")/../.."
 J=${JARS:-/mnt/project-files/build-jars}
@@ -23,8 +23,8 @@ import sys, glob
 from PIL import Image
 out, step = sys.argv[1], int(sys.argv[2])
 ims = [Image.open(f).convert('RGB') for f in sorted(glob.glob(f'{out}/frames/f*.png'))]
-ims[len(ims) * 2 // 5].save(f'{out}/works_crush.png')
+ims[len(ims) * 2 // 5].save(f'{out}/viewer_sheet.png')
 pal = [im.convert('P', palette=Image.ADAPTIVE, colors=224) for im in ims]
-pal[0].save(f'{out}/works_crush.gif', save_all=True, append_images=pal[1:], duration=step * 50, loop=0, optimize=True)
-print(f'{out}/works_crush.gif: {len(ims)} frames')
+pal[0].save(f'{out}/viewer_sheet.gif', save_all=True, append_images=pal[1:], duration=step * 50, loop=0, optimize=True)
+print(f'{out}/viewer_sheet.gif: {len(ims)} frames')
 PY

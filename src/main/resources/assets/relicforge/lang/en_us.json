@@ -16379,7 +16379,6 @@
   "tooltip.relicforge.kit.use.swatch_pool_rooms.1": "Eight plain blocks around it in a crafting grid become one of its finishes.",
   "tooltip.relicforge.kit.use.swatch_pool_rooms.2": "The book is never used up, so it can be lent or handed on.",
   "itemGroup.relicforge.decor": "Relic Forge: Decor",
-  "jei.relicforge.works_crush": "Crushing Wheel",
   "jei.relicforge.rich": "Deed III: works only with a Rich flask.",
   "relicforge.configgui.client.vfxDensity.tooltip": "Scales how many particles relic powers make. It stacks with the vanilla Particles setting.",
   "relicforge.configgui.client.physicalVfx.tooltip": "Heavy impacts throw real chunks of ground that bounce and settle. Off, only particle debris shows.",
@@ -16473,5 +16472,15 @@
   "subtitles.relicforge.block.glassware.step": "Lab glass underfoot",
   "subtitles.relicforge.block.glassware.place": "Lab glass placed",
   "subtitles.relicforge.block.glassware.hit": "Lab glass struck",
-  "subtitles.relicforge.block.glassware.fall": "Lab glass landed on"
+  "subtitles.relicforge.block.glassware.fall": "Lab glass landed on",
+  "jei.relicforge.kiln_melt": "Kiln",
+  "jei.relicforge.kiln_alloy": "Named Alloys",
+  "jei.relicforge.grit": "Smelting Grit",
+  "jei.relicforge.heat": "Melts at heat %s of %s.",
+  "jei.relicforge.heat_lava": "Melts at heat %s of %s, with lava under the kiln.",
+  "jei.relicforge.alloy_share": "This part's share of the metal.",
+  "jei.relicforge.cast_units": "Takes %s units of melt from the kiln.",
+  "jei.relicforge.reagent_unknown": "Unknown until used in a brew.",
+  "jei.relicforge.no_element": "No element",
+  "jei.relicforge.toxicity": "Toxicity %s"
 }
