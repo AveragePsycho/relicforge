@@ -18,6 +18,8 @@ import java.util.List;
  */
 public final class WritingView {
     public static final int W = 480, H = 256;
+    /** RGB only: the grey a tooltip line falls back to when nothing in it has a colour. */
+    public static final int TOOLTIP_GREY = 0xAAAAAA;
     static final int TOP = 30, BOTTOM = H - 34, ROW = 12;
     static final int LINES_X = 10, LINES_W = 150, OPTS_X = 168, OPTS_W = 138, PREV_X = 314, PREV_W = W - 314 - 10;
     static final int WRITE_W = 86, WRITE_H = 18;

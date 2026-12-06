@@ -65,4 +65,14 @@ public final class UiSounds {
     public static void stamp(float pitch) {
         play(SoundEvents.BOOK_PUT, pitch, 0.8f);
     }
+
+    /** A key on a steel plate pressed in (the seal panel, the lift dial). */
+    public static void key(float pitch) {
+        play(SoundEvents.STONE_BUTTON_CLICK_ON, pitch, 0.5f);
+    }
+
+    /** A lever on a plate thrown. */
+    public static void lever(float pitch) {
+        play(SoundEvents.LEVER_CLICK, pitch, 0.6f);
+    }
 }

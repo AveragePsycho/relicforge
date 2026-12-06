@@ -53,17 +53,17 @@ public class CasebookScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
         // The notebook open: two pages either side of the spine.
-        g.fill(left - 4, top - 4, left + W + 4, top + H + 4, 0xFF4A3020);
-        g.fill(left, top, left + W / 2 - 1, top + H, 0xFFEDE4CC);
-        g.fill(left + W / 2 + 1, top, left + W, top + H, 0xFFEDE4CC);
-        g.fill(left + W / 2 - 1, top, left + W / 2 + 1, top + H, 0xFFB8A888);
+        g.fill(left - 4, top - 4, left + W + 4, top + H + 4, CardArt.Casebook.COVER);
+        g.fill(left, top, left + W / 2 - 1, top + H, CardArt.Casebook.PAGE);
+        g.fill(left + W / 2 + 1, top, left + W, top + H, CardArt.Casebook.PAGE);
+        g.fill(left + W / 2 - 1, top, left + W / 2 + 1, top + H, CardArt.Casebook.GUTTER);
         for (int y = top + 12; y < top + H; y += 10) {
-            g.fill(left + 4, y, left + W / 2 - 5, y + 1, 0x308090B0);
-            g.fill(left + W / 2 + 5, y, left + W - 4, y + 1, 0x308090B0);
+            g.fill(left + 4, y, left + W / 2 - 5, y + 1, CardArt.Casebook.RULE);
+            g.fill(left + W / 2 + 5, y, left + W - 4, y + 1, CardArt.Casebook.RULE);
         }
         Evidence hover = null;
         int hx = 0, hy = 0;
-        if (cards.isEmpty()) g.drawCenteredString(font, Component.translatable("relicforge.secret.board.empty"), left + W / 4, top + H / 2 - 4, 0xFF807060);
+        if (cards.isEmpty()) g.drawCenteredString(font, Component.translatable("relicforge.secret.board.empty"), left + W / 4, top + H / 2 - 4, CardArt.Casebook.EMPTY);
         int per = COLS / 2 * ROWS;
         for (int side = 0; side < 2; side++) {
             for (int i = 0; i < per * 2 / 2; i++) {
@@ -78,7 +78,7 @@ public class CasebookScreen extends Screen {
         }
         int pinHover = pins(g, mx, my);
         String pg = (page + 1) + " / " + pages();
-        g.drawCenteredString(font, pg, left + W / 2, top + H + 8, 0xFFD8C8A8);
+        g.drawCenteredString(font, pg, left + W / 2, top + H + 8, CardArt.Casebook.FOLIO);
         if (hover != null) {
             int bw = 150, bh = 100, bx = Math.min(width - bw - 4, hx + CW + 6), by = Math.min(height - bh - 4, hy);
             g.pose().pushPose();
@@ -108,12 +108,12 @@ public class CasebookScreen extends Screen {
     private int pins(GuiGraphics g, int mx, int my) {
         if (pins.length == 0) return -1;
         int n = Math.min(pins.length, MOST_PINS), y = top - 4 - PIN - 6;
-        g.fill(left + 8, y - 3, left + 8 + n * (PIN + 2) + 4, y + PIN + 3, 0xFF4A3020);
+        g.fill(left + 8, y - 3, left + 8 + n * (PIN + 2) + 4, y + PIN + 3, CardArt.Casebook.COVER);
         int over = -1;
         for (int i = 0; i < n; i++) {
             int v = pins[i], x = left + 10 + i * (PIN + 2);
             boolean old = v % 65536 != (roll & 0xFFFF);
-            int brass = old ? 0xFF7E6A44 : 0xFFC9A24A, enamel = old ? 0xFF3A3328 : 0xFF2A2018;
+            int brass = old ? CardArt.Casebook.PIN_BRASS_OLD : CardArt.Casebook.PIN_BRASS, enamel = old ? CardArt.Casebook.PIN_ENAMEL_OLD : CardArt.Casebook.PIN_ENAMEL;
             g.fill(x, y, x + PIN, y + PIN, brass);
             g.fill(x + 1, y + 1, x + PIN - 1, y + PIN - 1, enamel);
             int m = (v / 65536) % com.jams.relicforge.core.secret.SealStamps.count();

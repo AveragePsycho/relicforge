@@ -16,7 +16,7 @@ import net.minecraft.sounds.SoundEvents;
  * floor it goes to, written in the House Script ("down" and the floor's digits). Turn it to one and the lift goes.
  */
 public class LiftDialScreen extends Screen {
-    static final int PLATE = 0xFF34373A, RIM = 0xFF1C1E20, BRASS = 0xFFC9A257, BRASS_LIT = 0xFFF0CF7E, STOP = 0xFF26282A;
+    static final int PLATE = CardArt.Plate.STEEL, RIM = CardArt.Plate.RIM, BRASS = CardArt.Plate.BRASS, BRASS_LIT = CardArt.Plate.BRASS_LIT, STOP = CardArt.Plate.KEY;
     static final int S = 5, T = 2, GAP = 6;
 
     private final LiftDialPacket dial;

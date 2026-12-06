@@ -18,6 +18,41 @@ public final class CardArt {
 
     public static final int INK = 0xFF2A2420, CREAM = 0xFFE8DDBF, SMUDGE = 0x90706458, YELLOWED = 0xFFD8C27E;
 
+    /** The steel plates of the lift dial and the seal panel: plate, rim, keys, brass stops, amber lamps. */
+    public static final class Plate {
+        private Plate() {}
+
+        public static final int STEEL = 0xFF34373A, RIM = 0xFF1C1E20, KEY = 0xFF26282A, KEY_HOVER = 0xFF3E4246, INK = 0xFFD9CCA4;
+        public static final int STRIP = 0xFF12100E, AMBER = 0xFFF2B648, DARK_LAMP = 0xFF3A2A18, BRASS = 0xFFC9A257, BRASS_LIT = 0xFFF0CF7E;
+        public static final int STAMP = 0xFF8A7A55, LEVER = 0xFF8A6E3A;
+    }
+
+    /** The casebook: leather cover, cream pages, blue rules, the pinned-badge row. */
+    public static final class Casebook {
+        private Casebook() {}
+
+        public static final int COVER = 0xFF4A3020, PAGE = 0xFFEDE4CC, GUTTER = 0xFFB8A888, RULE = 0x308090B0;
+        public static final int EMPTY = 0xFF807060, FOLIO = 0xFFD8C8A8;
+        public static final int PIN_BRASS = 0xFFC9A24A, PIN_BRASS_OLD = 0xFF7E6A44, PIN_ENAMEL = 0xFF2A2018, PIN_ENAMEL_OLD = 0xFF3A3328;
+    }
+
+    /** The incident board: frame and tabs, cork, pins and red string, index cards, the blueprint sheet and the drawer. */
+    public static final class Cork {
+        private Cork() {}
+
+        public static final int RED = 0xFFB02424, BRASS = 0xFFD2A62C;
+        public static final int FRAME = 0xFF5A3C24, BACK = 0xFF6E4A2E, TAB = 0xFFC89A62, TAB_IDLE = 0xFF8A6440, TAB_INK = 0xFF2A1C10, TAB_INK_IDLE = 0xFFE0C8A0;
+        public static final int STRIP = 0xFF3E2A1A, STRIP_TITLE = 0xFFD8C8A8, STRIP_EMPTY = 0xFF9A8870;
+        public static final int CORK = 0xFFB0804E, CORK_DARK = 0xFF8E6238, CORK_LIGHT = 0xFFC4945E, PIN_SHADOW = 0xA0302018;
+        public static final int PIN_HOLE = 0xFF301010, CLIP = 0xFF2A1A0C, CLIP_DARK = 0xFF120A04, STRING_TAUT = 0xFFD02020, STRING = 0xFF9A2020;
+        public static final int CARD = 0xFFEDE4CC, KEY_INKED = 0xFFD8CCB0, KEY_HOVER = 0xFFF8F0DC, KEY = 0xFFF2EAD4;
+        public static final int BLUE_INK = 0xFF102040, PEN = 0xFF102860, GUESS = 0xFF706050, BLANK = 0xFFB0A090;
+        public static final int NOTE_EDGE = 0xFF3A2614, NOTE = 0xFFF8F0DC, WORD_HOVER = 0xFFE8D8B0, WORD_CURRENT = 0xFFEADFC4, WORD_USED = 0xFFB8AA90, WORD = 0xFF3A2C1E;
+        public static final int BLUEPRINT = 0xFF1E3A66, LINE_INKED = 0xFFE0ECFF, LINE = 0x90C8D8F0, LINE_SHADOW = 0xFF0C1830, ROOM = 0xFF24426F;
+        public static final int TILE_INKED = 0x24E0ECFF, TILE = 0x20C8D8F0, LAMP_GLOW = 0x40FFD27A, LAMP_INKED = 0xFF3A4A68, LAMP = 0x60C8D8F0;
+        public static final int BREACH = 0xFFD04A3A, DRAWER = 0xFF4A3220, DRAWER_TEXT = 0xFFB0A080;
+    }
+
     /** Glyph {@code g} with its nodes {@code s} apart from (x, y), strokes {@code t} thick. */
     public static void glyph(GuiGraphics g, int glyph, int x, int y, int s, int t, int colour) {
         for (int[] k : HouseScript.strokes(glyph)) {

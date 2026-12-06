@@ -254,11 +254,11 @@ public class BinderScreen extends AdvancementsScreen {
         int ox = ix + sx, oy = iy + sy;
         // Fixed rules some papers have: a red margin on lined paper, a column rule on the ledger.
         if (page.divider == 1) {
-            g.fill(ox + page.minX - 12, iy, ox + page.minX - 11, iy + 113, 0xC8D9746E);
-            g.fill(ox + page.minX - 10, iy, ox + page.minX - 9, iy + 113, 0x78D9746E);
+            g.fill(ox + page.minX - 12, iy, ox + page.minX - 11, iy + 113, BinderArt.MARGIN_RED);
+            g.fill(ox + page.minX - 10, iy, ox + page.minX - 9, iy + 113, BinderArt.MARGIN_RED_FAINT);
         } else if (page.divider == 5) {
-            g.fill(ox + page.minX - 8, iy, ox + page.minX - 7, iy + 113, 0xC85E9A6A);
-            g.fill(ox + page.minX - 6, iy, ox + page.minX - 5, iy + 113, 0xC85E9A6A);
+            g.fill(ox + page.minX - 8, iy, ox + page.minX - 7, iy + 113, BinderArt.MARGIN_GREEN);
+            g.fill(ox + page.minX - 6, iy, ox + page.minX - 5, iy + 113, BinderArt.MARGIN_GREEN);
         }
         // The binder ages with the divider: stains, doodles and margin notes appear as its pages are filed.
         int total = 0, filed = 0;
@@ -283,7 +283,7 @@ public class BinderScreen extends AdvancementsScreen {
             if (f < (i == 0 ? 0.3f : 0.7f)) continue;
             float[] n = page.notes[i];
             g.drawString(font, Component.translatable("binder.relicforge.note." + divider + "." + i),
-                    ox + page.minX - 20 + (int) (n[0] * (w - 40)), oy + page.minY - 10 + (int) (n[1] * h), 0xB46F6A62, false);
+                    ox + page.minX - 20 + (int) (n[0] * (w - 40)), oy + page.minY - 10 + (int) (n[1] * h), BinderArt.MARGIN_NOTE, false);
         }
         // Lines (vanilla's geometry: out of the parent's right side, down the elbow, into the child), then frames.
         for (Advancement a : page.nodes) {

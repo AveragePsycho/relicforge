@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.secret;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.secret.HouseScript;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.SealEntryPacket;
@@ -7,9 +8,7 @@ import com.jams.relicforge.network.SealPanelPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -22,12 +21,14 @@ import java.util.List;
  * last glyph off; Enter or the lever sends. Where nothing still wanted is keyed (rf675) it's the plate and lamps alone.
  */
 public class SealPanelScreen extends Screen {
-    static final int PLATE = 0xFF34373A, RIM = 0xFF1C1E20, KEY = 0xFF26282A, KEY_HOVER = 0xFF3E4246, INK = 0xFFD9CCA4,
-            STRIP = 0xFF12100E, AMBER = 0xFFF2B648, DARK_LAMP = 0xFF3A2A18, BRASS = 0xFFC9A257;
+    static final int PLATE = CardArt.Plate.STEEL, RIM = CardArt.Plate.RIM, KEY = CardArt.Plate.KEY, KEY_HOVER = CardArt.Plate.KEY_HOVER, INK = CardArt.Plate.INK,
+            STRIP = CardArt.Plate.STRIP, AMBER = CardArt.Plate.AMBER, DARK_LAMP = CardArt.Plate.DARK_LAMP, BRASS = CardArt.Plate.BRASS;
     static final int COLS = 8, K = 22, GAP = 3, MAX = 12;
 
     private SealPanelPacket panel;
     private final List<Integer> keyed = new ArrayList<>();
+    /** What the pointer was over last frame, so moving onto a key or the lever ticks once. */
+    private int lastHover = -1;
 
     SealPanelScreen(SealPanelPacket panel) {
         super(Component.empty());
@@ -103,7 +104,7 @@ public class SealPanelScreen extends Screen {
         g.fill(x0, y0, x0 + w, y0 + h, PLATE);
         // Final review Q1 A: the seals' stamps, pressed into the plate's corner.
         int[] stamps = panel.stamps();
-        for (int i = 0; i < stamps.length; i++) CardArt.stamp(g, stamps[i], x0 + 5 + i * 16, y0 + 5, 2, 0xFF8A7A55);
+        for (int i = 0; i < stamps.length; i++) CardArt.stamp(g, stamps[i], x0 + 5 + i * 16, y0 + 5, 2, CardArt.Plate.STAMP);
         // The lamps: one per Fact wanted here.
         int n = panel.lamps(), lw = 8, lg = 4, lx = x0 + (w - (n * (lw + lg) - lg)) / 2;
         for (int i = 0; i < n; i++) {
@@ -121,8 +122,10 @@ public class SealPanelScreen extends Screen {
         for (int i = 0; i < keyed.size(); i++) CardArt.glyph(g, keyed.get(i), sx + 4 + i * 14, sy + 5, 6, 2, INK);
         // The lever.
         int hover = at(mx, my);
+        if (hover != lastHover && (hover >= 0 || hover == -2)) UiSounds.hover();
+        lastHover = hover;
         int lvx = x0 + w - 24, lvy = y0 + 30;
-        g.fill(lvx + 5, lvy, lvx + 9, lvy + 20, hover == -2 ? BRASS : 0xFF8A6E3A);
+        g.fill(lvx + 5, lvy, lvx + 9, lvy + 20, hover == -2 ? BRASS : CardArt.Plate.LEVER);
         g.fill(lvx + 2, lvy, lvx + 12, lvy + 5, BRASS);
         // The keys.
         int kx = x0 + 12, ky = y0 + 56;
@@ -148,7 +151,7 @@ public class SealPanelScreen extends Screen {
         }
         if (a >= 0 && keyed.size() < MAX) {
             keyed.add(a);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.STONE_BUTTON_CLICK_ON, 1.2f, 0.5f));
+            UiSounds.key(1.2f);
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -168,13 +171,15 @@ public class SealPanelScreen extends Screen {
     }
 
     void back() {
-        if (!keyed.isEmpty()) keyed.remove(keyed.size() - 1);
+        if (keyed.isEmpty()) return;
+        keyed.remove(keyed.size() - 1);
+        UiSounds.key(0.8f);
     }
 
     void send() {
         if (keyed.isEmpty() || !keys()) return;
         ModNetwork.CHANNEL.sendToServer(new SealEntryPacket(panel.pos(), keyed.stream().mapToInt(Integer::intValue).toArray()));
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0f, 0.6f));
+        UiSounds.lever(1.0f);
         keyed.clear();
     }
 

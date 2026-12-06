@@ -104,7 +104,7 @@ public class LedgerScreen extends Screen {
             int x0 = px + LedgerView.W - 13 + (i % 2), y0 = py + 22 + i * 12;
             for (int[] s : com.jams.relicforge.core.secret.HouseScript.strokes(line[i])) {
                 int ax = x0 + s[0] * 3, ay = y0 + (2 - s[1]) * 4, bx = x0 + s[2] * 3, by = y0 + (2 - s[3]) * 4;
-                g.fill(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx) + 1, Math.max(ay, by) + 1, 0xC0603A2A);
+                g.fill(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx) + 1, Math.max(ay, by) + 1, LedgerView.HOUSE_SCRIPT);
             }
         }
     }

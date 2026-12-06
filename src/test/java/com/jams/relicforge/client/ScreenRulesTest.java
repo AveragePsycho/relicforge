@@ -21,7 +21,8 @@ import org.junit.jupiter.api.Test;
  * <ul>
  *   <li>No hex colour literal ({@code 0x} and 6 or 8 hex digits): Instrument screens take colours from {@code ForgeKit},
  *       Document screens from named constants in their art class.</li>
- *   <li>No vanilla button ({@code Button.builder}).</li>
+ *   <li>No vanilla widget: no {@code Button.builder}, and a text field ({@code EditBox}) keeps its vanilla typing but
+ *       loses the vanilla border ({@code setBordered(false)}) so the screen draws it in its own look.</li>
  *   <li>{@code isPauseScreen()} is overridden (to false) in the screen or a Relicforge screen it extends; container
  *       screens are already false.</li>
  *   <li>The class comment says which family the screen belongs to: "Instrument" or "Document".</li>
@@ -29,8 +30,8 @@ import org.junit.jupiter.api.Test;
  *       plays it itself).</li>
  * </ul>
  *
- * {@link #ALLOWED} lists files that still break a rule; it may only shrink. A listed file that now keeps the rule fails
- * the test too, so it gets taken off.
+ * {@link #ALLOWED} lists files that still break a rule; it may only shrink, and has been empty since every screen was
+ * brought onto the rules. A listed file that now keeps the rule fails the test too, so it gets taken off.
  */
 class ScreenRulesTest {
     private static final Path ROOT = Path.of("src/main/java/com/jams/relicforge/client");
@@ -39,17 +40,11 @@ class ScreenRulesTest {
 
     /** Files (relative to client/) still breaking a rule. Shrink only. */
     private static final Map<Rule, Set<String>> ALLOWED = Map.of(
-            Rule.HEX, Set.of(
-                    "advancement/BinderScreen.java", "alchemy/SealScreen.java", "archivist/writing/WritingScreen.java",
-                    "blight/LedgerScreen.java", "crew/CrewScreen.java", "crew/InspectScreen.java",
-                    "panel/PanelScreen.java", "pocket/PickerScreen.java", "pocket/PocketScreen.java",
-                    "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java", "secret/LiftDialScreen.java",
-                    "secret/SealPanelScreen.java", "workshop/CastScreen.java", "workshop/InscriptionScreen.java"),
+            Rule.HEX, Set.of(),
             Rule.VANILLA_BUTTON, Set.of(),
             Rule.PAUSES, Set.of(),
             Rule.FAMILY, Set.of(),
-            Rule.SOUND, Set.of(
-                    "secret/IncidentBoardScreen.java", "secret/SealPanelScreen.java"));
+            Rule.SOUND, Set.of());
 
     private static final Pattern HEX = Pattern.compile("\\b0[xX][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\\b");
     private static final Pattern EXTENDS = Pattern.compile("\\bclass\\s+\\w+(?:<[^>]*>)?\\s+extends\\s+([\\w.]+)");
@@ -125,7 +120,8 @@ class ScreenRulesTest {
     static boolean breaks(Rule rule, Screen s, List<Screen> all) {
         return switch (rule) {
             case HEX -> HEX.matcher(s.code()).find();
-            case VANILLA_BUTTON -> s.code().contains("Button.builder");
+            case VANILLA_BUTTON -> s.code().contains("Button.builder")
+                    || s.code().contains("new EditBox(") && !s.code().contains("setBordered(false)");
             case PAUSES -> !inLine(s, all, Pattern.compile("boolean\\s+isPauseScreen\\s*\\(")) && !top(s, all).endsWith("AbstractContainerScreen");
             case FAMILY -> !Pattern.compile("\\b(Instrument|Document) family\\b").matcher(s.text()).find();
             case SOUND -> !inLine(s, all, Pattern.compile("\\bUiSounds\\.|\\bnew FitButton\\("));

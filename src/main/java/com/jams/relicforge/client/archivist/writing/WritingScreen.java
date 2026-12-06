@@ -326,7 +326,7 @@ public class WritingScreen extends Screen {
         for (Component s : c.getSiblings()) {
             if (s.getStyle().getColor() != null) return s.getStyle().getColor().getValue();
         }
-        return 0xAAAAAA;
+        return com.jams.relicforge.core.archivist.writing.WritingView.TOOLTIP_GREY;
     }
 
     // --- drawing ------------------------------------------------------------------------------------------------------

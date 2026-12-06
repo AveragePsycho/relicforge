@@ -29,6 +29,8 @@ import java.util.Set;
  */
 public final class LedgerView {
     public static final int W = 440, H = 238;
+    /** The house-script strokes the Ledger's margin is written in (screen side). */
+    public static final int HOUSE_SCRIPT = 0xC0603A2A;
     private static final int ROW = 18, TAB_X = 10, TAB_Y = 24, TAB_W = 52, TAB_H = 14, TAB_STEP = 54, LIST_Y = 44, LIST_X = 10,
             LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 

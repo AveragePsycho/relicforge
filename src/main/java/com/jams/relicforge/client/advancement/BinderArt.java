@@ -19,6 +19,8 @@ import java.util.List;
  * pixels, laid out like vanilla's AdvancementsScreen so its scroll and click maths still hold.
  */
 public final class BinderArt {
+    /** The page's margin rules (red, then green) and the pencilled notes in it. */
+    public static final int MARGIN_RED = 0xC8D9746E, MARGIN_RED_FAINT = 0x78D9746E, MARGIN_GREEN = 0xC85E9A6A, MARGIN_NOTE = 0xB46F6A62;
     private BinderArt() {}
 
     static final ResourceLocation BOARD = tex("board"), FRAMES = tex("frames"), DIVIDER_TABS = tex("dividers"), STAINS = tex("stains"),

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.secret;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeFrame;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.secret.Board;
@@ -40,7 +41,7 @@ import java.util.List;
 public class IncidentBoardScreen extends Screen {
     static final int CW = 34, CH = 24, STRIP = 50, TAB = 14;
     static final int CORK = 0, KEY = 1, PLAN = 2, DRAWER = 3;
-    static final int RED = 0xFFB02424, BRASS = 0xFFD2A62C;
+    static final int RED = CardArt.Cork.RED, BRASS = CardArt.Cork.BRASS;
 
     private BoardPacket data;
     private int sheet = CORK;
@@ -49,6 +50,8 @@ public class IncidentBoardScreen extends Screen {
     private int cx0, cy0, cx1, cy1;
     private int stripScroll;
     private EditBox note;
+    /** The pin the pointer was over last frame, so moving onto one ticks once. */
+    private int lastHoverPin = -1;
 
     /** What's being dragged: a Casebook card (index), a pin (id), or thread from a pin (id). */
     private int dragCard = -1, dragPin = -1, threadFrom = -1;
@@ -86,7 +89,10 @@ public class IncidentBoardScreen extends Screen {
         cy0 = top + TAB + 4;
         cx1 = left + w - 6;
         cy1 = top + h - 22;
-        note = new EditBox(font, cx0, cy1 + 4, Math.max(60, cx1 - cx0 - 2), 14, Component.translatable("relicforge.secret.board.note"));
+        // Plan 08: the note is written on a paper slip pinned under the cork, not in a vanilla box.
+        note = new EditBox(font, cx0 + 4, cy1 + 7, Math.max(60, cx1 - cx0 - 2) - 8, 10, Component.translatable("relicforge.secret.board.note"));
+        note.setBordered(false);
+        note.setTextColor(CardArt.INK);
         note.setMaxLength(Board.NOTE_LENGTH);
         note.setHint(Component.translatable("relicforge.secret.board.note"));
         addRenderableWidget(note);
@@ -94,6 +100,17 @@ public class IncidentBoardScreen extends Screen {
 
     private void send(int op, int a, int b, float x, float y) {
         ModNetwork.CHANNEL.sendToServer(BoardActionPacket.of(data.pos(), op, a, b, x, y));
+        switch (op) {
+            case BoardActionPacket.PIN, BoardActionPacket.RESTORE -> UiSounds.pin(1f);
+            case BoardActionPacket.UNPIN -> UiSounds.pin(0.8f);
+            case BoardActionPacket.THREAD -> UiSounds.pin(1.2f);
+            case BoardActionPacket.CUT -> UiSounds.pin(1.4f);
+            case BoardActionPacket.MOVE -> UiSounds.card(1f);
+            case BoardActionPacket.COPY, BoardActionPacket.TAKE -> UiSounds.card(1.15f);
+            case BoardActionPacket.GUESS -> UiSounds.stamp(1.1f);
+            case BoardActionPacket.DISCARD -> UiSounds.page(0.7f);
+            default -> {}
+        }
     }
 
     // --- drawing -----------------------------------------------------------------------------------
@@ -102,19 +119,24 @@ public class IncidentBoardScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
         // Frame and tabs.
-        g.fill(left - 3, top - 3, left + w + 3, top + h + 3, 0xFF5A3C24);
-        g.fill(left, top, left + w, top + h, 0xFF6E4A2E);
+        g.fill(left - 3, top - 3, left + w + 3, top + h + 3, CardArt.Cork.FRAME);
+        g.fill(left, top, left + w, top + h, CardArt.Cork.BACK);
         String[] tabs = {"cork", "key", "plan", "drawer"};
         int tx = cx0;
         for (int i = 0; i < tabs.length; i++) {
             Component c = Component.translatable("relicforge.secret.board.tab." + tabs[i]);
             int tw = font.width(c) + 10;
-            g.fill(tx, top + 2, tx + tw, top + TAB, i == sheet ? 0xFFC89A62 : 0xFF8A6440);
-            g.drawString(font, c, tx + 5, top + 4, i == sheet ? 0xFF2A1C10 : 0xFFE0C8A0, false);
+            g.fill(tx, top + 2, tx + tw, top + TAB, i == sheet ? CardArt.Cork.TAB : CardArt.Cork.TAB_IDLE);
+            g.drawString(font, c, tx + 5, top + 4, i == sheet ? CardArt.Cork.TAB_INK : CardArt.Cork.TAB_INK_IDLE, false);
             tx += tw + 3;
         }
         drawStrip(g, mx, my);
         note.visible = sheet == CORK;
+        if (note.visible) {
+            int nx = cx0, ny = cy1 + 4, nw = Math.max(60, cx1 - cx0 - 2);
+            g.fill(nx - 1, ny - 1, nx + nw + 1, ny + 15, CardArt.Cork.NOTE_EDGE);
+            g.fill(nx, ny, nx + nw, ny + 14, note.isFocused() || note.isHovered() ? CardArt.Cork.KEY_HOVER : CardArt.Cork.KEY);
+        }
         switch (sheet) {
             case KEY -> {
                 drawKey(g, mx, my);
@@ -129,8 +151,8 @@ public class IncidentBoardScreen extends Screen {
 
     /** The left strip: your Casebook, newest first, to drag from. */
     private void drawStrip(GuiGraphics g, int mx, int my) {
-        g.fill(left + 4, top + TAB + 4, left + STRIP + 4, top + h - 6, 0xFF3E2A1A);
-        CardArt.small(g, font, Component.translatable("relicforge.secret.board.casebook").getString(), left + 4 + STRIP / 2, top + TAB + 6, 0xFFD8C8A8);
+        g.fill(left + 4, top + TAB + 4, left + STRIP + 4, top + h - 6, CardArt.Cork.STRIP);
+        CardArt.small(g, font, Component.translatable("relicforge.secret.board.casebook").getString(), left + 4 + STRIP / 2, top + TAB + 6, CardArt.Cork.STRIP_TITLE);
         g.enableScissor(left + 4, top + TAB + 12, left + STRIP + 4, top + h - 6);
         int n = data.casebook().size();
         for (int i = 0; i < n; i++) {
@@ -140,7 +162,7 @@ public class IncidentBoardScreen extends Screen {
             CardArt.card(g, font, data.casebook().get(idx), x, y, CW, CH, data.roll(), data.board(), false);
         }
         g.disableScissor();
-        if (n == 0) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), left + 4 + STRIP / 2, top + TAB + 20, 0xFF9A8870);
+        if (n == 0) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), left + 4 + STRIP / 2, top + TAB + 20, CardArt.Cork.STRIP_EMPTY);
     }
 
     /** Which Casebook card is under the mouse in the strip, or -1. */
@@ -191,12 +213,12 @@ public class IncidentBoardScreen extends Screen {
 
     private void drawCork(GuiGraphics g, int mx, int my) {
         // Cork: a warm base speckled in blocks.
-        g.fill(cx0, cy0, cx1, cy1, 0xFFB0804E);
+        g.fill(cx0, cy0, cx1, cy1, CardArt.Cork.CORK);
         for (int y = cy0; y < cy1; y += 4)
             for (int x = cx0; x < cx1; x += 4) {
                 int hsh = (x * 73856093 ^ y * 19349663) >>> 3;
-                if ((hsh & 7) == 0) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), 0xFF8E6238);
-                else if ((hsh & 15) == 1) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), 0xFFC4945E);
+                if ((hsh & 7) == 0) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), CardArt.Cork.CORK_DARK);
+                else if ((hsh & 15) == 1) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), CardArt.Cork.CORK_LIGHT);
             }
         Board b = data.board();
         g.enableScissor(cx0, cy0, cx1, cy1);
@@ -217,9 +239,9 @@ public class IncidentBoardScreen extends Screen {
         // The corner to drag a card bigger or smaller by, on the one under the mouse.
         if (hover != null) {
             int x = px(hover) + cw(hover), y = py(hover) + ch(hover);
-            g.fill(x - 5, y - 1, x, y, 0xA0302018);
-            g.fill(x - 1, y - 5, x, y, 0xA0302018);
-            g.fill(x - 3, y - 3, x - 1, y - 1, 0xA0302018);
+            g.fill(x - 5, y - 1, x, y, CardArt.Cork.PIN_SHADOW);
+            g.fill(x - 1, y - 5, x, y, CardArt.Cork.PIN_SHADOW);
+            g.fill(x - 3, y - 3, x - 1, y - 1, CardArt.Cork.PIN_SHADOW);
         }
         // Threads over the cards, pin to pin: taut ones straight, slack ones sagging.
         for (int i = 0; i < b.threads.size(); i++) {
@@ -237,15 +259,18 @@ public class IncidentBoardScreen extends Screen {
             int x = p.id == dragPin ? (int) (mx - dragDx) : px(p), y = p.id == dragPin ? (int) (my - dragDy) : py(p);
             int head = data.brass().contains(p.id) ? BRASS : RED;
             int w = p.id == resizePin ? SIZE_W[resizeTo] : cw(p), hh = p.id == resizePin ? SIZE_H[resizeTo] : ch(p);
-            g.fill(x + w / 2 - 2, y + 1, x + w / 2 + 2, y + 5, 0xFF301010);
+            g.fill(x + w / 2 - 2, y + 1, x + w / 2 + 2, y + 5, CardArt.Cork.PIN_HOLE);
             g.fill(x + w / 2 - 1, y + 2, x + w / 2 + 1, y + 4, head);
             // A pin hole beside a card naming somewhere nobody on the board has been: where a card is missing.
             if (data.holes().contains(p.id)) {
-                g.fill(x + w + 3, y + hh / 2 - 2, x + w + 6, y + hh / 2 + 1, 0xFF2A1A0C);
-                g.fill(x + w + 4, y + hh / 2 - 1, x + w + 5, y + hh / 2, 0xFF120A04);
+                g.fill(x + w + 3, y + hh / 2 - 2, x + w + 6, y + hh / 2 + 1, CardArt.Cork.CLIP);
+                g.fill(x + w + 4, y + hh / 2 - 1, x + w + 5, y + hh / 2, CardArt.Cork.CLIP_DARK);
             }
         }
         g.disableScissor();
+        int hoverId = hover != null ? hover.id : -1;
+        if (hoverId >= 0 && hoverId != lastHoverPin) UiSounds.hover();
+        lastHoverPin = hoverId;
         if (dragCard >= 0 && dragCard < data.casebook().size())
             CardArt.card(g, font, data.casebook().get(dragCard), (int) (mx - CW / 2.0), (int) (my - CH / 2.0), CW, CH, data.roll(), b, false);
         // Close up of what's under the mouse.
@@ -268,7 +293,7 @@ public class IncidentBoardScreen extends Screen {
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
             int x = (int) Math.round(x0 + (x1 - x0) * t), y = (int) Math.round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t));
-            g.fill(x, y, x + 1, y + 1, taut ? 0xFFD02020 : 0xFF9A2020);
+            g.fill(x, y, x + 1, y + 1, taut ? CardArt.Cork.STRING_TAUT : CardArt.Cork.STRING);
         }
     }
 
@@ -308,17 +333,17 @@ public class IncidentBoardScreen extends Screen {
     }
 
     private void drawKey(GuiGraphics g, int mx, int my) {
-        g.fill(cx0, cy0, cx1, cy1, 0xFFEDE4CC);
+        g.fill(cx0, cy0, cx1, cy1, CardArt.Cork.CARD);
         Board b = data.board();
         for (int i = 0; i < HouseScript.COUNT; i++) {
             int[] c = keyCell(i);
             boolean ink = b.inked[i];
             boolean over = mx >= c[0] && mx < c[0] + c[2] && my >= c[1] && my < c[1] + c[3];
-            g.fill(c[0] + 1, c[1] + 1, c[0] + c[2] - 1, c[1] + c[3] - 1, ink ? 0xFFD8CCB0 : over ? 0xFFF8F0DC : 0xFFF2EAD4);
+            g.fill(c[0] + 1, c[1] + 1, c[0] + c[2] - 1, c[1] + c[3] - 1, ink ? CardArt.Cork.KEY_INKED : over ? CardArt.Cork.KEY_HOVER : CardArt.Cork.KEY);
             int s = Math.max(3, Math.min(c[2], c[3]) / 6);
-            CardArt.glyph(g, i, c[0] + c[2] / 2 - s, c[1] + 4, s, Math.max(1, s / 2), ink ? 0xFF102040 : CardArt.INK);
+            CardArt.glyph(g, i, c[0] + c[2] / 2 - s, c[1] + 4, s, Math.max(1, s / 2), ink ? CardArt.Cork.BLUE_INK : CardArt.INK);
             String word = b.guess[i] >= 0 ? Word.values()[b.guess[i]].english() : "?";
-            int col = ink ? 0xFF102860 : b.guess[i] >= 0 ? 0xFF706050 : 0xFFB0A090;
+            int col = ink ? CardArt.Cork.PEN : b.guess[i] >= 0 ? CardArt.Cork.GUESS : CardArt.Cork.BLANK;
             CardArt.small(g, font, word, c[0] + c[2] / 2, c[1] + c[3] - 9, col);
         }
     }
@@ -352,8 +377,8 @@ public class IncidentBoardScreen extends Screen {
         Board board = data.board();
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
-        g.fill(b[0] - 1, b[1] - 1, b[0] + b[2] + 1, b[1] + b[3] + 1, 0xFF3A2614);
-        g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], 0xFFF8F0DC);
+        g.fill(b[0] - 1, b[1] - 1, b[0] + b[2] + 1, b[1] + b[3] + 1, CardArt.Cork.NOTE_EDGE);
+        g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], CardArt.Cork.NOTE);
         java.util.Set<Integer> used = new java.util.HashSet<>();
         for (int i = 0; i < HouseScript.COUNT; i++) if (i != picking && board.guess[i] >= 0) used.add(board.guess[i]);
         int over = pickAt(mx, my);
@@ -361,10 +386,10 @@ public class IncidentBoardScreen extends Screen {
             int word = i - 1;
             int x = b[0] + 2 + (i % PICK_COLS) * PICK_W, y = b[1] + 2 + (i / PICK_COLS) * PICK_H;
             boolean cur = board.guess[picking] == word;
-            if (word == over) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, 0xFFE8D8B0);
-            else if (cur) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, 0xFFEADFC4);
+            if (word == over) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, CardArt.Cork.WORD_HOVER);
+            else if (cur) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, CardArt.Cork.WORD_CURRENT);
             String label = word < 0 ? "-" : Word.values()[word].english();
-            int col = word >= 0 && used.contains(word) ? 0xFFB8AA90 : cur ? 0xFF102860 : 0xFF3A2C1E;
+            int col = word >= 0 && used.contains(word) ? CardArt.Cork.WORD_USED : cur ? CardArt.Cork.PEN : CardArt.Cork.WORD;
             g.drawString(font, label, x + 3, y + 2, col, false);
         }
         g.pose().popPose();
@@ -372,7 +397,7 @@ public class IncidentBoardScreen extends Screen {
 
     /** The Floor Plan: a blueprint of the Premises, one room per seal. */
     private void drawPlan(GuiGraphics g) {
-        g.fill(cx0, cy0, cx1, cy1, 0xFF1E3A66);
+        g.fill(cx0, cy0, cx1, cy1, CardArt.Cork.BLUEPRINT);
         for (int x = cx0; x < cx1; x += 8) g.fill(x, cy0, x + 1, cy1, ForgeKit.light(0x30));
         for (int y = cy0; y < cy1; y += 8) g.fill(cx0, y, cx1, y + 1, ForgeKit.light(0x30));
         List<FloorPlan.Room> rooms = data.plan();
@@ -449,17 +474,17 @@ public class IncidentBoardScreen extends Screen {
 
     /** A corridor, three wide: walls either side, inked or pencilled. */
     private static void hall(GuiGraphics g, int x0, int y0, int x1, int y1, boolean ink) {
-        int c = ink ? 0xFFE0ECFF : 0x90C8D8F0;
+        int c = ink ? CardArt.Cork.LINE_INKED : CardArt.Cork.LINE;
         if (y0 == y1) {
             int a = Math.min(x0, x1), b = Math.max(x0, x1) + 1;
-            if (ink) g.fill(a, y0 - 1, b, y0 + 2, 0xFF0C1830);
+            if (ink) g.fill(a, y0 - 1, b, y0 + 2, CardArt.Cork.LINE_SHADOW);
             for (int x = a; x < b; x++) if (ink || (x & 2) == 0) {
                 g.fill(x, y0 - 2, x + 1, y0 - 1, c);
                 g.fill(x, y0 + 2, x + 1, y0 + 3, c);
             }
         } else {
             int a = Math.min(y0, y1), b = Math.max(y0, y1) + 1;
-            if (ink) g.fill(x0 - 1, a, x0 + 2, b, 0xFF0C1830);
+            if (ink) g.fill(x0 - 1, a, x0 + 2, b, CardArt.Cork.LINE_SHADOW);
             for (int yy = a; yy < b; yy++) if (ink || (yy & 2) == 0) {
                 g.fill(x0 - 2, yy, x0 - 1, yy + 1, c);
                 g.fill(x0 + 2, yy, x0 + 3, yy + 1, c);
@@ -472,12 +497,12 @@ public class IncidentBoardScreen extends Screen {
      * 2026-11-03), a lamp per Fact (lit once strung whole here or the seal is open), walls where the floor ends.
      */
     private static void room(GuiGraphics g, FloorPlan.Room r, int x, int y, int u, boolean ink, boolean torn, int seed) {
-        int wall = ink ? 0xFFE0ECFF : 0x90C8D8F0;
+        int wall = ink ? CardArt.Cork.LINE_INKED : CardArt.Cork.LINE;
         // Inked rooms are filled; pencilled ones cover what runs under them in a lighter wash, so halls don't show through.
         for (int cy = 0; cy < r.h(); cy++) for (int cx = 0; cx < r.w(); cx++)
-            if (r.has(cx, cy)) g.fill(x + cx * u, y + cy * u, x + cx * u + u, y + cy * u + u, ink ? 0xFF0C1830 : 0xFF24426F);
+            if (r.has(cx, cy)) g.fill(x + cx * u, y + cy * u, x + cx * u + u, y + cy * u + u, ink ? CardArt.Cork.LINE_SHADOW : CardArt.Cork.ROOM);
         // Parquet: the stamp's 5x5 laid over and over with a tile of grout between, from the room's corner.
-        int t = u >= 9 ? 2 : 1, tile = ink ? 0x24E0ECFF : 0x20C8D8F0;
+        int t = u >= 9 ? 2 : 1, tile = ink ? CardArt.Cork.TILE_INKED : CardArt.Cork.TILE;
         for (int py = 1; py + t <= r.h() * u - 1; py += t)
             for (int px = 1; px + t <= r.w() * u - 1; px += t) {
                 int col = (px - 1) / t % 6, row = (py - 1) / t % 6;
@@ -502,9 +527,9 @@ public class IncidentBoardScreen extends Screen {
                 if (!r.has(cx, cy)) continue;
                 int lx = x + cx * u + u / 2 - 1, ly = y + cy * u + u / 2 - 1;
                 if (k < r.lit()) {
-                    g.fill(lx - 1, ly - 1, lx + 3, ly + 3, 0x40FFD27A);
+                    g.fill(lx - 1, ly - 1, lx + 3, ly + 3, CardArt.Cork.LAMP_GLOW);
                     g.fill(lx, ly, lx + 2, ly + 2, ForgeFrame.VALUE);
-                } else g.fill(lx, ly, lx + 2, ly + 2, ink ? 0xFF3A4A68 : 0x60C8D8F0);
+                } else g.fill(lx, ly, lx + 2, ly + 2, ink ? CardArt.Cork.LAMP_INKED : CardArt.Cork.LAMP);
                 k++;
             }
         if (torn) tear(g, x, y, r.w() * u, r.h() * u, seed);
@@ -521,8 +546,8 @@ public class IncidentBoardScreen extends Screen {
 
     /** A broken cell's room: its wall burst open and a jagged split across it, in red ink. */
     private static void tear(GuiGraphics g, int x, int y, int w, int h, int seed) {
-        int c = 0xFFD04A3A, px = x + w / 3, py = y;
-        g.fill(x + w / 3 - 2, y, x + w / 3 + 4, y + 1, 0xFF0C1830);   // the gap in the wall
+        int c = CardArt.Cork.BREACH, px = x + w / 3, py = y;
+        g.fill(x + w / 3 - 2, y, x + w / 3 + 4, y + 1, CardArt.Cork.LINE_SHADOW);   // the gap in the wall
         for (int k = 0; k < 8 && py < y + h - 1; k++) {
             int nx = Math.max(x + 1, Math.min(x + w - 2, px + ((seed * 31 + k * 17) % 7) - 3)), ny = Math.min(y + h - 1, py + h / 8 + 1);
             for (int t = 0; t <= 4; t++) {
@@ -535,9 +560,9 @@ public class IncidentBoardScreen extends Screen {
     }
 
     private void drawDrawer(GuiGraphics g, int mx, int my) {
-        g.fill(cx0, cy0, cx1, cy1, 0xFF4A3220);
+        g.fill(cx0, cy0, cx1, cy1, CardArt.Cork.DRAWER);
         Board b = data.board();
-        if (b.drawer.isEmpty()) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), (cx0 + cx1) / 2, (cy0 + cy1) / 2, 0xFFB0A080);
+        if (b.drawer.isEmpty()) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), (cx0 + cx1) / 2, (cy0 + cy1) / 2, CardArt.Cork.DRAWER_TEXT);
         int cols = Math.max(1, (cx1 - cx0 - 8) / (CW + 8));
         for (int i = 0; i < b.drawer.size(); i++) {
             Board.Pin p = b.drawer.get(i).pin();
@@ -547,7 +572,7 @@ public class IncidentBoardScreen extends Screen {
             if (data.crew() && mx >= x && mx < x + CW && my >= y && my < y + CH) g.fill(x, y, x + CW, y + CH, ForgeKit.light(0x40));
         }
         if (data.crew() && !b.drawer.isEmpty())
-            CardArt.small(g, font, Component.translatable("relicforge.secret.board.drawer_hint").getString(), (cx0 + cx1) / 2, cy1 - 8, 0xFFB0A080);
+            CardArt.small(g, font, Component.translatable("relicforge.secret.board.drawer_hint").getString(), (cx0 + cx1) / 2, cy1 - 8, CardArt.Cork.DRAWER_TEXT);
     }
 
     private int drawerAt(double mx, double my) {
@@ -598,6 +623,7 @@ public class IncidentBoardScreen extends Screen {
             for (int i = 0; i < tabs.length; i++) {
                 int tw = font.width(Component.translatable("relicforge.secret.board.tab." + tabs[i])) + 10;
                 if (mx >= tx && mx < tx + tw) {
+                    if (sheet != i) UiSounds.page(1f);
                     sheet = i;
                     return true;
                 }
@@ -634,6 +660,7 @@ public class IncidentBoardScreen extends Screen {
         int si = stripAt(mx, my);
         if (si >= 0 && button == 0) {
             dragCard = si;
+            UiSounds.card(0.9f);
             return true;
         }
         if (!onCork(mx, my)) return false;
@@ -757,6 +784,7 @@ public class IncidentBoardScreen extends Screen {
                 ModNetwork.CHANNEL.sendToServer(new BoardActionPacket(data.pos(), BoardActionPacket.NOTE, 0, 0,
                         0.4f + (n * 37 % 20) / 100f, 0.4f + (n * 53 % 20) / 100f, text));
                 note.setValue("");
+                UiSounds.pin(1f);
             }
             return true;
         }
