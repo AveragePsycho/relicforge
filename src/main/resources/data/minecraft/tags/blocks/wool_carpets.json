@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "relicforge:decor_office_carpet_thin"
+    "relicforge:decor_office_carpet_thin",
+    "relicforge:decor_hotel_carpet_crimson_thin",
+    "relicforge:decor_hotel_carpet_navy_thin",
+    "relicforge:decor_hotel_carpet_green_thin"
   ]
 }

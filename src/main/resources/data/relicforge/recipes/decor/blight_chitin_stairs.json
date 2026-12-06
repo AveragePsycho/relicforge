@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B  ",
+  "BB ",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:blight_chitin"
+  }
+ },
+ "result": {
+  "item": "relicforge:blight_chitin_stairs",
+  "count": 4
+ }
+}

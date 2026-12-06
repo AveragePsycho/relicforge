@@ -7,6 +7,10 @@
     "relicforge:decor_seared_tile_wall",
     "relicforge:decor_ceiling_tile_wall",
     "relicforge:decor_pool_tile_wall",
-    "relicforge:decor_pool_tile_trim_wall"
+    "relicforge:decor_pool_tile_trim_wall",
+    "relicforge:decor_hotel_marble_wall",
+    "relicforge:decor_boiler_brick_wall",
+    "relicforge:decor_parkade_concrete_wall",
+    "relicforge:decor_mall_tile_wall"
   ]
 }

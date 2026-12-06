@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "relicforge:block/decor_hotel_marble"
+   },
+   {
+    "model": "relicforge:block/decor_hotel_marble_m"
+   },
+   {
+    "model": "relicforge:block/decor_hotel_marble_m",
+    "y": 90
+   },
+   {
+    "model": "relicforge:block/decor_hotel_marble",
+    "y": 90
+   }
+  ]
+ }
+}

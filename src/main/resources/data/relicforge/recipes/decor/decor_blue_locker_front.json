@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_block"
+  },
+  "S": {
+   "item": "relicforge:swatch_school"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_blue_locker_front",
+  "count": 8
+ }
+}

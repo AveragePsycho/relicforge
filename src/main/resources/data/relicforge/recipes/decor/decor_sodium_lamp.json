@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GGG",
+  "GSG",
+  "GTG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "T": {
+   "item": "minecraft:torch"
+  },
+  "S": {
+   "item": "relicforge:swatch_parkade"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_sodium_lamp",
+  "count": 4
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "relicforge:decor_parkade_concrete"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_parkade_concrete_slab",
+  "count": 6
+ }
+}

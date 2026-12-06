@@ -1,0 +1,40 @@
+{
+ "variants": {
+  "part=base": [
+   {
+    "model": "relicforge:block/decor_peeled_wallpaper_base"
+   },
+   {
+    "model": "relicforge:block/decor_yellowed_wallpaper_base",
+    "weight": 2
+   }
+  ],
+  "part=mid": [
+   {
+    "model": "relicforge:block/decor_peeled_wallpaper_mid"
+   },
+   {
+    "model": "relicforge:block/decor_yellowed_wallpaper_mid",
+    "weight": 2
+   }
+  ],
+  "part=crown": [
+   {
+    "model": "relicforge:block/decor_peeled_wallpaper_crown"
+   },
+   {
+    "model": "relicforge:block/decor_yellowed_wallpaper_crown",
+    "weight": 2
+   }
+  ],
+  "part=single": [
+   {
+    "model": "relicforge:block/decor_peeled_wallpaper_single"
+   },
+   {
+    "model": "relicforge:block/decor_yellowed_wallpaper_single",
+    "weight": 2
+   }
+  ]
+ }
+}

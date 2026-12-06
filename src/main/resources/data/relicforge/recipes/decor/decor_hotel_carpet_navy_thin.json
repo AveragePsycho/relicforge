@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "CC"
+ ],
+ "key": {
+  "C": {
+   "item": "relicforge:decor_hotel_carpet_navy"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_hotel_carpet_navy_thin",
+  "count": 3
+ }
+}

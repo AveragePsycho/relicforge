@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_linoleum"
+ },
+ "result": "relicforge:decor_linoleum_slab",
+ "count": 2
+}

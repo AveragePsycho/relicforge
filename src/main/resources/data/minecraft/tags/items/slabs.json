@@ -6,6 +6,15 @@
     "relicforge:decor_seared_tile_slab",
     "relicforge:decor_ceiling_tile_slab",
     "relicforge:decor_pool_tile_slab",
-    "relicforge:decor_pool_tile_trim_slab"
+    "relicforge:decor_pool_tile_trim_slab",
+    "relicforge:decor_hotel_marble_slab",
+    "relicforge:decor_walnut_panel_slab",
+    "relicforge:decor_boiler_brick_slab",
+    "relicforge:decor_riveted_plate_slab",
+    "relicforge:decor_parkade_concrete_slab",
+    "relicforge:decor_hazard_stripe_slab",
+    "relicforge:decor_library_parquet_slab",
+    "relicforge:decor_linoleum_slab",
+    "relicforge:decor_mall_tile_slab"
   ]
 }

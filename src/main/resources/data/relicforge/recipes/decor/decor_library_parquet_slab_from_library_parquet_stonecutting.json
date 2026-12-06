@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_library_parquet"
+ },
+ "result": "relicforge:decor_library_parquet_slab",
+ "count": 2
+}

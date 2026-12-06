@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_walnut_panel"
+ },
+ "result": "relicforge:decor_walnut_panel_slab",
+ "count": 2
+}

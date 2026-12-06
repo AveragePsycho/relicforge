@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BBB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:smooth_stone"
+  },
+  "S": {
+   "item": "relicforge:swatch_school"
+  }
+ },
+ "result": {
+  "item": "relicforge:decor_linoleum",
+  "count": 8
+ }
+}

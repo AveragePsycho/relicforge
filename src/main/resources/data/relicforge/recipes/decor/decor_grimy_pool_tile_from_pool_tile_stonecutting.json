@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "relicforge:decor_pool_tile"
+ },
+ "result": "relicforge:decor_grimy_pool_tile",
+ "count": 1
+}
