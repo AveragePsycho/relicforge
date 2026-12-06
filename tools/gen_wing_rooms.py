@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_fly_loft_rooms as fly  # noqa: E402
 from gen_fly_loft_rooms import st, AIR  # noqa: E402
 from wing_architecture import Architecture, Roles, MASS, DIRS, bays, slab  # noqa: E402
+import wing_suites as suites  # noqa: E402
 
 BASE = os.path.join('src', 'main', 'resources', 'data', 'relicforge', 'structures', 'withheld')
 
@@ -440,8 +441,7 @@ def cradle_setpiece(r):
 CRADLE = Roles(field=st('end_stone_bricks'), trim=st('purpur_block'), structure=pillar, accent=st('purpur_block'),
                worn=st('end_stone'), rubble='end_stone_brick_slab', shelf='purpur_slab',
                sconce=lambda f: st('end_rod', facing=f), glow=st('pearlescent_froglight', axis='y'),
-               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece,
-               rooms={'puzzle_lamps': {'sconces': False}})
+               props=[st('end_rod', facing='up'), pillar('y')], setpiece=cradle_setpiece)
 
 
 # ---- the wings ----------------------------------------------------------------------------------------------------
@@ -460,7 +460,7 @@ WINGS = [
           st('end_stone_bricks'), st('pearlescent_froglight'), [st('purpur_pillar', axis='y'), st('end_rod', facing='up')],
           roles=CRADLE), strands),
     (Wing('ballast', [(st('waxed_weathered_cut_copper'), 0.5), (st('waxed_cut_copper'), 0.3), (st('iron_block'), 0.2)],
-          st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')]), ballast),
+          st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')],), ballast),
     (Wing('ablative', [(st('polished_deepslate'), 0.5), (st('deepslate_tiles'), 0.3), (st('iron_block'), 0.2)], st('deepslate_tiles'),
           st('deepslate_tiles'), st('verdant_froglight'), [st('anvil', facing='east'), barrel(), st('iron_block')]), press_line),
     (Wing('refiling', [(st('black_concrete'), 0.6), (mod('backrooms_wallpaper'), 0.4)], mod('backrooms_carpet'), mod('backrooms_ceiling'),
