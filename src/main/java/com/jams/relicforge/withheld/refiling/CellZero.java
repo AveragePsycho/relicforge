@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.refiling;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.secret.ActRules;
 import com.jams.relicforge.core.secret.FactKind;
@@ -21,7 +24,6 @@ import com.jams.relicforge.withheld.Vaults;
 import com.jams.relicforge.withheld.Withheld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -296,7 +298,7 @@ public final class CellZero implements Vaults.Builder {
                 }
         if (gap.isEmpty()) return;
         RelicSounds.play(level, c.getX(), c.getY(), c.getZ(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.HOSTILE, 1.5f, 0.6f);
-        level.sendParticles(ParticleTypes.CRIT, c.getX() + 0.5, door.getY() + 0.1, c.getZ() + 0.5, 20, 1, 0.1, 1, 0.05);
+        SceneFx.play(level, SceneVerb.SPARKS, SceneLook.PAPER, new Vec3(c.getX() + 0.5, door.getY() + 0.1, c.getZ() + 0.5), 1.5f, 7); // was CRIT
         RelicScheduler.later(10, () -> {
             for (BlockPos q : gap) level.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         });

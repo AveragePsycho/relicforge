@@ -15015,3 +15015,38 @@ playtested; nobody has heard the sounds.**
   into its stone. Drawn as the held stone (`client/coupling/CouplingModel`, ModelData HELD) with an iron flange and a
   hub that turns while things pass (`CouplingRenderer`). Anything reading a frame's stone must go through
   `CouplingBlock.seen`. Not playtested.
+
+## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
+- `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
+- Kit additions (`tools/wing_architecture.py`): `Roles(lamp, border, lintel, kinds, wear)`, sconce None, glow None -> accent; wings with `hang=False` set their light into the ceiling clear of beams; `BUILDING` (wallpaper, carpet, ceiling, panels) aren't treated as elements; puzzle_lamps never gets door sconces (any wing). Set pieces fit into free runs of wall face (`wing_suites.bays`), so they land in the 2-3 wide gaps between piers and door frames.
+- The `brick()` random-mix fallback stays only because rigging's rf797 rooms (gen_wing_rooms2 RIGGING) still use it; phase C converts rigging and removes it.
+- One commit per suite; cradle and rigging files unchanged; reruns byte-identical; Stacks.KIT 3 -> 4. compile_check + WingKitsTest/WingBuilderTest (7) pass.
+- Previews (`<suite>_before/after.png`, `<suite>_closeups_before_after.png`) in `/mnt/project-files/polish/create-tier-2026-11-15/previews/03-vault-rooms/`.
+## rf814: world effects phase B, the Department Heads and the Leviathan (plan 04)
+
+Not playtested. Looks for every place in the plan are now defined (`SceneLook`, 18): POOL_WATER, BOILER_STEAM,
+HEADLIGHT, CHALK, PAPER, VELVET, NEON, SPECIMEN, ROPE_DUST, PIPE_HEAT, THREAD, BRINE, MILL_SPARK, DRAWER_WOOD, CHITIN,
+HOUSE_INK (append-only). Colour changes from the plan, to keep bodies 40 apart: HEADLIGHT is sodium orange FFB04A (the
+plan's FFE9B0 read as tube light), ROPE_DUST D0A868, CHITIN 6E6A50, PIPE_HEAT A8A098. Pale looks that sprite and motion
+already tell apart are listed in `SceneLookTest.SHARED`.
+- Every vanilla particle in `entity/boss/{Pool,Boiler,Parkade,School,Library,Hotel,Mall,Research}Room` and
+  `entity/Leviathan` is a scene cue; only `BLOCK`/`ITEM` crumbs and two block-coloured `FALLING_DUST` falls are left.
+  Each room's dust colours (ink, hush, price tags, lockers, rubber, tickets...) became `SceneFx.tint` in the room's look;
+  the dust constants are gone. Old intent is a `// was X` comment at each site.
+- Loops of packets were folded: the Research sweep and arcs are one TRAIL each (were a particle every half block), the
+  Pool's whistle and flop are one BURST / two RINGs (were 8 and 12 packets), the Leviathan's grate draw-down is one
+  SWIRL every 6 ticks (was 3 packets every 2), its flooded pockets one RISE (was a packet per block in four), and its
+  lure bubbles a server cue every 6 ticks (was a client-side vanilla BUBBLE).
+- `SceneFx.play/tint(level, [rgb,] verb, look, a, radius, strength)` overloads for a point effect.
+- Swatch card of all looks: `python3 tools/scene_look_card.py <out.png>`.
+
+## rf815: world effects phase C, the Vault suites (plan 04)
+
+Not playtested. Every vanilla particle in `withheld/` is a scene cue in its suite's look (ablative MILL_SPARK, ballast
+BRINE, confiscation and refiling PAPER, cradle THREAD, extrude DRAWER_WOOD, pipework PIPE_HEAT, rigging ROPE_DUST; the
+House's own stacks elements, the Index card and the leaks HOUSE_INK; each puzzle in its suite's look). Left: real
+`BLOCK` crumbs (Ablative shrapnel is iron block crumbs). Folded loops: a Cradle strand is four TRAILs along its sag
+(was a packet every half block), a peg-to-peg strand one TRAIL, the Unwoven Knot's strand four, a Rigging rope one
+tinted TRAIL, Refiling's outline twelve edge TRAILs, the Dome Footing's wrong shadow two HOUSE_INK SEEPs (was a dust
+packet per block). New `client/vfx/SceneVfx.local(level, verb, look, a, [b,] r, strength)` draws a scene on the client
+with no packet, for a block's animateTick (the staff kettle's steam uses it).

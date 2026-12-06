@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.confiscation;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -104,7 +107,7 @@ public final class ConfiscationFx {
         } else {
             DENIED.computeIfAbsent(target.getUUID(), k -> new EnumMap<>(Kind.class)).merge(kind, now + ticks, Math::max);
         }
-        level.sendParticles(ParticleTypes.ENCHANTED_HIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 10, 0.3, 0.3, 0.3, 0.1);
+        SceneFx.play(level, SceneVerb.SPARKS, SceneLook.PAPER, new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ()), 0.45f, 3); // was ENCHANTED_HIT
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8f, 0.6f);
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 0.6f, 1.4f);
         return new Lot(kind, effect, amp, type, now + ConfiscationRules.AUCTION);
@@ -154,7 +157,7 @@ public final class ConfiscationFx {
             case HELD -> to.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 0, false, true));
         }
         if (to.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, to.getX(), to.getY() + 1, to.getZ(), 8, 0.4, 0.5, 0.4, 0);
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.PAPER, new Vec3(to.getX(), to.getY() + 1, to.getZ()), 0.6f, 3); // was HAPPY_VILLAGER
             RelicSounds.play(level, to.getX(), to.getY(), to.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8f, 1f);
         }
     }
@@ -204,7 +207,7 @@ public final class ConfiscationFx {
         Vec3 to = hit.getType() == HitResult.Type.MISS ? eye.add(dir) : hit.getLocation().subtract(dir.normalize().scale(0.6));
         to = new Vec3(to.x, e.getY(), to.z);
         if (e.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.PORTAL, e.getX(), e.getY() + 1, e.getZ(), 20, 0.3, 0.6, 0.3, 0.2);
+            SceneFx.play(level, SceneVerb.SWIRL, SceneLook.PAPER, new Vec3(e.getX(), e.getY() + 1, e.getZ()), 0.45f, 7); // was PORTAL
             RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 1.2f);
         }
         e.teleportTo(to.x, to.y, to.z);
@@ -276,7 +279,7 @@ public final class ConfiscationFx {
     public static void ticket(CastContext ctx, LivingEntity target) {
         if (!may(ctx.caster(), target)) return;
         TICKETS.put(target.getUUID(), new Ticket(ctx, target, ctx.level().getGameTime() + ConfiscationRules.TICKET_TICKS));
-        ctx.level().sendParticles(ParticleTypes.WAX_ON, target.getX(), target.getY() + target.getBbHeight(), target.getZ(), 6, 0.2, 0.2, 0.2, 0);
+        SceneFx.play(ctx.level(), SceneVerb.FLICKER, SceneLook.PAPER, new Vec3(target.getX(), target.getY() + target.getBbHeight(), target.getZ()), 0.3f, 2); // was WAX_ON
         RelicSounds.play(ctx.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 1.6f);
     }
 

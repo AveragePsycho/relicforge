@@ -1,8 +1,10 @@
 package com.jams.relicforge.withheld.stacks.puzzle;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.withheld.stacks.Rooms;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -20,7 +22,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -36,7 +37,6 @@ public class StrandPegBlock extends Block {
             net.minecraft.world.level.block.state.properties.IntegerProperty.create("held", 0, 15);
     /** Ticks between the strand's glints, and the glints it holds on its own (15 s). */
     static final int GLINT = 20, SLIPS = 15;
-    static final DustParticleOptions STRAND = new DustParticleOptions(new Vector3f(0.62f, 0.66f, 0.76f), 0.8f);
     private static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 12, 11);
 
     public StrandPegBlock(Properties p) {
@@ -87,11 +87,7 @@ public class StrandPegBlock extends Block {
         for (BlockPos q : pegs) {
             if (q.equals(pos) || !level.getBlockState(q).getValue(TIED) || q.asLong() < pos.asLong()) continue;
             Vec3 b = Vec3.atCenterOf(q).add(0, 0.2, 0);
-            int n = (int) Math.min(40, a.distanceTo(b) * 2);
-            for (int i = 1; i < n; i++) {
-                Vec3 p = a.lerp(b, i / (double) n);
-                level.sendParticles(STRAND, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            }
+            SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, a, b, 0.2f, 2); // was a STRAND packet every half block
         }
         if (closed(level, pegs)) {   // the figure holds
             level.scheduleTick(pos, this, GLINT * 3);

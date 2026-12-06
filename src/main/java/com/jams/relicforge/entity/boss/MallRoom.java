@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.backrooms.BackroomsFurnitureBlock;
 import com.jams.relicforge.backrooms.MallFixtureBlock;
@@ -21,7 +24,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -41,7 +43,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,9 +76,6 @@ import java.util.WeakHashMap;
  * Its stages take the mannequins off the floor (more puppets), the shutters off the shops, then a shop sign.
  */
 public final class MallRoom implements RoomMoves {
-    private static final DustParticleOptions STRING = new DustParticleOptions(new Vector3f(0.92f, 0.9f, 0.84f), 0.6f);
-    private static final DustParticleOptions CUT = new DustParticleOptions(new Vector3f(0.75f, 0.2f, 0.2f), 1.0f);
-    private static final DustParticleOptions TAG = new DustParticleOptions(new Vector3f(0.95f, 0.85f, 0.25f), 1.0f);
     /** Its tells' colours (polish 11): the strings' pale, the grab's red, the shutters' amber, the price tag's yellow, the treads' grey. */
     private static final int PALE = 0xEBE6D6, GRAB_C = 0xD9382E, AMBER = 0xF29926, PRICE = 0xF2D940, TREAD_C = 0x8C949E;
     /** Slots: the grab's ring under the knot, the shutters' spots (one each), the treads (one per player), the puppets on display. */
@@ -338,7 +336,7 @@ public final class MallRoom implements RoomMoves {
                 wantY = up;
                 if (st.drop % 4 == 0) {
                     Tells.cue(sl, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), "mall.track_rattle");
-                    sl.sendParticles(STRING, h.getX(), h.getY() - 0.2, h.getZ(), 12, 0.6, 0.3, 0.6, 0);
+                    SceneFx.tint(sl, 0xEAE6D6, SceneVerb.DRIP, SceneLook.NEON, new Vec3(h.getX(), h.getY() - 0.2, h.getZ()), 0.9f, 4); // was STRING
                 }
                 if (st.drop == 0) down(st);
             } else if (st.down > 0) {
@@ -515,7 +513,7 @@ public final class MallRoom implements RoomMoves {
                 // The strings go slack: the puppets sag where they stand.
                 if (h.tickCount % 3 == 0) for (UUID id : st.puppets) if (sl.getEntity(id) instanceof Facsimile f && f.isAlive()) {
                     f.getNavigation().stop();
-                    if (h.tickCount % 6 == 0) sl.sendParticles(STRING, f.getX(), f.getY() + f.getBbHeight() + 0.3, f.getZ(), 4, 0.2, 0.6, 0.2, 0);
+                    if (h.tickCount % 6 == 0) SceneFx.tint(sl, 0xEAE6D6, SceneVerb.TRAIL, SceneLook.NEON, new Vec3(f.getX(), f.getY() + f.getBbHeight() + 0.3, f.getZ()), new Vec3(f.getX(), f.getY() + f.getBbHeight() + 1.5, f.getZ()), 0.3f, 1); // was STRING
                 }
             }
             case MallMoves.CLOSING_TIME -> {
@@ -528,7 +526,7 @@ public final class MallRoom implements RoomMoves {
             }
             case MallMoves.MARK_DOWN -> {
                 if (target != null && h.tickCount % 4 == 0) {
-                    sl.sendParticles(TAG, target.getX(), target.getY() + target.getBbHeight() + 0.5, target.getZ(), 3, 0.2, 0.1, 0.2, 0);
+                    SceneFx.tint(sl, 0xF2D840, SceneVerb.RISE, SceneLook.NEON, new Vec3(target.getX(), target.getY() + target.getBbHeight() + 0.5, target.getZ()), 0.3f, 1); // was TAG
                     Tells.cue(sl, target.position(), "mall.price_click");
                 }
             }
@@ -582,7 +580,7 @@ public final class MallRoom implements RoomMoves {
             used.add(best);
             BlockPos spot = beside(sl, best);
             if (spot == null) continue;
-            sl.sendParticles(ParticleTypes.POOF, f.getX(), f.getY(0.5), f.getZ(), 6, 0.2, 0.4, 0.2, 0.01);
+            SceneFx.play(sl, SceneVerb.PUFF, SceneLook.NEON, new Vec3(f.getX(), f.getY(0.5), f.getZ()), 0.3f, 2); // was POOF
             f.teleportTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
             Direction face = sl.getBlockState(best).getValue(BackroomsFurnitureBlock.FACING);
             f.setYRot(face.toYRot());
@@ -788,7 +786,7 @@ public final class MallRoom implements RoomMoves {
             int level = had == null ? 0 : Math.min(MARK_MOST - 1, had.getAmplifier() + 1);
             e.removeEffect(ModEffects.VULNERABLE.get());
             e.addEffect(new MobEffectInstance(ModEffects.VULNERABLE.get(), ticks, level), h);
-            sl.sendParticles(TAG, e.getX(), e.getY() + e.getBbHeight() + 0.5, e.getZ(), 10, 0.25, 0.15, 0.25, 0);
+            SceneFx.tint(sl, 0xF2D840, SceneVerb.RISE, SceneLook.NEON, new Vec3(e.getX(), e.getY() + e.getBbHeight() + 0.5, e.getZ()), 0.375f, 3); // was TAG
             // The price tag hangs over them as long as the mark lasts.
             Tells.mark(h, e, Tells.TAG, PRICE, ticks);
             if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.floorwalker.marked", (level + 1) * 25).withStyle(ChatFormatting.YELLOW), true);
@@ -943,12 +941,11 @@ public final class MallRoom implements RoomMoves {
     private static void shiver(ServerLevel sl, DepartmentHead h, Facsimile f) {
         Vec3 from = new Vec3(h.getX(), h.getY() + 0.3, h.getZ());
         Vec3 to = new Vec3(f.getX(), f.getY() + f.getBbHeight(), f.getZ());
-        Vec3 mid = from.lerp(to, 0.5), d = to.subtract(from);
-        sl.sendParticles(STRING, mid.x, mid.y, mid.z, 8, Math.abs(d.x) * 0.25, Math.abs(d.y) * 0.25, Math.abs(d.z) * 0.25, 0);
+        SceneFx.tint(sl, 0xEAE6D6, SceneVerb.TRAIL, SceneLook.NEON, from, to, 0.2f, 3); // was STRING round mid
     }
 
     private static void cutParticles(ServerLevel sl, Facsimile f) {
-        sl.sendParticles(CUT, f.getX(), f.getY() + f.getBbHeight(), f.getZ(), 10, 0.2, 0.4, 0.2, 0);
+        SceneFx.tint(sl, 0xC03333, SceneVerb.BURST, SceneLook.NEON, new Vec3(f.getX(), f.getY() + f.getBbHeight(), f.getZ()), 0.3f, 3); // was CUT
     }
 
     /** The players in its atrium. */

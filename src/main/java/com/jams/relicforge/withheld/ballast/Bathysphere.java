@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.ballast;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.backrooms.AbyssLevel;
 import com.jams.relicforge.core.random.SeededRandom;
@@ -16,7 +19,6 @@ import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -180,7 +182,7 @@ public final class Bathysphere implements Vaults.Builder {
             // Up through the air, bubbling.
             f.setDeltaMovement(f.getDeltaMovement().x, 0.7, f.getDeltaMovement().z);
             f.hurtMarked = true;
-            level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, f.getX(), f.getY(), f.getZ(), 20, 0.3, 0.2, 0.3, 0.1);
+            SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(f.getX(), f.getY(), f.getZ()), 0.45f, 7); // was BUBBLE_COLUMN_UP
             RelicSounds.play(level, f.getX(), f.getY(), f.getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.HOSTILE, 1.2f, 0.7f);
         } else if (beat == 2) {
             // It hangs over them a moment, then drops like a stone.
@@ -195,7 +197,7 @@ public final class Bathysphere implements Vaults.Builder {
                 RelicSounds.play(level, f.getX(), f.getY(), f.getZ(), SoundEvents.ANVIL_FALL, SoundSource.HOSTILE, 1f, 0.5f);
                 RelicScheduler.later(8, () -> {
                     if (!f.isAlive()) return;
-                    level.sendParticles(ParticleTypes.CLOUD, f.getX(), f.getY() + 0.2, f.getZ(), 24, 1.2, 0.1, 1.2, 0.05);
+                    SceneFx.play(level, SceneVerb.PUFF, SceneLook.BRINE, new Vec3(f.getX(), f.getY() + 0.2, f.getZ()), 1.8f, 8); // was CLOUD
                     RelicSounds.play(level, f.getX(), f.getY(), f.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.2f, 0.5f);
                     for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, f.getBoundingBox().inflate(3, 1, 3), p -> !p.isCreative() && !p.isSpectator()))
                         p.hurt(level.damageSources().mobAttack(f), p == under ? 8 : 5);
@@ -224,7 +226,7 @@ public final class Bathysphere implements Vaults.Builder {
             for (int i = 0; i < g; i++) {
                 double side = i % 2 == 0 ? -3 : 3;
                 RelicScheduler.later(delay, () -> {
-                    level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, x, y, z + side, 30, 0.3, 0.2, 0.3, 0.25);
+                    SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(x, y, z + side), 0.45f, 10); // was BUBBLE_COLUMN_UP
                     RelicSounds.play(level, x, y, z + side, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.AMBIENT, 1.6f, 0.6f);
                 });
                 delay += 8;

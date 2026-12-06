@@ -73,4 +73,18 @@ class PainRulesTest {
         for (Kind k : Kind.values()) assertEquals(k, Kind.of(k.ordinal()));
         assertEquals(Kind.HIT, Kind.of(99));
     }
+
+    @Test
+    void flashTintsFollowTheElement() {
+        float[] fire = PainRules.tint(0xFF6A2B);
+        assertEquals(1f, fire[0], 1e-4, "fire keeps its red");
+        assertTrue(fire[2] < 0.6f && fire[1] < fire[0], "and loses its blue");
+        float[] ice = PainRules.tint(0xBDEBFF);
+        assertTrue(ice[0] < ice[2] - 0.2f, "even a pale ice blue reads as blue");
+        float[] force = PainRules.tint(0xE8E8E8);
+        assertEquals(PainRules.GREY_FLASH, force[0], 1e-6, "hueless elements still flash");
+        for (int c : new int[]{0x3FA9F5, 0x9BE33A, 0xC77DFF, 0xFFE44D, 0x5B4A8A, 0x000000}) {
+            for (float v : PainRules.tint(c)) assertTrue(v >= 1 - PainRules.TINT_MIX - 1e-4 && v <= 1, "multipliers stay in range");
+        }
+    }
 }

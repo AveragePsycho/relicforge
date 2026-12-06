@@ -1,12 +1,14 @@
 package com.jams.relicforge.withheld.rigging;
 
+import com.jams.relicforge.cast.SceneFx;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.core.visual.SceneVerb;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
 import com.jams.relicforge.core.withheld.RiggingRules;
 import com.jams.relicforge.effect.RelicSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,7 +21,6 @@ import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public final class RiggingFx {
     private RiggingFx() {}
 
     /** A rope's dark hemp. */
-    static final DustParticleOptions ROPE = new DustParticleOptions(new Vector3f(0.24f, 0.19f, 0.12f), 0.9f);
+    static final int ROPE = 0x3D301F;
 
     /** A creature on a line: held at {@code holdY} under {@code anchor} until {@code until}, and whose line it is. */
     static final class Line {
@@ -89,11 +90,7 @@ public final class RiggingFx {
     /** A rope from {@code a} down to {@code b}, seen by everyone near. */
     public static void rope(ServerLevel level, Vec3 a, Vec3 b) {
         Vec3 d = b.subtract(a);
-        int n = (int) Math.max(2, Math.min(40, d.length() * 2));
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = a.add(d.scale(i / (double) n));
-            level.sendParticles(ROPE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        }
+        SceneFx.tint(level, ROPE, SceneVerb.TRAIL, SceneLook.ROPE_DUST, a, a.add(d), 0.2f, 2); // was a ROPE dust packet every half block
     }
 
     // --- the primitives ------------------------------------------------------------------------------------
@@ -256,7 +253,7 @@ public final class RiggingFx {
                 if (h.left()[0] % 3 == 0) {
                     Vec3 top = new Vec3(e.getX(), h.anchorStart().y, e.getZ());
                     rope(level, top, e.position().add(0, e.getBbHeight(), 0));
-                    level.sendParticles(ROPE, top.x, top.y, top.z, 4, 0.6, 0, 0.6, 0);
+                    SceneFx.play(level, SceneVerb.DRIP, SceneLook.ROPE_DUST, top, 0.9f, 1); // was ROPE dust
                 }
             }
         }

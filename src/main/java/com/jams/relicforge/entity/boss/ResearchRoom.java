@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.backrooms.boss.BossSheet;
 import com.jams.relicforge.core.backrooms.boss.BossSheet.SecurityMoves;
@@ -12,8 +15,6 @@ import com.jams.relicforge.entity.DepartmentHead;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.secret.ResearchFloor;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +47,6 @@ import java.util.WeakHashMap;
  */
 public final class ResearchRoom implements RoomMoves {
     private static final int RED = 0xE0261A, LIGHT = 0xDDEEFF, ARC = 0x66CCFF, AMBER = 0xFFB020;
-    private static final DustParticleOptions LENS = new DustParticleOptions(new Vector3f(1f, 0.15f, 0.1f), 1.4f);
 
     /** Lockdown: how long the bars stand, the gap left in each line, how high they reach. */
     static final int LOCK_TICKS = 160, LOCK_GAP = 3, LOCK_HEIGHT = 3;
@@ -190,20 +189,19 @@ public final class ResearchRoom implements RoomMoves {
                 }
                 if (st.sweep != null && st.tell == SWEEP_TELL - SWEEP_LOCK + 1)
                     Tells.cone(h, Tells.MAIN, h.position(), st.sweep, SWEEP_RANGE, SWEEP_HALF, RED, SWEEP_LOCK);
-                if (st.sweep != null && st.tell % 3 == 0) beam(sl, h, st.sweep, ParticleTypes.END_ROD);
+                if (st.sweep != null && st.tell % 3 == 0) beam(sl, h, st.sweep, false);
             }
             case SecurityMoves.ARC -> {
-                if (st.tell % 3 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY(0.7), h.getZ(), 6, 0.8, 0.8, 0.8, 0.1);
+                if (st.tell % 3 == 0) SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.SPECIMEN, new Vec3(h.getX(), h.getY(0.7), h.getZ()), 1.2f, 2); // was ELECTRIC_SPARK
             }
             case SecurityMoves.SUPPRESS -> {
                 if (t != null) h.getLookControl().setLookAt(t, 30, 30);
                 Vec3 eye = h.getEyePosition().add(h.getLookAngle().scale(1.2));
-                if (st.tell % 2 == 0) sl.sendParticles(LENS, eye.x, eye.y, eye.z, 2, 0.05, 0.05, 0.05, 0);
+                if (st.tell % 2 == 0) SceneFx.tint(sl, 0xFF2618, SceneVerb.FLICKER, SceneLook.SPECIMEN, eye, 0.2f, 1); // was LENS
             }
             case SecurityMoves.LOCKDOWN -> {
                 if (st.tell % 10 == 0) for (int[] l : st.lines)
-                    sl.sendParticles(LENS, (l[0] + l[2]) / 2.0 + 0.5, floorY(h) + 0.1, (l[1] + l[3]) / 2.0 + 0.5, 30,
-                            Math.abs(l[2] - l[0]) / 3.0, 0, Math.abs(l[3] - l[1]) / 3.0, 0);
+                    SceneFx.tint(sl, 0xFF2618, SceneVerb.TRAIL, SceneLook.SPECIMEN, new Vec3((l[0] + l[2]) / 2.0 + 0.5, floorY(h) + 0.1, (l[1] + l[3]) / 2.0 + 0.5), (float) Math.max(0.2, Math.max(Math.abs(l[2] - l[0]) / 3.0, Math.abs(l[3] - l[1]) / 3.0) * 1.5), 10); // was LENS
             }
             default -> {}
         }
@@ -309,7 +307,7 @@ public final class ResearchRoom implements RoomMoves {
                 p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0), h);
             }
         }
-        beam(sl, h, dir, ParticleTypes.FLASH);
+        beam(sl, h, dir, true);
         Tells.cue(h, "research.sweep_land");
         st.sweep = null;
     }
@@ -341,7 +339,7 @@ public final class ResearchRoom implements RoomMoves {
         sparks(sl, eye, end);
         Tells.cue(sl, eye, "research.suppress_shot", 0.8f, 1f);
         if (hit.getType() != HitResult.Type.MISS) {
-            sl.sendParticles(ParticleTypes.CRIT, end.x, end.y, end.z, 4, 0.1, 0.1, 0.1, 0.1);
+            SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.SPECIMEN, end, 0.2f, 1); // was CRIT
             return;
         }
         if (t instanceof Player p && (p.isCreative() || p.isSpectator())) return;
@@ -364,7 +362,7 @@ public final class ResearchRoom implements RoomMoves {
             if (f == null) continue;
             made++;
             st.deployed.add(f.getUUID());
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1, at.z, 16, 0.3, 0.8, 0.3, 0.05);
+            SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.SPECIMEN, new Vec3(at.x, at.y + 1, at.z), 0.45f, 5); // was ELECTRIC_SPARK
         }
         Tells.cue(h, "research.deploy_land");
     }
@@ -404,19 +402,15 @@ public final class ResearchRoom implements RoomMoves {
         return f.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : f.normalize();
     }
 
-    private static void beam(ServerLevel sl, DepartmentHead h, Vec3 dir, net.minecraft.core.particles.ParticleOptions p) {
-        Vec3 from = h.getEyePosition();
-        for (int i = 2; i < SWEEP_RANGE; i += 2) {
-            Vec3 q = from.add(dir.scale(i)).add(0, -i * 0.04, 0);
-            sl.sendParticles(p, q.x, q.y, q.z, 1, i * 0.03, i * 0.03, i * 0.03, 0);
-        }
+    /** Its sweep down {@code dir}: motes along it while aiming (was END_ROD), a flash at the eye when it fires (was FLASH). */
+    private static void beam(ServerLevel sl, DepartmentHead h, Vec3 dir, boolean fired) {
+        Vec3 from = h.getEyePosition(), to = from.add(dir.scale(SWEEP_RANGE)).add(0, -SWEEP_RANGE * 0.04, 0);
+        SceneFx.play(sl, SceneVerb.TRAIL, SceneLook.SPECIMEN, from.add(dir.scale(2)), to, 0.3f, fired ? 8 : 2);
+        if (fired) SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.SPECIMEN, from, 1f, 4);
     }
 
+    /** A thin arc from a to b (was ELECTRIC_SPARK at every half block). */
     private static void sparks(ServerLevel sl, Vec3 a, Vec3 b) {
-        int steps = (int) Math.ceil(a.distanceTo(b) * 2);
-        for (int i = 0; i <= steps; i++) {
-            Vec3 q = a.lerp(b, i / (double) Math.max(1, steps));
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.05, 0.05, 0.05, 0);
-        }
+        SceneFx.play(sl, SceneVerb.TRAIL, SceneLook.SPECIMEN, a, b, 0.2f, 3);
     }
 }

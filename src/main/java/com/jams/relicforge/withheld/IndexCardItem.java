@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.random.SeededRandom;
@@ -10,7 +13,6 @@ import com.jams.relicforge.core.withheld.WithheldRules;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -84,7 +86,7 @@ public class IndexCardItem extends Item {
         Vec3 c = Vec3.atCenterOf(event.getPos());
         level.playSound(null, event.getPos(), SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.35f, 1.7f);
         level.playSound(null, event.getPos(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.7f);
-        level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.7, c.z, 20, 0.3, 0.2, 0.3, 0.4);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.HOUSE_INK, new Vec3(c.x, c.y + 0.7, c.z), 0.45f, 7); // was ENCHANT
     }
 
     /**

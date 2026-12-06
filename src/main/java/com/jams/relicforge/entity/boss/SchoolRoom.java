@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity.boss;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.backrooms.BackroomsLevels;
 import com.jams.relicforge.backrooms.BackroomsVariantBlock;
 import com.jams.relicforge.backrooms.OfficeDeskBlock;
@@ -18,7 +21,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,7 +37,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,10 +59,6 @@ import java.util.WeakHashMap;
  * flight and a quiz in progress are dropped (the room has nothing of theirs on loan).
  */
 public final class SchoolRoom implements RoomMoves {
-    private static final DustParticleOptions CHALK = new DustParticleOptions(new Vector3f(0.95f, 0.95f, 0.9f), 1.2f);
-    private static final DustParticleOptions RUBBER = new DustParticleOptions(new Vector3f(0.78f, 0.12f, 0.1f), 2.4f);
-    private static final DustParticleOptions MARKING = new DustParticleOptions(new Vector3f(1.0f, 0.82f, 0.2f), 1.3f);
-    private static final DustParticleOptions LOCKER = new DustParticleOptions(new Vector3f(0.35f, 0.45f, 0.6f), 1.2f);
     /** Its tells' colours (polish 11): chalk, the ball's rubber, the court's markings, a locker's steel, a wrong answer. */
     private static final int WHITE = 0xF2F2E6, RUBBER_RED = 0xC71F1A, GOLD = 0xFFD133, STEEL = 0x59739A, WRONG = 0x8C1A1A;
     /** Slots: the Bell's walls (one per stretch, from here up), where it comes in, the quiz's shapes, the balls in flight. */
@@ -253,7 +250,7 @@ public final class SchoolRoom implements RoomMoves {
                 // The PA: a crackle and the two-note chime; chalk lines on the court where the walls will come up; the door
                 // it'll come back by lights up for the last second.
                 // (The walls' ghosts and the door are the client's, sent at the start.)
-                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 4, 0.3, 0.2, 0.3, 0.05);
+                if (h.tickCount % 5 == 0) SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.CHALK, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), 0.45f, 1); // was ELECTRIC_SPARK
                 if (st.tell == 6) chime(h, sl, 1.0f);
                 if (st.tell == 14) chime(h, sl, 0.8f);
                 if (st.in != null && st.tell > BELL_TELL - 20 && h.tickCount % 5 == 0) doorway(sl, st.in, 8);
@@ -262,7 +259,7 @@ public final class SchoolRoom implements RoomMoves {
                 // A locker in its chest swings open toward its quarry.
                 if (target != null && h.tickCount % 4 == 0) {
                     Vec3 at = h.position().add(flat(target.position().subtract(h.position())).scale(h.getBbWidth() * 0.6)).add(0, h.getBbHeight() * 0.5, 0);
-                    sl.sendParticles(LOCKER, at.x, at.y, at.z, 6, 0.3, 0.5, 0.3, 0);
+                    SceneFx.tint(sl, 0x5A7399, SceneVerb.BURST, SceneLook.CHALK, at, 0.45f, 2); // was LOCKER
                 }
                 if (st.tell % 8 == 4) Tells.cue(h, "school.locker_rattle");
             }
@@ -271,11 +268,11 @@ public final class SchoolRoom implements RoomMoves {
                 if (st.tell % 10 == 1) {
                     if (st.tell > 1) Tells.cue(h, "school.thunk");
                     Vec3 side = flat(h.getLookAngle());
-                    sl.sendParticles(RUBBER, h.getX() + side.z * h.getBbWidth() * 0.6, h.getY() + 0.3, h.getZ() - side.x * h.getBbWidth() * 0.6, 8, 0.15, 0.15, 0.15, 0);
+                    SceneFx.tint(sl, 0xC71E1A, SceneVerb.BURST, SceneLook.CHALK, new Vec3(h.getX() + side.z * h.getBbWidth() * 0.6, h.getY() + 0.3, h.getZ() - side.x * h.getBbWidth() * 0.6), 0.225f, 3); // was RUBBER
                 }
             }
             case SchoolMoves.ROLL_CALL -> {
-                if (h.tickCount % 5 == 0) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 4, 0.3, 0.2, 0.3, 0.05);
+                if (h.tickCount % 5 == 0) SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.CHALK, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), 0.45f, 1); // was ELECTRIC_SPARK
                 if (st.tell % 8 == 0) Tells.cue(sl, h.position(), "school.drum", 0.75f, 1f + st.tell * 0.02f);
             }
             case SchoolMoves.POP_QUIZ -> {
@@ -442,7 +439,7 @@ public final class SchoolRoom implements RoomMoves {
         // The one it's hunting is chalked red.
         Tells.mark(h, top, Tells.CHALK, RUBBER_RED, ROLL_CALL_TICKS);
         Tells.cue(h, "school.roll_call");
-        sl.sendParticles(MARKING, top.getX(), top.getY() + top.getBbHeight() + 0.5, top.getZ(), 16, 0.3, 0.2, 0.3, 0);
+        SceneFx.tint(sl, 0xFFD233, SceneVerb.RISE, SceneLook.CHALK, new Vec3(top.getX(), top.getY() + top.getBbHeight() + 0.5, top.getZ()), 0.45f, 5); // was MARKING
     }
 
     /** Pencils down: anything near the shapes that isn't standing in the right one takes the hit. */
@@ -461,11 +458,11 @@ public final class SchoolRoom implements RoomMoves {
             boolean right = false;
             for (Shape s : quiz) if (s.kind().equals(answer) && inside(s, e.position())) right = true;
             if (right) {
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + e.getBbHeight() + 0.3, e.getZ(), 6, 0.3, 0.2, 0.3, 0);
+                SceneFx.tint(sl, 0xF2F2EA, SceneVerb.RISE, SceneLook.CHALK, new Vec3(e.getX(), e.getY() + e.getBbHeight() + 0.3, e.getZ()), 0.45f, 2); // was HAPPY_VILLAGER
                 continue;
             }
             if (e.hurt(sl.damageSources().mobAttack(h), damage)) e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), h);
-            sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
+            SceneFx.play(sl, SceneVerb.SPARKS, SceneLook.CHALK, new Vec3(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ()), 0.45f, 3); // was CRIT
         }
         // Pencils down: the right shape lit white for a moment, the wrong ones dark red.
         for (int i = 0; i < quiz.size(); i++) {
@@ -537,7 +534,7 @@ public final class SchoolRoom implements RoomMoves {
             v.hurt(sl.damageSources().mobAttack(h), (float) (h.getAttributeValue(Attributes.ATTACK_DAMAGE) * SQUEEZE_SCALE));
             Tells.cue(sl, v.position(), "school.squeeze");
         }
-        if (h.tickCount % 4 == 0) sl.sendParticles(LOCKER, v.getX(), v.getY(0.5), v.getZ(), 3, v.getBbWidth() * 0.5, v.getBbHeight() * 0.4, v.getBbWidth() * 0.5, 0);
+        if (h.tickCount % 4 == 0) SceneFx.tint(sl, 0x5A7399, SceneVerb.PUFF, SceneLook.CHALK, new Vec3(v.getX(), v.getY(0.5), v.getZ()), (float) Math.max(0.2, v.getBbWidth() * 0.5 * 1.5), 1); // was LOCKER
     }
 
     /** The locker swings open and out it comes, shoved clear. */
@@ -576,7 +573,7 @@ public final class SchoolRoom implements RoomMoves {
         for (int i = st.balls.size() - 1; i >= 0; i--) {
             Ball b = st.balls.get(i);
             if (++b.age > BALL_LIFE || b.bounces > BALL_BOUNCES || !sl.isLoaded(BlockPos.containing(b.pos))) {
-                sl.sendParticles(ParticleTypes.POOF, b.pos.x, b.pos.y, b.pos.z, 4, 0.2, 0.2, 0.2, 0.02);
+                SceneFx.play(sl, SceneVerb.PUFF, SceneLook.CHALK, b.pos, 0.3f, 1); // was POOF
                 Tells.clear(h, b.slot);
                 st.balls.remove(i);
                 continue;
@@ -795,14 +792,13 @@ public final class SchoolRoom implements RoomMoves {
 
     /** Light in a doorway. */
     private static void doorway(ServerLevel sl, Door d, int n) {
-        sl.sendParticles(CHALK, d.x() + 0.5 - d.dx() * 0.6, d.y() + 1, d.z() + 0.5 - d.dz() * 0.6, n,
-                d.dx() != 0 ? 0.1 : 0.5, 0.6, d.dz() != 0 ? 0.1 : 0.5, 0);
+        SceneFx.play(sl, SceneVerb.RISE, SceneLook.CHALK, new Vec3(d.x() + 0.5 - d.dx() * 0.6, d.y() + 1, d.z() + 0.5 - d.dz() * 0.6), (float) Math.max(0.2, Math.max(d.dx() != 0 ? 0.1 : 0.5, d.dz() != 0 ? 0.1 : 0.5) * 1.5), Math.max(1, Math.min(15, (n) / 3))); // was CHALK
     }
 
     /** The PA crackling into life. */
     private static void crackle(DepartmentHead h, ServerLevel sl) {
         Tells.cue(h, "school.pa");
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, h.getX(), h.getY() + h.getBbHeight(), h.getZ(), 10, 0.4, 0.3, 0.4, 0.1);
+        SceneFx.play(sl, SceneVerb.FLICKER, SceneLook.CHALK, new Vec3(h.getX(), h.getY() + h.getBbHeight(), h.getZ()), 0.6f, 3); // was ELECTRIC_SPARK
     }
 
     /** One note of the PA's chime. */
