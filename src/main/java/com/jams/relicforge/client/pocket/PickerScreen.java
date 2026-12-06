@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.pocket;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.pocket.PocketFacets;
 import com.jams.relicforge.core.pocket.PocketFacets.Facet;
@@ -283,28 +284,34 @@ public class PickerScreen extends Screen {
             if (r.kept) continue;
             if (in(mx, my, minus(i))) {
                 bump(r, -step);
+                UiSounds.click(0.9f, 0.25f);
                 return true;
             }
             if (in(mx, my, plus(i))) {
                 bump(r, step);
+                UiSounds.click(1.1f, 0.25f);
                 return true;
             }
             // Clicking the row itself: left takes as much of this pile as fits, right clears it.
             if (in(mx, my, left + 8, rowY(i), W - 80, ROW_H)) {
                 if (button == 1) r.chosen = 0;
                 else bump(r, r.count);
+                UiSounds.click(1f, 0.25f);
                 return true;
             }
         }
         if (need > 0 && in(mx, my, autoButton())) {
             autoPick();
+            UiSounds.click(1f, 0.25f);
             return true;
         }
         if (ready() && in(mx, my, useButton())) {
+            UiSounds.click(1f, 0.25f);
             answer(true);
             return true;
         }
         if (in(mx, my, cancelButton())) {
+            UiSounds.click(0.8f, 0.25f);
             answer(false);
             return true;
         }
@@ -312,6 +319,7 @@ public class PickerScreen extends Screen {
             int[] b = rememberBox();
             if (in(mx, my, b[0], b[1], 160, b[3])) {
                 remember = !remember;
+                UiSounds.click(remember ? 1.05f : 0.85f, 0.25f);
                 return true;
             }
         }

@@ -60,12 +60,23 @@ public class FitButton extends Button {
         lines = out;
     }
 
+    /** Whether the pointer was over it last frame, so moving onto it ticks once (plan 08, house rule 3). */
+    private boolean wasHovered;
+
+    /** A press sounds through UiSounds, as every screen's presses do, at vanilla's own loudness. */
+    @Override
+    public void playDownSound(net.minecraft.client.sounds.SoundManager sounds) {
+        com.jams.relicforge.client.UiSounds.click(1f, 0.25f);
+    }
+
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (active && visible && isHovered && !wasHovered) com.jams.relicforge.client.UiSounds.hover();
+        wasHovered = active && visible && isHovered;
         boolean hot = active && isHoveredOrFocused();
         int x = getX(), y = getY(), r = x + width, b = y + height;
         g.fill(x, y, r, b, ForgeFrame.EDGE);
-        g.fill(x + 1, y + 1, r - 1, b - 1, !active ? 0xFF241A12 : hot ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
+        g.fill(x + 1, y + 1, r - 1, b - 1, !active ? com.jams.relicforge.core.ui.ForgeKit.SpatialCore.PLATE_OFF : hot ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
         ForgeFrame.outline(g::fill, x + 1, y + 1, width - 2, height - 2, !active ? 0xFF3A2E22 : hot ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
         if (active) g.fill(x + 2, y + 2, r - 2, y + 3, hot ? 0x40FFE6A0 : 0x20FFFFFF);
         int a = (int) (Math.max(0, Math.min(1, alpha)) * 255) << 24;

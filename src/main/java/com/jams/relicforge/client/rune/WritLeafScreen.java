@@ -26,6 +26,11 @@ public class WritLeafScreen extends Screen {
     }
 
     @Override
+    protected void init() {
+        com.jams.relicforge.client.UiSounds.page(0.8f, 0.5f); // the leaf held up
+    }
+
+    @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g);
         WritDemo.leaf(GuiCanvas.fills(g), (width - W) / 2, (height - H) / 2, W, H, kind, writ, chamber, word);

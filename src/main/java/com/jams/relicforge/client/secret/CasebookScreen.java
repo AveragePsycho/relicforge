@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.secret;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.secret.Evidence;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -126,15 +127,19 @@ public class CasebookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        int was = page;
         page = Math.max(0, Math.min(pages() - 1, page - (int) Math.signum(delta)));
+        if (page != was) UiSounds.page(1.1f, 0.4f);
         return true;
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (my > top && my < top + H) {
+            int was = page;
             if (mx < left + W / 2) page = Math.max(0, page - 1);
             else page = Math.min(pages() - 1, page + 1);
+            if (page != was) UiSounds.page(1.1f, 0.4f);
             return true;
         }
         return super.mouseClicked(mx, my, button);

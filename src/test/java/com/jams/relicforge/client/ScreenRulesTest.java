@@ -25,7 +25,8 @@ import org.junit.jupiter.api.Test;
  *   <li>{@code isPauseScreen()} is overridden (to false) in the screen or a Relicforge screen it extends; container
  *       screens are already false.</li>
  *   <li>The class comment says which family the screen belongs to: "Instrument" or "Document".</li>
- *   <li>Presses sound through {@code UiSounds}, in the screen or a Relicforge screen it extends.</li>
+ *   <li>Presses sound through {@code UiSounds}, in the screen or a Relicforge screen it extends (a {@code FitButton}
+ *       plays it itself).</li>
  * </ul>
  *
  * {@link #ALLOWED} lists files that still break a rule; it may only shrink. A listed file that now keeps the rule fails
@@ -49,15 +50,10 @@ class ScreenRulesTest {
                     "workshop/PatternBenchScreen.java", "workshop/SoulScreen.java", "workshop/WireScreen.java",
                     "workshop/WorkshopScreen.java"),
             Rule.VANILLA_BUTTON, Set.of(),
-            Rule.PAUSES, Set.of(
-                    "advancement/BinderScreen.java"),
+            Rule.PAUSES, Set.of(),
             Rule.FAMILY, Set.of(),
             Rule.SOUND, Set.of(
-                    "ChoiceScreen.java", "advancement/BinderScreen.java", "alchemy/AthanorScreen.java",
-                    "backrooms/LeaveScreen.java", "guide/GuideScreen.java", "leaf/MarginScreen.java",
-                    "pocket/PickerScreen.java", "pocket/PocketScreen.java", "rune/WritLeafScreen.java",
-                    "secret/CasebookScreen.java", "secret/IncidentBoardScreen.java", "secret/SealPanelScreen.java",
-                    "workshop/PatternBenchScreen.java"));
+                    "secret/IncidentBoardScreen.java", "secret/SealPanelScreen.java"));
 
     private static final Pattern HEX = Pattern.compile("\\b0[xX][0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\\b");
     private static final Pattern EXTENDS = Pattern.compile("\\bclass\\s+\\w+(?:<[^>]*>)?\\s+extends\\s+([\\w.]+)");
@@ -136,7 +132,7 @@ class ScreenRulesTest {
             case VANILLA_BUTTON -> s.code().contains("Button.builder");
             case PAUSES -> !inLine(s, all, Pattern.compile("boolean\\s+isPauseScreen\\s*\\(")) && !top(s, all).endsWith("AbstractContainerScreen");
             case FAMILY -> !Pattern.compile("\\b(Instrument|Document) family\\b").matcher(s.text()).find();
-            case SOUND -> !inLine(s, all, Pattern.compile("\\bUiSounds\\."));
+            case SOUND -> !inLine(s, all, Pattern.compile("\\bUiSounds\\.|\\bnew FitButton\\("));
         };
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.advancement;
 
+import com.jams.relicforge.client.UiSounds;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.DisplayInfo;
@@ -112,7 +113,7 @@ public class BinderScreen extends AdvancementsScreen {
         if (!opened) {
             opened = true;
             if (ours() != null) play(SoundEvents.ARMOR_EQUIP_CHAIN, 1.7f, 0.5f);
-            play(SoundEvents.BOOK_PAGE_TURN, 0.9f, 0.8f);
+            UiSounds.page(0.9f, 0.8f);
         }
     }
 
@@ -140,7 +141,7 @@ public class BinderScreen extends AdvancementsScreen {
     @Override
     public void onSelectedTabChanged(@Nullable Advancement tab) {
         super.onSelectedTabChanged(tab);
-        if (opened && !replaying && tab != null && tab != selected) play(SoundEvents.BOOK_PAGE_TURN, 1.0f + (float) Math.random() * 0.15f, 0.8f);
+        if (opened && !replaying && tab != null && tab != selected) UiSounds.page(1.0f + (float) Math.random() * 0.15f, 0.8f);
         selected = tab;
     }
 
@@ -344,5 +345,11 @@ public class BinderScreen extends AdvancementsScreen {
 
     private void play(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+    }
+
+    /** Plan 08, house rule 5: the world keeps running behind the binder, in single player as in multiplayer. */
+    @Override
+    public boolean isPauseScreen() {
+        return false;
     }
 }

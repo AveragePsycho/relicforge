@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.pocket;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.pocket.PocketFacets;
 import com.jams.relicforge.core.pocket.PocketFacets.Facet;
@@ -816,6 +817,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                 chips.add(sugg.get(i).chip());
                 search.setValue("");
                 refilter();
+                UiSounds.click(1f, 0.25f);
                 return true;
             }
         }
@@ -824,6 +826,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             for (Drawer d : Drawer.values()) {
                 if (in(mx, my, optionRow(i++))) {
                     send(PocketMenu.Action.AUTO_STOW, ItemStack.EMPTY, d.ordinal(), !ClientPocket.stows(d), "");
+                    UiSounds.click(1f, 0.25f);
                     return true;
                 }
             }
@@ -831,6 +834,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                 String st = PocketSpend.REMEMBERABLE.get(k);
                 if (in(mx, my, optionRow(i + 1 + k))) {
                     send(PocketMenu.Action.REMEMBER, ItemStack.EMPTY, 0, !ClientPocket.remembers(st), st);
+                    UiSounds.click(1f, 0.25f);
                     return true;
                 }
             }
@@ -845,6 +849,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             if (in(mx, my, cx, topPos + ROW_Y + 2, w, 7)) {
                 chips.remove(i);
                 refilter();
+                UiSounds.click(1f, 0.25f);
                 return true;
             }
             cx += w + 2;
@@ -853,6 +858,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             search.setFocused(true);
             setFocused(search);
             if (button == 1) search.setValue("");
+            UiSounds.click(1.2f, 0.2f);
             return search.mouseClicked(Math.max(mx, search.getX()), my, 0) || true;
         }
         search.setFocused(false);
@@ -863,6 +869,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             if (in(mx, my, leftPos + 10 + i * (tw + 3), topPos + TAB_Y, tw, TAB_H)) {
                 if (button == 1) send(PocketMenu.Action.AUTO_STOW, ItemStack.EMPTY, all[i].ordinal(), !ClientPocket.stows(all[i]), "");
                 else setDrawer(all[i]);
+                UiSounds.click(1f, 0.25f);
                 return true;
             }
         }
@@ -870,14 +877,17 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             CABINET.put(drawer, in(mx, my, toggleRect(1)));
             scroll = 0;
             refilter();
+            UiSounds.click(1f, 0.25f);
             return true;
         }
         if (in(mx, my, leftPos + STOW_X, topPos + ROW_Y, STOW_W, ROW_H)) {
             send(PocketMenu.Action.STOW_ALL, ItemStack.EMPTY, 0, false, "");
+            UiSounds.click(1f, 0.25f);
             return true;
         }
         if (in(mx, my, leftPos + OPTIONS_X, topPos + ROW_Y, OPTIONS_W, ROW_H)) {
             options = !options;
+            UiSounds.click(1f, 0.25f);
             return true;
         }
         if (in(mx, my, leftPos + PANE_X, topPos + PANE_Y, PANE_W, PANE_H) && paneClick(mx, my, button)) return true;

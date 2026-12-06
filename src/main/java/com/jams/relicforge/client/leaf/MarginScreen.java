@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.leaf;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.client.guide.GuiCanvas;
 import com.jams.relicforge.core.leaf.margin.MarginView;
 import com.jams.relicforge.network.MarginActionPacket;
@@ -82,6 +83,8 @@ public class MarginScreen extends Screen {
             return true;
         }
         if (key == 256 && view.escape()) return true;
+        // Letters, digits and space type into the search, so the inventory key types too instead of closing.
+        if (key >= 32 && key <= 96) return true;
         return super.keyPressed(key, scan, mods);
     }
 
@@ -106,9 +109,9 @@ public class MarginScreen extends Screen {
                 case RUBRIC -> { s = SoundEvents.VILLAGER_WORK_CARTOGRAPHER; pitch = 0.7f; volume = 0.5f; }
                 case SEAL -> { s = SoundEvents.HONEYCOMB_WAX_ON; pitch = 0.8f; volume = 0.7f; }
                 case ERASE -> { s = SoundEvents.BRUSH_GENERIC; pitch = 1.2f; volume = 0.6f; }
-                case REFUSE -> { s = SoundEvents.UI_BUTTON_CLICK.value(); pitch = 0.5f; volume = 0.25f; }
-                case OPEN -> { s = SoundEvents.BOOK_PAGE_TURN; pitch = 0.9f; volume = 0.6f; }
-                default -> { s = SoundEvents.UI_BUTTON_CLICK.value(); pitch = 1.4f; volume = 0.3f; }
+                case REFUSE -> { UiSounds.click(0.5f, 0.25f); continue; }
+                case OPEN -> { UiSounds.page(0.9f, 0.6f); continue; }
+                default -> { UiSounds.click(1.4f, 0.3f); continue; }
             }
             mc.getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
         }

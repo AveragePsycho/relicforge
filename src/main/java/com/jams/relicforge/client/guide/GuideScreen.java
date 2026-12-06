@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.guide;
 
+import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.guide.GuideBook;
 import com.jams.relicforge.core.guide.GuideView;
 import net.minecraft.client.Minecraft;
@@ -68,7 +69,7 @@ public class GuideScreen extends Screen {
     }
 
     private void pageSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1f));
+        UiSounds.page(1f, 0.25f);
     }
 
     private void turn(int d) {
