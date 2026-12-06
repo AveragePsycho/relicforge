@@ -41,18 +41,30 @@ PASSABLE = {'minecraft:air', 'minecraft:ladder', 'minecraft:scaffolding'}
 
 
 class Roles:
-    def __init__(self, field, trim, structure, accent, worn, rubble, shelf, sconce, glow, props, setpiece=None, rooms=None):
-        self.field, self.trim, self.accent, self.worn, self.glow, self.props = field, trim, accent, worn, glow, props
+    def __init__(self, field, trim, structure, accent, worn, rubble, shelf, sconce, glow, props, setpiece=None, rooms=None,
+                 lamp=None, border=None, lintel=None, kinds=None, wear=0.06):
+        self.field, self.trim, self.accent, self.worn, self.props = field, trim, accent, worn, props
+        self.glow = glow or accent            # a medallion's centre
+        self.lamp = lamp or st('lantern', hanging='true', waterlogged='false')   # what hangs on a lamp's chain
+        self.border = border                  # (x, z, room) -> state for the floor's border ring, or None for structure
+        self.lintel = lintel                  # the state in the middle of every door's lintel, or None for structure
+        self.kinds = kinds                    # (room, kinds dict) -> None, to change a room's ceiling/floor kinds
+        self.wear = wear                      # the share of field blocks worn
         self.structure = structure            # axis ('x' | 'y' | 'z') -> state
         self.rubble, self.shelf = rubble, shelf  # slab block names
-        self.sconce = sconce                  # facing -> state
+        self.sconce = sconce                  # facing -> state, or None for no light over the doors
         self.setpiece = setpiece              # (room) -> None
         self.rooms = rooms or {}              # room name -> {'ceiling': ..., 'floor': ...} overrides
 
 
+# Relicforge blocks that are only building material, not something to reach or read.
+BUILDING = {'relicforge:backrooms_wallpaper', 'relicforge:backrooms_carpet', 'relicforge:backrooms_ceiling',
+            'relicforge:fluorescent_panel'}
+
+
 def element(s):
     n = s[0]
-    if n == MASS[0]:
+    if n == MASS[0] or n in BUILDING:
         return False
     if n.startswith('relicforge:'):
         return True
@@ -199,8 +211,8 @@ class Architecture:
                 for a in range(-2, 3):
                     lx, lz = bx + ax * a, bz + az * a
                     if self.interior(lx, lz):
-                        self.put(lx, y + 3, lz, R.structure(axis))
-                if sconces:
+                        self.put(lx, y + 3, lz, R.lintel if a == 0 and R.lintel else R.structure(axis))
+                if sconces and R.sconce:
                     self.put(x + 2 * ix, y + 3, z + 2 * iz, R.sconce(_name((ix, iz))))
 
     def pilasters(self):
@@ -276,7 +288,7 @@ class Architecture:
                 for z in range(1, sz - 1):
                     ex, ez = x in (1, sx - 2), z in (1, sz - 2)
                     if ex or ez:
-                        s = R.structure('y' if ex and ez else 'z' if ex else 'x')
+                        s = R.border(x, z, self) if R.border else R.structure('y' if ex and ez else 'z' if ex else 'x')
                         lay(x, z, s)
                         self.laid.add(s)
         if kind == 'runner':
@@ -348,6 +360,11 @@ class Architecture:
     def hang(self, x, z, drop):
         if not self.interior(x, z):
             return False
+        if not self.wing.hang:      # a wing lit by ceiling panels: set one into the ceiling, clear of the beams
+            if self.cells[x, self.sy - 2, z] == AIR and self.cells[x, self.sy - 1, z] == self.wing.ceiling:
+                self.cells[x, self.sy - 1, z] = self.wing.light
+                return True
+            return False
         y = self.sy - 2
         while y > 1 and self.cells[x, y, z] != AIR and not element(self.cells[x, y, z]):   # under a beam
             y -= 1
@@ -355,7 +372,7 @@ class Architecture:
         if bottom >= y or bottom < 2:
             bottom = y - 1
         cells = [(x, h, z, st('chain', axis='y')) for h in range(bottom + 1, y + 1)]
-        cells.append((x, bottom, z, st('lantern', hanging='true', waterlogged='false')))
+        cells.append((x, bottom, z, self.wing.roles.lamp))
         return bottom >= 2 and self.put_all(cells)
 
     def wear(self, amount=0.06):
@@ -395,7 +412,9 @@ class Architecture:
             m = min(self.sx, self.sz)
             ceiling = 'trussed' if self.sy >= 11 and m >= 11 else 'coffered' if m >= 13 else 'stepped' if m >= 11 else 'beamed'
             floor = 'inlay' if arena else 'runner' if len(mains) >= 2 else 'inlay' if min(self.sx, self.sz) >= 11 else 'border'
-        k = {'ceiling': ceiling, 'floor': floor, 'small': small, 'arena': arena, 'sconces': True}
+        k = {'ceiling': ceiling, 'floor': floor, 'small': small, 'arena': arena, 'sconces': not self.name.startswith('puzzle_lamps')}
+        if self.wing.roles.kinds:
+            self.wing.roles.kinds(self, k)
         k.update(self.wing.roles.rooms.get(self.name, {}))
         return k
 
@@ -415,7 +434,7 @@ class Architecture:
         if not k['small'] and not k['arena']:
             self.niches()
         self.lights()
-        self.wear()
+        self.wear(self.wing.roles.wear)
         self.check()
 
     def check(self):
