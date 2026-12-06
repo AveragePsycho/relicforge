@@ -463,7 +463,7 @@ WINGS = [
           st('waxed_cut_copper'), st('iron_block'), st('sea_lantern'), [barrel(), st('chain', axis='y'), st('anvil', facing='north')],
           roles=suites.BALLAST), ballast),
     (Wing('ablative', [(st('polished_deepslate'), 0.5), (st('deepslate_tiles'), 0.3), (st('iron_block'), 0.2)], st('deepslate_tiles'),
-          st('deepslate_tiles'), st('verdant_froglight'), [st('anvil', facing='east'), barrel(), st('iron_block')]), press_line),
+          st('deepslate_tiles'), st('verdant_froglight'), [st('anvil', facing='east'), barrel(), st('iron_block')], roles=suites.ABLATIVE), press_line),
     (Wing('refiling', [(st('black_concrete'), 0.6), (mod('backrooms_wallpaper'), 0.4)], mod('backrooms_carpet'), mod('backrooms_ceiling'),
           mod('fluorescent_panel'), [barrel(), st('chiseled_bookshelf', facing='north', slot_0_occupied='false', slot_1_occupied='false',
                                                   slot_2_occupied='false', slot_3_occupied='false', slot_4_occupied='false', slot_5_occupied='false')],
