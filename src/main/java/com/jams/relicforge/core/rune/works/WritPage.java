@@ -56,13 +56,20 @@ public final class WritPage {
      */
     public record State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
                         boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great, Stencil stencil,
-                        Map<Long, Integer> vessels) {
+                        Map<Long, Integer> vessels, Map<Long, Stroke> ghosts) {
         public State {
             wall = Set.copyOf(wall);
             cut = Map.copyOf(cut);
             glyphs = Map.copyOf(glyphs);
             great = Set.copyOf(great);
             vessels = Map.copyOf(vessels);
+            ghosts = Map.copyOf(ghosts);
+        }
+
+        public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
+                     boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great, Stencil stencil,
+                     Map<Long, Integer> vessels) {
+            this(block, wall, cut, glyphs, seal, tier, beats, holding, mine, trace, gutter, verdict, great, stencil, vessels, Map.of());
         }
 
         public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
@@ -247,6 +254,10 @@ public final class WritPage {
             char l = look(s.glyphs().get(k), s.tier());
             cells.add(cell(k) + "," + (s.great().contains(k) ? Character.toUpperCase(l) : l) + "," + st.encode());
         });
+        // A grand rubbing's glyphs, faint in the cells still bare, to trace by hand.
+        s.ghosts().forEach((k, st) -> {
+            if (!s.shown().containsKey(k) && !s.cut().containsKey(k)) cells.add(cell(k) + ",g," + st.encode());
+        });
         int quill = at >= 0 ? steps.get(at).quill() : 0;
         // Each beat's cell, and its flask's grade and cooling, which colour its thread.
         for (int i = 0; i <= at; i++) {
@@ -263,6 +274,7 @@ public final class WritPage {
         boolean whole = there == null && "1".equals(view.get(WHOLE_FACE)) && faceFree(s, picked);
         // A Stencil with ink shows a guttering glyph's shape faintly, to trace.
         Stroke ghost = picked != null && picked.equals(s.gutter()) && s.stencil() != null && s.stencil().ink() > 0 ? s.cut().get(picked) : null;
+        if (ghost == null && picked != null && there == null) ghost = s.ghosts().get(picked);
         side.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), ghost == null ? List.of() : List.of(ghost.encode()),
                 whole || holder != null && s.great().contains(holder) ? 88 : 76, edit && picked != null && there == null)
                 .with("writ", true).with("look", there == null ? "" : String.valueOf(look(s.glyphs().get(holder), s.tier()))));

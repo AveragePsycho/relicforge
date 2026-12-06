@@ -762,6 +762,15 @@ public class PanelScreen extends Screen {
             char look = Character.toLowerCase(raw);
             double span = big ? cell * 2 : cell;
             double[] c0 = box.corner(at[0], at[1]), mid = big ? new double[] {c0[0] + cell, c0[1] + cell} : box.centre(at[0], at[1]);
+            if (look == 'g') {
+                // A rubbing's glyph to trace: its line alone, faint, with no cartouche.
+                double[] gf = com.jams.relicforge.core.rune.works.WritPage.fit(st, com.jams.relicforge.core.rune.works.GlyphArt.INSET_FIT);
+                path(g, h -> {
+                    double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
+                    return new double[] {c0[0] + (gf[0] + uv[0] * gf[2]) * span, c0[1] + (gf[1] + uv[1] * gf[2]) * span};
+                }, st.points(), Math.max(0.8f, groove * 0.6f), 0x50E8D8B0, 0);
+                continue;
+            }
             int lit = switch (look) {
                 case 'x' -> 0xFF8A8070;
                 case 'd' -> 0xFF8E3A2A;

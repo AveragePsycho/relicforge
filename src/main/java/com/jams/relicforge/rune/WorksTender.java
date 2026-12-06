@@ -21,7 +21,8 @@ import java.util.Map;
 
 /**
  * A Tender at work (design automation/writ-language, "The Tender"): its quill's hand is a fault on a writ-language writ in
- * range instead of a stack. Take seeks the worst fault left (cracked, then hottest, then weathering copper); Is reads it
+ * range instead of a stack. Take seeks the worst fault left (cracked, then hottest, then weathering copper), or with a
+ * numeral the worst of one kind (I cracked, II hot, III copper); Is reads it
  * against a Hot, Cracked or Copper mark; Deed I mends it (recuts a cracked glyph along its carver's own stroke, waxes
  * copper), Deed II cools a hot one; Give lets it go. Each fix costs Mana and one of the charges a relic shard from its
  * Intake buys. A mote crosses from the Tender to the fault as it's fixed.
@@ -104,7 +105,10 @@ final class WorksTender {
 
         @Override
         public Fault take(int port) {
-            return left.isEmpty() ? null : left.remove(0);
+            // Seek: Take alone takes the worst fault left; Take I, II or III the worst cracked, hot or weathering one.
+            String want = port == 1 ? CRACKED : port == 2 ? HOT : port == 3 ? COPPER : null;
+            for (int i = 0; i < left.size(); i++) if (want == null || left.get(i).kind().equals(want)) return left.remove(i);
+            return null;
         }
 
         @Override

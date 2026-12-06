@@ -683,7 +683,16 @@ public final class WritService {
         return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, grand ? GrandLang.BEATS : beats(tier),
                 InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player), trace,
                 GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null, w == null ? Set.of() : w.great,
-                stencil(player, f.kind(), tier), m == null || f.which() != 0 ? Map.of() : m.vessels);
+                stencil(player, f.kind(), tier), m == null || f.which() != 0 ? Map.of() : m.vessels, langGhosts(f));
+    }
+
+    /** A grand rubbing's glyphs for this wall, to trace (empty for none). */
+    private static Map<Long, Stroke> langGhosts(Found f) {
+        if (f.ins().stencil == null) return Map.of();
+        BlockPos anchor = f.which() == 0 ? f.keyPos() : f.anchor();
+        Direction side = f.which() == 0 ? f.keyFace() : f.side();
+        for (Writ s : f.ins().stencil) if (s.lang && s.side == side && s.anchor.equals(anchor)) return s.cells;
+        return Map.of();
     }
 
     // --- the Writ Stencil (design automation/writ-language) --------------------------------------------
