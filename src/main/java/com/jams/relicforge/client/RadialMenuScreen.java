@@ -1,5 +1,6 @@
 package com.jams.relicforge.client;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.emblem.Seats;
@@ -366,7 +367,7 @@ public class RadialMenuScreen extends Screen {
             }
             int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
             String num = String.valueOf((i + 1) % 10);
-            int colour = slots[i].selected() ? 0xFFFFD24A : i == hovered ? 0xFFFFFFFF : stack.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C;
+            int colour = slots[i].selected() ? 0xFFFFD24A : i == hovered ? ForgeKit.WHITE : stack.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C;
             g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, colour, true);
         }
 
@@ -406,10 +407,10 @@ public class RadialMenuScreen extends Screen {
         int x0 = cx - (k * 4 - 1) / 2;
         for (int m = 0; m < k; m++) {
             RelicGenome gm = ClientCoreState.genome(Seats.seat(slot, m));
-            int c = 0xFF000000 | RankColours.of(gm, 0x8A7A60);
-            if (m != pick) c = ForgeFrame.mix(c, 0xFF000000, 0.5);
+            int c = ForgeKit.BLACK | RankColours.of(gm, 0x8A7A60);
+            if (m != pick) c = ForgeFrame.mix(c, ForgeKit.BLACK, 0.5);
             g.fill(x0 + m * 4 - (m == pick ? 1 : 0), y - (m == pick ? 1 : 0), x0 + m * 4 + 3 + (m == pick ? 1 : 0), y + 3 + (m == pick ? 1 : 0),
-                    m == pick ? 0xFFFFF4D8 : 0xFF120D09);
+                    m == pick ? 0xFFFFF4D8 : ForgeFrame.FIELD);
             g.fill(x0 + m * 4, y, x0 + m * 4 + 3, y + 3, c);
         }
     }
@@ -455,7 +456,7 @@ public class RadialMenuScreen extends Screen {
             }
             int[] q = RadialArt.at(fl, m, k, fl.numberRadius() + RadialArt.PUSH * fanPush[m], fan.turn());
             String num = String.valueOf(m + 1);
-            int c = members[m].selected() ? 0xFFFFD24A : m == hoveredMember ? 0xFFFFFFFF : 0xFFB8AE9C;
+            int c = members[m].selected() ? 0xFFFFD24A : m == hoveredMember ? ForgeKit.WHITE : 0xFFB8AE9C;
             g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, c, true);
         }
         hub(g, fl, info);
@@ -543,7 +544,7 @@ public class RadialMenuScreen extends Screen {
         ForgeFrame.plaque(g::fill, x, y, w, h, accent);
         int ty = y + 5;
         for (int i = 0; i < top.size(); i++, ty += 10) {
-            g.drawCenteredString(font, top.get(i), x + w / 2, ty, i == 0 ? 0xFFFFFFFF : ForgeFrame.INK);
+            g.drawCenteredString(font, top.get(i), x + w / 2, ty, i == 0 ? ForgeKit.WHITE : ForgeFrame.INK);
         }
         if (!hint.isEmpty()) ForgeFrame.rule(g::fill, x + 8, x + w - 8, ty + 1);
         ty += 5;

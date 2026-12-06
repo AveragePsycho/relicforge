@@ -1,5 +1,7 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeFrame;
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.ui.FitButton;
 import com.jams.relicforge.client.vfx.ScreenFx;
@@ -196,7 +198,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
     /** The wheel: a plaque across the panel with three faces showing, the middle one framed, spinning to a stop. */
     private void drawWheel(GuiGraphics g, double t) {
         int w = Math.min(panelW - 20, 210), h = 46, x = px + (panelW - w) / 2, y = py + (panelH - h) / 2 - 10;
-        g.fill(px, py, px + panelW, py + panelH, 0x90000000);
+        g.fill(px, py, px + panelW, py + panelH, ForgeKit.shade(0x90));
         com.jams.relicforge.core.ui.ForgeFrame.window(g::fill, x, y, w, h, 516);
         double pos = position(t);
         int cell = 70, cx = x + w / 2, cy = y + h / 2 - 4;

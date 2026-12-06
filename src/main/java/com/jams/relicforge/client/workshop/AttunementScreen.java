@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.core.emblem.AttunementGame;
 import com.jams.relicforge.core.relic.Rarity;
@@ -45,7 +46,7 @@ public class AttunementScreen extends MinigameScreen {
         this.game = new AttunementGame(open.rings(), RelicContent.synergies(), open.widen() * window, open.seed());
         this.flash = new int[game.rings()];
         this.view = new com.jams.relicforge.core.workshop.view.AttunementView(open.seed());
-        this.metal = 0xFF000000 | EmblemNbt.metalColour(open.metal());
+        this.metal = ForgeKit.BLACK | EmblemNbt.metalColour(open.metal());
         panelW = 320;
         panelH = 262;
     }
@@ -192,7 +193,7 @@ public class AttunementScreen extends MinigameScreen {
     private int rankColour(int ring) {
         Rarity r = Rarity.values()[Math.max(0, Math.min(Rarity.values().length - 1, open.rings().get(Math.min(ring, open.rings().size() - 1)).rank()))];
         Integer c = RelicItem.color(r).getColor();
-        return 0xFF000000 | (c == null ? 0xFFFFFF : c);
+        return ForgeKit.BLACK | (c == null ? 0xFFFFFF : c);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.jams.relicforge.client.secret;
 
+import com.jams.relicforge.core.ui.ForgeFrame;
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.secret.Board;
 import com.jams.relicforge.core.secret.Evidence;
 import com.jams.relicforge.core.secret.FloorPlan;
@@ -371,8 +373,8 @@ public class IncidentBoardScreen extends Screen {
     /** The Floor Plan: a blueprint of the Premises, one room per seal. */
     private void drawPlan(GuiGraphics g) {
         g.fill(cx0, cy0, cx1, cy1, 0xFF1E3A66);
-        for (int x = cx0; x < cx1; x += 8) g.fill(x, cy0, x + 1, cy1, 0x30FFFFFF);
-        for (int y = cy0; y < cy1; y += 8) g.fill(cx0, y, cx1, y + 1, 0x30FFFFFF);
+        for (int x = cx0; x < cx1; x += 8) g.fill(x, cy0, x + 1, cy1, ForgeKit.light(0x30));
+        for (int y = cy0; y < cy1; y += 8) g.fill(cx0, y, cx1, y + 1, ForgeKit.light(0x30));
         List<FloorPlan.Room> rooms = data.plan();
         int n = rooms.size();
         if (n == 0) return;
@@ -501,7 +503,7 @@ public class IncidentBoardScreen extends Screen {
                 int lx = x + cx * u + u / 2 - 1, ly = y + cy * u + u / 2 - 1;
                 if (k < r.lit()) {
                     g.fill(lx - 1, ly - 1, lx + 3, ly + 3, 0x40FFD27A);
-                    g.fill(lx, ly, lx + 2, ly + 2, 0xFFFFD27A);
+                    g.fill(lx, ly, lx + 2, ly + 2, ForgeFrame.VALUE);
                 } else g.fill(lx, ly, lx + 2, ly + 2, ink ? 0xFF3A4A68 : 0x60C8D8F0);
                 k++;
             }
@@ -542,7 +544,7 @@ public class IncidentBoardScreen extends Screen {
             int x = cx0 + 6 + (i % cols) * (CW + 8), y = cy0 + 6 + (i / cols) * (CH + 8);
             if (p.isNote()) CardArt.note(g, font, p, x, y, CW, CH, false);
             else CardArt.card(g, font, p.card, x, y, CW, CH, data.roll(), b, false);
-            if (data.crew() && mx >= x && mx < x + CW && my >= y && my < y + CH) g.fill(x, y, x + CW, y + CH, 0x40FFFFFF);
+            if (data.crew() && mx >= x && mx < x + CW && my >= y && my < y + CH) g.fill(x, y, x + CW, y + CH, ForgeKit.light(0x40));
         }
         if (data.crew() && !b.drawer.isEmpty())
             CardArt.small(g, font, Component.translatable("relicforge.secret.board.drawer_hint").getString(), (cx0 + cx1) / 2, cy1 - 8, 0xFFB0A080);

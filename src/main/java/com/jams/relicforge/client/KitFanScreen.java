@@ -1,5 +1,6 @@
 package com.jams.relicforge.client;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.sundry.SundryGenome;
 import com.jams.relicforge.core.ui.RadialArt;
 import com.jams.relicforge.network.KitUsePacket;
@@ -137,7 +138,7 @@ public class KitFanScreen extends Screen {
             if (!s.isEmpty()) g.renderItemDecorations(font, s, p[0] - 8, p[1] - 8);
             int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
             String num = String.valueOf(i + 1);
-            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, i == hovered ? 0xFFFFFFFF : s.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C, true);
+            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, i == hovered ? ForgeKit.WHITE : s.isEmpty() ? 0xFF6A6058 : 0xFFB8AE9C, true);
         }
         // The hub: the pointed-at sundry large, its name under the ring.
         ItemStack shown = hovered >= 0 ? ClientCoreState.kit(hovered) : ItemStack.EMPTY;
@@ -151,7 +152,7 @@ public class KitFanScreen extends Screen {
         }
         g.pose().popPose();
         if (!shown.isEmpty()) {
-            g.drawCenteredString(font, shown.getHoverName(), cx, l.plaqueY() + 4, 0xFFFFFFFF);
+            g.drawCenteredString(font, shown.getHoverName(), cx, l.plaqueY() + 4, ForgeKit.WHITE);
         } else if (hovered < 0 && allEmpty()) {
             g.drawCenteredString(font, Component.translatable("screen.relicforge.kit.empty"), cx, l.plaqueY() + 4, 0xFF8A7A60);
         }

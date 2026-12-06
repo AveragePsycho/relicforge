@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.panel;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Slate;
@@ -236,7 +237,7 @@ public class PanelScreen extends Screen {
     private void frame(GuiGraphics g) {
         int x = left, y = top, r = left + W;
         ForgeFrame.window(g::fill, x, y, W, panelH, panel.subject().hashCode());
-        int accent = 0xFF000000 | panel.accent();
+        int accent = ForgeKit.BLACK | panel.accent();
         Component t = title.copy().withStyle(Style.EMPTY.withColor(panel.accent()));
         g.drawCenteredString(font, t, x + W / 2, y + 9, accent);
         int tw = font.width(t) / 2 + 8;
@@ -253,7 +254,7 @@ public class PanelScreen extends Screen {
             boolean sel = i == tab, over = mx >= x && mx < x + w && my >= y && my < y + TAB_H;
             g.fill(x, y, x + w, y + TAB_H, sel ? PLATE_HOVER : over ? PLATE : 0xFF231912);
             g.renderOutline(x, y, w, TAB_H, sel ? BRASS : BRASS_DARK);
-            if (sel) g.fill(x + 1, y + TAB_H - 2, x + w - 1, y + TAB_H - 1, 0xFF000000 | panel.accent());
+            if (sel) g.fill(x + 1, y + TAB_H - 2, x + w - 1, y + TAB_H - 1, ForgeKit.BLACK | panel.accent());
             g.drawCenteredString(font, name, x + w / 2, y + 4, sel ? BRASS_LIGHT : MUTED);
             x += w + 3;
         }
@@ -266,7 +267,7 @@ public class PanelScreen extends Screen {
         if (content <= view) return;
         int x = left + W - 6, h = Math.max(12, view * view / content);
         int y = bodyTop + (view - h) * scroll / Math.max(1, content - view);
-        g.fill(x, bodyTop, x + 2, bodyBottom, 0x30000000);
+        g.fill(x, bodyTop, x + 2, bodyBottom, ForgeKit.shade(0x30));
         g.fill(x, y, x + 2, y + h, BRASS);
     }
 
@@ -279,13 +280,13 @@ public class PanelScreen extends Screen {
         float h = hover.merge(key, 0f, (a, b) -> a);
         h += ((over ? 1 : 0) - h) * 0.35f;
         hover.put(key, h);
-        int accent = 0xFF000000 | panel.accent();
+        int accent = ForgeKit.BLACK | panel.accent();
         switch (w.kind()) {
             case Widgets.HEADING -> {
                 Component t = text(w.prop("text"));
                 int tw = fit(g, t, p.x(), p.y() + 2, p.w(), BRASS_LIGHT, false, true, key) + 4;
                 g.fill(p.x() + tw, p.y() + 6, p.x() + p.w(), p.y() + 7, BRASS_DARK);
-                g.fill(p.x() + tw, p.y() + 7, p.x() + p.w(), p.y() + 8, 0x14FFFFFF);
+                g.fill(p.x() + tw, p.y() + 7, p.x() + p.w(), p.y() + 8, ForgeKit.light(0x14));
             }
             case Widgets.COLUMN -> {
                 if (w.bool("card", false)) card(g, p, w);
@@ -306,11 +307,11 @@ public class PanelScreen extends Screen {
             }
             case Widgets.PIPS -> {
                 int n = (int) w.num("count", 0), at = (int) w.num("at", 0), step = PanelLayout.PIP + PanelLayout.PIP_GAP;
-                int per = Math.max(1, (p.w() + PanelLayout.PIP_GAP) / step), color = 0xFF000000 | (int) w.num("color", panel.accent());
+                int per = Math.max(1, (p.w() + PanelLayout.PIP_GAP) / step), color = ForgeKit.BLACK | (int) w.num("color", panel.accent());
                 for (int i = 0; i < n; i++) {
                     int x = p.x() + (i % per) * step, y = p.y() + (i / per) * step;
                     g.fill(x, y, x + PanelLayout.PIP, y + PanelLayout.PIP, i < at ? color : 0xFF2A2018);
-                    if (i < at) g.fill(x, y, x + PanelLayout.PIP, y + 1, 0x50FFFFFF);
+                    if (i < at) g.fill(x, y, x + PanelLayout.PIP, y + 1, ForgeKit.light(0x50));
                     else g.renderOutline(x, y, PanelLayout.PIP, PanelLayout.PIP, BRASS_DARK);
                 }
             }
@@ -331,7 +332,7 @@ public class PanelScreen extends Screen {
                 g.fill(bx, by, bx + 10, by + 10, FIELD);
                 g.renderOutline(bx, by, 10, 10, enabled ? BRASS : BRASS_DARK);
                 if (on) g.fill(bx + 2, by + 2, bx + 8, by + 8, enabled ? accent : MUTED);
-                fit(g, text(w.prop("text")), bx + 15, p.y() + 4, p.w() - 15, enabled ? lerp(INK, 0xFFFFFFFF, h) : MUTED, false, false, key);
+                fit(g, text(w.prop("text")), bx + 15, p.y() + 4, p.w() - 15, enabled ? lerp(INK, ForgeKit.WHITE, h) : MUTED, false, false, key);
             }
             case Widgets.SLIDER -> slider(g, p, w, enabled, h, accent);
             case Widgets.INPUT -> input(g, p, w, enabled, h, now);
@@ -340,7 +341,7 @@ public class PanelScreen extends Screen {
                 float f = fill.merge(key, (float) target, (a, b) -> a);
                 f += ((float) target - f) * 0.2f;
                 fill.put(key, f);
-                int color = 0xFF000000 | (int) w.num("color", panel.accent());
+                int color = ForgeKit.BLACK | (int) w.num("color", panel.accent());
                 g.fill(p.x(), p.y() + 2, p.x() + p.w(), p.y() + p.h() - 2, FIELD);
                 g.fillGradient(p.x() + 1, p.y() + 3, p.x() + 1 + (int) ((p.w() - 2) * f), p.y() + p.h() - 3, color, darken(color));
                 g.renderOutline(p.x(), p.y() + 2, p.w(), p.h() - 4, BRASS_DARK);
@@ -421,7 +422,7 @@ public class PanelScreen extends Screen {
             TextureAtlasSprite sprite = minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
             g.blit(x, y, 0, side, side, sprite);
         }
-        g.fillGradient(x, y, x + side, y + side, 0x30000000, 0x60000000);
+        g.fillGradient(x, y, x + side, y + side, ForgeKit.shade(0x30), ForgeKit.shade(0x60));
         g.renderOutline(x - 1, y - 1, side + 2, side + 2, w.enabled() ? BRASS : BRASS_DARK);
         double sp = Slate.SPACING * side;
         boolean writ = w.bool("writ", false);
@@ -453,7 +454,7 @@ public class PanelScreen extends Screen {
         if (w.id().equals(drawingOn) && !drawing.isEmpty()) {
             path(g, box, drawing, 2.6f, accent, 0);
             double[] last = dotAt(box, drawing.get(drawing.size() - 1));
-            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | ForgeKit.shade(0x80));
         }
         // The awl itself at the pointer: a steel tip, a brass handle.
         if (writ && w.enabled() && mx >= x && my >= y && mx < x + side && my < y + side) {
@@ -481,7 +482,7 @@ public class PanelScreen extends Screen {
         if (carved.isEmpty() || look == 'x') return;
         double t = Mth.clamp((now - cutAt.getOrDefault(w.id(), 0L)) / (double) CUT_MS, 0, 1);
         double ease = 1 - Math.pow(1 - t, 3), span = side * (0.7 + 0.3 * ease);
-        int ring = 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.lighten(accent & 0xFFFFFF, (1 - ease) * 0.6);
+        int ring = ForgeKit.BLACK | com.jams.relicforge.core.rune.works.GlyphArt.lighten(accent & 0xFFFFFF, (1 - ease) * 0.6);
         art(g, com.jams.relicforge.core.rune.works.GlyphArt.frame(look, x + (side - span) / 2, y + (side - span) / 2, span, ring));
         if (t < 1) {
             double cx = x + side / 2.0, cy = y + side / 2.0;
@@ -548,7 +549,7 @@ public class PanelScreen extends Screen {
             int x = (int) Math.round(box.x0() + (s.a() - box.minA()) * box.scale()), y = (int) Math.round(box.y0() + (s.b() - box.minB()) * box.scale());
             g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
             if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
-            g.fillGradient(x, y, x + tile, y + tile, 0x30000000, 0x60000000);
+            g.fillGradient(x, y, x + tile, y + tile, ForgeKit.shade(0x30), ForgeKit.shade(0x60));
         }
         java.util.function.Function<Hex, double[]> at = box::at;
         float groove = (float) Math.max(1.4, box.scale() * 0.05);
@@ -564,7 +565,7 @@ public class PanelScreen extends Screen {
             int mark = i < marks.size() && marks.get(i) instanceof Number n ? n.intValue() : 0;
             path(g, at, st.points(), groove + 0.8f, 0xE0140E08, 0x70FFF2D8);
             int c = switch (mark) {
-                case com.jams.relicforge.core.rune.works.Writs.LIT -> 0xFF000000 | accent;
+                case com.jams.relicforge.core.rune.works.Writs.LIT -> ForgeKit.BLACK | accent;
                 case com.jams.relicforge.core.rune.works.Writs.DIM -> 0xFF8A7448;
                 case com.jams.relicforge.core.rune.works.Writs.CRACKED -> 0xFF8E3A2A;
                 default -> 0;
@@ -589,7 +590,7 @@ public class PanelScreen extends Screen {
         if (w.id().equals(drawingOn) && !drawing.isEmpty()) {
             path(g, at, drawing, groove + 0.4f, accent, 0);
             double[] last = box.at(drawing.get(drawing.size() - 1));
-            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | ForgeKit.shade(0x80));
         }
     }
 
@@ -665,7 +666,7 @@ public class PanelScreen extends Screen {
 
     private void writGrid(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
         // Its own frame, and nothing drawn past it when it's panned.
-        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x40000000);
+        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), ForgeKit.shade(0x40));
         g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
         g.enableScissor((int) ((p.x() + 1) * uiScale), (int) ((p.y() + 1) * uiScale), (int) Math.ceil((p.x() + p.w() - 1) * uiScale),
                 (int) Math.ceil((p.y() + p.h() - 1) * uiScale));
@@ -698,7 +699,7 @@ public class PanelScreen extends Screen {
             // its cells marked faintly.
             g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
             if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
-            g.fillGradient(x, y, x + tile, y + tile, 0x10000000, 0x38000000);
+            g.fillGradient(x, y, x + tile, y + tile, ForgeKit.shade(0x10), ForgeKit.shade(0x38));
             g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x30E8DCC4);
             g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x30E8DCC4);
         }
@@ -718,8 +719,8 @@ public class PanelScreen extends Screen {
             int[] flask = flaskOf(String.valueOf(path.get(i + 1)));
             int colour = com.jams.relicforge.core.rune.works.WritPage.thread(flask[0], flask[1] / 100.0, com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
             float width = (float) (thread * com.jams.relicforge.core.rune.works.WritPage.threadWidth(flask[0]));
-            if (flask[0] >= 0) art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width * 3, colour | 0x40000000)));
-            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width, colour | 0xE0000000)));
+            if (flask[0] >= 0) art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width * 3, colour | ForgeKit.shade(0x40))));
+            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width, colour | ForgeKit.shade(0xE0))));
         }
         // Bare cells the quill crossed are wiring: a red knot on each, and each cell's first beat numbered in its corner.
         java.util.Set<String> glyphCells = new java.util.HashSet<>();
@@ -733,7 +734,7 @@ public class PanelScreen extends Screen {
             if (a == null || !numbered.add(a[0] + "," + a[1])) continue;
             if (!glyphCells.contains(a[0] + "," + a[1])) {
                 double[] c = box.centre(a[0], a[1]);
-                diamond(g, c[0], c[1], Math.max(2, cell * 0.1), 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
+                diamond(g, c[0], c[1], Math.max(2, cell * 0.1), ForgeKit.BLACK | com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
             }
             if (cell >= 14) {
                 double[] c = box.corner(a[0], a[1]);
@@ -772,9 +773,9 @@ public class PanelScreen extends Screen {
                 continue;
             }
             int lit = switch (look) {
-                case 'x' -> 0xFF8A8070;
+                case 'x' -> ForgeFrame.MUTED;
                 case 'd' -> 0xFF8E3A2A;
-                default -> 0xFF000000 | accent;
+                default -> ForgeKit.BLACK | accent;
             };
             // Its cartouche and the glyph as drawn on its slate (core.rune.works.GlyphArt, as the previews draw it).
             art(g, com.jams.relicforge.core.rune.works.GlyphArt.cartouche(look, st, c0[0], c0[1], span, accent & 0xFFFFFF));
@@ -796,14 +797,14 @@ public class PanelScreen extends Screen {
                 .forEach((from, to) -> {
                     double[] x = ends.get(from), y = ends.get(to);
                     int lc = colours.get(from);
-                    art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.1), (lc & 0xFFFFFF) | 0x38000000),
+                    art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.1), (lc & 0xFFFFFF) | ForgeKit.shade(0x38)),
                             new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.034), lc)));
                     int c1 = com.jams.relicforge.core.rune.works.WritGrid.col(from), r1 = com.jams.relicforge.core.rune.works.WritGrid.row(from);
                     int c2 = com.jams.relicforge.core.rune.works.WritGrid.col(to), r2 = com.jams.relicforge.core.rune.works.WritGrid.row(to);
                     double[] lo = box.corner(Math.min(c1, c2), Math.min(r1, r2));
                     int wcells = Math.abs(c1 - c2) + 1, hcells = Math.abs(r1 - r2) + 1;
                     g.renderOutline((int) lo[0] + 1, (int) lo[1] + 1, (int) Math.round(cell * wcells) - 2, (int) Math.round(cell * hcells) - 2,
-                            (colours.get(from) & 0xFFFFFF) | 0x70000000);
+                            (colours.get(from) & 0xFFFFFF) | ForgeKit.shade(0x70));
                 });
         // Where the quill stands at the step shown, where it went wrong, and the picked cell.
         if (!path.isEmpty()) {
@@ -830,7 +831,7 @@ public class PanelScreen extends Screen {
         float s = (float) (r / Math.sqrt(2));
         g.pose().scale(s / 4, s / 4, 1);
         g.fill(-4, -4, 4, 4, color);
-        g.fill(-2, -2, 2, 2, 0x60FFFFFF);
+        g.fill(-2, -2, 2, 2, ForgeKit.light(0x60));
         g.pose().popPose();
     }
 
@@ -896,8 +897,8 @@ public class PanelScreen extends Screen {
     private void plate(GuiGraphics g, PanelLayout.Placed p, boolean enabled, float h, int edge, boolean lit) {
         int x = p.x(), y = p.y() + 1, w = p.w(), hh = p.h() - 2;
         g.fill(x, y, x + w, y + hh, enabled ? lerp(PLATE, PLATE_HOVER, h) : 0xFF261D15);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, enabled ? 0x30FFFFFF : 0x10FFFFFF);
-        g.fill(x + 1, y + hh - 2, x + w - 1, y + hh - 1, 0x40000000);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, enabled ? ForgeKit.light(0x30) : ForgeKit.light(0x10));
+        g.fill(x + 1, y + hh - 2, x + w - 1, y + hh - 1, ForgeKit.shade(0x40));
         g.renderOutline(x, y, w, hh, !enabled ? BRASS_DARK : lit ? edge : lerp(BRASS_DARK, edge, Math.max(h, 0.35f)));
     }
 
@@ -924,12 +925,12 @@ public class PanelScreen extends Screen {
             boolean picked = sel.equals(o.get("value"));
             boolean over = enabled && mx >= p.x() && mx < p.x() + p.w() && my >= y && my < y + PanelLayout.OPTION;
             if (picked) {
-                g.fill(p.x(), y, p.x() + p.w(), y + PanelLayout.OPTION - 1, (accent & 0xFFFFFF) | 0x50000000);
+                g.fill(p.x(), y, p.x() + p.w(), y + PanelLayout.OPTION - 1, (accent & 0xFFFFFF) | ForgeKit.shade(0x50));
                 g.fill(p.x(), y, p.x() + 2, y + PanelLayout.OPTION - 1, accent);
             } else if (over) {
-                g.fill(p.x(), y, p.x() + p.w(), y + PanelLayout.OPTION - 1, 0x20FFFFFF);
+                g.fill(p.x(), y, p.x() + p.w(), y + PanelLayout.OPTION - 1, ForgeKit.light(0x20));
             }
-            fit(g, text(o.get("text")), p.x() + 6, y + 4, p.w() - 10, picked ? 0xFFFFFFFF : enabled ? INK : MUTED, false, false,
+            fit(g, text(o.get("text")), p.x() + 6, y + 4, p.w() - 10, picked ? ForgeKit.WHITE : enabled ? INK : MUTED, false, false,
                     w.id() + "#" + o.get("value"));
             y += PanelLayout.OPTION;
         }
@@ -954,7 +955,7 @@ public class PanelScreen extends Screen {
         int fy = p.y() + PanelLayout.LABEL;
         boolean focused = w.id().equals(focus);
         g.fill(p.x(), fy, p.x() + p.w(), fy + PanelLayout.FIELD - 1, FIELD);
-        g.renderOutline(p.x(), fy, p.w(), PanelLayout.FIELD - 1, focused ? 0xFF000000 | panel.accent() : lerp(BRASS_DARK, BRASS, h));
+        g.renderOutline(p.x(), fy, p.w(), PanelLayout.FIELD - 1, focused ? ForgeKit.BLACK | panel.accent() : lerp(BRASS_DARK, BRASS, h));
         String value = focused ? typed : w.str("value", "");
         String shown = font.plainSubstrByWidth(value, p.w() - 10, true);
         if (value.isEmpty() && !focused) g.drawString(font, Component.translatable("panel.relicforge.input.hint"), p.x() + 4, fy + 4, 0xFF5A5040, false);
@@ -970,7 +971,7 @@ public class PanelScreen extends Screen {
             scores(g, p, w.str("data", ""));
             return;
         }
-        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x50000000);
+        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), ForgeKit.shade(0x50));
         g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
         // A soft pool of the accent under the figure.
         int cx = p.x() + p.w() / 2, by = p.y() + p.h() - 10;
@@ -1018,7 +1019,7 @@ public class PanelScreen extends Screen {
         for (int i = 0; i < charts.size(); i++) {
             var c = charts.get(i);
             int x0 = p.x() + i * (cw + gap), top = p.y() + 2, base = p.y() + p.h() - 22;
-            g.fill(x0, top, x0 + cw, base + 1, 0x50000000);
+            g.fill(x0, top, x0 + cw, base + 1, ForgeKit.shade(0x50));
             int most = 1;
             for (int b : c.bars()) most = Math.max(most, b);
             int bw = Math.max(2, (cw - 4) / c.bars().length);
@@ -1079,7 +1080,7 @@ public class PanelScreen extends Screen {
             int cx = x0 + (i % side) * cell, cy = y0 + (i / side) * cell;
             // Parchment where it's charted, a little mottled; fog where it isn't.
             int shade = ((i * 7 + i / side * 3) % 5) * 3;
-            g.fill(cx, cy, cx + cell, cy + cell, charted ? 0xFF000000 | (0xD8 - shade) << 16 | (0xC8 - shade) << 8 | (0xA0 - shade) : 0xFF4A4238);
+            g.fill(cx, cy, cx + cell, cy + cell, charted ? ForgeKit.BLACK | (0xD8 - shade) << 16 | (0xC8 - shade) << 8 | (0xA0 - shade) : 0xFF4A4238);
         }
         g.renderOutline(x0 - 2, y0 - 2, size + 4, size + 4, BRASS_DARK);
         double mid = reach + 0.5;
@@ -1131,7 +1132,7 @@ public class PanelScreen extends Screen {
             int x0 = xs[i], x1 = xs[i + 1] - 2;
             boolean picked = sel.equals(tiles.get(i).get("value"));
             boolean over = mx >= x0 && mx < x1 && my >= p.y() && my < p.y() + p.h();
-            g.fill(x0, p.y(), x1, p.y() + p.h(), picked ? (accent & 0xFFFFFF) | 0x60000000 : over ? 0x30FFFFFF : 0x40000000);
+            g.fill(x0, p.y(), x1, p.y() + p.h(), picked ? (accent & 0xFFFFFF) | ForgeKit.shade(0x60) : over ? ForgeKit.light(0x30) : ForgeKit.shade(0x40));
             g.renderOutline(x0, p.y(), x1 - x0, p.h(), picked ? BRASS_LIGHT : BRASS_DARK);
             // A Writ Stencil's palette: each tile a glyph's stroke, grown to fill it.
             if (tiles.get(i).get("stroke") instanceof String enc) {
@@ -1145,8 +1146,8 @@ public class PanelScreen extends Screen {
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));
             // A tile's text may carry its own colour (rf456: an Arcana card's suit).
-            int ink = tiles.get(i).get("text") instanceof Map<?, ?> tm && tm.get("c") instanceof Number c ? 0xFF000000 | c.intValue() : INK;
-            fit(g, t, (x0 + x1) / 2, p.y() + (p.h() - 8) / 2, x1 - x0 - 6, picked ? 0xFFFFFFFF : ink, true, true, w.id() + "#" + i);
+            int ink = tiles.get(i).get("text") instanceof Map<?, ?> tm && tm.get("c") instanceof Number c ? ForgeKit.BLACK | c.intValue() : INK;
+            fit(g, t, (x0 + x1) / 2, p.y() + (p.h() - 8) / 2, x1 - x0 - 6, picked ? ForgeKit.WHITE : ink, true, true, w.id() + "#" + i);
         }
     }
 
@@ -1549,6 +1550,6 @@ public class PanelScreen extends Screen {
     }
 
     private static int darken(int c) {
-        return (c & 0xFF000000) | (((c >> 16) & 0xFF) * 3 / 5) << 16 | (((c >> 8) & 0xFF) * 3 / 5) << 8 | ((c & 0xFF) * 3 / 5);
+        return (c & ForgeKit.BLACK) | (((c >> 16) & 0xFF) * 3 / 5) << 16 | (((c >> 8) & 0xFF) * 3 / 5) << 8 | ((c & 0xFF) * 3 / 5);
     }
 }

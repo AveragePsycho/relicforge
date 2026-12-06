@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.network.StageOpenPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -71,7 +72,7 @@ public class SoulScreen extends ResonanceScreen {
         super.drawGame(g, mouseX, mouseY, partialTick);
         Component rank = soul.isEmpty() ? Component.translatable("screen.relicforge.soul.none")
                 : Component.translatable("rarity.relicforge." + soul);
-        int colour = soul.isEmpty() ? MUTED : 0xFF000000 | rankColour(soul);
+        int colour = soul.isEmpty() ? MUTED : ForgeKit.BLACK | rankColour(soul);
         g.drawString(font, rank, scene()[0] + 6, scene()[1] + 4, colour, false);
         if (!echoes.isEmpty()) g.drawString(font, Component.translatable("screen.relicforge.soul.echo"), px + 262, py + 26, MUTED, false);
         for (int i = 0; i < echoButtons.size(); i++) {

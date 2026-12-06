@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.crew;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.CharacterScreen;
 import com.jams.relicforge.client.guide.GuiCanvas;
 import com.jams.relicforge.core.stats.Assimilation;
@@ -208,7 +209,7 @@ public final class InspectScreen extends Screen {
             g.drawString(font, Component.translatable("screen.relicforge.crew.inspect.no_titles"), x + 20, ty + 16, ForgeFrame.MUTED, false);
         }
         for (int i = 0; i < data.titles().size(); i++) {
-            int colour = 0xFF000000 | (i < data.titleColours().length ? data.titleColours()[i] : 0xE8C77A);
+            int colour = ForgeKit.BLACK | (i < data.titleColours().length ? data.titleColours()[i] : 0xE8C77A);
             g.drawString(font, Component.literal(data.titles().get(i)).withStyle(ChatFormatting.ITALIC), x + 20 + (i % 2) * 160, ty + 16 + (i / 2) * 11,
                     colour, false);
         }

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.alchemy;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.client.workshop.MinigameScreen;
 import com.jams.relicforge.core.alchemy.Reagent;
@@ -151,7 +152,7 @@ public abstract class LabScreen extends MinigameScreen {
 
     /** The brew's colour so far, opaque. */
     protected int brewColour() {
-        return 0xFF000000 | open.colour();
+        return ForgeKit.BLACK | open.colour();
     }
 
     // --- circling the mouse ------------------------------------------------------------------------

@@ -32,6 +32,36 @@ public final class ForgeKit {
     public static final int BRASS = ForgeFrame.BRASS, BRASS_LIGHT = Draw.BRASS_LIGHT, BRASS_DARK = Draw.BRASS_DARK, EDGE = ForgeFrame.EDGE,
             CARD = Draw.CARD, STAGE = Draw.STAGE;
 
+    /** Pure white and black, for a flash at full strength and for the darkest shadow. */
+    public static final int WHITE = Draw.WHITE, BLACK = 0xFF000000;
+
+    // --- light, shade and alpha (plan 08: screens never write hex) ----------------------------------
+
+    /** White at {@code alpha} (0 to 255): a sheen or highlight laid over a colour. */
+    public static int light(int alpha) {
+        return (alpha & 255) << 24 | 0xFFFFFF;
+    }
+
+    /** Black at {@code alpha} (0 to 255): a shadow or a dimming laid over a colour. */
+    public static int shade(int alpha) {
+        return (alpha & 255) << 24;
+    }
+
+    /** {@code argb}'s colour at {@code alpha} (0 to 255). */
+    public static int alpha(int argb, int alpha) {
+        return (alpha & 255) << 24 | argb & 0xFFFFFF;
+    }
+
+    /** {@code argb} without its alpha, as vanilla's text and tint calls take it. */
+    public static int rgb(int argb) {
+        return argb & 0xFFFFFF;
+    }
+
+    /** {@code rgb} made fully opaque. */
+    public static int opaque(int rgb) {
+        return 0xFF000000 | rgb;
+    }
+
     // --- lens colours -----------------------------------------------------------------------------
 
     /** Where a part (or anything placeable) could go and would count: green. */

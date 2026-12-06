@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.crew;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.guide.GuiCanvas;
 import com.jams.relicforge.core.party.CrewRules;
 import com.jams.relicforge.core.ui.ForgeFrame;
@@ -102,7 +103,7 @@ public final class CrewScreen extends Screen {
         CrewSyncPacket crew = ClientCrew.crew();
         if (!ClientCrew.leader() && name.isFocused()) name.setFocused(false);
         // The name: the leader's to change (Enter keeps it), anyone else's to read.
-        int swatch = 0xFF000000 | (in ? ClientCrew.colour() : 0x5A4630);
+        int swatch = ForgeKit.BLACK | (in ? ClientCrew.colour() : 0x5A4630);
         c.fill(x + 10, y + 24, x + 12, y + 37, swatch);
         if (in && ClientCrew.leader()) {
             if (!name.isFocused() && !name.getValue().equals(crew.name())) name.setValue(crew.name());
@@ -146,7 +147,7 @@ public final class CrewScreen extends Screen {
         if (maxScroll > 0) {
             int view = listBottom - listTop, bh = Math.max(10, view * view / content);
             int by = listTop + (view - bh) * scroll / maxScroll;
-            c.fill(x + W - 9, listTop, x + W - 7, listBottom, 0x40000000);
+            c.fill(x + W - 9, listTop, x + W - 7, listBottom, ForgeKit.shade(0x40));
             c.fill(x + W - 9, by, x + W - 7, by + bh, ForgeFrame.BRASS);
         }
 
@@ -183,7 +184,7 @@ public final class CrewScreen extends Screen {
         boolean me = mc.player != null && mc.player.getUUID().equals(m.id());
         CrewSyncPacket crew = ClientCrew.crew();
         boolean leader = crew != null && m.id().equals(crew.leader());
-        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, me ? 0x22E8C77A : 0x10FFFFFF);
+        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, me ? 0x22E8C77A : ForgeKit.light(0x10));
         int nx = x + 14;
         if (leader) { // the lead: a small brass diamond
             c.fill(nx + 2, ry + 4, nx + 3, ry + 5, ForgeFrame.BRASS_LIGHT);
@@ -217,7 +218,7 @@ public final class CrewScreen extends Screen {
 
     private int offer(GuiCanvas c, GuiGraphics g, CrewSyncPacket.OfferView o, int x, int ry, int mx, int my, int top, int bottom) {
         if (!visible(ry, top, bottom)) return ry + ROW;
-        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, 0x10FFFFFF);
+        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, ForgeKit.light(0x10));
         Component what = o.crew().isEmpty() ? Component.translatable("screen.relicforge.crew.offer_new", o.name())
                 : Component.translatable("screen.relicforge.crew.offer_join", o.name(), o.crew());
         g.drawString(font, what, x + 14, ry + 4, ForgeFrame.INK, false);
@@ -232,7 +233,7 @@ public final class CrewScreen extends Screen {
 
     private int player(GuiCanvas c, GuiGraphics g, PlayerInfo p, int x, int ry, int mx, int my, int top, int bottom) {
         if (!visible(ry, top, bottom)) return ry + ROW;
-        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, 0x0AFFFFFF);
+        c.fill(x + 10, ry, x + W - 12, ry + ROW - 1, ForgeKit.light(0x0A));
         g.drawString(font, p.getProfile().getName(), x + 21, ry + 4, ForgeFrame.INK, false);
         UUID id = p.getProfile().getId();
         plate(c, g, "screen.relicforge.crew.offer", x + W - 14 - 44, ry + 1, 42, mx, my, () -> send(CrewActionPacket.Action.INVITE, id),

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.ui.FitButton;
 import com.jams.relicforge.client.ui.WorkshopSkin;
@@ -329,7 +330,7 @@ public abstract class MinigameScreen extends Screen {
         boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
         ForgeFrame.plaque(g::fill, x, y, w, 13, over ? accent : ForgeFrame.BRASS_DARK);
         int lw = Math.min(w - 6, font.width(label));
-        text(g, label, x + (w - lw) / 2, y + 3, w - 6, over ? 0xFFFFFFFF : TEXT);
+        text(g, label, x + (w - lw) / 2, y + 3, w - 6, over ? ForgeKit.WHITE : TEXT);
     }
 
     /**
@@ -344,6 +345,11 @@ public abstract class MinigameScreen extends Screen {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) onClose();
         else stay();
         return true;
+    }
+
+    /** Escape's way out (plan 08: the inventory key goes the same way): true when the Leave / Stay plaque took it. */
+    public boolean escape() {
+        return interceptKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
     }
 
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.jams.relicforge.RelicForge.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
@@ -516,7 +522,7 @@ public abstract class MinigameScreen extends Screen {
         if (ticks >= reportAt + 6) {
             Component more = Component.translatable("report.relicforge.dismiss");
             int mw = Math.min(w - 16, font.width(more));
-            text(g, more, x + w - 8 - mw, by + 11, mw, 0xFF6A6050);
+            text(g, more, x + w - 8 - mw, by + 11, mw, ForgeKit.EDGE_HINT);
         }
     }
 
@@ -559,7 +565,7 @@ public abstract class MinigameScreen extends Screen {
 
     /** A horizontal meter with a label and a value in percent. */
     protected void meter(GuiGraphics g, int x, int y, int w, double value, int colour, Component label) {
-        ForgeFrame.bar(g::fill, x, y, w, 6, value, colour, ForgeFrame.mix(colour, 0xFF000000, 0.3));
+        ForgeFrame.bar(g::fill, x, y, w, 6, value, colour, ForgeFrame.mix(colour, ForgeKit.BLACK, 0.3));
         text(g, label, x, y - 10, px + panelW - 4 - x, MUTED);
     }
 
@@ -603,6 +609,6 @@ public abstract class MinigameScreen extends Screen {
     protected static int lerpColour(int a, int b, double t) {
         t = Math.max(0, Math.min(1, t));
         int ar = a >> 16 & 255, ag = a >> 8 & 255, ab = a & 255, br = b >> 16 & 255, bg = b >> 8 & 255, bb = b & 255;
-        return 0xFF000000 | (int) (ar + (br - ar) * t) << 16 | (int) (ag + (bg - ag) * t) << 8 | (int) (ab + (bb - ab) * t);
+        return ForgeKit.BLACK | (int) (ar + (br - ar) * t) << 16 | (int) (ag + (bg - ag) * t) << 8 | (int) (ab + (bb - ab) * t);
     }
 }

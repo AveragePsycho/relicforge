@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.pocket;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.pocket.PocketFacets;
 import com.jams.relicforge.core.pocket.PocketFacets.Facet;
 import com.jams.relicforge.core.relic.Rarity;
@@ -196,7 +197,7 @@ public class PickerScreen extends Screen {
             int y = rowY(i);
             boolean over = in(mx, my, left + 8, y, W - 16, ROW_H);
             if (r.chosen > 0) g.fill(left + 9, y, left + W - 9, y + ROW_H, 0x308A6AE0);
-            else if (over && !r.kept) g.fill(left + 9, y, left + W - 9, y + ROW_H, 0x18FFFFFF);
+            else if (over && !r.kept) g.fill(left + 9, y, left + W - 9, y + ROW_H, ForgeKit.light(0x18));
             if (i > scroll) g.fill(left + 12, y, left + W - 12, y + 1, 0x30B08A48);
             g.renderItem(r.stack, left + 12, y + 2);
             if (r.kept) g.fill(left + 12, y + 2, left + 28, y + 18, 0x90120D09);
@@ -220,7 +221,7 @@ public class PickerScreen extends Screen {
         if (maxScroll() > 0) {
             int h = ROWS * ROW_H, th = Math.max(10, h * ROWS / rows.size());
             int ty = top + LIST_Y + (h - th) * scroll / maxScroll();
-            g.fill(left + W - 7, top + LIST_Y, left + W - 5, top + LIST_Y + h, 0x40000000);
+            g.fill(left + W - 7, top + LIST_Y, left + W - 5, top + LIST_Y + h, ForgeKit.shade(0x40));
             g.fill(left + W - 7, ty, left + W - 5, ty + th, ForgeFrame.BRASS);
         }
 
@@ -252,7 +253,7 @@ public class PickerScreen extends Screen {
         boolean over = live && in(mx, my, r);
         g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
-        g.fill(r[0], r[1], r[0] + r[2], r[1] + 1, 0x30FFFFFF);
+        g.fill(r[0], r[1], r[0] + r[2], r[1] + 1, ForgeKit.light(0x30));
         g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3, !live ? 0xFF5A5048 : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.cast.ElementStyle;
 import com.jams.relicforge.core.axis.AxisType;
@@ -68,7 +69,7 @@ public class ResonanceScreen extends WorkshopScreen {
 
     private int[] colours() {
         int[] c = new int[game.rings()];
-        for (int i = 0; i < c.length; i++) c[i] = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
+        for (int i = 0; i < c.length; i++) c[i] = ForgeKit.BLACK | ElementStyle.of(game.elements.get(i)).color();
         return c;
     }
 
@@ -207,10 +208,10 @@ public class ResonanceScreen extends WorkshopScreen {
         // The legend: each ring's element, and who clashes or sings with whom.
         int lx = scene()[0] + 172, ly = scene()[1] + 8;
         for (int i = 0; i < game.rings(); i++) {
-            int colour = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
+            int colour = ForgeKit.BLACK | ElementStyle.of(game.elements.get(i)).color();
             g.fill(lx, ly + i * 12 + 1, lx + 6, ly + i * 12 + 7, colour);
             Component name = Component.literal((i + 1) + " ").append(RelicItem.entry(AxisType.ELEMENT, game.elements.get(i)));
-            g.drawString(font, name, lx + 10, ly + i * 12, i == selected ? 0xFFFFFFFF : TEXT, false);
+            g.drawString(font, name, lx + 10, ly + i * 12, i == selected ? ForgeKit.WHITE : TEXT, false);
         }
         // The pairs, in two columns, stopping above the strain meter (its label sits at py + 118).
         int ry = ly + game.rings() * 12 + 4, rows = Math.max(1, (scene()[1] + 128 - ry) / 10), n = 0;

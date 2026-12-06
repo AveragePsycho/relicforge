@@ -1,5 +1,6 @@
 package com.jams.relicforge.client;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.relic.Leveling;
 import com.jams.relicforge.core.relic.Mutation;
 import com.jams.relicforge.core.relic.RelicGenome;
@@ -377,7 +378,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         ForgeFrame.window(g::fill, x, y, imageWidth, imageHeight, seed);
         // The line between the core and the altar, and the rule over the inventory.
         g.fill(x + DIVIDER, y + 22, x + DIVIDER + 1, y + BUTTON_Y + BUTTON_H, ForgeFrame.BRASS_DARK);
-        g.fill(x + DIVIDER + 1, y + 22, x + DIVIDER + 2, y + BUTTON_Y + BUTTON_H, 0x14FFFFFF);
+        g.fill(x + DIVIDER + 1, y + 22, x + DIVIDER + 2, y + BUTTON_Y + BUTTON_H, ForgeKit.light(0x14));
         ForgeFrame.rule(g::fill, x + 10, x + imageWidth - 10, y + CoreMenu.INVENTORY_Y - 7);
 
         drawCore(g, x + CoreMenu.RING_X, y + CoreMenu.RING_Y);
@@ -440,16 +441,16 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         g.pose().translate(0, 0, 300);
         ForgeFrame.window(g::fill, b[0], b[1], b[2], b[3], tray.purpose().hashCode());
         int colour = com.jams.relicforge.RelicContent.purposes().get(tray.purpose()).map(com.jams.relicforge.core.emblem.Purpose::colour).orElse(0xC8A050);
-        disc(g, b[0] + b[2] / 2, b[1] + 8, 4, 0xFF000000 | colour);
+        disc(g, b[0] + b[2] / 2, b[1] + 8, 4, ForgeKit.BLACK | colour);
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < tray.members().size(); i++) {
             ItemStack m = tray.members().get(i);
             int sx = b[0] + 4, sy = b[1] + 16 + i * TRAY_CELL;
             int edge = RelicNbt.fromStack(m).map(gm -> {
-                return 0xFF000000 | RankColours.of(gm, 0xFFFFFF);
+                return ForgeKit.BLACK | RankColours.of(gm, 0xFFFFFF);
             }).orElse(ForgeFrame.BRASS_DARK);
             boolean over = mouseX >= sx - 1 && mouseX < sx + 17 && mouseY >= sy - 1 && mouseY < sy + 17;
-            slotFrame(g, sx, sy, over ? 0xFFFFFFFF : edge);
+            slotFrame(g, sx, sy, over ? ForgeKit.WHITE : edge);
             g.renderItem(m, sx, sy);
             if (over) hovered = m;
         }
@@ -461,8 +462,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     private static void slotFrame(GuiGraphics g, int sx, int sy, int edge) {
         g.fill(sx - 1, sy - 1, sx + 17, sy + 17, edge);
         g.fill(sx, sy, sx + 16, sy + 16, SLOT_BG);
-        g.fill(sx, sy, sx + 16, sy + 1, 0x60000000);
-        g.fill(sx - 1, sy + 17, sx + 17, sy + 18, 0x18FFFFFF);
+        g.fill(sx, sy, sx + 16, sy + 1, ForgeKit.shade(0x60));
+        g.fill(sx - 1, sy + 17, sx + 17, sy + 18, ForgeKit.light(0x18));
     }
 
     /** The altar's setting: a wider well inside a brass band with studs at its corners. */
@@ -471,12 +472,12 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         g.fill(sx - 3, sy - 3, sx + 19, sy + 19, ForgeFrame.BRASS);
         g.fill(sx - 3, sy - 3, sx + 19, sy - 2, ForgeFrame.BRASS_LIGHT);
         g.fill(sx - 2, sy - 2, sx + 18, sy + 18, SLOT_BG);
-        g.fill(sx - 2, sy - 2, sx + 18, sy - 1, 0x60000000);
+        g.fill(sx - 2, sy - 2, sx + 18, sy - 1, ForgeKit.shade(0x60));
         for (int[] c : new int[][] {{sx - 4, sy - 4}, {sx + 18, sy - 4}, {sx - 4, sy + 18}, {sx + 18, sy + 18}}) {
             g.fill(c[0], c[1], c[0] + 2, c[1] + 2, ForgeFrame.BRASS_LIGHT);
             g.fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, ForgeFrame.BRASS_DARK);
         }
-        g.fill(sx - 4, sy + 21, sx + 20, sy + 22, 0x18FFFFFF);
+        g.fill(sx - 4, sy + 21, sx + 20, sy + 22, ForgeKit.light(0x18));
     }
 
     /** A relic on the altar lights the wood around it in its colour. */
@@ -496,8 +497,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     private void plate(GuiGraphics g, int[] r, Component text, boolean enabled, boolean over) {
         over &= enabled;
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], !enabled ? 0xFF241A12 : over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
-        if (enabled) g.fill(r[0] + 1, r[1] + 1, r[0] + r[2] - 1, r[1] + 2, 0x18FFFFFF);
-        ForgeFrame.outline(g::fill, r[0], r[1], r[2], r[3], !enabled ? 0xFF3A2C1F : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
+        if (enabled) g.fill(r[0] + 1, r[1] + 1, r[0] + r[2] - 1, r[1] + 2, ForgeKit.light(0x18));
+        ForgeFrame.outline(g::fill, r[0], r[1], r[2], r[3], !enabled ? ForgeFrame.PLATE : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
         g.drawCenteredString(font, text, r[0] + r[2] / 2, r[1] + 3,
                 !enabled ? 0xFF5A5048 : over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
     }
@@ -514,7 +515,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
                 g.fill(px, py, px + 1, py + 1, 0x705A4630);
             }
         }
-        ring(g, cx, cy, CoreMenu.RING_R, 0xFF3A2C1F, 2);
+        ring(g, cx, cy, CoreMenu.RING_R, ForgeFrame.PLATE, 2);
         ring(g, cx, cy, CoreMenu.RING_R + 1, 0x305A4630, 1);
         ring(g, cx, cy, 24, ForgeFrame.BRASS_DARK, 1);
         ring(g, cx, cy, 26, 0x305A4630, 1);
@@ -527,7 +528,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             disc(g, cx, cy, r, (alpha << 24) | lerpColor(0x241A12, color, k));
         }
         disc(g, cx, cy, 3, 0xFFFFF4D8);
-        g.fill(cx - 1, cy - 2, cx + 1, cy - 1, 0xFFFFFFFF);
+        g.fill(cx - 1, cy - 2, cx + 1, cy - 1, ForgeKit.WHITE);
     }
 
     private void coverLiftedSlots(GuiGraphics g, long now) {
@@ -688,8 +689,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         }
         Optional<Sacrifice.Plan> plan = plan();
         Leveling.Progress now = RelicNbt.progress(target, genome.get());
-        int color = 0xFF000000 | colorOf(target);
-        int dark = ForgeFrame.mix(color, 0xFF000000, 0.45);
+        int color = ForgeKit.BLACK | colorOf(target);
+        int dark = ForgeFrame.mix(color, ForgeKit.BLACK, 0.45);
         if (!now.maxed()) {
             ForgeFrame.bar(g::fill, barX, barY, barW, 4, now.sacrificed() / (double) now.needed(), color, dark);
             if (plan.isPresent() && plan.get().used() > 0 && !animating()) {

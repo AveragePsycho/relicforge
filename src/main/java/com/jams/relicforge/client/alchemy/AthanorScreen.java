@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.alchemy;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.alchemy.BrewText;
 import com.jams.relicforge.alchemy.Lab;
 import com.jams.relicforge.block.AthanorBlockEntity;
@@ -37,7 +38,7 @@ import java.util.List;
 public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
     // The Spatial Core's walnut and brass (rf310; was a purple slate).
     private static final int SLOT_EDGE = ForgeFrame.BRASS_DARK;
-    private static final int TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, GOOD = 0xFF6BE08A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C;
+    private static final int TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED, GOOD = ForgeKit.GOOD, BAD = ForgeKit.BAD, EMBER = ForgeKit.ACCENT;
     private static final int TEXT_W = 160;
 
     private Button start;
@@ -107,7 +108,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
         }
         // A thread of vapour rising off the inputs, in the brew's colour when it can start.
         BrewPlan plan = plan();
-        int colour = plan.ok() ? 0xFF000000 | com.jams.relicforge.alchemy.BrewColours.of(Brewing.preview(plan, 0)) : ForgeFrame.PLATE;
+        int colour = plan.ok() ? ForgeKit.BLACK | com.jams.relicforge.alchemy.BrewColours.of(Brewing.preview(plan, 0)) : ForgeFrame.PLATE;
         for (int i = 0; i < 18; i++) {
             int vx = x + 10 + (int) ((i * 29 + ticks / 2) % 96);
             int vy = y + 56 - (int) ((i * 7 + ticks / 3) % 4);
@@ -160,7 +161,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
             Brew b = Brewing.preview(plan, 0);
             MutableComponent head = BrewText.name(b).copy().append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
                     .append(Component.translatable("rarity.relicforge." + b.rarity().id()).withStyle(RelicItem.color(b.rarity())));
-            y = wrapped(g, head, 8, y, TEXT_W, 0xFFFFFFFF, 1);
+            y = wrapped(g, head, 8, y, TEXT_W, ForgeKit.WHITE, 1);
             int shown = 0;
             for (BrewEffect e : b.effects()) {
                 if (shown++ >= 3) break;
@@ -183,7 +184,7 @@ public class AthanorScreen extends AbstractContainerScreen<AthanorMenu> {
             default -> null;
         };
         if (state != null && (status == 0 || status >= AthanorBlockEntity.STATUS_MISSING)) {
-            wrapped(g, state, 8, Math.min(y + 1, AthanorMenu.INVENTORY_Y - 22), TEXT_W, 0xFFFFFFFF, 1);
+            wrapped(g, state, 8, Math.min(y + 1, AthanorMenu.INVENTORY_Y - 22), TEXT_W, ForgeKit.WHITE, 1);
         }
     }
 

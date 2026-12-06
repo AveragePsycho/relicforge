@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.shape;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.ModKeys;
 import com.jams.relicforge.client.UiSounds;
 import com.jams.relicforge.core.shape.Shape;
@@ -157,12 +158,12 @@ public class ShapeWheelScreen extends Screen {
             Shape s = shapes.get(i);
             int[] p = RadialArt.at(l, i, n, l.iconRadius() + RadialArt.PUSH * push[i]);
             g.drawCenteredString(font, Component.translatable("shape.relicforge." + s.id + ".short"), p[0], p[1] - 8,
-                    i == hovered ? 0xFFFFFFFF : slotColor(s.slot));
+                    i == hovered ? ForgeKit.WHITE : slotColor(s.slot));
             g.drawCenteredString(font, Component.translatable("screen.relicforge.shape_wheel.slot." + s.slot.name().toLowerCase()), p[0], p[1] + 2,
                     ForgeFrame.MUTED);
             int[] q = RadialArt.at(l, i, n, l.numberRadius() + RadialArt.PUSH * push[i]);
             String num = String.valueOf(i + 1);
-            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, wedges[i].selected() ? 0xFFFFD24A : i == hovered ? 0xFFFFFFFF : 0xFFB8AE9C, true);
+            g.drawString(font, num, q[0] - font.width(num) / 2 + 1, q[1] - 4, wedges[i].selected() ? 0xFFFFD24A : i == hovered ? ForgeKit.WHITE : 0xFFB8AE9C, true);
         }
         // The hub: the full body, when the relic can let it go.
         if (apexOffered()) {
@@ -171,7 +172,7 @@ public class ShapeWheelScreen extends Screen {
             boolean hot = hovered == n;
             if (hot) g.fill(cx - l.hub() + 4, cy - 6, cx + l.hub() - 4, cy + 7, 0x60601010);
             g.drawCenteredString(font, Component.translatable(apex ? "screen.relicforge.shape_wheel.apex_end" : "shape.relicforge.apex.short"),
-                    cx, cy - 4, !can ? 0xFF6A4040 : hot ? 0xFFFFFFFF : 0xFFFF6A5A);
+                    cx, cy - 4, !can ? 0xFF6A4040 : hot ? ForgeKit.WHITE : 0xFFFF6A5A);
             String num = String.valueOf(n + 1);
             g.drawString(font, num, cx - font.width(num) / 2 + 1, cy + 6, 0xFF8A7A6A, false);
         }
@@ -211,7 +212,7 @@ public class ShapeWheelScreen extends Screen {
         ForgeFrame.plaque(g::fill, x, y, w, h, accent);
         int ty = y + 5;
         for (int i = 0; i < lines.size(); i++, ty += 10) {
-            g.drawCenteredString(font, lines.get(i), l.cx(), ty, i == 0 ? 0xFFFFFFFF : ForgeFrame.INK);
+            g.drawCenteredString(font, lines.get(i), l.cx(), ty, i == 0 ? ForgeKit.WHITE : ForgeFrame.INK);
         }
         // Biomass: the bar, with how much the full body costs marked on it when the relic has one.
         int bw = Math.min(110, w - 70), bx = x + 8, by = ty + 2;

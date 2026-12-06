@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.client.ui.FitButton;
 import com.jams.relicforge.client.ui.WorkshopSkin;
 import com.jams.relicforge.core.artifact.ArtifactKind;

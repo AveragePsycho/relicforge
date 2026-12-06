@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.alchemy;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.alchemy.Form;
 import com.jams.relicforge.core.alchemy.SealGame;
 import com.jams.relicforge.network.LabOpenPacket;
@@ -152,17 +153,17 @@ public class SealScreen extends LabScreen {
             case DRAUGHT -> {
                 disc(g, fx, fy + 6, 25, glass);
                 disc(g, fx, fy + 6, 23, body);
-                disc(g, fx - 9, fy - 4, 4, 0x70FFFFFF);
+                disc(g, fx - 9, fy - 4, 4, ForgeKit.light(0x70));
             }
             case SPLASH -> {
                 oval(g, fx, fy + 8, 22, 21, glass);
                 oval(g, fx, fy + 8, 20, 19, body);
-                for (int i = -2; i <= 2; i++) g.fill(fx + i * 7, fy - 8, fx + i * 7 + 1, fy + 24, 0x50FFFFFF);
+                for (int i = -2; i <= 2; i++) g.fill(fx + i * 7, fy - 8, fx + i * 7 + 1, fy + 24, ForgeKit.light(0x50));
             }
             case OIL -> {
                 g.fill(fx - 13, fy - 18, fx + 13, fy + 30, glass);
                 g.fill(fx - 11, fy - 16, fx + 11, fy + 30, body);
-                g.fill(fx - 8, fy - 14, fx - 5, fy + 24, 0x60FFFFFF);
+                g.fill(fx - 8, fy - 14, fx - 5, fy + 24, ForgeKit.light(0x60));
             }
         }
         // The neck, and the wax in it.
@@ -177,7 +178,7 @@ public class SealScreen extends LabScreen {
         int lineY = neckBottom - (int) ((neckBottom - neckTop) * SealGame.POUR_TARGET);
         int bandH = (int) ((neckBottom - neckTop) * game.pourHalf);
         g.fill(fx + 10, lineY - bandH, fx + 14, lineY + bandH, game.poured() ? 0xFF3A5A3A : GOOD);
-        g.fill(fx + 8, lineY, fx + 18, lineY + 1, 0xFFFFFFFF);
+        g.fill(fx + 8, lineY, fx + 18, lineY + 1, ForgeKit.WHITE);
         // The ladle, pouring while held.
         if (!game.poured()) {
             int lx = fx - 34, ly = neckTop - 26;
@@ -192,7 +193,7 @@ public class SealScreen extends LabScreen {
         // The stamp: swinging across once the wax is in; pressed, it sits on the neck.
         int armL = px + 40, armR = px + 160, armY = py + 52;
         g.fill(armL, armY - 1, armR, armY + 1, 0xFF5A5660);
-        g.fill(fx, armY - 4, fx + 1, armY + 4, 0xFFFFFFFF);
+        g.fill(fx, armY - 4, fx + 1, armY + 4, ForgeKit.WHITE);
         int mark = (int) ((armR - armL) * game.pressHalf);
         g.fill(fx - mark, armY + 2, fx + mark, armY + 4, game.poured() && !game.done() ? GOOD : 0xFF3A5A3A);
         int sx = armL + (int) ((armR - armL) * game.cursor());
@@ -217,7 +218,7 @@ public class SealScreen extends LabScreen {
 
         // Right: the form's note and the steps.
         int rx = px + 168;
-        text(g, Component.translatable("alchemy.relicforge.form." + form.id()), rx, py + 70, panelW - 174, 0xFFFFFFFF);
+        text(g, Component.translatable("alchemy.relicforge.form." + form.id()), rx, py + 70, panelW - 174, ForgeKit.WHITE);
         var lines = font.split(Component.translatable("screen.relicforge.alchemy.form_tip." + form.id()), panelW - 174);
         for (int i = 0; i < Math.min(5, lines.size()); i++) g.drawString(font, lines.get(i), rx, py + 82 + i * 10, MUTED, false);
         g.drawString(font, (game.poured() ? "✔ " : "1 ") + Component.translatable("screen.relicforge.alchemy.pour").getString(), rx, py + 148,

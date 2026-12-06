@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.pocket;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.pocket.PocketFacets;
 import com.jams.relicforge.core.pocket.PocketFacets.Facet;
 import com.jams.relicforge.core.pocket.PocketQuery;
@@ -229,7 +230,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             int n = matches.getOrDefault(d, 0);
             g.fill(x - 1, y - 1, x + w + 1, y + TAB_H + (sel ? 1 : 0), sel ? ForgeFrame.BRASS_LIGHT : over ? ForgeFrame.BRASS : ForgeFrame.BRASS_DARK);
             g.fill(x, y, x + w, y + TAB_H, sel || over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
-            g.fill(x, y, x + w, y + 1, 0x30FFFFFF);
+            g.fill(x, y, x + w, y + 1, ForgeKit.light(0x30));
             int c = sel ? ForgeFrame.VALUE : filtering && n == 0 ? 0xFF5A5048 : ForgeFrame.INK;
             g.drawCenteredString(font, Component.translatable("pocket.relicforge.drawer." + d.id()), x + w / 2, y + 3, c);
             if (ClientPocket.stows(d)) g.fill(x + 2, y + 2, x + 4, y + 4, VIOLET_LIGHT); // auto-stow is on
@@ -431,14 +432,14 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             int w = (int) (font.width(e.label()) * TINY) + 6;
             if (ex + w > kx + kw - 3) break;
             g.fill(ex, y + 1, ex + w, y + 8, elementColor(e.id()));
-            g.fill(ex, y + 7, ex + w, y + 8, 0x40000000);
+            g.fill(ex, y + 7, ex + w, y + 8, ForgeKit.shade(0x40));
             small(g, e.label(), ex + 3, y + 2, TINY, 0xFF1A1208);
             ex += w + 3;
         }
         int[] take = takeButton(kx, ky), equip = equipButton(kx, ky), keep = keepButton(kx, ky, kw);
         plate(g, take, Component.translatable("screen.relicforge.pocket.take"), in(mx, my, take), VIOLET);
         plate(g, equip, Component.translatable("screen.relicforge.pocket.equip"), in(mx, my, equip), ForgeFrame.BRASS);
-        padlock(g, keep[0] + 2, keep[1] + 2, p.kept() ? ForgeFrame.BRASS_LIGHT : in(mx, my, keep) ? ForgeFrame.BRASS : 0xFF5A4630, p.kept());
+        padlock(g, keep[0] + 2, keep[1] + 2, p.kept() ? ForgeFrame.BRASS_LIGHT : in(mx, my, keep) ? ForgeFrame.BRASS : ForgeKit.BRASS_DARK, p.kept());
         g.pose().popPose();
     }
 
@@ -501,7 +502,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF0E0A07);
             if (i >= shown.size()) continue;
             ClientPocket.Pile p = shown.get(i);
-            if (in(mx, my, x, y, 18, 18)) g.fill(x + 1, y + 1, x + 17, y + 17, 0x40FFFFFF);
+            if (in(mx, my, x, y, 18, 18)) g.fill(x + 1, y + 1, x + 17, y + 17, ForgeKit.light(0x40));
             g.renderItem(p.stack(), x + 1, y + 1);
             if (p.facets().rarity() >= 0) pip(g, x, y, rarityColor(p));
             count(g, p.count(), x + 1, y + 1);
@@ -523,9 +524,9 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         g.pose().pushPose();
         g.pose().translate(0, 0, 200);
         if (s.length() <= 2) {
-            g.drawString(font, s, x + 17 - font.width(s), y + 9, 0xFFFFFFFF, true);
+            g.drawString(font, s, x + 17 - font.width(s), y + 9, ForgeKit.WHITE, true);
         } else {
-            small(g, s, x + 17 - (int) Math.ceil(font.width(s) * TINY), y + 12, TINY, 0xFFFFFFFF);
+            small(g, s, x + 17 - (int) Math.ceil(font.width(s) * TINY), y + 12, TINY, ForgeKit.WHITE);
         }
         g.pose().popPose();
     }
@@ -580,7 +581,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
             ClientPocket.Pile p = shown.get(i);
             int ry = py + LEDGER_HEAD + 1 + r * LEDGER_ROW;
             boolean over = in(mx, my, px, ry, pw, LEDGER_ROW);
-            if (r % 2 == 1) g.fill(px, ry, px + pw, ry + LEDGER_ROW, 0x10000000);
+            if (r % 2 == 1) g.fill(px, ry, px + pw, ry + LEDGER_ROW, ForgeKit.shade(0x10));
             if (over) g.fill(px, ry, px + pw, ry + LEDGER_ROW, 0x30A07030);
             g.pose().pushPose();
             g.pose().translate(px + 3, ry, 0);
@@ -592,7 +593,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                 Rarity rar = Rarity.values()[rc];
                 g.fill(px + 18, ry + 3, px + 20, ry + 9, rarityColor(p));
                 String rn = Component.translatable("rarity.relicforge." + rar.id()).getString();
-                g.drawString(font, rn, px + 22, ry + 2, ForgeFrame.mix(rarityColor(p), 0xFF000000, 0.45), false);
+                g.drawString(font, rn, px + 22, ry + 2, ForgeFrame.mix(rarityColor(p), ForgeKit.BLACK, 0.45), false);
                 if (drawer == Drawer.SHARDS) {
                     // The rank is already written beside it, so "Uncommon Relic Shard" reads as "Relic Shard", kept out of the affinity column.
                     String sn = p.stack().getHoverName().getString();
@@ -609,7 +610,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                     int w = (int) (font.width(a.label()) * TINY) + 6;
                     if (ax + w > px + 205) break;
                     g.fill(ax, ry + 2, ax + w, ry + 10, elementColor(a.id()));
-                    g.fill(ax, ry + 9, ax + w, ry + 10, 0x40000000);
+                    g.fill(ax, ry + 9, ax + w, ry + 10, ForgeKit.shade(0x40));
                     small(g, a.label(), ax + 3, ry + 4, TINY, 0xFF1A1208);
                     ax += w + 3;
                 }
@@ -709,7 +710,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
                     g.fill(r[0], r[1] - 1, r[0] + 1, r[1] + 9, ForgeFrame.BRASS_LIGHT);
                 }
                 small(g, Component.translatable("screen.relicforge.pocket.facet." + s.chip().facet().id()).getString(), r[0] + 4, r[1] + 2, TINY, ForgeFrame.MUTED);
-                g.drawString(font, font.plainSubstrByWidth(s.chip().label(), r[2] - 80), r[0] + 40, r[1], facetColor(s.chip()) | 0xFF000000);
+                g.drawString(font, font.plainSubstrByWidth(s.chip().label(), r[2] - 80), r[0] + 40, r[1], facetColor(s.chip()) | ForgeKit.BLACK);
                 String hits = Component.translatable("screen.relicforge.pocket.hits", s.hits()).getString();
                 small(g, hits, r[0] + r[2] - 4 - (int) (font.width(hits) * TINY), r[1] + 2, TINY, ForgeFrame.MUTED);
             }
@@ -751,7 +752,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
     }
 
     private void check(GuiGraphics g, int[] r, String label, boolean on, boolean over, int unused) {
-        if (over) g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], 0x20FFFFFF);
+        if (over) g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], ForgeKit.light(0x20));
         g.fill(r[0] + 2, r[1] + 1, r[0] + 9, r[1] + 8, ForgeFrame.BRASS_DARK);
         g.fill(r[0] + 3, r[1] + 2, r[0] + 8, r[1] + 7, on ? ForgeFrame.GOOD : ForgeFrame.FIELD);
         small(g, label, r[0] + 12, r[1] + 2, SMALL, ForgeFrame.INK);
@@ -1087,7 +1088,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
     private void plate(GuiGraphics g, int[] r, Component text, boolean over, int accent) {
         g.fill(r[0] - 1, r[1] - 1, r[0] + r[2] + 1, r[1] + r[3] + 1, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK);
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], over ? ForgeFrame.PLATE_HOVER : ForgeFrame.PLATE);
-        g.fill(r[0], r[1], r[0] + r[2], r[1] + 1, 0x30FFFFFF);
+        g.fill(r[0], r[1], r[0] + r[2], r[1] + 1, ForgeKit.light(0x30));
         if (accent != 0) g.fill(r[0], r[1] + r[3] - 1, r[0] + r[2], r[1] + r[3], accent);
         String s = text.getString();
         small(g, s, r[0] + r[2] / 2 - (int) (font.width(s) * SMALL / 2), r[1] + (r[3] - 6) / 2, SMALL, over ? ForgeFrame.BRASS_LIGHT : ForgeFrame.INK);
@@ -1118,7 +1119,7 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
 
     private static void scrollbar(GuiGraphics g, int x, int y, int h, int at, int max) {
         if (max <= 0) return;
-        g.fill(x, y, x + 2, y + h, 0x40000000);
+        g.fill(x, y, x + 2, y + h, ForgeKit.shade(0x40));
         int th = Math.max(8, h * 4 / (max + 4));
         int ty = y + (h - th) * at / max;
         g.fill(x, ty, x + 2, ty + th, ForgeFrame.BRASS);
@@ -1128,9 +1129,9 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
         int r = p.facets().rarity();
         if (r < 0) return ForgeFrame.INK;
         // rf558: the rank above Mythic in its own pale gold (only Mythic piles are read for it).
-        if (r == Rarity.MYTHIC.ordinal()) return 0xFF000000 | com.jams.relicforge.client.RankColours.of(p.stack(), RelicItem.color(Rarity.MYTHIC).getColor());
+        if (r == Rarity.MYTHIC.ordinal()) return ForgeKit.BLACK | com.jams.relicforge.client.RankColours.of(p.stack(), RelicItem.color(Rarity.MYTHIC).getColor());
         Integer c = RelicItem.color(Rarity.values()[r]).getColor();
-        return c == null ? ForgeFrame.INK : 0xFF000000 | c;
+        return c == null ? ForgeFrame.INK : ForgeKit.BLACK | c;
     }
 
     static int elementColor(String id) {

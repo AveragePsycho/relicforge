@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.Slate;
@@ -523,7 +524,7 @@ public class InscriptionScreen extends WorkshopScreen {
             text(g, Component.translatable("screen.relicforge.workshop.rune_of", inSlot, ofSlot, gl.slot() + 1, slots()), rx, y, rw, MUTED);
             Component name = Component.translatable("rune.relicforge.name." + gl.id()).append(Component.literal(" · ").withStyle(s -> s.withColor(0x8E84A3)))
                     .append(Component.translatable("rune.relicforge.clause." + gl.clause()));
-            text(g, name, rx, y + 12, rw, 0xFFFFFFFF);
+            text(g, name, rx, y + 12, rw, ForgeKit.WHITE);
             boolean memory = gl.mode() == RuneScript.Mode.MEMORY;
             Component mode = Component.translatable(memory ? "screen.relicforge.workshop.mode.memory" : hidden
                     ? "screen.relicforge.workshop.mode.blind" : "screen.relicforge.workshop.mode.guided");
@@ -539,7 +540,7 @@ public class InscriptionScreen extends WorkshopScreen {
             g.fill(parX, by, bx + bw, by + 4, 0xFF4A4424);
             int at = bx + (int) Math.min(bw, t / (3.0 * par) * bw);
             g.fill(bx, by + 1, at, by + 3, t <= par ? GOOD : WARN);
-            g.fill(parX, by - 2, parX + 1, by + 6, 0xFFFFFFFF);
+            g.fill(parX, by - 2, parX + 1, by + 6, ForgeKit.WHITE);
             if (gl.mode() == RuneScript.Mode.GUIDED && touchedAt < 0 && !hidden) {
                 text(g, Component.translatable("screen.relicforge.workshop.blind_hint"), rx, by + 8, rw, MUTED);
             }
