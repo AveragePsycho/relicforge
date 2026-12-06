@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.ballast;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -15,7 +18,6 @@ import com.jams.relicforge.core.withheld.BallastRules;
 import com.jams.relicforge.effect.RelicScheduler;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.rite.RiteHandler;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -86,10 +88,10 @@ public final class BallastService {
             if (Math.abs(now) >= 2) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ballast");
             ServerLevel level = p.serverLevel();
             if (by < 0) {
-                level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.4, 0.3, 0.4, 0.1);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(p.getX(), p.getY() + 0.5, p.getZ()), 0.6f, 7); // was BUBBLE_COLUMN_UP
                 RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.PLAYERS, 1f, 1.2f + 0.1f * now);
             } else {
-                level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, p.getX(), p.getY() + 1.5, p.getZ(), 10, 0.3, 0.1, 0.3, 0);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(p.getX(), p.getY() + 1.5, p.getZ()), 0.45f, 3); // was BUBBLE_COLUMN_UP
                 RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 1f, 0.8f - 0.08f * now);
             }
             return Targeting.Hit.none();
@@ -187,7 +189,7 @@ public final class BallastService {
             RelicScheduler.later(t, () -> {
                 for (int i = 0; i < 24; i++) {
                     double a = i / 24.0 * Math.PI * 2;
-                    level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, c.x + Math.cos(a) * r, c.y + 0.3, c.z + Math.sin(a) * r, 1, 0, 0.3, 0, 0);
+                    SceneFx.play(level, SceneVerb.RISE, SceneLook.BRINE, new Vec3(c.x + Math.cos(a) * r, c.y + 0.3, c.z + Math.sin(a) * r), 0.45f, 1); // was BUBBLE_COLUMN_UP
                 }
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r), e -> BallastFx.foe(p, e) && e.position().distanceTo(c) <= r)) {
                     BallastFx.heavy(e, 20);
@@ -243,8 +245,8 @@ public final class BallastService {
         double r = BallastRules.stompReach(trim);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 1, r), e -> BallastFx.foe(p, e)))
             e.hurt(level.damageSources().playerAttack(p), (float) dmg);
-        level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.2, p.getZ(), 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.2, p.getZ(), 30, r * 0.4, 0.1, r * 0.4, 0.05);
+        SceneFx.play(level, SceneVerb.SHATTER, SceneLook.BRINE, new Vec3(p.getX(), p.getY() + 0.2, p.getZ()), 2f, 6); // was EXPLOSION
+        SceneFx.play(level, SceneVerb.PUFF, SceneLook.BRINE, new Vec3(p.getX(), p.getY() + 0.2, p.getZ()), (float) Math.max(0.2, r * 0.4 * 1.5), 10); // was CLOUD
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1f, 0.5f);
     }
 

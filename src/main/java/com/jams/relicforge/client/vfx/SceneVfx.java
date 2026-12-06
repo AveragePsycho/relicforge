@@ -65,6 +65,23 @@ public final class SceneVfx {
         }
     }
 
+    private static Fx localFx;
+
+    /**
+     * The same, drawn here and now on this client with no packet: for a block's animateTick (a kettle's steam, a vent's
+     * breath), which runs on every client near it already. Call only on the client.
+     */
+    public static void local(net.minecraft.world.level.Level level, SceneVerb verb, SceneLook look, Vec3 a, Vec3 b, float r, int strength) {
+        if (!(level instanceof net.minecraft.client.multiplayer.ClientLevel cl)) return;
+        if (localFx == null || localFx.level != cl) localFx = new Fx(cl, 0, List.of(), "", 0);
+        play(localFx, a, b, r, SceneTheme.encode(verb, look, strength), 0);
+    }
+
+    /** The same, at a. */
+    public static void local(net.minecraft.world.level.Level level, SceneVerb verb, SceneLook look, Vec3 a, float r, int strength) {
+        local(level, verb, look, a, a, r, strength);
+    }
+
     // --- the verbs ----------------------------------------------------------------------------------------------------
 
     /** Out from a point; a light at its heart when the look glows. */

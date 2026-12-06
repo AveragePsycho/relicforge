@@ -1,11 +1,14 @@
 package com.jams.relicforge.withheld.stacks.element;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.withheld.Leakers;
 import com.jams.relicforge.withheld.stacks.Rooms;
 import com.jams.relicforge.withheld.stacks.Stacks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -117,7 +120,7 @@ public class MusterPlateBlock extends Block {
             m.setPersistenceRequired();
             m.getPersistentData().putLong(WATCH, pos.asLong());
             level.addFreshEntity(m);
-            level.sendParticles(ParticleTypes.POOF, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 10, 0.3, 0.6, 0.3, 0.02);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), 0.45f, 3); // was POOF
         }
         level.setBlock(pos, state.setValue(STAGE, 1), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.4f, 0.6f);

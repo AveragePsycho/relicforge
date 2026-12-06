@@ -1,12 +1,14 @@
 package com.jams.relicforge.withheld;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.secret.WorldSecrets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -77,12 +79,12 @@ public final class Leakers {
                 if (best == null) return;
                 p.removeEffect(best.getEffect());
                 m.addEffect(new MobEffectInstance(best));
-                level.sendParticles(ParticleTypes.ENCHANT, to.x, to.y, to.z, 20, 0.3, 0.5, 0.3, 0.5);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.HOUSE_INK, to, 0.45f, 7); // was ENCHANT
                 RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.HOSTILE, 1f, 0.5f);
             }
             case PIPEWORK -> {
                 com.jams.relicforge.withheld.pipework.PipeworkFx.lockOut(p, 80);
-                level.sendParticles(ParticleTypes.CLOUD, to.x, to.y, to.z, 20, 0.4, 0.6, 0.4, 0.05);
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, to, 0.6f, 7); // was CLOUD
                 RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.HOSTILE, 1f, 0.6f);
             }
             case CRADLE -> {

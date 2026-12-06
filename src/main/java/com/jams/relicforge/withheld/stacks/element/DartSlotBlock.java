@@ -1,8 +1,11 @@
 package com.jams.relicforge.withheld.stacks.element;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -68,7 +71,7 @@ public class DartSlotBlock extends HorizontalDirectionalBlock {
             }
             level.setBlock(pos, state.setValue(COCKED, true), Block.UPDATE_CLIENTS);
             level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.5f, 1.6f);
-            level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5 + f.getStepX() * 0.6, pos.getY() + 0.5, pos.getZ() + 0.5 + f.getStepZ() * 0.6, 2, 0.05, 0.05, 0.05, 0);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.HOUSE_INK, new Vec3(pos.getX() + 0.5 + f.getStepX() * 0.6, pos.getY() + 0.5, pos.getZ() + 0.5 + f.getStepZ() * 0.6), 0.2f, 1); // was SMOKE
             level.scheduleTick(pos, this, WARN);
             return;
         }
@@ -81,7 +84,7 @@ public class DartSlotBlock extends HorizontalDirectionalBlock {
                     .inflate(Math.abs(f.getStepX()) * 0.3, 0, Math.abs(f.getStepZ()) * 0.3);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, line)) e.hurt(level.damageSources().magic(), HURT);
             for (int i = 1; i <= far; i++)
-                level.sendParticles(ParticleTypes.CRIT, pos.getX() + 0.5 + f.getStepX() * i, pos.getY() + 0.5, pos.getZ() + 0.5 + f.getStepZ() * i, 1, 0, 0, 0, 0);
+                SceneFx.play(level, SceneVerb.SPARKS, SceneLook.HOUSE_INK, new Vec3(pos.getX() + 0.5 + f.getStepX() * i, pos.getY() + 0.5, pos.getZ() + 0.5 + f.getStepZ() * i), 0.45f, 1); // was CRIT
         }
         level.playSound(null, pos, SoundEvents.ARROW_SHOOT, SoundSource.BLOCKS, 0.7f, 1.3f);
         level.scheduleTick(pos, this, BEAT - WARN);

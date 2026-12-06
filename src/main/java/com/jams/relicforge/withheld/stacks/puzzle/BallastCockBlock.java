@@ -1,9 +1,12 @@
 package com.jams.relicforge.withheld.stacks.puzzle;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.withheld.stacks.Rooms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -55,8 +58,7 @@ public class BallastCockBlock extends PlateBlock {
         }
         level.playSound(null, pos, flood ? SoundEvents.BUCKET_EMPTY : SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.2f, 0.5f);
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.5f);
-        sl.sendParticles(flood ? ParticleTypes.SPLASH : ParticleTypes.BUBBLE_POP, (b[0] + b[3]) / 2.0, b[1] + 2, (b[2] + b[5]) / 2.0,
-                60, (b[3] - b[0]) / 3.0, 1, (b[5] - b[2]) / 3.0, 0.1);
+        SceneFx.play(sl, SceneVerb.BURST, SceneLook.BRINE, new Vec3((b[0] + b[3]) / 2.0, b[1] + 2, (b[2] + b[5]) / 2.0), (float) Math.max(0.2, Math.max((b[3] - b[0]) / 3.0, (b[5] - b[2]) / 3.0) * 1.5), 15); // was flood ? SPLASH : BUBBLE_POP
         return InteractionResult.CONSUME;
     }
 }

@@ -15033,3 +15033,14 @@ already tell apart are listed in `SceneLookTest.SHARED`.
   lure bubbles a server cue every 6 ticks (was a client-side vanilla BUBBLE).
 - `SceneFx.play/tint(level, [rgb,] verb, look, a, radius, strength)` overloads for a point effect.
 - Swatch card of all looks: `python3 tools/scene_look_card.py <out.png>`.
+
+## rf815: world effects phase C, the Vault suites (plan 04)
+
+Not playtested. Every vanilla particle in `withheld/` is a scene cue in its suite's look (ablative MILL_SPARK, ballast
+BRINE, confiscation and refiling PAPER, cradle THREAD, extrude DRAWER_WOOD, pipework PIPE_HEAT, rigging ROPE_DUST; the
+House's own stacks elements, the Index card and the leaks HOUSE_INK; each puzzle in its suite's look). Left: real
+`BLOCK` crumbs (Ablative shrapnel is iron block crumbs). Folded loops: a Cradle strand is four TRAILs along its sag
+(was a packet every half block), a peg-to-peg strand one TRAIL, the Unwoven Knot's strand four, a Rigging rope one
+tinted TRAIL, Refiling's outline twelve edge TRAILs, the Dome Footing's wrong shadow two HOUSE_INK SEEPs (was a dust
+packet per block). New `client/vfx/SceneVfx.local(level, verb, look, a, [b,] r, strength)` draws a scene on the client
+with no packet, for a block's animateTick (the staff kettle's steam uses it).

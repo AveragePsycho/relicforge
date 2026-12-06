@@ -1,5 +1,8 @@
 package com.jams.relicforge.withheld.ablative;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -51,7 +54,7 @@ public final class AblativeFx {
             Vec3 p = a.add(d.scale(i / (double) n));
             level.sendParticles(SHRAPNEL, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0);
         }
-        level.sendParticles(ParticleTypes.CRIT, b.x, b.y, b.z, 6, 0.2, 0.2, 0.2, 0.2);
+        SceneFx.play(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, b, 0.3f, 2); // was CRIT
     }
 
     /** riveted: pinned for {@code ticks} to the block behind it (from the caster), if one's within reach. */
@@ -69,7 +72,7 @@ public final class AblativeFx {
             target.setDeltaMovement(0, 0, 0);
             target.hurtMarked = true;
             target.addEffect(new MobEffectInstance(ModEffects.ROOTED.get(), ticks, 0, false, true), ctx.caster());
-            level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 8, 0.2, 0.3, 0.2, 0.1);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, c, 0.3f, 3); // was CRIT
             RelicSounds.play(level, c.x, c.y, c.z, SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.6f, 1.6f);
             return;
         }
@@ -108,7 +111,7 @@ public final class AblativeFx {
         if (AblativeService.plates(ctx.caster()) != 1) return;
         EffectPrimitives.apply(ctx, EffectSpec.of("damage", "share", share), target, target.position());
         if (target.level() instanceof ServerLevel level)
-            level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 1, target.getZ(), 10, 0.3, 0.3, 0.3, 0.2);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(target.getX(), target.getY() + 1, target.getZ()), 0.45f, 3); // was CRIT
     }
 
     /** spall: the cone's shrapnel, flying out at what it hit. */

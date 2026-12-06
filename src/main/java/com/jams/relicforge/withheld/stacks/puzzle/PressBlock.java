@@ -1,8 +1,11 @@
 package com.jams.relicforge.withheld.stacks.puzzle;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -58,7 +61,7 @@ public class PressBlock extends Block {
             }
             level.setBlock(head, ModBlocks.PRESS_HEAD.get().defaultBlockState(), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.7f, 0.5f);
-            level.sendParticles(ParticleTypes.CRIT, head.getX() + 0.5, head.getY() + 0.1, head.getZ() + 0.5, 8, 0.3, 0.05, 0.3, 0.1);
+            SceneFx.play(level, SceneVerb.SPARKS, SceneLook.MILL_SPARK, new Vec3(head.getX() + 0.5, head.getY() + 0.1, head.getZ() + 0.5), 0.45f, 3); // was CRIT
         }
         level.scheduleTick(pos, this, DOWN);
     }
