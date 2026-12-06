@@ -155,6 +155,17 @@ repositories {
     // }
 }
 
+// The Create build that create_version's range names, found once per build (maven.createmod.net's newest match).
+def createResolvedVersion() {
+    if (!project.ext.has('createResolved')) {
+        def conf = configurations.detachedConfiguration(
+                dependencies.create("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false })
+        project.ext.createResolved = conf.resolvedConfiguration.firstLevelModuleDependencies.first().moduleVersion
+        logger.lifecycle("Create for compat/create: ${project.ext.createResolved}")
+    }
+    return project.ext.createResolved
+}
+
 dependencies {
     compileOnly sourceSets.dhapi.output
     // Specify the version of Minecraft to use.
@@ -219,7 +230,8 @@ dependencies {
     // Create (optional, compat/create): compiled against, never bundled and never required. Only compat/create names a
     // Create type, and CreateCompat touches it only when Create is loaded. src/createapi holds stand-ins for offline
     // compile checks (tools/compile_check.sh); Gradle compiles against the real jar, so CI proves they match.
-    compileOnly(fg.deobf("com.simibubi.create:create-${minecraft_version}:${create_version}")) { transitive = false }
+    // ForgeGradle's deobf can't take a version range, so the range is resolved to one version first (logged).
+    compileOnly(fg.deobf("com.simibubi.create:create-${minecraft_version}:${createResolvedVersion()}")) { transitive = false }
 
     // Pure-Java unit tests for the relic core (no Minecraft needed to run them).
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
