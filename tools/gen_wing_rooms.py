@@ -470,7 +470,7 @@ WINGS = [
           hang=False, roles=suites.REFILING), cells),
     (Wing('extrude', [(st('oak_planks'), 0.5), (st('stripped_oak_wood', axis='y'), 0.3), (st('spruce_planks'), 0.2)], st('white_wool'),
           st('smooth_stone'), st('ochre_froglight'), [barrel(), st('chiseled_bookshelf', facing='south', slot_0_occupied='true', slot_1_occupied='false',
-                                                                    slot_2_occupied='true', slot_3_occupied='false', slot_4_occupied='true', slot_5_occupied='false')]),
+                                                                    slot_2_occupied='true', slot_3_occupied='false', slot_4_occupied='true', slot_5_occupied='false')], roles=suites.EXTRUDE),
      drawers),
 ]
 
