@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightConduitBlock;
@@ -21,7 +24,6 @@ import com.jams.relicforge.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -181,7 +183,7 @@ public final class CrucibleWorks {
     public static void beamLine(ServerLevel level, BlightHegemon h, Vec3 bank, Vec3 to) {
         int colour = h.aspect().colour;
         line(level, bank, to, colour, 0.14f, 10);
-        level.sendParticles(ParticleTypes.END_ROD, bank.x, bank.y, bank.z, 10, 0.2, 0.2, 0.2, 0.08);
+        SceneFx.play(level, SceneVerb.TRAIL, SceneLook.CHITIN, bank, 0.3f, 3); // was END_ROD
         level.playSound(null, bank.x, bank.y, bank.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 3f, 1.4f);
     }
 
@@ -197,7 +199,7 @@ public final class CrucibleWorks {
         e.setDeltaMovement(0, 0.2, 0);
         e.setExtendedLifetime();
         level.addFreshEntity(e);
-        level.sendParticles(ParticleTypes.END_ROD, floor.x, floor.y, floor.z, 12, 0.3, 0.6, 0.3, 0.05);
+        SceneFx.play(level, SceneVerb.DRIP, SceneLook.CHITIN, floor, 0.45f, 4); // was END_ROD
     }
 
     // --- who is where ---------------------------------------------------------------------------------------------
@@ -257,7 +259,7 @@ public final class CrucibleWorks {
                 case PYLON -> {
                     if (now % 20 == 0) {
                         Vec3 at = Vec3.atCenterOf(s.heart);
-                        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.6, at.z, 2, 0.15, 0.15, 0.15, 0.01);
+                        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.6, at.z), 0.225f, 1); // was END_ROD
                     }
                 }
                 default -> {}
@@ -292,7 +294,7 @@ public final class CrucibleWorks {
         long now = level.getGameTime();
         int life = CrucibleJobs.life(s.piece.kind());
         if (life > 0) s.until = now + life;
-        level.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.04);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5), 0.45f, 3); // was END_ROD
         level.playSound(null, at, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.5f, 1.2f);
     }
 
@@ -320,7 +322,7 @@ public final class CrucibleWorks {
         if (now % 10 == 0) {
             double f = 1 - Math.max(0, left) / (double) CrucibleJobs.PRINT;
             line(level, Vec3.atCenterOf(s.heart), floor.add(0, 0.2 + f * 0.4, 0), h.aspect().colour, 0.05f, 10);
-            level.sendParticles(dust(h.aspect().colour, 1.2f), floor.x, floor.y + 0.2, floor.z, (int) (2 + f * 8), 0.2 * f, 0.2 * f, 0.2 * f, 0);
+            SceneFx.tint(level, h.aspect().colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(floor.x, floor.y + 0.2, floor.z), (float) Math.max(0.2, 0.2 * f * 1.5), Math.max(1, Math.min(15, ((int) (2 + f * 8)) / 3))); // was dust(h.aspect().colour, 1.2f)
             if (now % 40 == 0) level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1f, 0.6f + (float) f);
         }
         if (left > 0) return;
@@ -375,7 +377,7 @@ public final class CrucibleWorks {
         t.conduit = k;
         Blight.sovereign(t, c.strain, c.aspect, c.hive);
         if (!level.addFreshEntity(t)) return null;
-        level.sendParticles(dust(c.aspect.colour, 1f), at.x, at.y + 0.3, at.z, 8, 0.25, 0.25, 0.25, 0);
+        SceneFx.tint(level, c.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.x, at.y + 0.3, at.z), 0.375f, 3); // was dust(c.aspect.colour, 1f)
         return t;
     }
 
@@ -393,7 +395,7 @@ public final class CrucibleWorks {
     public static void think(ServerLevel level, BlightTender t) {
         Crucibles.Crucible c = Crucibles.of(level.getServer()).byId(t.crucible);
         if (c == null || c.hegemon == null || c.beaten) {
-            level.sendParticles(ParticleTypes.SMOKE, t.getX(), t.getY() + 0.2, t.getZ(), 6, 0.2, 0.1, 0.2, 0.01);
+            SceneFx.play(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(t.getX(), t.getY() + 0.2, t.getZ()), 0.3f, 2); // was SMOKE
             t.discard();
             return;
         }
@@ -529,7 +531,7 @@ public final class CrucibleWorks {
             if (s.crucible != c.id) continue;
             Vec3 from = Vec3.atCenterOf(s.lens);
             if (now < s.fireAt) {
-                level.sendParticles(ParticleTypes.END_ROD, from.x, from.y, from.z, 3, 0.25, 0.25, 0.25, 0.02);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, from, 0.375f, 1); // was END_ROD
                 continue;
             }
             it.remove();
@@ -537,8 +539,8 @@ public final class CrucibleWorks {
             if (core < 0) continue;
             Vec3 to = h.partPoint(core, 0);
             line(level, from, to, h.aspect().colour, 0.22f, 12);
-            level.sendParticles(ParticleTypes.FLASH, to.x, to.y, to.z, 1, 0, 0, 0, 0);
-            level.sendParticles(ParticleTypes.END_ROD, to.x, to.y, to.z, 30, 0.6, 0.6, 0.6, 0.2);
+            SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, to, 2f, 6); // was FLASH
+            SceneFx.play(level, SceneVerb.BURST, SceneLook.CHITIN, to, 0.9f, 10); // was END_ROD
             level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 4f, 1.6f);
             level.playSound(null, to.x, to.y, to.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2f, 1.4f);
             Player by = level.getPlayerByUUID(s.by);
@@ -577,7 +579,7 @@ public final class CrucibleWorks {
                     any = true;
                 }
                 if (Math.floorMod(bx + bz, 3) == 0) {
-                    level.sendParticles(dust(c.aspect.colour, 1.3f), o.getX() + bx + 0.5, o.getY() - 0.5, o.getZ() + bz + 0.5, 2, 0.3, 0.2, 0.3, 0);
+                    SceneFx.tint(level, c.aspect.colour, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(o.getX() + bx + 0.5, o.getY() - 0.5, o.getZ() + bz + 0.5), 0.45f, 1); // was dust(c.aspect.colour, 1.3f)
                 }
             }
         }
@@ -605,7 +607,7 @@ public final class CrucibleWorks {
             BlockState s = Crucibles.grown(c, at.getX() - o.getX(), at.getY() - o.getY(), at.getZ() - o.getZ());
             if (s != null && level.getBlockState(at).isAir()) level.setBlock(at, s, 2);
             if (Math.floorMod(at.getX() + at.getZ(), 4) == 0) {
-                level.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 1, 0.2, 0.05, 0.2, 0.01);
+                SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5), 0.3f, 1); // was END_ROD
             }
         }
         boolean closed = left.size() < c.holes.size();
@@ -698,7 +700,7 @@ public final class CrucibleWorks {
                 Crucibles.start(s, c);
                 Crucibles.of(level.getServer()).setDirty();
                 Vec3 at = Vec3.atCenterOf(event.getPos());
-                level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 20, 0.4, 0.4, 0.4, 0.1);
+                SceneFx.play(level, SceneVerb.SHATTER, SceneLook.CHITIN, at, 0.6f, 7); // was END_ROD
                 level.playSound(null, event.getPos(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 3f, 0.6f);
                 p.displayClientMessage(Component.translatable("blight.relicforge.heart_broken." + s.piece.kind().name().toLowerCase(java.util.Locale.ROOT)), true);
                 return;

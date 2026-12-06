@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight.annex;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.core.blight.Aspect;
@@ -10,7 +13,6 @@ import com.jams.relicforge.core.blight.annex.KeyRisk;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -330,11 +332,7 @@ public final class Pressure {
             }
             if (from == null) continue;
             Vec3 to = p.position().add(0, 1, 0), step = to.subtract(from);
-            int n = (int) Math.min(40, step.length() / 3);
-            for (int i = 0; i <= n; i++) {
-                Vec3 q = from.add(step.scale(i / (double) n));
-                p.serverLevel().sendParticles(p, dust, true, q.x, q.y, q.z, 1, 0, 0, 0, 0);
-            }
+            SceneFx.tintTo(p, 0x2E9BFF, SceneVerb.TRAIL, SceneLook.MILL_SPARK, from, to, 0.45f, (int) Math.max(1, Math.min(8, step.length() / 12))); // was a line of dust
         }
     }
 
@@ -363,7 +361,7 @@ public final class Pressure {
             float hurt = 6 + r.strain() * 0.04f;
             p.hurt(annex.damageSources().magic(), hurt);
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3));
-            annex.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 30, 0.5, 1, 0.5, 0.2);
+            SceneFx.play(annex, SceneVerb.FLICKER, SceneLook.MILL_SPARK, new Vec3(p.getX(), p.getY() + 1, p.getZ()), 0.75f, 10); // was ELECTRIC_SPARK
             p.displayClientMessage(Component.translatable("annex.relicforge.purge_caught"), true);
         }
     }
@@ -400,7 +398,7 @@ public final class Pressure {
                         p.getBoundingBox().inflate(96, 48, 96), e -> !(e instanceof Player) && !(e instanceof com.jams.relicforge.entity.AnnexConstruct)
                                 && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
                                 && e.isAlive() && Math.hypot(e.getX() - c[0], e.getZ() - c[1]) > edge + 1)) {
-                    annex.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 12, 0.3, 0.5, 0.3, 0.02);
+                    SceneFx.play(annex, SceneVerb.PUFF, SceneLook.MILL_SPARK, new Vec3(e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ()), 0.45f, 4); // was LARGE_SMOKE
                     // A pet or a mount is smothered as its owner is (it can still be led out); the rest die in it.
                     boolean kept = (e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null)
                             || e.hasExactlyOnePlayerPassenger() || e.isVehicle();

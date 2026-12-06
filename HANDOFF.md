@@ -15050,3 +15050,15 @@ House's own stacks elements, the Index card and the leaks HOUSE_INK; each puzzle
 tinted TRAIL, Refiling's outline twelve edge TRAILs, the Dome Footing's wrong shadow two HOUSE_INK SEEPs (was a dust
 packet per block). New `client/vfx/SceneVfx.local(level, verb, look, a, [b,] r, strength)` draws a scene on the client
 with no packet, for a block's animateTick (the staff kettle's steam uses it).
+
+## rf816: world effects phase D, the Blight (plan 04)
+
+Not playtested. Every vanilla particle in `blight/` and `entity/AnnexConstruct.java` is a scene cue: Hives, Holds,
+Crucibles, Tenders, Hegemon set pieces, Ledger, Takeovers and the overworld Blight in CHITIN, tinted by the Hive's
+aspect colour (`aspect.colour`, `BlightBlocks.colour(state)`); the Annex, Couriers, Pressure lines and the Annex
+Construct in MILL_SPARK (Annex blue `0x2E9BFF`). Client blocks (Heart, resin, sleeper, ward lantern, cache) use
+`SceneVfx.local`. Player-only effects (Convergence arcs, Pressure lines) use `SceneFx.tintTo`. Left: real `BLOCK`
+crumbs. Folded loops: Crucible/Tender threads, Hegemon lines and safe paths, Pressure lines and sentry zaps are one
+TRAIL each; a Convergence arc is six; the lantern shell is one SWIRL plus a seam per slit; an open seal's flare is one
+JET and its spiral two SWIRLs every 6 ticks (was six dust arms every tick); a Breach gate's glow two SWIRLs; the
+stirred-Hive tell one RING. The Annex Construct's `line`/`ring` helpers are a TRAIL/RING with a strength.

@@ -1,13 +1,15 @@
 package com.jams.relicforge.blight.block;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.Aspect;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import org.joml.Vector3f;
 
 /** What the Blight's blocks share: the Hive's aspect (its light colour), and flakes that fall upward. */
 public final class BlightBlocks {
@@ -48,7 +50,6 @@ public final class BlightBlocks {
     /** A mote of hive light drifting up off a block (the Blight's flakes fall upward). */
     public static void flake(BlockState state, Level level, BlockPos pos, RandomSource random, double y0) {
         int c = colour(state);
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 0.6f);
-        level.addParticle(dust, pos.getX() + random.nextDouble(), pos.getY() + y0, pos.getZ() + random.nextDouble(), 0, 0.04, 0);
+        com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.DRIP, SceneLook.CHITIN, new Vec3(pos.getX() + random.nextDouble(), pos.getY() + y0, pos.getZ() + random.nextDouble()), new Vec3(pos.getX() + random.nextDouble(), pos.getY() + y0, pos.getZ() + random.nextDouble()).add((0) * 12, (0.04) * 12, (0) * 12), 0.3f, 1); // was dust
     }
 }

@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.block.BlightPipeBlock;
 import com.jams.relicforge.core.blight.works.HivePlan;
 import com.jams.relicforge.entity.BlightFlow;
@@ -75,7 +78,7 @@ public final class Flows {
 
     /** A pulse has come to a cut: it spits out there, sparks and its cargo's dust. */
     public static void fizzle(ServerLevel level, BlightFlow f, Vec3 at) {
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 10, 0.25, 0.25, 0.25, 0.15);
+        SceneFx.play(level, SceneVerb.FLICKER, SceneLook.CHITIN, at, 0.375f, 3); // was ELECTRIC_SPARK
         if (!f.cargo().isAir())
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, f.cargo()), at.x, at.y, at.z, 12, 0.2, 0.2, 0.2, 0.1);
         level.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.5f, 1.6f);

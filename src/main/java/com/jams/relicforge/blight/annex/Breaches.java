@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight.annex;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.core.blight.Aspect;
@@ -16,8 +19,6 @@ import com.jams.relicforge.dimension.ModDimensions;
 import com.jams.relicforge.registry.ModBlocks;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -49,7 +50,6 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegistryObject;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
@@ -797,9 +797,8 @@ public final class Breaches extends SavedData {
 
     private static void flash(ServerLevel level, Vec3 at) {
         int c = Aspect.ANNEX.colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.8f);
-        level.sendParticles(dust, at.x, at.y + 1, at.z, 50, 0.5, 1, 0.5, 0);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 60, 0.4, 0.9, 0.4, 0.15);
+        SceneFx.tint(level, c, SceneVerb.BURST, SceneLook.CHITIN, new Vec3(at.x, at.y + 1, at.z), 0.75f, 15); // was dust
+        SceneFx.play(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(at.x, at.y + 1, at.z), 0.6f, 15); // was REVERSE_PORTAL
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.7f);
     }
 
@@ -1221,16 +1220,10 @@ public final class Breaches extends SavedData {
     private static void glow(ServerLevel level, BlockPos pos, long t) {
         if (level.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 40, false) == null) return;
         int c = Aspect.ANNEX.colour;
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1.3f);
-        for (int i = 0; i < 20; i += 4) {
-            long tt = t + i;
-            for (int arm = 0; arm < 3; arm++) {
-                double a = tt * 0.3 + arm * Math.PI * 2 / 3, h = (tt * 0.04 + arm / 3.0) % 1.0, r = 0.25 + 0.75 * h;
-                level.sendParticles(dust, pos.getX() + 0.5 + Math.cos(a) * r, pos.getY() + 1 + h * (SealFrame.CROWN - 1.2),
-                        pos.getZ() + 0.5 + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
-        }
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2, 0.1, 0.1, 0.1, 0.05);
+        double span = SealFrame.CROWN - 1.2;
+        SceneFx.tint(level, c, SceneVerb.SWIRL, SceneLook.MILL_SPARK, new Vec3(pos.getX() + 0.5, pos.getY() + 1 + span * 0.2, pos.getZ() + 0.5), 0.4f, 1); // was a spiral of dust
+        SceneFx.tint(level, c, SceneVerb.SWIRL, SceneLook.MILL_SPARK, new Vec3(pos.getX() + 0.5, pos.getY() + 1 + span * 0.75, pos.getZ() + 0.5), 0.9f, 2);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.2f, 1); // was END_ROD
     }
 
     // --- the server's life ----------------------------------------------------------------------------------------

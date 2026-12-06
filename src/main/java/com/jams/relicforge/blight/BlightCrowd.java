@@ -1,7 +1,10 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -149,7 +152,7 @@ public final class BlightCrowd {
             h.ate(EntityType.getKey(mob.getType()).toString());
             hs.setDirty();
         }
-        level.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 6, 0.3, 0.4, 0.3, 0.02);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ()), 0.45f, 2); // was SCULK_SOUL
         HiveMind.forget(mob);
         mob.discard();
     }

@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.blight.BlightLoot;
@@ -12,7 +16,6 @@ import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -111,7 +114,7 @@ public final class Bargainers {
         b.setDespawnDelay(STAYS);
         b.setCustomName(Component.translatable("entity.relicforge.bargainer"));
         if (!level.addFreshEntity(b)) return null;
-        level.sendParticles(ParticleTypes.SCULK_SOUL, b.getX(), b.getY() + 1, b.getZ(), 20, 0.3, 0.8, 0.3, 0.02);
+        SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, new Vec3(b.getX(), b.getY() + 1, b.getZ()), 0.45f, 7); // was SCULK_SOUL
         level.playSound(null, at, SoundEvents.WANDERING_TRADER_REAPPEARED, SoundSource.NEUTRAL, 1, 0.7f);
         return b;
     }

@@ -1,5 +1,8 @@
 package com.jams.relicforge.entity;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.core.blight.annex.ConstructGait;
 import com.jams.relicforge.core.blight.annex.ConstructPlan;
@@ -13,9 +16,6 @@ import com.jams.relicforge.core.blight.hegemon.V3;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -45,7 +45,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -112,7 +111,7 @@ public class AnnexConstruct extends Monster {
         c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         if (!level.noCollision(c)) return null;
         level.addFreshEntity(c);
-        level.sendParticles(ParticleTypes.END_ROD, c.getX(), c.getY() + c.getBbHeight() / 2, c.getZ(), 30, c.getBbWidth() / 2, c.getBbHeight() / 2, c.getBbWidth() / 2, 0.02);
+        SceneFx.play(level, SceneVerb.BURST, SceneLook.MILL_SPARK, new Vec3(c.getX(), c.getY() + c.getBbHeight() / 2, c.getZ()), c.getBbWidth(), 8); // was END_ROD
         return c;
     }
 
@@ -399,14 +398,15 @@ public class AnnexConstruct extends Monster {
         voice.play(BlightVoices.ANNEX_TELL, 1.2f);
     }
 
-    private static final DustParticleOptions LIGHT = new DustParticleOptions(new Vector3f(0x2E / 255f, 0x9B / 255f, 1f), 1.2f);
+    /** Its tell light (was a vanilla dust in this colour). */
+    private static final int LIGHT = 0x2E9BFF;
 
     /** The tell: light gathers at the part, and a slam's ground is marked. */
     private void tell(ServerLevel level, int part, long now) {
         Vec3 p = partPoint(part);
-        level.sendParticles(LIGHT, p.x, p.y, p.z, 2, 0.15, 0.15, 0.15, 0);
-        if (casting == Move.SLAM && now % 4 == 0) ring(level, aim, slamRadius(), ParticleTypes.ELECTRIC_SPARK, 10);
-        if (casting == Move.PULSE && now % 4 == 0) ring(level, position(), 1.5, ParticleTypes.ELECTRIC_SPARK, 10);
+        if (now % 4 == 0) SceneFx.tint(level, LIGHT, SceneVerb.SWIRL, SceneLook.MILL_SPARK, p, 0.3f, 1);
+        if (casting == Move.SLAM && now % 4 == 0) ring(level, aim, slamRadius(), 3);
+        if (casting == Move.PULSE && now % 4 == 0) ring(level, position(), 1.5, 3);
     }
 
     private double slamRadius() {
@@ -432,13 +432,13 @@ public class AnnexConstruct extends Monster {
                 Vec3 to = t.getEyePosition();
                 HitResult h = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
                 Vec3 end = h.getType() == HitResult.Type.MISS ? to : h.getLocation();
-                line(level, from, end, ParticleTypes.END_ROD);
+                line(level, from, end, 2);
                 if (h.getType() == HitResult.Type.MISS && from.distanceTo(to) <= reach) strike(t, damage, Vec3.ZERO);
                 voice.play(BlightVoices.ANNEX_BEAM, 1.5f);
             }
             case PULSE -> {
                 double r = reach;
-                for (int k = 1; k <= 3; k++) ring(level, position(), r * k / 3, ParticleTypes.CLOUD, 4 + 4 * k);
+                for (int k = 1; k <= 3; k++) ring(level, position(), r * k / 3, 2);
                 for (LivingEntity e : foes(level, position(), r)) {
                     if (!e.onGround()) continue; // jumped it
                     Vec3 away = e.position().subtract(position()).normalize();
@@ -452,7 +452,7 @@ public class AnnexConstruct extends Monster {
                 Vec3 end = from.add(dir.normalize().scale(reach + 2));
                 HitResult h = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
                 if (h.getType() != HitResult.Type.MISS) end = h.getLocation();
-                line(level, from, end, ParticleTypes.CRIT);
+                line(level, from, end, 4);
                 for (LivingEntity e : foes(level, from.add(end).scale(0.5), from.distanceTo(end) / 2 + 2)) {
                     if (distToSegment(e.getBoundingBox().getCenter(), from, end) <= 1.2 + e.getBbWidth() / 2) strike(e, damage, dir.normalize().scale(0.6));
                 }
@@ -460,20 +460,20 @@ public class AnnexConstruct extends Monster {
             }
             case SLAM -> {
                 double r = slamRadius();
-                level.sendParticles(ParticleTypes.EXPLOSION, aim.x, aim.y + 0.3, aim.z, 3, r / 2, 0.1, r / 2, 0);
+                SceneFx.play(level, SceneVerb.SHATTER, SceneLook.MILL_SPARK, new Vec3(aim.x, aim.y + 0.3, aim.z), (float) r, 8); // was EXPLOSION
                 for (LivingEntity e : foes(level, aim, r)) strike(e, damage, new Vec3(0, 0.4, 0));
                 MobVoice.playAt(level, aim.x, aim.y, aim.z, BlightVoices.ANNEX_SLAM, SoundSource.HOSTILE, 1.6f, 1f);
             }
             case LASH -> {
                 if (t == null || from.distanceTo(t.position()) > reach) return;
-                line(level, from, t.getBoundingBox().getCenter(), ParticleTypes.SWEEP_ATTACK);
+                line(level, from, t.getBoundingBox().getCenter(), 4);
                 Vec3 away = t.position().subtract(position()).normalize();
                 strike(t, damage, new Vec3(away.x * 1.1, 0.35, away.z * 1.1));
                 voice.play(BlightVoices.ANNEX_LASH, 1.4f);
             }
             case TETHER -> {
                 if (t == null || from.distanceTo(t.position()) > reach) return;
-                line(level, from, t.getBoundingBox().getCenter(), ParticleTypes.ENCHANTED_HIT);
+                line(level, from, t.getBoundingBox().getCenter(), 4);
                 Vec3 in = position().subtract(t.position());
                 strike(t, damage * 0.5f, new Vec3(in.x * 0.18, 0.35, in.z * 0.18));
                 voice.play(BlightVoices.ANNEX_TETHER, 1.5f);
@@ -486,7 +486,7 @@ public class AnnexConstruct extends Monster {
                     double a = turn + k * 2 * Math.PI / n;
                     Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
                     Vec3 start = position().add(0, 1, 0);
-                    line(level, start, start.add(dir.scale(reach)), ParticleTypes.CRIT);
+                    line(level, start, start.add(dir.scale(reach)), 4);
                     for (LivingEntity e : foes(level, position(), reach)) {
                         Vec3 off = e.position().subtract(position());
                         double along = off.x * dir.x + off.z * dir.z, across = Math.abs(-off.x * dir.z + off.z * dir.x);
@@ -545,19 +545,14 @@ public class AnnexConstruct extends Monster {
         return p.distanceTo(a.add(ab.scale(t)));
     }
 
-    private static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {
-        int n = (int) Math.min(10, Math.ceil(a.distanceTo(b)));
-        for (int i = 0; i <= n; i++) {
-            Vec3 v = a.lerp(b, i / (double) Math.max(1, n));
-            level.sendParticles(p, v.x, v.y, v.z, 1, 0, 0, 0, 0);
-        }
+    /** Grinder sparks along a to b (was a vanilla particle a block apart; {@code strength} as SceneFx). */
+    private static void line(ServerLevel level, Vec3 a, Vec3 b, int strength) {
+        SceneFx.play(level, SceneVerb.TRAIL, SceneLook.MILL_SPARK, a, b, 0.2f, strength);
     }
 
-    private static void ring(ServerLevel level, Vec3 at, double r, ParticleOptions p, int n) {
-        for (int i = 0; i < n; i++) {
-            double a = i * 2 * Math.PI / n;
-            level.sendParticles(p, at.x + Math.cos(a) * r, at.y + 0.2, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
+    /** A ring of sparks on the floor (was n vanilla particles round it). */
+    private static void ring(ServerLevel level, Vec3 at, double r, int strength) {
+        SceneFx.play(level, SceneVerb.RING, SceneLook.MILL_SPARK, at, (float) r, strength);
     }
 
     // --- the rest -----------------------------------------------------------------------------------------------

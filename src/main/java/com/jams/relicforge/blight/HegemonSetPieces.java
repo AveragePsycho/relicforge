@@ -1,5 +1,8 @@
 package com.jams.relicforge.blight;
 
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.core.blight.CruciblePlan;
 import com.jams.relicforge.core.blight.Sovereign;
 import com.jams.relicforge.core.blight.hegemon.Hegemon;
@@ -17,7 +20,6 @@ import com.jams.relicforge.network.BlightStrikePacket;
 import com.jams.relicforge.network.ModNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -268,7 +270,7 @@ public final class HegemonSetPieces {
                     b.setTarget(players.get(i % players.size()));
                     st.buds.add(b.getUUID());
                     out.add(buds.get(i));
-                    level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 8, 0.4, 0.4, 0.4, 0.05);
+                    SceneFx.play(level, SceneVerb.RISE, SceneLook.CHITIN, at, 0.6f, 3); // was END_ROD
                 }
                 if (out.isEmpty()) return false;
                 h.away(out);
@@ -494,13 +496,8 @@ public final class HegemonSetPieces {
         }
         // The safe paths, drawn as lines of motes from cell to cell while the wave runs.
         if (t % 5 == 0 && !st.paths.isEmpty()) {
-            DustParticleOptions mote = dust(brighter(colour), 0.8f);
-            for (Vec3[] seg : st.paths) {
-                for (int i = 0; i <= 4; i++) {
-                    Vec3 p = seg[0].lerp(seg[1], i / 4.0);
-                    level.sendParticles(mote, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
-                }
-            }
+            for (Vec3[] seg : st.paths)
+                SceneFx.tint(level, brighter(colour), SceneVerb.TRAIL, SceneLook.CHITIN, seg[0], seg[1], 0.2f, 1); // was a line of motes
         }
         for (double[] d : st.drops) {
             Vec3 at = st.centre.add(d[0], 0.08, d[1]);
@@ -542,14 +539,11 @@ public final class HegemonSetPieces {
         DustParticleOptions dust = dust(colour, 1.6f);
         double shell = t < HegemonSetPiece.LANTERN_CLOSE ? span * 0.45 - (span * 0.45 - 3) * t / HegemonSetPiece.LANTERN_CLOSE : 3;
         if (t % 4 == 0 && !st.opened) {
-            for (int i = 0; i < 40; i++) {
-                double u = st.rng.nextDouble() * 2 - 1, a = st.rng.nextDouble() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-                Vec3 p = core.add(Math.cos(a) * r * shell, u * shell, Math.sin(a) * r * shell);
-                // Leave the slits open once it has closed.
-                boolean slit = false;
-                if (t >= HegemonSetPiece.LANTERN_CLOSE) for (double s : st.slits) slit |= HegemonSetPiece.inGap(a, s, HegemonSetPiece.LANTERN_WIDTH);
-                if (!slit) level.sendParticles(dust, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            }
+            // The shell as one swirl (was 40 dust motes); once it has closed, each slit shows as a bright seam.
+            SceneFx.tint(level, colour, SceneVerb.SWIRL, SceneLook.CHITIN, core, (float) shell, 10);
+            if (t >= HegemonSetPiece.LANTERN_CLOSE) for (double s : st.slits)
+                SceneFx.tint(level, brighter(colour), SceneVerb.RISE, SceneLook.CHITIN, core.add(Math.cos(s) * shell, -shell * 0.5, Math.sin(s) * shell),
+                        core.add(Math.cos(s) * shell, shell * 0.5, Math.sin(s) * shell), 0.4f, 3);
         }
         double reach = 48;
         float dmg = (float) (Sovereign.strikeDamage(strain) * 1.2);
@@ -631,11 +625,6 @@ public final class HegemonSetPieces {
     }
 
     private static void line(ServerLevel level, Vec3 a, Vec3 b, int colour) {
-        DustParticleOptions d = dust(colour, 1.2f);
-        int n = Math.max(3, (int) (a.distanceTo(b) / 1.2));
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = a.lerp(b, i / (double) n);
-            level.sendParticles(d, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0);
-        }
+        SceneFx.tint(level, colour, SceneVerb.TRAIL, SceneLook.CHITIN, a, b, 0.2f, 2); // was a line of dust
     }
 }

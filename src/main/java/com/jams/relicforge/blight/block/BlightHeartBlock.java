@@ -1,5 +1,9 @@
 package com.jams.relicforge.blight.block;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.Hives;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -66,8 +70,7 @@ public class BlightHeartBlock extends Block {
             for (int i = 0; i < 3; i++) {
                 double a = random.nextDouble() * Math.PI * 2, b = random.nextDouble() * Math.PI - Math.PI / 2, r = 1.6;
                 double x = Math.cos(a) * Math.cos(b) * r, y = Math.sin(b) * r, z = Math.sin(a) * Math.cos(b) * r;
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5 + x, pos.getY() + 0.5 + y, pos.getZ() + 0.5 + z,
-                        -x * 0.05, -y * 0.05, -z * 0.05);
+                com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.SWIRL, SceneLook.CHITIN, new Vec3(pos.getX() + 0.5 + x, pos.getY() + 0.5 + y, pos.getZ() + 0.5 + z), new Vec3(pos.getX() + 0.5 + x, pos.getY() + 0.5 + y, pos.getZ() + 0.5 + z).add((-x * 0.05) * 12, (-y * 0.05) * 12, (-z * 0.05) * 12), 0.3f, 1); // was REVERSE_PORTAL
             }
         }
     }

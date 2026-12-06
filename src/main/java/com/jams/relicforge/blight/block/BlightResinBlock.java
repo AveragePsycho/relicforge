@@ -1,9 +1,12 @@
 package com.jams.relicforge.blight.block;
 
+import net.minecraft.world.phys.Vec3;
+import com.jams.relicforge.core.visual.SceneVerb;
+import com.jams.relicforge.core.visual.SceneLook;
+import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.blight.BlightBrewEffects;
 import com.jams.relicforge.blight.HiveMind;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,8 +36,7 @@ public class BlightResinBlock extends Block {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (random.nextInt(6) == 0 && level.getBlockState(pos.above()).isAir()) {
-            level.addParticle(random.nextBoolean() ? ParticleTypes.SMOKE : ParticleTypes.SMALL_FLAME, pos.getX() + random.nextDouble(),
-                    pos.getY() + 1.02, pos.getZ() + random.nextDouble(), 0, 0.02, 0);
+            com.jams.relicforge.client.vfx.SceneVfx.local(level, SceneVerb.PUFF, SceneLook.CHITIN, new Vec3(pos.getX() + random.nextDouble(), pos.getY() + 1.02, pos.getZ() + random.nextDouble()), new Vec3(pos.getX() + random.nextDouble(), pos.getY() + 1.02, pos.getZ() + random.nextDouble()).add((0) * 12, (0.02) * 12, (0) * 12), 0.3f, 1); // was random.nextBoolean() ? SMOKE : SMALL_FLAME
         }
     }
 }
