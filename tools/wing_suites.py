@@ -411,3 +411,63 @@ EXTRUDE = Roles(field=st('oak_planks'), trim=st('stripped_oak_wood', axis='y'), 
                 accent=st('smooth_sandstone'), worn=st('birch_planks'), rubble='smooth_stone_slab', shelf='spruce_slab',
                 sconce=None, glow=st('ochre_froglight', axis='y'), props=[barrel(), st('chiseled_bookshelf', facing='north')],
                 lintel=st('gold_block'), setpiece=extrude_setpiece)
+
+
+# ---- rigging: the Dome Footing's fly loft (phase C) -------------------------------------------------------------
+
+def fence(axis):
+    if axis == 'x':
+        return st('dark_oak_fence', east='true', west='true', north='false', south='false', waterlogged='false')
+    return st('dark_oak_fence', north='true', south='true', east='false', west='false', waterlogged='false')
+
+
+def pin_rail(r, b):
+    """A rail of dark oak across a bay at hand height, lines from every other pin up to the gridiron."""
+    _, _, _, (ax, az), p, q = b
+    axis = 'x' if ax else 'z'
+    top = r.sy - 2
+    cells = []
+    for i, (x, z) in enumerate(bay_cells(b)):
+        cells.append((x, 2, z, fence(axis)))
+        if i % 2 == 0:
+            for y in range(3, top + 1):
+                if not r.free(x, y, z):
+                    break
+                cells.append((x, y, z, st('chain', axis='y')))
+    return r.put_all(cells)
+
+
+def paint_frame(r, b):
+    """A backcloth stretched on the wall (white wool), a dark oak batten across its top and bottom."""
+    _, _, _, (ax, az), p, q = b
+    axis = 'x' if ax else 'z'
+    hi = min(r.sy - 3, 6)
+    if hi < 4:
+        return False
+    cells = []
+    for x, z in bay_cells(b):
+        cells.append((x, 1, z, st('dark_oak_log', axis=axis)))
+        cells += [(x, y, z, st('white_wool')) for y in range(2, hi)]
+        cells.append((x, hi, z, st('dark_oak_log', axis=axis)))
+    return r.put_all(cells)
+
+
+def sandbag_stack(r):
+    def build(r, x, z, sx, sz):
+        return [(x, 1, z, mod('sandbag')), (x, 2, z, mod('sandbag')), (x + sx, 1, z, barrel()),
+                (x, 1, z + sz, mod('sandbag')), (x + sx, 1, z + sz, mod('sandbag'))]
+    return try_corners(r, build)
+
+
+def rigging_setpiece(r):
+    bs = bays(r)
+    if bs:
+        pin_rail(r, bs[0])
+    if len(bs) > 1:
+        paint_frame(r, bs[1])
+    sandbag_stack(r)
+
+
+RIGGING = Roles(field=st('stone_bricks'), trim=st('polished_andesite'), structure=lambda a: st('dark_oak_log', axis=a),
+                accent=st('spruce_planks'), worn=st('cracked_stone_bricks'), rubble='stone_brick_slab', shelf='spruce_slab',
+                sconce=None, glow=st('ochre_froglight', axis='y'), props=[barrel(), mod('sandbag')], setpiece=rigging_setpiece)

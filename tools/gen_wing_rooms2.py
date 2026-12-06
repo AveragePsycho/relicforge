@@ -21,12 +21,31 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_fly_loft_rooms as fly  # noqa: E402
 import gen_wing_rooms as wings  # noqa: E402
+import wing_suites as suites  # noqa: E402
 from gen_wing_rooms import Room, Wing, mod, barrel  # noqa: E402
 from gen_fly_loft_rooms import st, AIR  # noqa: E402
 
-RIGGING = Wing('rigging', [(st('stone_bricks'), 0.86), (st('cracked_stone_bricks'), 0.08), (st('mossy_stone_bricks'), 0.06)],
-               st('dark_oak_planks'), st('spruce_planks'), st('ochre_froglight'), [barrel(), mod('sandbag')])
+RIGGING = Wing('rigging', [(st('stone_bricks'), 1.0)], st('dark_oak_planks'), st('spruce_planks'), st('ochre_froglight'),
+               [barrel(), mod('sandbag')], roles=suites.RIGGING)
+LOFT_STONE = {'minecraft:stone_bricks', 'minecraft:cracked_stone_bricks', 'minecraft:mossy_stone_bricks'}
+
+
+def loft_rooms():
+    """The Fly Loft's first twelve rooms (tools/gen_fly_loft_rooms.py), dressed by the architecture kit like the rest:
+    their stone brick (shell, ledges, banks) becomes wall mass, then the rigging's roles course and dress it."""
+    out = []
+    for make in fly.ROOMS:
+        old = make()
+        r = Room.__new__(Room)
+        r.__dict__.update(old.__dict__)
+        r.wing, r.lamps = RIGGING, []
+        for k, s in r.cells.items():
+            if s[0] in LOFT_STONE:
+                r.cells[k] = wings.MASS
+        out.append(r.finish())
+    return out
 
 SLAB = {'rigging': 'spruce_slab', 'confiscation': 'smooth_stone_slab', 'pipework': 'polished_blackstone_brick_slab',
         'cradle': 'purpur_slab', 'ballast': 'waxed_cut_copper_slab', 'ablative': 'deepslate_tile_slab',

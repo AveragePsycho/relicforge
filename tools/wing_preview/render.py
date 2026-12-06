@@ -96,7 +96,7 @@ def rooms(suite, only_new):
     out = []
     if not only_new:
         if suite == 'rigging':
-            out += [make() for make in kit.ROOMS]
+            out += more.loft_rooms()
         for w, rs in wings.all_rooms():
             if w.suite == suite:
                 out += rs
