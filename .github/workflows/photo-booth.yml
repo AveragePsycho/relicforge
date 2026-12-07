@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write   # only to force-push the qa-gallery branch (contact sheets, summary, item cut-outs)
   actions: read
 
 jobs:
@@ -60,6 +60,24 @@ jobs:
 
       - name: Report
         run: python3 tools/photo_booth/report.py run-booth booth-report --baseline baseline
+
+      # The sheets and summary on a one-commit branch, so they can be read without downloading an artifact
+      # (the gallery page and the judge read them from here). Replaced on every master run.
+      - name: Gallery branch
+        if: always() && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d booth-report ] || exit 0
+          cp run-booth/screenshots/booth/index.json booth-report/ 2>/dev/null || true
+          cd booth-report
+          echo "Photo booth gallery for ${GITHUB_SHA}, run ${GITHUB_RUN_ID}. Replaced by every master run." > README.md
+          git init -q -b qa-gallery
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Photo booth gallery for ${GITHUB_SHA::9}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:qa-gallery
 
       - name: Pictures
         if: always()

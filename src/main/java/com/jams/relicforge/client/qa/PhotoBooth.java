@@ -4,7 +4,25 @@ import com.jams.relicforge.RelicForge;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import com.jams.relicforge.client.CharacterScreen;
+import com.jams.relicforge.client.KitFanScreen;
+import com.jams.relicforge.client.RadialMenuScreen;
+import com.jams.relicforge.client.crew.CrewHudMover;
+import com.jams.relicforge.client.crew.CrewScreen;
+import com.jams.relicforge.client.guide.GuideScreen;
+import com.jams.relicforge.client.ui.SettingsScreen;
+import net.minecraft.core.Vec3i;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -40,8 +58,9 @@ import java.util.List;
 /**
  * Visual QA layer 3 (2026-12-07): the photo booth. Started with the system property {@code relicforge.photobooth}
  * (gradle {@code runPhotoBooth}, CI's photo booth job), the client makes a flat creative world, photographs every block
- * of the mod on its own in daylight, a 7 x 7 wall of every opaque full block (so repetition shows), and every item in a
- * GUI grid, writes {@code screenshots/booth/index.json} beside the pictures, and quits. tools/photo_booth/report.py
+ * of the mod on its own in daylight, a 7 x 7 wall of every opaque full block (so repetition shows), every item in a
+ * GUI grid, every living entity (still, AI off), every structure template on the ground with its top layer lifted off,
+ * and the screens that open without server data, then writes {@code screenshots/booth/index.json} beside the pictures, and quits. tools/photo_booth/report.py
  * then looks for the missing-texture checkerboard, reads the log for model errors, and compares the shots with the
  * last run's. Without the property none of this runs.
  */
@@ -50,19 +69,36 @@ public final class PhotoBooth {
     private static final Logger LOG = LogUtils.getLogger();
     static final String PROPERTY = "relicforge.photobooth";
     /** Where single blocks stand, and where walls go up (far enough apart that neither sees the other). */
-    static final BlockPos BLOCK = new BlockPos(0, 120, 0), WALL = new BlockPos(1000, 120, 0);
+    static final BlockPos BLOCK = new BlockPos(0, 120, 0), WALL = new BlockPos(1000, 120, 0), MOB = new BlockPos(2000, 120, 0);
+    /** Structure scenes stand on the flat world's grass, each in its own spot along x from here. */
+    static final BlockPos SCENE = new BlockPos(5000, -60, 0);
+    static final int SCENE_STEP = 96;
     /** Ticks and drawn frames to wait after a change before the picture is taken (chunk sections rebuild off-thread). */
     static final int SETTLE_TICKS = 6, SETTLE_FRAMES = 4;
     /** Ticks without a new picture or stage before the booth gives up, says where it stuck, and quits. */
     static final int STALL_TICKS = 20 * 300;
 
-    enum Stage { TITLE, LOADING, SETUP, BLOCKS, WALLS, ITEMS, FINISH, DONE }
+    enum Stage { TITLE, LOADING, SETUP, BLOCKS, WALLS, ITEMS, MOBS, SCENES, SCREENS, FINISH, DONE }
 
     static Stage stage = Stage.TITLE;
     static int ticks, frames, index, waitTicks, waitFrames;
     static boolean staged;
     static List<Block> blocks = List.of(), walls = new ArrayList<>();
     static List<Item> items = List.of();
+    /** Living entity types, with the width and height of a fresh one (camera distance). */
+    static final List<EntityType<?>> mobs = new ArrayList<>();
+    static final Map<EntityType<?>, float[]> mobSize = new HashMap<>();
+    static List<ResourceLocation> scenes = List.of();
+    static Entity shown;
+    /** Screens that open without server data (the rest need a packet's contents and are left to later). */
+    static final List<Map.Entry<String, Supplier<Screen>>> SCREENS = List.of(
+            Map.entry("settings", () -> new SettingsScreen(null)),
+            Map.entry("guide", GuideScreen::new),
+            Map.entry("character", CharacterScreen::new),
+            Map.entry("crew", () -> new CrewScreen(null)),
+            Map.entry("crew_hud_mover", () -> new CrewHudMover(null)),
+            Map.entry("kit_fan", KitFanScreen::new),
+            Map.entry("radial_menu", RadialMenuScreen::new));
     static final List<String> index_ = new ArrayList<>();
     static File out;
     static Stage lastStage;
@@ -107,12 +143,13 @@ public final class PhotoBooth {
                 new File(out, "blocks").mkdirs();
                 new File(out, "walls").mkdirs();
                 new File(out, "items").mkdirs();
+                for (String dir : new String[]{"mobs", "scenes", "screens"}) new File(out, dir).mkdirs();
                 mc.options.pauseOnLostFocus = false;
                 GameRules rules = new GameRules();
                 rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
                 rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
                 rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-                LevelSettings settings = new LevelSettings("relicforge_booth", GameType.SPECTATOR, false, Difficulty.PEACEFUL, true,
+                LevelSettings settings = new LevelSettings("relicforge_booth", GameType.SPECTATOR, false, Difficulty.NORMAL, true,
                         rules, WorldDataConfiguration.DEFAULT);
                 LOG.info("[photo booth] making the booth world");
                 stage = Stage.LOADING;
@@ -142,16 +179,32 @@ public final class PhotoBooth {
                     if (e.getKey().location().getNamespace().equals(RelicForge.MODID)) its.add(e.getValue());
                 its.sort((a, b) -> ForgeRegistries.ITEMS.getKey(a).compareTo(ForgeRegistries.ITEMS.getKey(b)));
                 items = its;
+                scenes = server.getStructureManager().listTemplates()
+                        .filter(id -> id.getNamespace().equals(RelicForge.MODID)).sorted().toList();
                 server.execute(() -> {
                     ServerLevel level = server.overworld();
                     level.setDayTime(6000);
+                    for (var e : ForgeRegistries.ENTITY_TYPES.getEntries()) {
+                        if (!e.getKey().location().getNamespace().equals(RelicForge.MODID)) continue;
+                        try {
+                            Entity made = e.getValue().create(level);
+                            if (made instanceof LivingEntity) {
+                                mobs.add(e.getValue());
+                                mobSize.put(e.getValue(), new float[]{made.getBbWidth(), made.getBbHeight()});
+                            }
+                            if (made != null) made.discard();
+                        } catch (Throwable t) {
+                            LOG.warn("[photo booth] could not make {}", e.getKey().location(), t);
+                        }
+                    }
+                    mobs.sort((a, b) -> EntityType.getKey(a).compareTo(EntityType.getKey(b)));
                     level.setWeatherParameters(1000000, 0, false, false);
                     for (Block b : blocks) {
                         BlockState s = b.defaultBlockState();
                         if (s.getRenderShape() == RenderShape.MODEL && s.isSolidRender(level, WALL)) walls.add(b);
                     }
                 });
-                LOG.info("[photo booth] {} blocks, {} items", blocks.size(), items.size());
+                LOG.info("[photo booth] {} blocks, {} items, {} scenes", blocks.size(), items.size(), scenes.size());
                 stage = Stage.BLOCKS;
                 index = -1; // -1 = the empty booth, the reference report.py tells blank shots by
                 staged = false;
@@ -200,8 +253,10 @@ public final class PhotoBooth {
                 int pages = (items.size() + BoothItems.PER_PAGE - 1) / BoothItems.PER_PAGE;
                 if (index >= pages) {
                     mc.setScreen(null);
-                    stage = Stage.FINISH;
-                    waitTicks = ticks + 40;
+                    stage = Stage.MOBS;
+                    index = 0;
+                    staged = false;
+                    LOG.info("[photo booth] {} living entity types", mobs.size());
                     return;
                 }
                 if (!staged) {
@@ -220,6 +275,95 @@ public final class PhotoBooth {
                     index_.set(index_.size() - 1, index_.get(index_.size() - 1).replace("\"id\":null",
                             "\"cols\":" + BoothItems.COLS + ",\"left\":" + left + ",\"top\":" + top + ",\"cell\":" + (int) (BoothItems.CELL * scale)
                                     + ",\"ids\":[" + ids + "]"));
+                    index++;
+                    staged = false;
+                }
+            }
+            case MOBS -> {
+                if (index >= mobs.size()) {
+                    unshow(mc);
+                    stage = Stage.SCENES;
+                    index = 0;
+                    staged = false;
+                    return;
+                }
+                EntityType<?> type = mobs.get(index);
+                if (!staged) {
+                    float[] wh = mobSize.get(type);
+                    double d = 2.2 * Math.max(wh[0], wh[1]) + 2.5;
+                    look(mc, MOB.getX() + 0.5, MOB.getY() + wh[1] / 2.0, MOB.getZ() + 0.5, d * 0.45, d * 0.3, d * 0.85);
+                    show(mc, type);
+                    settle(12, 6);
+                } else if (settled()) {
+                    ResourceLocation id = EntityType.getKey(type);
+                    shoot(mc, "mobs/" + id.getPath() + ".png", "mob", id);
+                    index++;
+                    staged = false;
+                }
+            }
+            case SCENES -> {
+                if (index >= scenes.size()) {
+                    stage = Stage.SCREENS;
+                    index = 0;
+                    staged = false;
+                    return;
+                }
+                ResourceLocation id = scenes.get(index);
+                if (!staged) {
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    var template = server.getStructureManager().get(id).orElse(null);
+                    if (template == null) {
+                        index++;
+                        return;
+                    }
+                    Vec3i size = template.getSize();
+                    BlockPos at = SCENE.offset(index * SCENE_STEP, 0, 0);
+                    double d = Math.max(size.getX(), Math.max(size.getY(), size.getZ())) * 1.1 + 4;
+                    look(mc, at.getX() + size.getX() / 2.0, at.getY() + size.getY() / 2.0, at.getZ() + size.getZ() / 2.0, d * 0.35, d * 0.85, d * 0.7);
+                    server.execute(() -> {
+                        ServerLevel level = server.overworld();
+                        try {
+                            StructurePlaceSettings place = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE);
+                            template.placeInWorld(level, at, at, place, level.random, 2 | 16);
+                            // The dollhouse cut: the top layer comes off so the camera sees in.
+                            for (int x = 0; x < size.getX(); x++)
+                                for (int z = 0; z < size.getZ(); z++)
+                                    level.setBlock(at.offset(x, size.getY() - 1, z), Blocks.AIR.defaultBlockState(), 2 | 16);
+                        } catch (Throwable t) {
+                            LOG.warn("[photo booth] could not place {}", id, t);
+                        }
+                    });
+                    settle(60, 20);
+                } else if (settled()) {
+                    shoot(mc, "scenes/" + id.getPath() + ".png", "scene", id);
+                    index++;
+                    staged = false;
+                }
+            }
+            case SCREENS -> {
+                if (index >= SCREENS.size()) {
+                    mc.setScreen(null);
+                    stage = Stage.FINISH;
+                    waitTicks = ticks + 40;
+                    return;
+                }
+                var entry = SCREENS.get(index);
+                if (!staged) {
+                    look(mc, BLOCK.getX() + 0.5, BLOCK.getY() + 0.5, BLOCK.getZ() + 0.5, 2.4, 1.7, 2.4);
+                    Screen screen;
+                    try {
+                        screen = entry.getValue().get();
+                        mc.setScreen(screen);
+                    } catch (Throwable t) {
+                        LOG.warn("[photo booth] could not open screen {}", entry.getKey(), t);
+                        index++;
+                        return;
+                    }
+                    settle(10, 6);
+                } else if (settled()) {
+                    if (mc.screen == null) LOG.warn("[photo booth] screen {} closed itself before its picture", entry.getKey());
+                    shoot(mc, "screens/" + entry.getKey() + ".png", "screen", new ResourceLocation(RelicForge.MODID, entry.getKey()));
+                    mc.setScreen(null);
                     index++;
                     staged = false;
                 }
@@ -270,9 +414,48 @@ public final class PhotoBooth {
     }
 
     static void settle() {
+        settle(SETTLE_TICKS, SETTLE_FRAMES);
+    }
+
+    static void settle(int t, int f) {
         staged = true;
-        waitTicks = ticks + SETTLE_TICKS;
-        waitFrames = frames + SETTLE_FRAMES;
+        waitTicks = ticks + t;
+        waitFrames = frames + f;
+    }
+
+    /** Puts a fresh, still {@code type} at MOB facing the camera, in place of the last one. */
+    static void show(Minecraft mc, EntityType<?> type) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            if (shown != null) shown.discard();
+            shown = null;
+            try {
+                Entity e = type.create(level);
+                if (e == null) return;
+                e.moveTo(MOB.getX() + 0.5, MOB.getY(), MOB.getZ() + 0.5, -28f, 0f); // yaw 0 faces +z; negative turns toward +x, where the camera is
+                e.setYHeadRot(-28f);
+                e.setNoGravity(true);
+                e.setSilent(true);
+                if (e instanceof Mob m) {
+                    m.setNoAi(true);
+                    m.setPersistenceRequired();
+                    m.yBodyRot = -28f;
+                }
+                level.addFreshEntity(e);
+                shown = e;
+            } catch (Throwable t) {
+                LOG.warn("[photo booth] could not show {}", EntityType.getKey(type), t);
+            }
+        });
+    }
+
+    static void unshow(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            if (shown != null) shown.discard();
+            shown = null;
+        });
     }
 
     static boolean settled() {

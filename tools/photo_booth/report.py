@@ -75,7 +75,7 @@ def sheet(entries, booth, path, cols=6, title=""):
     for i, e in enumerate(entries):
         im = Image.open(booth / e["file"]).convert("RGB").resize(THUMB)
         out.paste(label(im, e.get("id") or e["file"]), ((i % cols) * THUMB[0], 20 + (i // cols) * THUMB[1]))
-    out.save(path)
+    out.save(path, quality=85)
 
 
 def cut_items(booth, e):
@@ -117,11 +117,14 @@ def main():
     ok = allowed()
     blocks = [e for e in entries if e["kind"] == "block"]
     walls = [e for e in entries if e["kind"] == "wall"]
+    mobs = [e for e in entries if e["kind"] == "mob"]
+    scenes = [e for e in entries if e["kind"] == "scene"]
+    screens = [e for e in entries if e["kind"] == "screen"]
     pages = [e for e in entries if e["kind"] == "items"]
     empty = next((e for e in entries if e["kind"] == "empty"), None)
     empty_im = Image.open(booth / empty["file"]).convert("RGB") if empty else None
 
-    for e in blocks + walls:
+    for e in blocks + walls + mobs + scenes:
         im = Image.open(booth / e["file"])
         m = magenta(im)
         if m > 50 and e["id"] not in ok:
@@ -140,9 +143,13 @@ def main():
                 faults.append(f"missing-texture magenta in item {iid} ({m} px)")
 
     for n in range(0, len(blocks), 60):
-        sheet(blocks[n:n + 60], booth, out / f"blocks_{n // 60 + 1:02d}.png", title=f"blocks {n + 1}-{min(len(blocks), n + 60)}")
-    for n in range(0, len(walls), 30):
-        sheet(walls[n:n + 30], booth, out / f"walls_{n // 30 + 1:02d}.png", title=f"walls {n + 1}-{min(len(walls), n + 30)}")
+        sheet(blocks[n:n + 60], booth, out / f"blocks_{n // 60 + 1:02d}.jpg", title=f"blocks {n + 1}-{min(len(blocks), n + 60)}")
+    for name, group, per in (("walls", walls, 30), ("mobs", mobs, 30), ("scenes", scenes, 30), ("screens", screens, 12)):
+        for n in range(0, len(group), per):
+            sheet(group[n:n + per], booth, out / f"{name}_{n // per + 1:02d}.jpg", cols=6 if name != "screens" else 3,
+                  title=f"{name} {n + 1}-{min(len(group), n + per)}")
+    for e in pages:
+        Image.open(booth / e["file"]).convert("RGB").save(out / ("items_" + Path(e["file"]).stem + ".jpg"), quality=88)
 
     changes, new, gone = [], [], []
     if base and (base / "index.json").exists():
@@ -165,11 +172,12 @@ def main():
             strip.paste(label(b.convert("RGB").resize(THUMB), f"now {f}"), (w, 0))
             if d is not None:
                 strip.paste(label(d.point(lambda v: min(255, v * 4)).convert("RGB").resize(THUMB), f"{frac:.1%} changed"), (2 * w, 0))
-            strip.save(cdir / (f.replace("/", "__")))
+            strip.save(cdir / (f.replace("/", "__")[:-4] + ".jpg"), quality=85)
     elif base:
         md.append("_No baseline pictures found; this run becomes the first baseline._")
 
-    md.append(f"{len(blocks)} blocks, {len(walls)} walls, {n_items} items photographed.")
+    md.append(f"{len(blocks)} blocks, {len(walls)} walls, {n_items} items, {len(mobs)} mobs, {len(scenes)} scenes, "
+              f"{len(screens)} screens photographed.")
     md.append(f"\n## Hard faults ({len(faults)})")
     md += [f"- {f}" for f in faults[:300]] or ["- none"]
     md.append(f"\n## Warnings ({len(warns)})")
