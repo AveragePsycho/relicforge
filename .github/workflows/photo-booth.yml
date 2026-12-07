@@ -9,9 +9,11 @@ on:
     branches: [master]
   workflow_dispatch:
 
+# Runs queue rather than cancel: other threads push to master often, and a cancelled booth never makes a baseline.
+# (GitHub keeps only the newest waiting run, so a burst of pushes still costs one extra run.)
 concurrency:
   group: photo-booth-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
