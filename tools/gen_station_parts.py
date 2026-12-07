@@ -14,6 +14,7 @@ import json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import zfight  # noqa: E402
+from gen_backrooms import fit_uvs  # noqa: E402  (keeps uvs on their texture; ModelUvTest)
 
 ROOT = 'src/main/resources'
 A = f'{ROOT}/assets/relicforge'
@@ -701,7 +702,7 @@ def model(textures, elements):
     t['particle'] = next(iter(textures.values()))
     import copy
     els = [{k: v for k, v in copy.deepcopy(el).items() if not k.startswith('_')} for el in elements]
-    return zfight.tidy({'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': els})
+    return zfight.tidy(fit_uvs({'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': els}))
 
 
 def facing_states(name):

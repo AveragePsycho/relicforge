@@ -125,16 +125,40 @@
      "texture": "#dark"
     },
     "east": {
-     "texture": "#dark"
+     "texture": "#dark",
+     "uv": [
+      0,
+      10.5,
+      0.5,
+      12.5
+     ]
     },
     "west": {
-     "texture": "#dark"
+     "texture": "#dark",
+     "uv": [
+      15.5,
+      10.5,
+      16.0,
+      12.5
+     ]
     },
     "up": {
-     "texture": "#dark"
+     "texture": "#dark",
+     "uv": [
+      6.5,
+      15.5,
+      9.5,
+      16.0
+     ]
     },
     "down": {
-     "texture": "#dark"
+     "texture": "#dark",
+     "uv": [
+      6.5,
+      0,
+      9.5,
+      0.5
+     ]
     }
    }
   }
