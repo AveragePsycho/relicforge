@@ -89,6 +89,7 @@ public final class PhotoBooth {
     static final List<EntityType<?>> mobs = new ArrayList<>();
     static final Map<EntityType<?>, float[]> mobSize = new HashMap<>();
     static List<ResourceLocation> scenes = List.of();
+    static final java.util.Set<EntityType<?>> noRenderer = new java.util.HashSet<>();
     static Entity shown;
     /** Screens that open without server data (the rest need a packet's contents and are left to later). */
     static final List<Map.Entry<String, Supplier<Screen>>> SCREENS = List.of(
@@ -205,6 +206,20 @@ public final class PhotoBooth {
                     }
                 });
                 LOG.info("[photo booth] {} blocks, {} items, {} scenes", blocks.size(), items.size(), scenes.size());
+                // Every entity type of ours must have a renderer, or the first one drawn crashes the client.
+                for (var e : ForgeRegistries.ENTITY_TYPES.getEntries()) {
+                    if (!e.getKey().location().getNamespace().equals(RelicForge.MODID)) continue;
+                    try {
+                        Entity probe = e.getValue().create(mc.level);
+                        if (probe != null && mc.getEntityRenderDispatcher().getRenderer(probe) == null) {
+                            LOG.error("[photo booth] could not find a renderer for relicforge entity {}: drawing it crashes the client",
+                                    e.getKey().location());
+                            noRenderer.add(e.getValue());
+                        }
+                    } catch (Throwable t) {
+                        LOG.warn("[photo booth] could not make {} on the client", e.getKey().location(), t);
+                    }
+                }
                 stage = Stage.BLOCKS;
                 index = -1; // -1 = the empty booth, the reference report.py tells blank shots by
                 staged = false;
@@ -253,6 +268,7 @@ public final class PhotoBooth {
                 int pages = (items.size() + BoothItems.PER_PAGE - 1) / BoothItems.PER_PAGE;
                 if (index >= pages) {
                     mc.setScreen(null);
+                    mobs.removeAll(noRenderer);
                     stage = Stage.MOBS;
                     index = 0;
                     staged = false;
