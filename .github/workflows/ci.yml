@@ -36,6 +36,10 @@ jobs:
       - name: Text style
         run: python3 tools/lang_style_check.py --baseline
 
+      # The visual verdict ledger (qa/verdicts.jsonl) stays well formed.
+      - name: Verdict ledger
+        run: python3 tools/qa/ledger.py check
+
       - name: Compile (Java 17)
         run: bash ./gradlew compileJava compileTestJava --stacktrace
 
