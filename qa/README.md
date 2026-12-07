@@ -1,5 +1,7 @@
 # Visual QA records
 
+- `../tools/qa/judge.py` + `.github/workflows/judge.yml`: the judge (Opus 5.5, advisory), off until the repo has an
+  ANTHROPIC_API_KEY secret. Modes: calibrate, changed, texture, sweep.
 - `rubric.md`: what a texture, model, family or screen is judged against (vanilla is the benchmark; keep when unsure).
 - `verdicts.jsonl`: every visual call made so far, one JSON object per line, append-only; later lines win for the same
   asset. Seeded 2026-12-07 from plan 09's triage (1,083 block texture calls across phases A to D, the 185 fixes painted

@@ -1,0 +1,60 @@
+# Visual QA layer 6: the judge (tools/qa/judge.py), advisory only; it never fails a push.
+# Runs only once the repository has an ANTHROPIC_API_KEY secret (Settings > Secrets and variables > Actions).
+#  - push to master that changes block textures: judges the changed ones, verdicts in the run summary
+#  - weekly (Monday 06:00 UTC): family coherence sweep
+#  - by hand: calibrate (blind re-judge of plan 09 calls, agreement in the summary) or sweep
+name: Judge
+
+on:
+  push:
+    branches: [master]
+    paths: ['src/main/resources/assets/relicforge/textures/block/**']
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'calibrate N | sweep [family]'
+        default: 'calibrate 60'
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Key present?
+        id: key
+        run: if [ -n "$ANTHROPIC_API_KEY" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "No ANTHROPIC_API_KEY secret; the judge is off." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok
+        with:
+          fetch-depth: 0
+
+      - name: Tools and vanilla textures
+        if: steps.key.outputs.ok
+        run: |
+          pip install --quiet anthropic pillow numpy
+          python3 tools/qa/vanilla_textures.py vanilla
+
+      - name: Judge
+        if: steps.key.outputs.ok
+        run: |
+          case "${{ github.event_name }}" in
+            push) python3 tools/qa/judge.py changed "${{ github.event.before }}" "${{ github.sha }}" --vanilla vanilla --out qa-judge ;;
+            schedule) python3 tools/qa/judge.py sweep --vanilla vanilla --out qa-judge ;;
+            *) python3 tools/qa/judge.py ${{ github.event.inputs.mode }} --vanilla vanilla --out qa-judge ;;
+          esac
+          for f in qa-judge/calibration.md qa-judge/sweep.md; do [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY"; done; true
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.key.outputs.ok
+        with:
+          name: qa-judge
+          path: qa-judge/
+          if-no-files-found: ignore
