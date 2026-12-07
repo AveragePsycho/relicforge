@@ -32,6 +32,10 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
+      # STYLE.md's mechanical rules on en_us.json: fails on a new break, or a fixed one still in the baseline.
+      - name: Text style
+        run: python3 tools/lang_style_check.py --baseline
+
       - name: Compile (Java 17)
         run: bash ./gradlew compileJava compileTestJava --stacktrace
 

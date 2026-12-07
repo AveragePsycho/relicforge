@@ -5,6 +5,9 @@ Usage:
   python3 tools/lang_style_check.py                 # summary per rule and key group
   python3 tools/lang_style_check.py relicforge.ponder   # list every hit under these key prefixes
   python3 tools/lang_style_check.py --strict relicforge.ponder   # exit 1 if any hit (for a pass that is done)
+  python3 tools/lang_style_check.py --baseline     # CI: exit 1 on a hit not in the baseline, or a baseline line that
+                                                   # no longer hits (take it out: the baseline only shrinks)
+  python3 tools/lang_style_check.py --write-baseline   # rewrite the baseline from today's hits (only ever to shrink it)
 
 It only catches what a pattern can see. Tense, "general rule first" and plain wording still need
 a reader; see STYLE.md.
@@ -16,6 +19,7 @@ import re
 import sys
 
 LANG = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/assets/relicforge/lang/en_us.json"
+BASELINE = pathlib.Path(__file__).resolve().parent.parent / "src/test/resources/lang_style_baseline.txt"
 
 # The workshop kiln is lowercase; the rune one is "Mana Kiln". Shift is a real key in screen hints; crouching is "sneak".
 # Key prefixes whose lines are captions or tooltips (no semicolons, word limits).
@@ -72,7 +76,34 @@ def check(key, s):
     return hits
 
 
+def all_hits():
+    data = json.loads(LANG.read_text(encoding="utf-8"))
+    return sorted({"%s\t%s" % (k, h) for k, s in data.items() for h in check(k, s)})
+
+
+def baseline(write):
+    now = all_hits()
+    if write:
+        BASELINE.write_text("# Lang lines that broke a STYLE.md rule before CI checked them (tools/lang_style_check.py).\n"
+                            "# key<TAB>rule. CI fails on a hit not listed here and on a line here that no longer hits.\n"
+                            + "".join(h + "\n" for h in now), encoding="utf-8")
+        print("%d hits written to %s" % (len(now), BASELINE))
+        return
+    old = {l for l in BASELINE.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")}
+    new = [h for h in now if h not in old]
+    gone = sorted(old - set(now))
+    for h in new:
+        print("NEW   " + h.replace("\t", "  -> "))
+    for h in gone:
+        print("FIXED " + h.replace("\t", "  -> ") + "   (take this line out of the baseline)")
+    print("%d hits, %d new, %d fixed but still listed" % (len(now), len(new), len(gone)))
+    if new or gone:
+        sys.exit(1)
+
+
 def main(argv):
+    if "--baseline" in argv or "--write-baseline" in argv:
+        return baseline("--write-baseline" in argv)
     strict = "--strict" in argv
     prefixes = [a for a in argv if not a.startswith("--")]
     data = json.loads(LANG.read_text(encoding="utf-8"))

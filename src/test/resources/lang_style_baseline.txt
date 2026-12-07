@@ -1,0 +1,104 @@
+# Lang lines that broke a STYLE.md rule before CI checked them (tools/lang_style_check.py).
+# key<TAB>rule. CI fails on a hit not listed here and on a line here that no longer hits.
+annex.relicforge.cataclysm_reach	! ... or dash
+annex.relicforge.purge_caught	! ... or dash
+archivist.relicforge.journal.14.line.1	round -> around
+archivist.relicforge.journal.ash	! ... or dash
+ascend.relicforge.node.plunge.desc	crouch -> sneak
+blight.relicforge.lens_charging	! ... or dash
+blight.relicforge.seal_growing	! ... or dash
+guide.relicforge.page.character.level	colour §5
+guide.relicforge.page.ranks.awakening	colour §d
+guide.relicforge.page.relics.hud	colour §9
+guide.relicforge.page.signatures.stacks	colour §b
+guide.relicforge.page.signatures.stacks	colour §d
+guide.relicforge.ui.alchemy.bumping	! ... or dash
+guide.relicforge.ui.alchemy.scatter	! ... or dash
+guide.relicforge.ui.alchemy.seal_breaks	! ... or dash
+guide.relicforge.ui.alchemy.stir	! ... or dash
+guide.relicforge.ui.anatomy.delivery.what	! ... or dash
+guide.relicforge.ui.anatomy.payload.what	! ... or dash
+guide.relicforge.ui.attention.collapse	! ... or dash
+guide.relicforge.ui.cast	! ... or dash
+guide.relicforge.ui.collapsed	! ... or dash
+guide.relicforge.ui.death.held	! ... or dash
+guide.relicforge.ui.death.risen	! ... or dash
+guide.relicforge.ui.drag.grab	! ... or dash
+guide.relicforge.ui.emblem.binding	! ... or dash
+guide.relicforge.ui.emblem.bound	! ... or dash
+guide.relicforge.ui.fly.dive	! ... or dash
+guide.relicforge.ui.hit.perfect	! ... or dash
+guide.relicforge.ui.level_up	! ... or dash
+guide.relicforge.ui.melting	! ... or dash
+guide.relicforge.ui.reheating	! ... or dash
+guide.relicforge.ui.resource.heat.vent	! ... or dash
+guide.relicforge.ui.roles.passive.tip	! ... or dash
+guide.relicforge.ui.rune.reads	! ... or dash
+guide.relicforge.ui.sig.guard	! ... or dash
+guide.relicforge.ui.sig.shatter	! ... or dash
+guide.relicforge.ui.sovereign.listening	! ... or dash
+guide.relicforge.ui.torn.copies_house	round -> around
+guide.relicforge.ui.torn.reservoir_leviathan	lowercase Intake
+guide.relicforge.ui.underbelly.deeper	! ... or dash
+guide.relicforge.ui.void	! ... or dash
+ledger.relicforge.desc.witness	crouch -> sneak
+message.relicforge.backrooms.boss.floorwalker.clearance	! ... or dash
+message.relicforge.backrooms.boss.foreman.count	! ... or dash
+message.relicforge.backrooms.boss.foreman.danger	! ... or dash
+message.relicforge.backrooms.boss.foreman.red	! ... or dash
+message.relicforge.backrooms.boss.principal.detention	! ... or dash
+message.relicforge.backrooms.boss.principal.pop_quiz	! ... or dash
+message.relicforge.breach.incursion	! ... or dash
+message.relicforge.charging	! ... or dash
+message.relicforge.juice.worn_out	! ... or dash
+message.relicforge.library.overdue	! ... or dash
+message.relicforge.release.banner.release	! ... or dash
+message.relicforge.release.drawn	! ... or dash
+message.relicforge.resource.overheat	! ... or dash
+message.relicforge.signature.contagion	! ... or dash
+message.relicforge.signature.cull	! ... or dash
+message.relicforge.signature.doom	! ... or dash
+message.relicforge.signature.guard	! ... or dash
+message.relicforge.signature.harvest	! ... or dash
+message.relicforge.signature.implode	! ... or dash
+message.relicforge.signature.nova	! ... or dash
+message.relicforge.signature.overdrive	! ... or dash
+message.relicforge.signature.passing	! ... or dash
+message.relicforge.signature.pyre	! ... or dash
+message.relicforge.signature.rally	! ... or dash
+message.relicforge.signature.reap	! ... or dash
+message.relicforge.signature.reckoning	! ... or dash
+message.relicforge.signature.rescue	! ... or dash
+message.relicforge.signature.seize	! ... or dash
+message.relicforge.signature.shatter	! ... or dash
+message.relicforge.signature.siphon	! ... or dash
+message.relicforge.signature.unleash	! ... or dash
+message.relicforge.spirit.named.line	! ... or dash
+message.relicforge.workshop.burn	! ... or dash
+panel.relicforge.input.hint	! ... or dash
+panel.relicforge.spirit.call	! ... or dash
+panel.relicforge.writ.note.coil	lowercase Conduit
+report.relicforge.new_best	! ... or dash
+rune.relicforge.how.split	lowercase Intake
+screen.relicforge.lathe.pick	! ... or dash
+screen.relicforge.pocket.fuse	! ... or dash
+tooltip.relicforge.affliction_payoff	more than one colon
+tooltip.relicforge.artifact.use.key	tooltip over 25 words
+tooltip.relicforge.delivery_hint.atlas	tooltip over 25 words
+tooltip.relicforge.delivery_hint.dreamwalk	tooltip over 25 words
+tooltip.relicforge.delivery_hint.seal	tooltip over 25 words
+tooltip.relicforge.delivery_hint.weave	tooltip over 25 words
+tooltip.relicforge.evolution.knotted	tooltip over 25 words
+tooltip.relicforge.kit.use.kiln_drain.3	round -> around
+tooltip.relicforge.kit.use.kiln_duct.3	round -> around
+tooltip.relicforge.mark	tooltip over 25 words
+tooltip.relicforge.sigil.how	tooltip over 25 words
+tooltip.relicforge.sigil.power.grow	tooltip over 25 words
+tooltip.relicforge.sun_shard	tooltip over 25 words
+tooltip.relicforge.twin_hint	more than one colon
+tooltip.relicforge.twin_hint	tooltip over 25 words
+works.relicforge.note.apo_ingot	! ... or dash
+works.relicforge.problem.not_frame	! ... or dash
+works.relicforge.status.reactor_hot	! ... or dash
+workshop.relicforge.survey.grade.resonant	lowercase Resonant
+writing.relicforge.choose	! ... or dash

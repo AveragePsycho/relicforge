@@ -1,0 +1,2 @@
+# Layout faults found by ScreenLayoutTest that are waiting on a fix, one per line exactly as the test prints it.
+# The test fails on a fault not listed and on a listed one that no longer happens. Only shrinks; empty since 2026-12-07.

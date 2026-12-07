@@ -182,7 +182,30 @@ public final class WorksPlans extends Anim {
             int[] pts = points(l);
             Draw.pill(c, l.tag, x + (pts[2] + pts[4]) / 2, y + (pts[3] + pts[5]) / 2 - 4, l.tag.endsWith("cull") ? Draw.BAD : Draw.GOOD);
         }
-        legend(c, x, y + h - 9, w);
+        // The ore plan's Extras chest sits at the bottom right, where the key goes: its key starts from the bottom left
+        // corner instead (ScreenLayoutTest found the two labels on top of each other).
+        legend(c, x, y + h - 9, plan == Plan.ORE ? legendWidth(c) + 2 : w);
+    }
+
+    /** How wide the key along the bottom is: each groove's swatch, name and gap, as {@link #key} lays them. */
+    private int legendWidth(Canvas c) {
+        int total = 0;
+        for (String name : legendNames()) total += c.width(name) + 2 + 14 + 8;
+        return total - 8;
+    }
+
+    private List<String> legendNames() {
+        boolean fluid = false, mana = false, item = false;
+        for (Link l : links) {
+            fluid |= l.carry == Carry.FLUID;
+            mana |= l.carry == Carry.MANA;
+            item |= l.carry == Carry.ITEM;
+        }
+        List<String> out = new java.util.ArrayList<>();
+        if (mana) out.add("rune.relicforge.name.conduit");
+        if (fluid) out.add("rune.relicforge.name.trough");
+        if (item) out.add("rune.relicforge.name.channel");
+        return out;
     }
 
     /** What lies under a plan: a Bore's shaft and a Reaper's field, the fire under a brewing Cauldron. */
