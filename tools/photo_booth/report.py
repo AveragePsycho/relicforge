@@ -38,10 +38,20 @@ def allowed():
 
 
 def magenta(img):
-    """Pixels of the missing-texture magenta (any lighting): red and blue high and close, green near zero."""
+    """Pixels of the missing-texture checker (any lighting): magenta (red and blue high and close, green near zero) with
+    near-black within 4 px, since the game draws a missing texture as a magenta and black checker. A magenta stripe in a
+    real texture (colour bars, a dye) has no black beside it and is not counted."""
     a = np.asarray(img.convert("RGB"), dtype=np.int32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    return int(((r > 60) & (b > 60) & (g < r * 0.15) & (np.abs(r - b) < np.maximum(r, b) * 0.2)).sum())
+    mag = (r > 60) & (b > 60) & (g < r * 0.15) & (np.abs(r - b) < np.maximum(r, b) * 0.2)
+    if not mag.any():
+        return 0
+    near = a.max(axis=2) < 40
+    for _ in range(4):  # grow the black mask by 4 px (cross-shaped steps)
+        n = near.copy()
+        n[1:] |= near[:-1]; n[:-1] |= near[1:]; n[:, 1:] |= near[:, :-1]; n[:, :-1] |= near[:, 1:]
+        near = n
+    return int((mag & near).sum())
 
 
 def log_faults(run):
