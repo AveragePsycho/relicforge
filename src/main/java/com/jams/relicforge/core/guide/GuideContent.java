@@ -321,6 +321,9 @@ final class GuideContent {
                 // Vault dungeons step 2: the Conservator.
                 .page(() -> new RuneTable(RuneTable.CONSERVATOR), cap("runes", "conservator_rune"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.CONSERVATOR), cap("runes", "conservator"), RUNEWORKS)
+                // Create integration (C9 A): the Mana Governor, written in only where Create is installed.
+                .page(() -> new RuneTable(RuneTable.GOVERNOR), cap("runes", "governor_rune"), GuidePage.mod("create", RUNEWORKS))
+                .page(() -> new ShapeModels(ShapeModels.GOVERNOR), cap("runes", "governor"), GuidePage.mod("create", RUNEWORKS))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",

@@ -78,6 +78,7 @@ public final class Shapes {
             // A Ticker is its keystone alone; its writ runs on whatever frame wall it's carved into.
             case TICKER -> made(ModuleKind.TICKER, new LinkedHashSet<>(Set.of(key)), Set.of(), 1, t);
             case CONSERVATOR -> plinth(t, key, face);
+            case GOVERNOR -> governor(t, key, face);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
@@ -134,6 +135,35 @@ public final class Shapes {
             if (whole) return made(ModuleKind.CRUSH, disc, Set.of(), 2 * r + 1, t);
         }
         return Shape.broken(ModuleKind.CRUSH, "crush_disc");
+    }
+
+    // --- Mana Governor (Create integration) ------------------------------------------------------------
+
+    /**
+     * A flat disc of frame blocks 5 or 3 across in the plane of the carved face, the keystone at its hub, with a frame axle
+     * behind the hub. A Create shaft set against the keystone face is what it turns.
+     */
+    private static Shape governor(Terrain t, Cell key, Side face) {
+        Cell axle = key.step(face.opposite());
+        if (!t.frame(axle)) return Shape.broken(ModuleKind.GOVERNOR, "governor_axle");
+        Side[] ax = axes(face);
+        for (int r = 2; r >= 1; r--) {
+            Set<Cell> disc = new LinkedHashSet<>();
+            boolean whole = true;
+            for (int u = -r; u <= r && whole; u++) {
+                for (int v = -r; v <= r && whole; v++) {
+                    if (!inDisc(u, v, r)) continue;
+                    Cell c = key.step(ax[0], u).step(ax[1], v);
+                    if (!t.frame(c)) whole = false;
+                    else disc.add(c);
+                }
+            }
+            if (whole) {
+                disc.add(axle);
+                return made(ModuleKind.GOVERNOR, disc, Set.of(), disc.size(), t);
+            }
+        }
+        return Shape.broken(ModuleKind.GOVERNOR, "governor_disc");
     }
 
     // --- Wash Basin ----------------------------------------------------------------------------------

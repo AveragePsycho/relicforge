@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": {"model": "relicforge:block/governor_shaft"},
+    "facing=south": {"model": "relicforge:block/governor_shaft", "y": 180},
+    "facing=west": {"model": "relicforge:block/governor_shaft", "y": 270},
+    "facing=east": {"model": "relicforge:block/governor_shaft", "y": 90},
+    "facing=up": {"model": "relicforge:block/governor_shaft", "x": 270},
+    "facing=down": {"model": "relicforge:block/governor_shaft", "x": 90}
+  }
+}

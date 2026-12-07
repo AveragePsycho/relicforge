@@ -2455,7 +2455,12 @@ public final class RelicCommand {
         java.util.Set<String> ids = com.jams.relicforge.core.guide.GuideBook.get().unlocks();
         int granted = 0;
         for (net.minecraft.server.level.ServerPlayer p : players) {
-            for (String id : ids) {
+            for (String unlock : ids) {
+                // Create integration: a page for another mod's parts is granted only where that mod is installed.
+                String mod = com.jams.relicforge.core.guide.GuidePage.modOf(unlock);
+                if (mod != null && !net.minecraftforge.fml.ModList.get().isLoaded(mod)) continue;
+                String id = com.jams.relicforge.core.guide.GuidePage.afterMod(unlock);
+                if (id == null) continue;
                 // rf490: a named alloy's page waits on having made it.
                 if (id.startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK)) {
                     String alloy = id.substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length());

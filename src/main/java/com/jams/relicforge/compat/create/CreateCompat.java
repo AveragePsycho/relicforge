@@ -8,7 +8,8 @@ import net.minecraftforge.fml.ModList;
  * Create class is loaded, unless Create is installed. Every other class in this package may name Create types; this one
  * never does, so the mod loads without Create.
  * <p>
- * Built so far: step A, carved blocks stay put ({@link CreateMovement}).
+ * Built so far: step A, carved blocks stay put ({@link CreateMovement}); layer 2, the Mana Governor's shaft
+ * ({@link CreateKinetics}).
  */
 public final class CreateCompat {
     private CreateCompat() {}
@@ -22,11 +23,24 @@ public final class CreateCompat {
         return on;
     }
 
+    /** Whether Create is installed (safe before setup, e.g. while registering). */
+    public static boolean installed() {
+        return ModList.get() != null && ModList.get().isLoaded(MODID);
+    }
+
+    /**
+     * Called from the mod's constructor: registers the blocks that extend Create's classes, only when Create is there.
+     */
+    public static void registries(net.minecraftforge.eventbus.api.IEventBus modBus) {
+        if (installed()) CreateKinetics.register(modBus);
+    }
+
     /** Called once at common setup (on the main thread). */
     public static void init() {
-        if (ModList.get() == null || !ModList.get().isLoaded(MODID)) return;
+        if (!installed()) return;
         try {
             CreateMovement.register();
+            CreateKinetics.hook();
             on = true;
             RelicForge.LOGGER.info("Create found: Relicforge's Create hooks are on");
         } catch (RuntimeException | LinkageError ex) {
