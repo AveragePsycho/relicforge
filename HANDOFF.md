@@ -15064,6 +15064,19 @@ playtested; nobody has heard the sounds.**
   (no minigames, toxicity rolled), Basin water is the base when no reagent is one (and stays), out comes brew fluid.
   If the mixin ever fails to apply, the recipe makes nothing. `BasinBlockEntity.getHeatLevel` is package-private in
   Create, so heat is read with the public static `getHeatLevelOf`. Create's JEI shows the recipe as an empty mixing card.
+- **Mana Governor** (design C3 A one way, C5 A pay for the load): `ModuleKind.GOVERNOR`, rune `governor` (`wweeww`), shape
+  a flat frame disc 3 or 5 across in the plane of the carved face with a frame axle behind the hub (`Shapes.governor`).
+  `rune/Governors.run` each cycle finds the shaft against the keystone through `Governors.Driver` (set by
+  `compat/create/CreateKinetics.hook`; without Create the Governor forms and says nothing to turn), pays for the load the
+  shaft carried last cycle (`GovernorRules.mana`: stress / 256 per second, times the keystone's bends), then picks the next
+  speed share (1, 0.5, 0.25, 0) by what the keystone can pay (`GovernorRules.share`). Speed by frame tier 16/32/64 rpm,
+  capacity 32/64/128 stress per frame block at full speed. All placeholders. `GovernorTest` covers shape and curve.
+  The Governor Shaft (`compat/create/GovernorShaft*`, registered only with Create by `CreateCompat.registries`) is a
+  `GeneratingKineticBlockEntity` facing out of the keystone; a plain `create:shaft` on that axis is swapped for it, it
+  drops and picks a plain shaft, and it turns back into one after 100 ticks undriven. Drawn as a brass flange (block
+  model) plus Create's shaft model turned by `GovernorShaftRenderer` (a vanilla BER, so Flywheel leaves it alone).
+  Guide pages use the unlock `GuidePage.mod("create", RUNEWORKS)` (`mod:<id>|<rest>`), honoured by `GuideUnlocks` and
+  `/relicforge guide unlock`. Not playtested. Still to come in layer 2: Mana Brazier, Goggles lines, Ponder scenes.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).

@@ -56,6 +56,7 @@ public class RelicForge {
         com.jams.relicforge.interstice.IntersticeRegistry.register(modBus); // the End as the Interstice: Strands, Seams, Stitches
         com.jams.relicforge.grove.GroveContent.register(modBus); // cornerstone: the Grove's plants
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        com.jams.relicforge.compat.create.CreateCompat.registries(modBus); // Create integration: the Governor Shaft, only with Create
         com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden
         com.jams.relicforge.registry.ModVillagers.PROFESSIONS.register(modBus);
         ModMenus.MENUS.register(modBus);

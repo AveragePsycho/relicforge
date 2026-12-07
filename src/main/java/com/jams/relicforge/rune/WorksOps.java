@@ -141,7 +141,7 @@ final class WorksOps {
             case KILN -> kiln(c, one);
             case CAULDRON -> cauldron(c, one, cost);
             // An Etcher and a Reliquary work gear in their own loops (WorksRuntime.etcher, reliquary).
-            case CISTERN, ANCHOR, MOULD, STILL, ETCHER, RELIQUARY, BORE, REAPER, CONCORD, TAP, TENDER, TICKER, CONSERVATOR, GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> null;
+            case CISTERN, ANCHOR, MOULD, STILL, ETCHER, RELIQUARY, BORE, REAPER, CONCORD, TAP, TENDER, TICKER, CONSERVATOR, GOVERNOR, GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> null;
         };
     }
 

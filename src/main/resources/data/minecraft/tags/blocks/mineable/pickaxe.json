@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    {"id": "relicforge:governor_shaft", "required": false},
     "relicforge:relic_forge",
     "relicforge:archivist_station_heart",
     "relicforge:archivist_station_node",

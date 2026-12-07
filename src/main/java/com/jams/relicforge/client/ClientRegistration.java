@@ -26,6 +26,7 @@ public final class ClientRegistration {
     /** Projectiles get a glowing core and ribbon trail; their particles come from RelicVfx.trail. */
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        if (com.jams.relicforge.compat.create.CreateCompat.installed()) com.jams.relicforge.compat.create.client.CreateKineticsClient.renderers(event); // the Governor Shaft
         event.registerEntityRenderer(ModEntities.RELIC_PROJECTILE.get(), com.jams.relicforge.client.vfx.RelicProjectileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.SUNKEN_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);

@@ -633,6 +633,11 @@ public final class WorksRuntime {
             else Conservators.idle(c, n);
             return;
         }
+        // Create integration: a Mana Governor turns the shaft against its keystone.
+        if (kind == ModuleKind.GOVERNOR) {
+            if (!n.cracked && m.shape.ok()) Governors.run(c, n);
+            return;
+        }
         // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
         if (kind.grand()) return;
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL || kind == ModuleKind.TICKER)) return;

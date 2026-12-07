@@ -21,6 +21,13 @@ final class GuideUnlocks {
     private GuideUnlocks() {}
 
     static boolean earned(String id) {
+        // Create integration (C9 A): a page for another mod's parts waits on that mod, then on the rest.
+        String mod = com.jams.relicforge.core.guide.GuidePage.modOf(id);
+        if (mod != null) {
+            if (!net.minecraftforge.fml.ModList.get().isLoaded(mod)) return false;
+            String then = com.jams.relicforge.core.guide.GuidePage.afterMod(id);
+            return then == null || earned(then);
+        }
         // rf490: a named alloy's page waits on the reader having made it, not on an advancement.
         if (id.startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK))
             return FoundAlloys.has(id.substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length()));

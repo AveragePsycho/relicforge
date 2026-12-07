@@ -50,6 +50,7 @@ public final class FrameGlyphs {
             case TAP -> 0xE0743A;
             case TENDER -> 0xFFF0B8;
             case TICKER -> 0xC8D4E0;
+            case GOVERNOR -> 0xD9A441;
             case CONSERVATOR -> 0xE8DDB0;
             case GATEHOUSE -> 0x6FE0D8;
             case LODESTAR -> 0xB98CFF;
