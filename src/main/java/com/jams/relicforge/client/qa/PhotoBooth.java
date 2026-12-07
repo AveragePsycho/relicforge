@@ -12,6 +12,8 @@ import com.jams.relicforge.client.crew.CrewScreen;
 import com.jams.relicforge.client.guide.GuideScreen;
 import com.jams.relicforge.client.ui.SettingsScreen;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -75,6 +77,9 @@ public final class PhotoBooth {
     static final int SETTLE_TICKS = 6, SETTLE_FRAMES = 4;
     /** Ticks without a new picture or stage before the booth gives up, says where it stuck, and quits. */
     static final int STALL_TICKS = 20 * 300;
+    /** A narrow lens for single blocks and mobs, so one fills most of the frame (about 35 screen px per texel at 720 p);
+     *  the wide one for walls and scenes. */
+    static final int CLOSE_FOV = 30, WIDE_FOV = 60;
 
     enum Stage { TITLE, LOADING, SETUP, BLOCKS, WALLS, ITEMS, MOBS, SCENES, SCREENS, FINISH, DONE }
 
@@ -164,7 +169,7 @@ public final class PhotoBooth {
             case SETUP -> {
                 mc.options.hideGui = true;
                 mc.options.bobView().set(false);
-                mc.options.fov().set(60);
+                mc.options.fov().set(CLOSE_FOV); // blocks first; walls and scenes widen it
                 mc.options.renderDebug = false;
                 MinecraftServer server = mc.getSingleplayerServer();
                 List<Block> all = new ArrayList<>();
@@ -224,6 +229,7 @@ public final class PhotoBooth {
             case BLOCKS -> {
                 if (index >= blocks.size()) {
                     stage = Stage.WALLS;
+                    mc.options.fov().set(WIDE_FOV);
                     index = 0;
                     staged = false;
                     clear(mc, BLOCK, 2);
@@ -233,7 +239,12 @@ public final class PhotoBooth {
                 if (!staged) {
                     if (mc.screen != null) mc.setScreen(null);
                     place(mc, BLOCK, 2, b, false);
-                    look(mc, BLOCK.getX() + 0.5, BLOCK.getY() + 0.5, BLOCK.getZ() + 0.5, 2.4, 1.7, 2.4);
+                    // Framed on the block's own shape: its centre, and a distance that fits its largest side.
+                    AABB box = shapeOf(b);
+                    double size = Math.max(1.0, Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())));
+                    double d = 2.0 * size / Math.sqrt(2.4 * 2.4 + 1.7 * 1.7 + 2.4 * 2.4);
+                    Vec3 c = box.getCenter();
+                    look(mc, BLOCK.getX() + c.x, BLOCK.getY() + c.y, BLOCK.getZ() + c.z, 2.4 * d * 1.4, 1.7 * d * 1.4, 2.4 * d * 1.4);
                     settle();
                 } else if (settled()) {
                     if (index < 0) shoot(mc, "blocks/_empty.png", "empty", null);
@@ -267,6 +278,7 @@ public final class PhotoBooth {
                     mc.setScreen(null);
                     mobs.removeAll(noRenderer);
                     stage = Stage.MOBS;
+                    mc.options.fov().set(CLOSE_FOV);
                     index = 0;
                     staged = false;
                     LOG.info("[photo booth] {} living entity types", mobs.size());
@@ -296,6 +308,7 @@ public final class PhotoBooth {
                 if (index >= mobs.size()) {
                     unshow(mc);
                     stage = Stage.SCENES;
+                    mc.options.fov().set(WIDE_FOV);
                     index = 0;
                     staged = false;
                     return;
@@ -303,7 +316,7 @@ public final class PhotoBooth {
                 EntityType<?> type = mobs.get(index);
                 if (!staged) {
                     float[] wh = mobSize.get(type);
-                    double d = 2.2 * Math.max(wh[0], wh[1]) + 2.5;
+                    double d = 1.9 * Math.max(wh[0], wh[1]) + 1.2; // 30-degree lens
                     look(mc, MOB.getX() + 0.5, MOB.getY() + wh[1] / 2.0, MOB.getZ() + 0.5, d * 0.45, d * 0.3, d * 0.85);
                     show(mc, type);
                     settle(12, 6);
@@ -386,6 +399,16 @@ public final class PhotoBooth {
             }
             case DONE -> {}
         }
+    }
+
+    /** The block's outline in block space (a full cube when it has none). */
+    static AABB shapeOf(Block b) {
+        try {
+            var shape = b.defaultBlockState().getShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+            if (!shape.isEmpty()) return shape.bounds();
+        } catch (Throwable ignored) {
+        }
+        return new AABB(0, 0, 0, 1, 1, 1);
     }
 
     static ResourceLocation key(Block b) {
