@@ -7,8 +7,6 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import com.jams.relicforge.client.CharacterScreen;
-import com.jams.relicforge.client.KitFanScreen;
-import com.jams.relicforge.client.RadialMenuScreen;
 import com.jams.relicforge.client.crew.CrewHudMover;
 import com.jams.relicforge.client.crew.CrewScreen;
 import com.jams.relicforge.client.guide.GuideScreen;
@@ -97,9 +95,8 @@ public final class PhotoBooth {
             Map.entry("guide", GuideScreen::new),
             Map.entry("character", CharacterScreen::new),
             Map.entry("crew", () -> new CrewScreen(null)),
-            Map.entry("crew_hud_mover", () -> new CrewHudMover(null)),
-            Map.entry("kit_fan", KitFanScreen::new),
-            Map.entry("radial_menu", RadialMenuScreen::new));
+            Map.entry("crew_hud_mover", () -> new CrewHudMover(null)));
+    // The kit fan and radial menu close at once unless their key is held, so they are not photographed.
     static final List<String> index_ = new ArrayList<>();
     static File out;
     static Stage lastStage;

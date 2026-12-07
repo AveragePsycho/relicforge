@@ -42,6 +42,10 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BLIGHT_HEGEMON.get(), com.jams.relicforge.client.blight.HegemonRenderer::new);
         event.registerEntityRenderer(ModEntities.ANNEX_CONSTRUCT.get(), com.jams.relicforge.client.blight.AnnexConstructRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_TENDER.get(), com.jams.relicforge.client.blight.TenderRenderer::new);
+        // Also here (2026-12-07): the photo booth found thread_tender without a renderer at runtime although
+        // ThreadTenderRenderer.ModEvents registers it; drawing one crashed the client. Registering twice is harmless.
+        event.registerEntityRenderer(com.jams.relicforge.archivist.beyond.BeyondContent.TENDER.get(),
+                com.jams.relicforge.client.archivist.beyond.ThreadTenderRenderer::new);
         event.registerEntityRenderer(ModEntities.HEGEMON_BUD.get(), com.jams.relicforge.client.blight.HegemonBudRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_CONSTRUCT.get(), com.jams.relicforge.client.blight.ConstructRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_SENTRY.get(), com.jams.relicforge.client.blight.SentryRenderer::new);
