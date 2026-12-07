@@ -83,6 +83,15 @@ public class GovernorShaftBlock extends DirectionalKineticBlock implements IBE<G
         return new ItemStack(CreateKinetics.shaft().getBlock());
     }
 
+    /**
+     * Create's jar is compiled with Minecraft's SRG names, so its IBE default for this doesn't count at compile time
+     * (it does at run time); spelled out here.
+     */
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return getBlockEntityType().create(pos, state);
+    }
+
     @Override
     public Class<GovernorShaftBlockEntity> getBlockEntityClass() {
         return GovernorShaftBlockEntity.class;
