@@ -134,6 +134,19 @@ def main():
             faults.append(f"missing-texture magenta in {e['file']} ({m} px)")
         if e["kind"] == "block" and empty_im is not None and diff(im, empty_im)[0] < 0.0005:
             warns.append(f"{e['id']} photographs as nothing")
+    # Full-size pictures for the gallery's zoom: WebP q92 (lossy but clean at the game's ~20 px per texel); single blocks
+    # cropped to what differs from the empty booth, with a margin.
+    full = out / "full"
+    for e in blocks + walls + mobs + scenes + screens:
+        im = Image.open(booth / e["file"]).convert("RGB")
+        if e["kind"] == "block" and empty_im is not None and im.size == empty_im.size:
+            box = ImageChops.difference(im, empty_im).convert("L").point(lambda v: 255 if v > 12 else 0).getbbox()
+            if box:
+                m = 24
+                im = im.crop((max(0, box[0] - m), max(0, box[1] - m), min(im.width, box[2] + m), min(im.height, box[3] + m)))
+        dest = full / (e["file"][:-4] + ".webp")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        im.save(dest, "WEBP", quality=92, method=4)
     item_dir = out / "items"
     item_dir.mkdir(exist_ok=True)
     n_items = 0
