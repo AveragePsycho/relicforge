@@ -92,6 +92,16 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
         }
 
+        // Visual QA layer 3: a client that photographs every block, wall and item, then quits (client/qa/PhotoBooth,
+        // .github/workflows/photo-booth.yml). Its own folder so it never touches the run/ world or options.
+        photoBooth {
+            parent runs.client
+            workingDirectory project.file('run-booth')
+            property 'relicforge.photobooth', 'true'
+            property 'forge.logging.console.level', 'info'
+            args '--width', '1280', '--height', '720'
+        }
+
         server {
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'

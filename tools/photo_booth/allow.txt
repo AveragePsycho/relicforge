@@ -1,0 +1,1 @@
+# Relicforge ids whose booth pictures may show missing-texture magenta on purpose (id  # reason). Keep it short.

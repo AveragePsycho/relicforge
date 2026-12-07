@@ -1,0 +1,79 @@
+# Visual QA layer 3: the photo booth. A real client (software OpenGL under a virtual screen) photographs every block,
+# a 7 x 7 wall of every opaque full block, and every item (client/qa/PhotoBooth), then tools/photo_booth/report.py
+# fails the run on missing textures or model errors and draws what changed since the last master run.
+# The pictures are kept as the "booth-shots" artifact; the next run compares against them.
+name: Photo booth
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: photo-booth-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  booth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Virtual screen and software OpenGL
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+          pip install --quiet pillow numpy
+
+      # The last successful master run's pictures, if there is one, are what this run is compared with.
+      - name: Baseline from the last master run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow photo-booth.yml --branch master --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n booth-shots -D baseline || true; fi
+          ls baseline 2>/dev/null | head || echo "no baseline"
+
+      - name: Photograph
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          mkdir -p run-booth
+          cp tools/photo_booth/options.txt run-booth/options.txt
+          xvfb-run -a -s "-screen 0 1280x720x24" bash ./gradlew runPhotoBooth -PnoJei --stacktrace || echo "client exited with $?"
+
+      - name: Report
+        run: python3 tools/photo_booth/report.py run-booth booth-report --baseline baseline
+
+      - name: Pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-shots
+          path: run-booth/screenshots/booth/
+          if-no-files-found: ignore
+
+      - name: Report files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-report
+          path: |
+            booth-report/
+            run-booth/logs/latest.log
+            run-booth/crash-reports/
+          if-no-files-found: ignore
