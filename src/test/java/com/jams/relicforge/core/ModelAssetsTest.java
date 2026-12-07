@@ -113,6 +113,27 @@ class ModelAssetsTest {
                 + "(give them a uv, or run the model through fit_uvs in tools/gen_backrooms.py):\n  " + String.join("\n  ", bad));
     }
 
+    /** The game refuses a whole model whose element turns by any other angle, or about two axes (photo booth, 2026-12-07). */
+    @Test
+    void elementRotationsAreOnesTheGameAccepts() throws IOException {
+        List<String> bad = new ArrayList<>();
+        for (var e : models().entrySet()) {
+            JsonObject m = read(e.getValue());
+            if (!m.has("elements")) continue;
+            JsonArray els = m.getAsJsonArray("elements");
+            for (int i = 0; i < els.size(); i++) {
+                JsonObject r = els.get(i).getAsJsonObject().getAsJsonObject("rotation");
+                if (r == null) continue;
+                double angle = r.has("angle") ? r.get("angle").getAsDouble() : 0;
+                String axis = r.has("axis") ? r.get("axis").getAsString() : "";
+                if (!(angle == 0 || Math.abs(angle) == 22.5 || Math.abs(angle) == 45) || !axis.matches("[xyz]"))
+                    bad.add(e.getKey() + " element " + i + ": angle " + angle + " axis '" + axis + "'");
+            }
+        }
+        assertTrue(bad.isEmpty(), bad.size() + " element rotations the game rejects (only -45/-22.5/0/22.5/45 about x, y or z):\n  "
+                + String.join("\n  ", bad));
+    }
+
     @Test
     void animationsMatchTheirFrames() throws IOException {
         List<String> bad = new ArrayList<>();

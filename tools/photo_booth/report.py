@@ -25,7 +25,7 @@ LOG_PATTERNS = [
     re.compile(r"Failed to load model"),
     re.compile(r"Couldn't parse"),
     re.compile(r"Missing model for variant"),
-    re.compile(r"\[photo booth\] (failed|could not)"),
+    re.compile(r"\[photo booth\] (failed|could not|stalled)"),
 ]
 THUMB = (256, 144)
 
@@ -49,10 +49,12 @@ def log_faults(run):
     if not log.exists():
         return ["no logs/latest.log"]
     out, lines = [], log.read_text(errors="replace").splitlines()
+    if any("OutOfMemoryError" in l for l in lines):
+        out.append("the client ran out of memory")
     for i, line in enumerate(lines):
         if any(p.search(line) for p in LOG_PATTERNS):
             block = " ".join([line] + [l.strip() for l in lines[i + 1:i + 4] if l.startswith((" ", "\t"))])
-            if "relicforge" in block:
+            if "relicforge" in block or "photo booth" in block:
                 out.append(block[:400])
     return out
 

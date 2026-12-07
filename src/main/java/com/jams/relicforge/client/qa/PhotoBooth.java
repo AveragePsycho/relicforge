@@ -53,6 +53,8 @@ public final class PhotoBooth {
     static final BlockPos BLOCK = new BlockPos(0, 120, 0), WALL = new BlockPos(1000, 120, 0);
     /** Ticks and drawn frames to wait after a change before the picture is taken (chunk sections rebuild off-thread). */
     static final int SETTLE_TICKS = 6, SETTLE_FRAMES = 4;
+    /** Ticks without a new picture or stage before the booth gives up, says where it stuck, and quits. */
+    static final int STALL_TICKS = 20 * 300;
 
     enum Stage { TITLE, LOADING, SETUP, BLOCKS, WALLS, ITEMS, FINISH, DONE }
 
@@ -63,6 +65,8 @@ public final class PhotoBooth {
     static List<Item> items = List.of();
     static final List<String> index_ = new ArrayList<>();
     static File out;
+    static Stage lastStage;
+    static int lastIndex, lastProgress;
 
     public static boolean on() {
         return System.getProperty(PROPERTY) != null;
@@ -78,6 +82,15 @@ public final class PhotoBooth {
         if (!on() || e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         ticks++;
+        if (stage != lastStage || index != lastIndex) {
+            lastStage = stage;
+            lastIndex = index;
+            lastProgress = ticks;
+        } else if (stage != Stage.DONE && ticks - lastProgress > STALL_TICKS) {
+            LOG.error("[photo booth] stalled in {} at {} (screen {})", stage, index, mc.screen == null ? "none" : mc.screen.getClass().getName());
+            finish(mc);
+            return;
+        }
         try {
             step(mc);
         } catch (Throwable t) {
@@ -268,6 +281,7 @@ public final class PhotoBooth {
 
     static void shoot(Minecraft mc, String file, String kind, ResourceLocation id) {
         Screenshot.grab(mc.gameDirectory, "booth/" + file, mc.getMainRenderTarget(), msg -> {});
+        if (index_.size() % 50 == 0) LOG.info("[photo booth] {} pictures, now {} {}", index_.size(), stage, index);
         index_.add("{\"kind\":\"" + kind + "\",\"file\":\"" + file + "\",\"id\":" + (id == null ? "null" : "\"" + id + "\"") + "}");
     }
 

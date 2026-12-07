@@ -98,6 +98,7 @@ minecraft {
             parent runs.client
             workingDirectory project.file('run-booth')
             property 'relicforge.photobooth', 'true'
+            jvmArgs '-Xmx6G'
             property 'forge.logging.console.level', 'info'
             args '--width', '1280', '--height', '720'
         }

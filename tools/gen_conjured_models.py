@@ -1253,10 +1253,10 @@ def geometry_compass():
     grip(m, -2.5, -0.5, 1.4)
     m.box([6.6, 0, 7.4], [9.4, 2, 8.6], 'iron')               # the hinge
     for side, mat, tip in [(-1, 'iron', 'core'), (1, 'iron', 'glow')]:
-        rot = ('z', side * 12, [8, 1, 8])
+        rot = ('z', side * 22.5, [8, 1, 8])
         m.box([8 + side * 0.8 - 0.5, 2, 7.5], [8 + side * 0.8 + 0.5, 15, 8.5], mat, rot)
         m.box([8 + side * 0.8 - 0.3, 15, 7.7], [8 + side * 0.8 + 0.3, 17.5, 8.3], tip, rot)
-    m.box([8.6, 9, 7.45], [10.6, 11, 8.55], 'wood', ('z', 12, [8, 1, 8]))   # the pencil collar
+    m.box([8.6, 9, 7.45], [10.6, 11, 8.55], 'wood', ('z', 22.5, [8, 1, 8]))   # the pencil collar
     return m.json(weapon_display(0.8))
 
 def metre_stick():
