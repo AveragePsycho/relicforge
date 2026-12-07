@@ -27,6 +27,93 @@
      "texture": "#deck"
     }
    }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0.5
+   ],
+   "to": [
+    0.5,
+    11,
+    0.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#tile"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    0,
+    0
+   ],
+   "to": [
+    0.5,
+    11,
+    0.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#tile"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    11,
+    0.5
+   ],
+   "to": [
+    0.5,
+    12.5,
+    0.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#ring"
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    0.5,
+    11,
+    0
+   ],
+   "to": [
+    0.5,
+    12.5,
+    0.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#ring"
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    0,
+    12.5,
+    0
+   ],
+   "to": [
+    0.5,
+    16,
+    0.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#deck"
+    }
+   }
   }
  ]
 }

@@ -42,6 +42,33 @@ def box(frm, to, tex, faces=FACES, shade=True, **per):
     return el
 
 
+def nook(profile, fill):
+    """The fill for a corner whose two sides are joined (north and west here). Where the diagonal block is missing this
+    is an inner corner: the two runs' recessed faces stop at their own blocks, half a step short of each other, so the
+    corner carries the bit of both that would meet inside it, plus the kerb's underside and the plinth's top over that
+    square. Where the diagonal is there, those faces sit sealed inside the floor and never show.
+    """
+    d = max((e['from'][2] for e in profile if e['from'][2] == e['to'][2] and e['from'][2] > 0 and 'north' in e['faces']),
+            default=0)
+    els = copy.deepcopy(fill)
+    if not d:
+        return els
+    for e in profile:
+        (_, y0, z0), (_, y1, z1) = e['from'], e['to']
+        tex = e['faces'].get('north', next(iter(e['faces'].values())))['texture'][1:]
+        shade = e.get('shade', True)
+        if z0 == z1 == d and 'north' in e['faces']:                       # a recessed face: carry it on to the meeting line
+            els.append(box((0, y0, d), (d, y1, d), tex, faces=('north',), shade=shade))
+            els.append(box((d, y0, 0), (d, y1, d), tex, faces=('west',), shade=shade))
+        elif z0 == 0 and z1 >= d and 0 < y0 < y1:                          # a kerb or plinth: its ledges over the square
+            faces = tuple(f for f in ('up', 'down') if f in e['faces'] and not (f == 'up' and y1 >= 16))
+            if faces:
+                els.append(box((0, y0, 0), (d, y1, d), tex, faces=faces))
+        elif z0 == 0 and z1 >= d and y0 == 0 and y1 < 16 and 'up' in e['faces']:
+            els.append(box((0, y1, 0), (d, y1, d), tex, faces=('up',)))
+    return els
+
+
 def west(els):
     """North-side pieces turned to the west side (about the block centre), for a corner's other run."""
     out = []
@@ -81,6 +108,7 @@ def dais():
     edge = dais_profile(1, 15)
     fill = [box((0, 0, 0), (1, 16, 1), 'stone', faces=('up', 'down'))]
     post = [box((0, 0, 0), (1, 16, 1), 'pillar', faces=FACES)]
+    fill = nook(edge, fill)
     run_n = dais_profile(0, 1)            # north unjoined, west joined: the north face runs on through the corner
     run_w = west(dais_profile(15, 16))    # west unjoined, north joined
     return DAIS_T, core, joined, edge, fill, post, run_n, run_w
@@ -106,6 +134,7 @@ def planish():
     edge = planish_profile(1, 15, rivets=(3.5, 7.5, 11.5))
     fill = [box((0, 0, 0), (1, 16, 1), 'deck', faces=('up', 'down'), down='stone')]
     post = [box((0, 0, 0), (1, 16, 1), 'iron', faces=FACES)]
+    fill = nook(edge, fill)
     run_n = planish_profile(0, 1)
     run_w = west(planish_profile(15, 16))
     return PLANISH_T, core, joined, edge, fill, post, run_n, run_w
@@ -129,6 +158,7 @@ def circle():
     edge = circle_profile(1, 15)
     fill = [box((0, 0, 0), (1, 16, 1), 'deck', faces=('up', 'down'))]
     post = [box((0, 0, 0), (1, 16, 1), 'pillar', faces=FACES)]
+    fill = nook(edge, fill)
     run_n = circle_profile(0, 1)
     run_w = west(circle_profile(15, 16))
     return CIRCLE_T, core, joined, edge, fill, post, run_n, run_w
