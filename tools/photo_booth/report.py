@@ -114,6 +114,9 @@ def main():
     faults += [f"crash report {c.name}" for c in crashes]
     faults += [f"log: {l}" for l in log_faults(run)]
 
+    missing = [e for e in entries if not (booth / e["file"]).exists()]
+    faults += [f"picture not written: {e['file']}" for e in missing]
+    entries = [e for e in entries if (booth / e["file"]).exists()]
     ok = allowed()
     blocks = [e for e in entries if e["kind"] == "block"]
     walls = [e for e in entries if e["kind"] == "wall"]

@@ -348,7 +348,7 @@ public final class PhotoBooth {
                     });
                     settle(60, 20);
                 } else if (settled()) {
-                    shoot(mc, "scenes/" + id.getPath() + ".png", "scene", id);
+                    shoot(mc, "scenes/" + id.getPath().replace('/', '.') + ".png", "scene", id); // Screenshot makes no subfolders
                     index++;
                     staged = false;
                 }
