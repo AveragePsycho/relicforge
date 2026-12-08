@@ -37,6 +37,9 @@ public final class Governors {
 
         /** Turns it at {@code rpm} (0 stops it), offering {@code perRpm} stress capacity per rpm, until it stops being driven. */
         void drive(float rpm, float perRpm);
+
+        /** What its Goggles readout shows: the Mana it spends a second and how full its keystone is (0 to 1). */
+        void report(double manaPerSecond, double fill);
     }
 
     private static Driver driver;
@@ -79,6 +82,7 @@ public final class Governors {
         double share = n.on(c.level, c.now) ? GovernorRules.share(n.ins.charge, n.cost(GovernorRules.mana(full, seconds))) : 0;
         shaft.drive((float) (GovernorRules.rpm(tier) * share), GovernorRules.perRpm(tier, m.shape.blocks().size()));
         KNOWN.put(n.id, new Known(share, full));
+        shaft.report(bill / seconds, n.ins.charge / Math.max(1, WorksRuntime.cap(n.ins)));
         m.status = !n.on(c.level, c.now) ? "works.relicforge.status.gated"
                 : share >= 1 ? "works.relicforge.status.governor_turning"
                 : share > 0 ? "works.relicforge.status.governor_slow" : "works.relicforge.status.governor_stopped";

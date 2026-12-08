@@ -33,7 +33,7 @@ public final class BuildDemo {
     }
 
     /** One beat of the scene. */
-    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ, Groove, Slide, Hang, Power {}
+    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ, Groove, Slide, Hang, Power, Spin {}
 
     /** Blocks drop in from above. */
     public record Show(List<int[]> at) implements Step {}
@@ -89,6 +89,9 @@ public final class BuildDemo {
 
     /** rf801: the redstone blocks at {@code at} switched over: a lever thrown, a lamp lit (or back again). */
     public record Power(List<int[]> at) implements Step {}
+
+    /** Create integration: Create's shafts or cogs at these blocks start turning at {@code rpm} (played only with Create). */
+    public record Spin(List<int[]> at, float rpm) implements Step {}
 
     /** Ticks a line of text stays up, and the pause after it. */
     public static final int READ = 70, GAP = 15;

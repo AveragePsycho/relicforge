@@ -400,7 +400,7 @@ public final class QuillDemo extends Anim {
     public static List<String> frameRoles(ModuleKind kind) {
         return switch (kind) {
             // A Still's and a Concord's loops run whole on the seal.
-            case STILL, CONCORD -> null;
+            case STILL, CONCORD, GOVERNOR -> null;
             // A Tender's Take finds a fault and Deed I mends it; nothing to give.
             case TENDER -> List.of("take", "deed0", "end");
             // A Ticker works nothing: it reads the redstone at the mark's block and rings it out.

@@ -32,6 +32,7 @@ public final class AwlDemo {
     public static List<BuildDemo> all() {
         List<BuildDemo> out = new ArrayList<>(List.of(carve(), array(), machine(), wrong(), sorter(), counter(), memory(), signal(), coil(), channels(), gather(), filter(), split(), conduits(), cistern()));
         out.addAll(FrameDemo.all());
+        out.add(FrameDemo.brazier()); // Create integration
         return out;
     }
 
@@ -43,6 +44,11 @@ public final class AwlDemo {
     /** rf800: the machine frames (FrameDemo), in two topics: those that work ore and metal, and the rest. */
     public static final String FRAMES_ORE = "rune_frames_ore", FRAMES_CRAFT = "rune_frames_craft";
     public static final List<String> TOPICS = List.of(ARRAYS, MACHINES, ITEMS, MANA, FRAMES_ORE, FRAMES_CRAFT);
+    /**
+     * Create integration: the Mana Governor and Mana Brazier, filed under their own topic, which Ponder lists only when Create
+     * is installed (its scenes hold Create's blocks). Not one of {@link #TOPICS}.
+     */
+    public static final String GEARS = "gears_and_mana";
 
     /**
      * Items besides the Awl a scene is filed on, so its topic lists them and pondering them opens it: grit (what a first

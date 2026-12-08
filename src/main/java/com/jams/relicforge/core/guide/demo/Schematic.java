@@ -200,6 +200,10 @@ public final class Schematic {
         String[] s = facing < 0 ? new String[]{id} : new String[]{id, "facing", FACING[facing & 3], "lit", "true"};
         // rf801: a scene's lever stands on the block under it (a lever's own default hangs on a wall).
         if (id.equals("minecraft:lever")) s = new String[]{id, "face", "floor", "facing", "north", "powered", "false"};
+        // Create integration: a shaft lies along the way its facing points (0/2 north-south, 1/3 east-west); a Mana
+        // Brazier burns kindled.
+        if (id.equals("create:shaft")) s = new String[]{id, "axis", (facing & 1) == 0 ? "z" : "x"};
+        if (id.equals("relicforge:mana_brazier")) s = new String[]{id, "blaze", "kindled", "fierce", "false"};
         if (joins != null) {
             String[] w = java.util.Arrays.copyOf(s, s.length + joins.length);
             System.arraycopy(joins, 0, w, s.length, joins.length);

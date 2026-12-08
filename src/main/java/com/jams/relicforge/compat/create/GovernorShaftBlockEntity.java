@@ -18,6 +18,8 @@ public class GovernorShaftBlockEntity extends GeneratingKineticBlockEntity imple
     static final int UNDRIVEN = 100;
 
     private float rpm, perRpm;
+    /** For the Goggles readout (sent to clients): Mana spent a second and the keystone's fill. */
+    private float manaRate, fill;
     /** Game time its Governor last drove it; -1 until the first tick after loading (so a reload doesn't drop it). */
     private long driven = -1;
 
@@ -67,6 +69,26 @@ public class GovernorShaftBlockEntity extends GeneratingKineticBlockEntity imple
     }
 
     @Override
+    public void report(double manaPerSecond, double fill) {
+        float r = (float) manaPerSecond, f = (float) fill;
+        boolean show = Math.abs(r - manaRate) > 0.01f || Math.floor(f * 50) != Math.floor(this.fill * 50);
+        manaRate = r;
+        this.fill = f;
+        if (show) sendData();
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (!tooltip.isEmpty()) tooltip.add(net.minecraft.network.chat.Component.empty());
+        Goggles.header(tooltip, "relicforge.goggles.governor");
+        Goggles.rate(tooltip, manaRate);
+        Goggles.line(tooltip, 1, net.minecraft.network.chat.Component.translatable("relicforge.goggles.keystone", Goggles.percent(fill))
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+        return true;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level == null || level.isClientSide) return;
@@ -83,6 +105,8 @@ public class GovernorShaftBlockEntity extends GeneratingKineticBlockEntity imple
         super.write(tag, clientPacket);
         tag.putFloat("RfRpm", rpm);
         tag.putFloat("RfPerRpm", perRpm);
+        tag.putFloat("RfManaRate", manaRate);
+        tag.putFloat("RfFill", fill);
     }
 
     @Override
@@ -90,5 +114,7 @@ public class GovernorShaftBlockEntity extends GeneratingKineticBlockEntity imple
         super.read(tag, clientPacket);
         rpm = tag.getFloat("RfRpm");
         perRpm = tag.getFloat("RfPerRpm");
+        manaRate = tag.getFloat("RfManaRate");
+        fill = tag.getFloat("RfFill");
     }
 }

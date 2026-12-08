@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Stand-in for the offline compile check only (see README.md): the parts of Create's KineticBlockEntity Relicforge uses. */
-public class KineticBlockEntity extends BlockEntity {
+public class KineticBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
     protected float speed, capacity, stress, lastStressApplied, lastCapacityProvided;
 
     public KineticBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -16,6 +16,13 @@ public class KineticBlockEntity extends BlockEntity {
     }
 
     public void initialize() {}
+
+    public void sendData() {}
+
+    @Override
+    public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> tooltip, boolean isPlayerSneaking) {
+        return false;
+    }
 
     public void tick() {}
 
