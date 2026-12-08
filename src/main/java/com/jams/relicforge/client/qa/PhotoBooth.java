@@ -425,6 +425,12 @@ public final class PhotoBooth {
             try {
                 if (wall) {
                     for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, 0), at.offset(r, r, 0))) level.setBlock(p, boothState(b), 2 | 16);
+                    // Then let each block dress for its neighbours, as it would when a player builds the wall (wallpaper
+                    // skirting only at the foot, panes and fences joined: photo booth grades 2026-12-07).
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, 0), at.offset(r, r, 0))) {
+                        BlockState s = level.getBlockState(p), d = Block.updateFromNeighbourShapes(s, level, p);
+                        if (d != s && !d.isAir()) level.setBlock(p, d, 2 | 16);
+                    }
                 } else level.setBlock(at, boothState(b), 2 | 16);
             } catch (Throwable t) {
                 LOG.warn("[photo booth] could not place {}", key(b), t);

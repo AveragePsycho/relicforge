@@ -466,11 +466,13 @@ part('loupe', 'loupe_stand', 'Loupe Stand', tex('brass', 'iron', 'dark', lens=W 
     *ring_z(8, 7, 3.5, 3, 4, 'brass'),                                                      # the loupe's rim, hung from it
     box((5.5, 4.5, 3.25), (10.5, 9.5, 3.75), 'lens'),
 ], [I('tinted_glass'), I('gold_ingot')], sound='MOD:BRASSWARE', colour='COLOR_YELLOW')
-part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'amethyst', 'chip'), [
+part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'dark', amethyst=V + 'amethyst_block', chip=V + 'budding_amethyst'), [
     box((2, 0, 2), (14, 7, 14), 'marble'),                                                  # the block
     box((1.5, 7, 1.5), (14.5, 8, 14.5), 'marble'),
-    box((6, 8, 5), (9, 10.5, 8), 'chip'), box((9, 8, 6), (10.5, 9.5, 8.5), 'amethyst'),     # a split crystal
-    box((7.25, 10.5, 6), (8.25, 14, 7), 'iron'), box((7, 13.5, 5.75), (8.5, 15, 7.25), 'log'),  # the cleaver standing in it
+    # an iron stake clamps the crystal (photo booth 2026-12-07: the flat lilac lumps read as plastic)
+    box((4.5, 8, 4), (11.5, 8.75, 9.5), 'iron'), box((4.5, 8.75, 4), (5.25, 10, 9.5), 'dark'),
+    box((6, 8.75, 5), (9, 11, 8), 'chip'), box((9, 8.75, 6), (10.5, 10, 8.5), 'amethyst'),   # a split crystal
+    box((7.25, 11, 6), (8.25, 14, 7), 'iron'), box((7, 13.5, 5.75), (8.5, 15, 7.25), 'log'),  # the cleaver standing in it
     box((2, 8, 10.5), (9, 9.5, 12), 'log'), box((9, 8, 9.5), (12.5, 11, 13), 'planks'),      # the mallet lying by
 ], [I('stonecutter'), I('calcite')], sound='STONE', colour='QUARTZ')
 part('iron_lap', 'iron_lap', 'Iron Lap', tex('planks', 'iron', 'face', 'brass', 'dark', 'log'), [
@@ -850,6 +852,8 @@ def main():
     java()
     tags()
     lang()
+    import qa_booth_fixes                 # photo booth 2026-12-07: glass faces show the whole pane, not a sliver
+    qa_booth_fixes.glass_full_uv()
 
 
 if __name__ == '__main__':
