@@ -15076,7 +15076,15 @@ playtested; nobody has heard the sounds.**
   drops and picks a plain shaft, and it turns back into one after 100 ticks undriven. Drawn as a brass flange (block
   model) plus Create's shaft model turned by `GovernorShaftRenderer` (a vanilla BER, so Flywheel leaves it alone).
   Guide pages use the unlock `GuidePage.mod("create", RUNEWORKS)` (`mod:<id>|<rest>`), honoured by `GuideUnlocks` and
-  `/relicforge guide unlock`. Not playtested. Still to come in layer 2: Mana Brazier, Goggles lines, Ponder scenes.
+  `/relicforge guide unlock`. Not playtested.
+- **Mana Brazier** (design layer 2): `compat/create/ManaBrazier*`, registered only with Create (it carries Create's
+  `BlazeBurnerBlock.HEAT_LEVEL`, so a Basin above reads its heat), with an item, a crafting recipe behind
+  `forge:mod_loaded create` and a Create-only guide page. Placed against a frame block with a Conduit carved on it, it
+  joins that network as a spender (`rune/ManaSink`, hooked into `WorksRuntime.mana`). Once a second, if a block in
+  `relicforge:brazier_heats` (Create Basin, fluid tank) is on top and it can pay, it burns kindled (0.5 Mana/s) or, after an
+  empty-hand use, seething (x3, `FIERCE`); otherwise it goes to NONE (`core/rune/works/BrazierRules`). Registered as a
+  `BoilerHeater` (kindled 1, seething 2, as a Blaze Burner). Models swap the coals for magma / soul fire by heat. Not
+  playtested. Still to come in layer 2: Goggles lines, Ponder scenes.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).

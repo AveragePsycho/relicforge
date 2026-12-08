@@ -15289,6 +15289,8 @@
   "works.relicforge.status.conserve_fallen": "Its order has fallen: it rises again in a minute if it can pay",
   "works.relicforge.status.conserve_none": "No orders switched on",
   "block.relicforge.governor_shaft": "Governor Shaft",
+  "block.relicforge.mana_brazier": "Mana Brazier",
+  "guide.relicforge.page.runes.mana_brazier": "A Mana Brazier draws Mana from a Conduit on a frame block beside it. It heats a Basin or boiler set on top, and burns hotter for three times the Mana when used with an empty hand.",
   "rune.relicforge.name.governor": "Governor",
   "rune.relicforge.what.governor": "The keystone of a Mana Governor: turns Mana into the turning of a shaft",
   "works.relicforge.module.governor": "Mana Governor",

@@ -23,7 +23,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Create integration, layer 2: the blocks that are Create kinetic blocks, registered only when Create is installed
- * (CreateCompat.registries), since their classes extend Create's. So far the Governor Shaft.
+ * (CreateCompat.registries), since their classes extend Create's or carry its block state properties: the Governor
+ * Shaft and the Mana Brazier.
  */
 public final class CreateKinetics {
     private CreateKinetics() {}
@@ -39,16 +40,35 @@ public final class CreateKinetics {
             () -> BlockEntityType.Builder.of((pos, state) -> new GovernorShaftBlockEntity(CreateKinetics.GOVERNOR_SHAFT_BE.get(), pos, state),
                     GOVERNOR_SHAFT.get()).build(null));
 
+    static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, RelicForge.MODID);
+
+    /** The Mana Brazier: heat for Create's Basins and boilers, paid in Mana off a Conduit. */
+    public static final RegistryObject<ManaBrazierBlock> MANA_BRAZIER = BLOCKS.register("mana_brazier",
+            () -> new ManaBrazierBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2f, 6f)
+                    .requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion().lightLevel(ManaBrazierBlock::light)));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<ManaBrazierBlockEntity>> MANA_BRAZIER_BE = BLOCK_ENTITIES.register("mana_brazier",
+            () -> BlockEntityType.Builder.of((pos, state) -> new ManaBrazierBlockEntity(CreateKinetics.MANA_BRAZIER_BE.get(), pos, state),
+                    MANA_BRAZIER.get()).build(null));
+    public static final RegistryObject<net.minecraft.world.item.Item> MANA_BRAZIER_ITEM = ITEMS.register("mana_brazier",
+            () -> new net.minecraft.world.item.BlockItem(MANA_BRAZIER.get(), new net.minecraft.world.item.Item.Properties()));
+
     private static final ResourceLocation SHAFT = new ResourceLocation(CreateCompat.MODID, "shaft");
 
     static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        ITEMS.register(modBus);
+        modBus.addListener((net.minecraftforge.event.BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == com.jams.relicforge.registry.ModCreativeTabs.RELICS.getKey()) e.accept(MANA_BRAZIER_ITEM.get());
+        });
     }
 
     /** At common setup: the Governors turn Governor Shafts. */
     static void hook() {
         Governors.driver(CreateKinetics::at);
+        // A Brazier heats a Steam Engine boiler as a Blaze Burner does.
+        com.simibubi.create.api.boiler.BoilerHeater.REGISTRY.register(MANA_BRAZIER.get(), (level, pos, state) -> ManaBrazierBlock.boilerHeat(state));
     }
 
     /** Create's plain shaft. */
