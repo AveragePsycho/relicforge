@@ -1040,10 +1040,11 @@ def build_models():
         frame += [box((2.5, y, 13.5), (13.5, y + 2.5, 16), 'b') for y in (0, 13.5)]
         frame += [box((0, y, 2.5), (2.5, y + 2.5, 13.5), 'b') for y in (0, 13.5)]
         frame += [box((13.5, y, 2.5), (16, y + 2.5, 13.5), 'b') for y in (0, 13.5)]
-        braces = [box((-3, 7, 0.5), (19, 9, 2), 'b', rot=('z', 45, (8, 8, 1.25))),
-                  box((-3, 7, 14), (19, 9, 15.5), 'b', rot=('z', -45, (8, 8, 14.75))),
-                  box((0.5, 7, -3), (2, 9, 19), 'b', rot=('x', 45, (1.25, 8, 8))),
-                  box((14, 7, -3), (15.5, 9, 19), 'b', rot=('x', -45, (14.75, 8, 8)))]
+        # braces 20.4 long (photo booth 2026-12-07: at 22 their tips poked out past the frame's corners)
+        braces = [box((-2.2, 7, 0.5), (18.2, 9, 2), 'b', rot=('z', 45, (8, 8, 1.25))),
+                  box((-2.2, 7, 14), (18.2, 9, 15.5), 'b', rot=('z', -45, (8, 8, 14.75))),
+                  box((0.5, 7, -2.2), (2, 9, 18.2), 'b', rot=('x', 45, (1.25, 8, 8))),
+                  box((14, 7, -2.2), (15.5, 9, 18.2), 'b', rot=('x', -45, (14.75, 8, 8)))]
         els = frame + braces + [box((4, 4, 4), (12, 12, 12), 'k')]
         model('cage_%d' % c, els, tx, {len(els) - 1: 'g'})
         els = [box((x, 0, z), (x + 2.5, 16, z + 2.5), 'b') for x in (0, 13.5) for z in (0, 13.5)]
@@ -1135,7 +1136,7 @@ def build_models():
     lt = {'p': 'page_1', 'f': 'page_2'}
     model('leaf_ramp', [box((0, 0, 0), (16, 2, 16), 'f'), box((4, 2, 0), (8, 2.5, 16), 'f'), box((8, 2, 0), (12, 6.5, 16), 'f'),
                         box((12, 2, 0), (16, 10.5, 16), 'f'),
-                        box((-3.31, 7.25, 0), (19.31, 8.75, 16), {f: 'p' for f in FACES}, rot=('z', 45, (8, 8, 8))),
+                        box((-3.31, 7.25, 0.1), (19.31, 8.75, 15.9), {f: 'p' for f in FACES}, rot=('z', 45, (8, 8, 8))),  # inside the rail
                         box((-3.31, 8.75, 14), (19.31, 11.25, 16), 'f', rot=('z', 45, (8, 8, 8)))], lt, render='solid')
     # the page chain: a quill shaft between brass ferrules, a thread loop turned 45 degrees
     model('page_chain', [box((7, 1.5, 7), (9, 14.5, 9), 'q'), box((6.5, 0, 6.5), (9.5, 1.5, 9.5), 'b'),

@@ -466,11 +466,13 @@ part('loupe', 'loupe_stand', 'Loupe Stand', tex('brass', 'iron', 'dark', lens=W 
     *ring_z(8, 7, 3.5, 3, 4, 'brass'),                                                      # the loupe's rim, hung from it
     box((5.5, 4.5, 3.25), (10.5, 9.5, 3.75), 'lens'),
 ], [I('tinted_glass'), I('gold_ingot')], sound='MOD:BRASSWARE', colour='COLOR_YELLOW')
-part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'amethyst', 'chip'), [
+part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'dark', amethyst=V + 'amethyst_block', chip=V + 'budding_amethyst'), [
     box((2, 0, 2), (14, 7, 14), 'marble'),                                                  # the block
     box((1.5, 7, 1.5), (14.5, 8, 14.5), 'marble'),
-    box((6, 8, 5), (9, 10.5, 8), 'chip'), box((9, 8, 6), (10.5, 9.5, 8.5), 'amethyst'),     # a split crystal
-    box((7.25, 10.5, 6), (8.25, 14, 7), 'iron'), box((7, 13.5, 5.75), (8.5, 15, 7.25), 'log'),  # the cleaver standing in it
+    # an iron stake clamps the crystal (photo booth 2026-12-07: the flat lilac lumps read as plastic)
+    box((4.5, 8, 4), (11.5, 8.75, 9.5), 'iron'), box((4.5, 8.75, 4), (5.25, 10, 9.5), 'dark'),
+    box((6, 8.75, 5), (9, 11, 8), 'chip'), box((9, 8.75, 6), (10.5, 10, 8.5), 'amethyst'),   # a split crystal
+    box((7.25, 11, 6), (8.25, 14, 7), 'iron'), box((7, 13.5, 5.75), (8.5, 15, 7.25), 'log'),  # the cleaver standing in it
     box((2, 8, 10.5), (9, 9.5, 12), 'log'), box((9, 8, 9.5), (12.5, 11, 13), 'planks'),      # the mallet lying by
 ], [I('stonecutter'), I('calcite')], sound='STONE', colour='QUARTZ')
 part('iron_lap', 'iron_lap', 'Iron Lap', tex('planks', 'iron', 'face', 'brass', 'dark', 'log'), [
@@ -484,9 +486,13 @@ part('iron_lap', 'iron_lap', 'Iron Lap', tex('planks', 'iron', 'face', 'brass', 
 part('felt_buff', 'felt_buff', 'Felt Buff', tex('planks', 'iron', 'brass', 'dark', 'log', felt=V + 'white_wool', rouge=V + 'red_terracotta'), [
     box((2, 0, 2), (14, 5, 14), 'planks'), box((2.5, 5, 2.5), (13.5, 6, 13.5), 'dark'),
     *moving('disc',                                                                         # spins while a facet is held to it
-            disc_y(6, 7.25, 8, 8, 6, 'iron'), disc_y(7.25, 9, 8, 8, 5.5, 'felt'),           # the felt-faced wheel
+            disc_y(6, 7.25, 8, 8, 6, 'iron'),
+            # the felt pad (photo booth 2026-12-07: its three tops shared a plane and showed seams): domed, so the
+            # centre square stands a quarter higher than the octagon's arms and no two tops meet in one plane
+            *disc_y(7.25, 8.75, 8, 8, 5.5, 'felt')[:2], box((3.5, 7.3, 3.5), (12.5, 9, 12.5), 'felt'),
             box((7, 9, 7), (9, 9.75, 9), 'brass')),
-    box((11.5, 6, 11.5), (14, 7.5, 14), 'brass'), box((12, 7.5, 12), (13.5, 8, 13.5), 'rouge'),  # a cake of rouge
+    # a cake of rouge on a bracket outside the case (it sat inside the wheel's sweep and clipped through the felt)
+    box((14, 3, 10.5), (16, 4, 14.5), 'brass'), box((14.25, 4, 11), (15.75, 5, 14), 'rouge'),
 ], [G('wool'), I('iron_ingot')], sound='WOOL', colour='WOOL', tool='axe')
 part('angle_plate', 'angle_plate', 'Angle Plate', tex('brass', 'dark', 'iron', 'ink'), [
     box((2, 0, 4), (14, 2, 12), 'dark'),
@@ -504,6 +510,9 @@ part('draw_plate', 'draw_plate', 'Draw Plate', tex('iron', 'face', 'dark', 'log'
     *[box((2.5 + i * 2.2, 11.5 - s, 6.4), (2.5 + i * 2.2 + s, 11.5, 6.5), 'ink')             # its holes, finer each one
       for i, s in enumerate((1.5, 1.25, 1, 0.75, 0.5, 0.5))],
     *[box((2.5 + i * 2.2, 7.5 - s, 6.4), (2.5 + i * 2.2 + s, 7.5, 6.5), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
+    # the same holes where they come out the back (photo booth 2026-12-07: they showed from the front only)
+    *[box((2.5 + i * 2.2, 11.5 - s, 9.5), (2.5 + i * 2.2 + s, 11.5, 9.6), 'ink') for i, s in enumerate((1.5, 1.25, 1, 0.75, 0.5, 0.5))],
+    *[box((2.5 + i * 2.2, 7.5 - s, 9.5), (2.5 + i * 2.2 + s, 7.5, 9.6), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
     *moving('wire', box((3.25, 10.25, 1), (3.75, 10.75, 7.5), 'copper')),                    # wire coming through, tugged with each draw
     box((1, 15, 6), (15, 16, 10), 'dark'),
 ], [I('lightning_rod'), I('iron_ingot')], sound='MOD:BRASSWARE')
@@ -843,6 +852,8 @@ def main():
     java()
     tags()
     lang()
+    import qa_booth_fixes                 # photo booth 2026-12-07: glass faces show the whole pane, not a sliver
+    qa_booth_fixes.glass_full_uv()
 
 
 if __name__ == '__main__':

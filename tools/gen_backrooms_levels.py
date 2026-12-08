@@ -1279,11 +1279,8 @@ def main():
 
     tex("catwalk_grate", grate)
     tex("catwalk_grate_edge", grate_edge)
-    model("catwalk_grate", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {
-        "particle": rf + "catwalk_grate_edge", "grate": rf + "catwalk_grate", "edge": rf + "catwalk_grate_edge"},
-        "elements": [el([0, 13, 0], [16, 16, 16], {
-            "up": ("grate", None, 1), "down": "grate", "north": ("edge", [0, 0, 16, 3], 1), "south": ("edge", [0, 0, 16, 3], 1),
-            "east": ("edge", [0, 0, 16, 3], 1), "west": ("edge", [0, 0, 16, 3], 1)})]})
+    import qa_booth_fixes  # photo booth grades 2026-12-07: real bars with inner faces
+    model("catwalk_grate", qa_booth_fixes.catwalk_model(rf))
     state("catwalk_grate", {"variants": {f"waterlogged={w}": {"model": rf + "catwalk_grate"} for w in ("false", "true")}})
 
     tex("caged_bulb_on", bulb(True))

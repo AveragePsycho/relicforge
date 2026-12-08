@@ -302,7 +302,10 @@ worn(paper0, 'peeled_wallpaper', 'Peeled Wallpaper',
       'crown': B + 'backrooms_wallpaper_0_crown_peel', 'end': B + 'backrooms_wallpaper_2'}, mix=(paper0, 2))
 worn(pool, 'grimy_pool_tile', 'Grimy Pool Tile', {'all': B + 'pool_tile_3'})
 worn(bb, 'crumbling_boiler_brick', 'Crumbling Boiler Brick', {'all': B + 'boiler_brick_2'})
-worn(conc, 'oil_stained_concrete', 'Oil-Stained Concrete', {'all': B + 'parkade_floor_3'}, more=[(B + 'parkade_floor_0', 3)])
+# Stains painted on Parkade Concrete's own texture and running over block edges (tools/qa_booth_textures.py, photo booth
+# 2026-12-07: the Parkade's bay floor was a different concrete with a blot in every block).
+worn(conc, 'oil_stained_concrete', 'Oil-Stained Concrete', {'all': B + 'decor/oil_stained_concrete_0'},
+     more=[(B + 'decor/oil_stained_concrete_1', 1), (B + 'parkade_floor_0', 2)])
 
 # ---- the Hive: chitin is already a block that drops itself; its stairs, slab and wall get recipes ---------------
 HIVE = []
@@ -657,7 +660,8 @@ def edit_tag(path, ids, keep_out=()):
             d = json.load(fh)
     else:
         d = {'replace': False, 'values': []}
-    vals = [v for v in d['values'] if v not in keep_out]
+    # an entry may be {'id': ..., 'required': false} (the Create blocks)
+    vals = [v for v in d['values'] if (v['id'] if isinstance(v, dict) else v) not in keep_out]
     vals += [i for i in ids if i not in vals]
     d['values'] = vals
     write(path, d, indent=2)

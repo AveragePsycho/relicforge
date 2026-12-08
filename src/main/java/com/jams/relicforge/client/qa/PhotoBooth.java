@@ -424,12 +424,39 @@ public final class PhotoBooth {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
             try {
                 if (wall) {
-                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, 0), at.offset(r, r, 0))) level.setBlock(p, b.defaultBlockState(), 2 | 16);
-                } else level.setBlock(at, b.defaultBlockState(), 2 | 16);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, 0), at.offset(r, r, 0))) level.setBlock(p, boothState(b), 2 | 16);
+                    // Then let each block dress for its neighbours, as it would when a player builds the wall (wallpaper
+                    // skirting only at the foot, panes and fences joined: photo booth grades 2026-12-07).
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-r, -r, 0), at.offset(r, r, 0))) {
+                        BlockState s = level.getBlockState(p), d = Block.updateFromNeighbourShapes(s, level, p);
+                        if (d != s && !d.isAir()) level.setBlock(p, d, 2 | 16);
+                    }
+                } else level.setBlock(at, boothState(b), 2 | 16);
             } catch (Throwable t) {
                 LOG.warn("[photo booth] could not place {}", key(b), t);
             }
         });
+    }
+
+    /** The state to photograph: the default, except that a block drawn per attached face (veins, lichen-like growths)
+     *  whose faces are all off gets its north and down faces on, so it shows (photo booth grades 2026-12-07). */
+    static BlockState boothState(Block b) {
+        BlockState s = b.defaultBlockState();
+        boolean any = false, all = true;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            for (net.minecraft.world.level.block.state.properties.Property<?> p : s.getProperties()) {
+                if (p.getName().equals(d.getName()) && p instanceof net.minecraft.world.level.block.state.properties.BooleanProperty) {
+                    any = true;
+                    all &= !s.getValue((net.minecraft.world.level.block.state.properties.BooleanProperty) p);
+                }
+            }
+        }
+        if (!any || !all) return s;
+        for (net.minecraft.world.level.block.state.properties.Property<?> p : s.getProperties()) {
+            if ((p.getName().equals("north") || p.getName().equals("down"))
+                    && p instanceof net.minecraft.world.level.block.state.properties.BooleanProperty bp) s = s.setValue(bp, true);
+        }
+        return s;
     }
 
     static void clear(Minecraft mc, BlockPos at, int r) {

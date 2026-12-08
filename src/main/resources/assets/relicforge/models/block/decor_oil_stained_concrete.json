@@ -1,6 +1,6 @@
 {
  "parent": "minecraft:block/cube_all",
  "textures": {
-  "all": "relicforge:block/parkade_floor_3"
+  "all": "relicforge:block/decor/oil_stained_concrete_0"
  }
 }

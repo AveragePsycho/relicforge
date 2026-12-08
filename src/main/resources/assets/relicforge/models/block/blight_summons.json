@@ -3,7 +3,7 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "particle": "relicforge:block/blight_knot",
-    "cage": "relicforge:block/blight_lattice",
+    "cage": "relicforge:block/blight_strut",
     "core": "relicforge:block/blight_knot",
     "glow": "relicforge:block/blight_knot_glow"
   },
