@@ -324,6 +324,10 @@ final class GuideContent {
                 // Create integration (C9 A): the Mana Governor, written in only where Create is installed.
                 .page(() -> new RuneTable(RuneTable.GOVERNOR), cap("runes", "governor_rune"), GuidePage.mod("create", RUNEWORKS))
                 .page(() -> new ShapeModels(ShapeModels.GOVERNOR), cap("runes", "governor"), GuidePage.mod("create", RUNEWORKS))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("mana_brazier"), "block.relicforge.mana_brazier",
+                        "create:brass_ingot", "minecraft:iron_bars", "create:brass_ingot",
+                        "create:brass_ingot", "relicforge:relic_shard", "create:brass_ingot",
+                        "create:brass_ingot", "minecraft:blackstone", "create:brass_ingot"))), cap("runes", "mana_brazier"), GuidePage.mod("create", RUNEWORKS))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",

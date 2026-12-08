@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "blaze=none": {"model": "relicforge:block/mana_brazier"},
+    "blaze=smouldering": {"model": "relicforge:block/mana_brazier"},
+    "blaze=fading": {"model": "relicforge:block/mana_brazier_kindled"},
+    "blaze=kindled": {"model": "relicforge:block/mana_brazier_kindled"},
+    "blaze=seething": {"model": "relicforge:block/mana_brazier_seething"}
+  }
+}

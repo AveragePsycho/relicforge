@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "create:basin",
+      "required": false
+    },
+    {
+      "id": "create:fluid_tank",
+      "required": false
+    }
+  ]
+}

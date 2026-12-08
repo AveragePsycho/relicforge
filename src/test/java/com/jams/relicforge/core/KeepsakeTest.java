@@ -74,7 +74,8 @@ class KeepsakeTest {
                         "anvil_bed.json", "axle_frame.json", "planishing_floor.json", "beam_span.json", "lathe_bed.json",
                         "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json", "circle_floor.json",
                         "lapidary_board.json", "draw_run.json", "inlay_desk.json",
-                        "kiln_drain.json", "faucet.json", "output_spout.json", "kiln_tank.json", "kiln_duct.json", "casting_basin.json") // rf770/rf771: the kiln's parts
+                        "kiln_drain.json", "faucet.json", "output_spout.json", "kiln_tank.json", "kiln_duct.json", "casting_basin.json", // rf770/rf771: the kiln's parts
+                        "mana_brazier.json") // Create integration: the Mana Brazier has no tier
                         .contains(p.getFileName().toString())) continue;
                 // rf765: nor the station parts' own blocks (tools/gen_station_parts.py).
                 if (STATION_PARTS.contains(p.getFileName().toString().replace(".json", ""))) continue;

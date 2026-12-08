@@ -2094,14 +2094,29 @@ public final class WorksRuntime {
                     where.put(ins, new InscriptionData.Face(pos, d, ins));
                 }
             }
+            // Create integration: a Mana Brazier (or any ManaSink) standing against a tapped block draws off the network.
+            Map<ManaSink, ManaFlow.Member> sinks = new java.util.IdentityHashMap<>();
+            for (Cell cell : tapped) {
+                BlockPos pos = WorksTerrain.pos(cell);
+                for (Direction d : Direction.values()) {
+                    BlockPos at = pos.relative(d);
+                    if (!c.level.isLoaded(at)) continue;
+                    if (c.level.getBlockEntity(at) instanceof ManaSink sink && !sinks.containsKey(sink))
+                        sinks.put(sink, new ManaFlow.Member(ManaFlow.Kind.SPENDER, sink.manaCharge(), sink.manaCap()));
+                }
+            }
             // "A working lab" step 5: a run of a player's own grooves into the House's mains on the Research Floor draws
             // on them (secret.FloorMains), as a maker would.
             com.jams.relicforge.secret.FloorMains.Tap tap = com.jams.relicforge.secret.FloorMains.tap(c.level, net, c.data);
             ManaFlow.Member house = tap == null ? null : new ManaFlow.Member(ManaFlow.Kind.MAKER, tap.offer(), tap.offer());
-            if (members.size() + (house == null ? 0 : 1) < 2) continue;
+            if (members.size() + sinks.size() + (house == null ? 0 : 1) < 2) continue;
             List<ManaFlow.Member> all = new ArrayList<>(members.values());
+            all.addAll(sinks.values());
             if (house != null) all.add(house);
             ManaFlow.balance(all, WorksRules.efficiency(PlenumTaps.conduits(c.level, net.size())));
+            sinks.forEach((sink, m) -> {
+                if (Math.abs(m.charge - sink.manaCharge()) > 1e-6) sink.manaCharge(m.charge);
+            });
             if (house != null && tap.offer() - house.charge > 1e-6) com.jams.relicforge.secret.FloorMains.siphon(c.level, tap, tap.offer() - house.charge);
             members.forEach((ins, m) -> {
                 if (Math.abs(m.charge - ins.charge) < 1e-6) return;
