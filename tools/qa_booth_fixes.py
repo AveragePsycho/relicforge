@@ -5,6 +5,9 @@ matching function here so a rerun keeps the fix.
 """
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets', 'relicforge')
 MODELS = os.path.join(ROOT, 'models', 'block')
@@ -25,6 +28,8 @@ def save(name, m):
             f.readline()
             second = f.readline()
         indent = len(second) - len(second.lstrip(' ')) or 2
+    import zfight
+    zfight.tidy(m)                      # nothing written here may fight (ModelZFightTest)
     with open(path, 'w') as f:
         json.dump(m, f, indent=indent)
         f.write('\n')
@@ -158,9 +163,265 @@ def annex_cache():
 def leaf_ramp():
     m = load('archivist_leaf_ramp')
     base, page = m['elements'][0], m['elements'][4]
-    base['from'][2], base['to'][2] = 0, 16
+    base['from'][2], base['to'][2] = 0, 16.1          # zfight's nudge, kept so a rerun is clean
     page['from'][2], page['to'][2] = 0.1, 15.9
     save('archivist_leaf_ramp', m)
+
+
+# --- bellows_furnace: "bellows not readable, no brass hand detail" -------------------------------------------------------
+# The bag was three stacked red boxes under a tilted board: it read as bricks. Now it is a wedge of pleated leather
+# between the bottom board and the hinged top board (each pleat a leather slab at its own angle, a dark crease between,
+# the lips standing out past the boards), a brass grip across the top board's tail and a brass ferrule on the nozzle.
+# The tier models (written once by gen_station_tiers from the base) get the same bellows.
+
+def rot(e, angle, origin=(14, 4, 4)):
+    e['rotation'] = {'angle': angle, 'axis': 'x', 'origin': list(origin)}
+    return e
+
+
+def bellows_elements(nozzle):
+    E = []
+    E.append(box((12.75, 0, 4.75), (13.75, 2, 5.75), '#planks'))                     # legs
+    E.append(box((14.25, 0, 11.25), (15.25, 2, 12.25), '#planks'))
+    E.append(box((12.5, 2, 4), (15.5, 2.75, 14), '#planks'))                         # bottom board
+    # the pleated bag: slabs fanning from the hinge (z 4) like the boards, creases between them
+    for angle, y0, tex, x0, x1 in ((0.0, 2.75, '#leather', 12.75, 15.25), (-5.625, 3.1, '#leather_fold', 12.95, 15.05),
+                                   (-7.5, 3.25, '#leather', 12.45, 15.55), (-11.25, 3.25, '#leather_fold', 12.95, 15.05),
+                                   (-15.0, 3.3, '#leather', 12.45, 15.55), (-18.75, 3.4, '#leather_fold', 12.95, 15.05)):
+        e = box((x0, y0, 4.5), (x1, y0 + 0.5, 13.25), tex)
+        E.append(rot(e, angle, (14, 2.75, 4)) if angle else e)
+    E.append(rot(box((12.5, 3.75, 4), (15.5, 4.5, 14), '#planks'), -22.5))                # top board
+    E.append(rot(box((13.5, 4.5, 12.5), (14.5, 5.25, 15.25), '#planks'), -22.5))          # its tail
+    E.append(rot(box((12.75, 4.6, 14.6), (15.25, 5.6, 15.6), '#brass'), -22.5))           # brass grip
+    E.append(rot(box((12.5, 4.5, 4.25), (15.5, 4.75, 4.75), '#brass'), -22.5))            # brass hinge strap
+    E.append(box((11.5, 2.5, 3), (13.35, 3.75, 4.5), nozzle))                          # nozzle into the furnace
+    E.append(box((12.4, 1.9, 3.25), (13.25, 4, 4.25), nozzle))
+    E.append(box((11.25, 2.35, 3.2), (11.75, 3.9, 4.3), '#brass'))                     # brass ferrule at the furnace
+    return E
+
+
+def bellows():
+    for suffix in ('', '_tempered', '_resonant'):
+        name = 'bellows_furnace' + suffix
+        m = load(name)
+        nozzle = '#trim' if not suffix else '#strap' + suffix
+        old = lambda e: ({f['texture'] for f in e['faces'].values()} <= {'#planks', '#leather', '#leather_fold', '#brass'}
+                         and e['from'][0] >= 11.2) or e['from'] in ([11.5, 2.5, 3], [12.4, 1.9, 3.25])
+        m['elements'] = [e for e in m['elements'] if not old(e)] + bellows_elements(nozzle)
+        m['textures']['leather_fold'] = 'relicforge:block/workshop/leather_fold'
+        m['textures']['brass'] = 'relicforge:block/workshop/brass'
+        save(name, m)
+
+
+# --- blight_vent: "Needs a more 3D visual; doesn't read as a vent" ------------------------------------------------------
+# It was a full cube painted with strips. Now it is a mouth: four chitin corner posts under a heavy lintel, a curtain of
+# hanging strips set a pixel and a half in on every side (the block has no facing, so a Tender can come through either
+# way), each strip its own length, and the dark of the passage behind them. BlightVentBlock no longer occludes.
+
+def uvbox(fr, to, tex, uv=None, faces=SIDES, cull=()):
+    """An element whose faces all show `uv` of `tex` (or each face's own span of the block when uv is None)."""
+    out = {}
+    for s in faces:
+        face = {'texture': tex}
+        if uv:
+            face['uv'] = list(uv)
+        if s in cull:
+            face['cullface'] = s
+        out[s] = face
+    return {'from': list(fr), 'to': list(to), 'faces': out}
+
+
+def vent():
+    T = '#base'
+    E = [uvbox((0, 12, 0), (16, 16, 16), T, None, cull=('up',)),                        # the lintel
+         uvbox((0, 0, 0), (16, 0.5, 16), T, (0, 15, 16, 16), cull=('down',))]          # the sill
+    for x0, z0 in ((0, 0), (13.5, 0), (0, 13.5), (13.5, 13.5)):                         # corner posts
+        E.append(uvbox((x0, 0.5, z0), (x0 + 2.5, 12, z0 + 2.5), T, (0, 4, 2.5, 15.5)))
+    E.append(uvbox((3, 0.5, 3), (13, 12, 13), '#strip', (15, 2, 16, 3)))                 # the dark passage
+    lengths = (1.0, 2.5, 1.5, 3.0, 2.0)
+    for side in range(4):
+        for i, x in enumerate((3, 5, 7, 9, 11)):
+            y0 = lengths[(i + side * 2) % 5]
+            u = (i * 3, 16 - (12 - y0), i * 3 + 1.5, 16)
+            S = '#strip'
+            if side == 0:
+                E.append(uvbox((x, y0, 1.5), (x + 1.5, 12, 2), S, u))
+            elif side == 1:
+                E.append(uvbox((x, y0, 14), (x + 1.5, 12, 14.5), S, u))
+            elif side == 2:
+                E.append(uvbox((1.5, y0, x), (2, 12, x + 1.5), S, u))
+            else:
+                E.append(uvbox((14, y0, x), (14.5, 12, x + 1.5), S, u))
+    save('blight_vent', {'parent': 'block/block', 'render_type': 'minecraft:cutout',
+                         'textures': {'particle': 'relicforge:block/blight_vent', 'base': 'relicforge:block/blight_vent',
+                                      'strip': 'relicforge:block/blight_vent_strip'},
+                         'elements': E})
+
+
+# --- blight_seal + breach_gate: "Needs more detailing to signify importance" / "Doesn't visually signify its importance" -
+# Both were the same full cube with a painted spiral. Now the spiral iris sits sunk a pixel and a half in a raised rim,
+# held by four ribs from the rim's midpoints, its light on its own glowing layer; the sides keep their glyph glow. The
+# Breach Gate (overworld, opened with a Breach Key) gets its own model: an Annex ward-plate rim, a ring of four glowing
+# keyway slots round the iris and corner bolts, so the two no longer read as one block. Open, both stay the lit pit.
+
+def glow(e):
+    e['shade'] = False
+    e['forge_data'] = {'block_light': 15, 'sky_light': 15}
+    return e
+
+
+def seal_model(rim, breach):
+    E = [uvbox((0, 0, 0), (16, 14.5, 16), '#base', None, faces=('north', 'south', 'east', 'west', 'down'),
+               cull=('north', 'south', 'east', 'west', 'down')),
+         glow(uvbox((-0.01, -0.01, -0.01), (16.01, 14.5, 16.01), '#glow', None, faces=('north', 'south', 'east', 'west'),
+                    cull=('north', 'south', 'east', 'west'))),
+         uvbox((2.5, 14, 2.5), (13.5, 14.5, 13.5), '#base', None, faces=('up',)),         # the iris, sunk in the rim
+         glow(uvbox((2.5, 14.51, 2.5), (13.5, 14.51, 13.5), '#glow', None, faces=('up',)))]
+    for fr, to in (((0, 14.5, 0), (16, 16, 2.5)), ((0, 14.5, 13.5), (16, 16, 16)),        # the rim
+                   ((0, 14.5, 2.5), (2.5, 16, 13.5)), ((13.5, 14.5, 2.5), (16, 16, 13.5))):
+        E.append(uvbox(fr, to, '#rim', None, cull=('up',) if fr[1] == 14.5 and to[1] == 16 else ()))
+    for fr, to in (((7.25, 14.5, 2.5), (8.75, 15.25, 4.5)), ((7.25, 14.5, 11.5), (8.75, 15.25, 13.5)),   # the ribs
+                   ((2.5, 14.5, 7.25), (4.5, 15.25, 8.75)), ((11.5, 14.5, 7.25), (13.5, 15.25, 8.75))):
+        E.append(uvbox(fr, to, '#rim', None, faces=('north', 'south', 'east', 'west', 'up')))
+    tex = {'particle': '#base', 'base': 'relicforge:block/blight_seal', 'glow': 'relicforge:block/blight_seal_glow',
+           'rim': rim}
+    if breach:
+        for fr, to in (((4.75, 15.9, 0.75), (11.25, 16.02, 1.75)), ((4.75, 15.9, 14.25), (11.25, 16.02, 15.25)),   # keyways
+                       ((0.75, 15.9, 4.75), (1.75, 16.02, 11.25)), ((14.25, 15.9, 4.75), (15.25, 16.02, 11.25))):
+            E.append(glow(uvbox(fr, to, '#key', (7, 7, 9, 9), faces=('up',))))
+        for x, z in ((0.5, 0.5), (14, 0.5), (0.5, 14), (14, 14)):                       # corner bolts
+            E.append(uvbox((x, 16, z), (x + 1.5, 16.5, z + 1.5), '#bolt', None, faces=('north', 'south', 'east', 'west', 'up')))
+        tex.update(key='relicforge:block/blight_seal_glow', bolt='relicforge:block/blight_strut')
+    return {'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': tex, 'elements': E}
+
+
+def seals():
+    save('blight_seal', seal_model('relicforge:block/blight_strut', False))
+    save('breach_gate', seal_model('relicforge:block/blight_ward', True))
+    path = os.path.join(ROOT, 'blockstates', 'breach_gate.json')
+    with open(path, 'w') as f:
+        json.dump({'variants': {'open=false': {'model': 'relicforge:block/breach_gate'},
+                                'open=true': {'model': 'relicforge:block/blight_seal_open'}}}, f, indent=2)
+        f.write('\n')
+
+
+# --- anchor_knot: "Not visually appealing, looks like a placeholder" ----------------------------------------------------
+# It was a black cube with a blue diamond on each face. A knot is where an anchor's threads are tied: now a dark core bound
+# by lit thread, a band round each axis and a fourth crossed over them at an angle, and a strand leaving through the
+# middle of every face, so a broken anchor reads as threads cut. KnotBlock no longer occludes.
+
+def knot():
+    T = '#thread'
+    E = [uvbox((3, 3, 3), (13, 13, 13), '#base', None)]
+    E += [glow(uvbox((2.5, 6.5, 2.5), (13.5, 8.5, 13.5), T, None)),                       # round y
+          glow(uvbox((6.5, 2.5, 2.5), (8.5, 13.5, 13.5), T, None)),                       # round x
+          glow(uvbox((2.5, 2.5, 8.5), (13.5, 13.5, 10.5), T, None))]                      # round z
+    cross = glow(uvbox((2.25, 9.75, 2.25), (13.75, 11.25, 13.75), T, None))
+    cross['rotation'] = {'angle': 22.5, 'axis': 'y', 'origin': [8, 8, 8]}
+    E.append(cross)
+    for fr, to in (((7.25, 13, 7.25), (8.75, 16, 8.75)), ((7.25, 0, 7.25), (8.75, 3, 8.75)),   # strands out
+                   ((7.25, 7.25, 0), (8.75, 8.75, 3)), ((7.25, 7.25, 13), (8.75, 8.75, 16)),
+                   ((0, 7.25, 7.25), (3, 8.75, 8.75)), ((13, 7.25, 7.25), (16, 8.75, 8.75))):
+        E.append(glow(uvbox(fr, to, T, None)))
+    save('anchor_knot', {'parent': 'block/block', 'render_type': 'minecraft:cutout',
+                         'textures': {'particle': '#base', 'base': 'relicforge:block/anchor_knot',
+                                      'thread': 'relicforge:block/anchor_knot_thread'}, 'elements': E})
+
+
+# --- arbor: "Looks unfinished; needs context on where it is placed/used" -------------------------------------------------
+# It was a plain cube in vanilla iron. A Counterweight Arbor is a cradle the sandbags rest on to fly the room's doors:
+# now a stage arbor, an open frame of two guide rods between a bottom plate and the deck the bags land on, three cast
+# weights stacked in it (short of the deck: the bags make up the rest), and brass tags hung under the deck's front and
+# back edges, one per bag it needs (the block's NEED, 1-4), so the room tells you how many to bring. No longer occludes.
+
+def arbor_model(need):
+    E = [uvbox((0, 0, 1), (16, 1.5, 15), '#plate', None, cull=('down',)),                 # bottom plate
+         uvbox((0, 14.5, 1), (16, 16, 15), '#plate', None, faces=('north', 'south', 'east', 'west', 'down')),
+         uvbox((0, 16, 1), (16, 16, 15), '#deck', None, faces=('up',), cull=('up',)),         # the deck the bags land on
+         uvbox((0.5, 1.5, 7), (2, 14.5, 9), '#plate', None), uvbox((14, 1.5, 7), (15.5, 14.5, 9), '#plate', None)]
+    for y in (1.5, 4.5, 7.5):                                                               # the cast weights
+        E.append(uvbox((2, y, 4), (14, y + 2.5, 12), '#weight', None))
+    xs = {1: (7.25,), 2: (5.25, 9.25), 3: (3.75, 7.25, 10.75), 4: (2.75, 5.75, 8.75, 11.75)}[need]
+    for x in xs:                                                                            # one brass tag per bag
+        E.append(uvbox((x, 12.25, 0.5), (x + 1.5, 14.5, 1), '#brass', None, faces=('north', 'south', 'east', 'west', 'down')))
+        E.append(uvbox((x, 12.25, 15), (x + 1.5, 14.5, 15.5), '#brass', None, faces=('north', 'south', 'east', 'west', 'down')))
+    return {'parent': 'block/block', 'render_type': 'minecraft:cutout',
+            'textures': {'particle': 'minecraft:block/iron_block', 'plate': 'minecraft:block/iron_block',
+                         'deck': 'minecraft:block/iron_block', 'weight': 'minecraft:block/anvil',
+                         'brass': 'relicforge:block/workshop/brass'}, 'elements': E}
+
+
+def arbor():
+    for n in range(1, 5):
+        save('arbor_%d' % n, arbor_model(n))
+    save('arbor', arbor_model(2))
+    with open(os.path.join(ROOT, 'blockstates', 'arbor.json'), 'w') as f:
+        json.dump({'variants': {'need=%d' % n: {'model': 'relicforge:block/arbor_%d' % n} for n in range(1, 5)}}, f, indent=2)
+        f.write('\n')
+
+
+# --- archivist_nib: graded "fix" (no note) ---------------------------------------------------------------------------
+# It was a full cube of dark steel with a cream stripe: a wrapped parcel on top of the inkwell, nothing like a nib. It
+# stands alone on an inkwell's core (ScriptoriumPlan), so it can take a nib's shape: a ferrule gripping the well, the
+# shoulder, three tapering steps to the point, flat across z like a pen nib, the slit lit with the Font down each face
+# from the breather hole to the tip. No longer occludes (InsideBlocks).
+
+def nib():
+    S, E = '#side', []
+    for fr, to in (((3, 0, 5), (13, 3, 11)), ((2.5, 2.5, 4.5), (13.5, 3.5, 11.5)),       # ferrule and its band
+                   ((3.5, 3.5, 5.5), (12.5, 7, 10.5)), ((4.5, 7, 6), (11.5, 9.5, 10)),    # shoulder, steps
+                   ((5.5, 9.5, 6.5), (10.5, 12, 9.5)), ((6.5, 12, 7), (9.5, 14, 9)), ((7.25, 14, 7.5), (8.75, 15.5, 8.5))):
+        E.append(uvbox(fr, to, '#end' if fr[1] == 2.5 else S, (1, 9, 6, 14) if fr[1] else None,   # plain steel, off the slit
+                       cull=('down',) if fr[1] == 0 else ()))
+    for y0, y1, z0, z1 in ((5, 7, 5.45, 10.55), (7, 9.5, 5.95, 10.05), (9.5, 12, 6.45, 9.55), (12, 14, 6.95, 9.05),
+                           (14, 15.5, 7.45, 8.55)):
+        w = 0.5 if y0 >= 12 else 0.75                                                       # the lit slit, each step
+        E.append(glow(uvbox((8 - w / 2, y0, z0), (8 + w / 2, y1, z1), S, (7, 2, 9, 10), faces=('north', 'south'))))
+    E.append(glow(uvbox((7, 5.5, 5.4), (9, 7, 10.6), S, (7, 2, 9, 4), faces=('north', 'south'))))   # the breather hole
+    save('archivist_nib', {'parent': 'block/block', 'render_type': 'minecraft:cutout',
+                           'textures': {'particle': 'relicforge:block/archivist_nib', 'side': 'relicforge:block/archivist_nib',
+                                        'end': 'relicforge:block/archivist_nib_top'}, 'elements': E})
+
+
+# --- house_conservator: "Placeholder-y; more detail, more emissive, clear signifiers of importance/function" ---------
+# It was a cube wearing its two textures. Now a shrine of House alloy: a stepped plinth and cap, four corner pillars with
+# lit lamp studs on the cap's corners, and on each side the script-ringed eye on a plate set back between the pillars,
+# its script and eye drawn full-bright, a band of House lamp light under the cap and over the plinth. No longer occludes
+# (its inset plates would light black inside a solid block).
+
+def conservator():
+    E = [uvbox((0, 0, 0), (16, 2, 16), '#trim', None, cull=('down',)),
+         uvbox((0.75, 2, 0.75), (15.25, 3, 15.25), '#alloy', None),
+         uvbox((0.75, 13, 0.75), (15.25, 14, 15.25), '#alloy', None),
+         uvbox((0, 14, 0), (16, 16, 16), '#trim', None, faces=('north', 'south', 'east', 'west', 'down')),
+         uvbox((0, 16, 0), (16, 16, 16), '#top', None, faces=('up',), cull=('up',)),
+         glow(uvbox((0, 16.01, 0), (16, 16.01, 16), '#top_glow', None, faces=('up',), cull=('up',))),
+         glow(uvbox((2, 12.25, 2), (14, 13, 14), '#lamp', (0, 0, 16, 1), faces=('north', 'south', 'east', 'west'))),
+         glow(uvbox((2, 3, 2), (14, 3.75, 14), '#lamp', (0, 0, 16, 1), faces=('north', 'south', 'east', 'west')))]
+    for x, z in ((0.5, 0.5), (12.5, 0.5), (0.5, 12.5), (12.5, 12.5)):                      # pillars
+        E.append(uvbox((x, 3, z), (x + 3, 13, z + 3), '#alloy', None))
+    for x, z in ((1, 1), (13.5, 1), (1, 13.5), (13.5, 13.5)):                               # lamp studs on the cap
+        E.append(glow(uvbox((x, 15.9, z), (x + 1.5, 16.02, z + 1.5), '#lamp', (6, 6, 8, 8), faces=('up',))))
+    E += [uvbox((3.5, 3.75, 1.75), (12.5, 12.25, 14.25), '#alloy', None, faces=('up', 'down')),   # the plates' core
+          uvbox((1.75, 3.75, 3.5), (14.25, 12.25, 12.5), '#alloy', None, faces=('up', 'down'))]
+    plates = {'north': ((3.5, 3.75, 1.75), (12.5, 12.25, 1.75)), 'south': ((3.5, 3.75, 14.25), (12.5, 12.25, 14.25)),
+              'west': ((1.75, 3.75, 3.5), (1.75, 12.25, 12.5)), 'east': ((14.25, 3.75, 3.5), (14.25, 12.25, 12.5))}
+    out = {'north': -0.01, 'south': 0.01, 'west': -0.01, 'east': 0.01}
+    for side, (fr, to) in plates.items():
+        E.append(uvbox(fr, to, '#side', (2, 1, 14, 15), faces=(side,)))
+        ax = 2 if side in ('north', 'south') else 0
+        gf, gt = list(fr), list(to)
+        gf[ax] += out[side]
+        gt[ax] += out[side]
+        E.append(glow(uvbox(gf, gt, '#side_glow', (2, 1, 14, 15), faces=(side,))))
+    save('house_conservator', {'parent': 'block/block', 'render_type': 'minecraft:cutout',
+                               'textures': {'particle': 'relicforge:block/house_conservator_side',
+                                            'side': 'relicforge:block/house_conservator_side',
+                                            'side_glow': 'relicforge:block/house_conservator_side_glow',
+                                            'top': 'relicforge:block/house_conservator_top',
+                                            'top_glow': 'relicforge:block/house_conservator_top_glow',
+                                            'alloy': 'relicforge:block/house_alloy', 'trim': 'relicforge:block/house_alloy_trim',
+                                            'lamp': 'relicforge:block/house_lamp'}, 'elements': E})
 
 
 def main():
@@ -170,6 +431,13 @@ def main():
     summons()
     annex_cache()
     leaf_ramp()
+    bellows()
+    vent()
+    seals()
+    knot()
+    arbor()
+    nib()
+    conservator()
     print('glass rims:', ', '.join(glass_full_uv()))
 
 

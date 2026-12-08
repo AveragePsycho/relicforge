@@ -909,7 +909,7 @@ public final class ModBlocks {
     /** A vent through a Work's wall (rf222): Tenders pass through it, nothing else does. */
     public static final RegistryObject<com.jams.relicforge.blight.block.BlightVentBlock> BLIGHT_VENT = BLOCKS.register("blight_vent",
             () -> new com.jams.relicforge.blight.block.BlightVentBlock(blightWork(SoundType.NETHERITE_BLOCK, 3f).lightLevel(s -> 2)
-                    .isSuffocating((s, l, p) -> false)));
+                    .isSuffocating((s, l, p) -> false).noOcclusion()));   // a 3D mouth with a strip curtain (photo booth 2026-12-07)
 
     /** Every block of the Works' set that carries the Hive's aspect (for the colour handler). */
     public static java.util.List<Block> blightAspected() {
@@ -931,7 +931,7 @@ public final class ModBlocks {
                     .isViewBlocking((s, l, p) -> false)));
     public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseConservatorBlock> HOUSE_CONSERVATOR = BLOCKS.register("house_conservator",
             () -> new com.jams.relicforge.rune.conserve.HouseConservatorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
-                    .strength(6f, 12f).sound(SoundType.DEEPSLATE_BRICKS).lightLevel(s -> 4).noLootTable()));
+                    .strength(6f, 12f).sound(SoundType.DEEPSLATE_BRICKS).lightLevel(s -> 4).noLootTable().noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseFontBlock> HOUSE_FONT = BLOCKS.register("house_font",
             () -> new com.jams.relicforge.rune.conserve.HouseFontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
                     .strength(5f, 12f).sound(SoundType.AMETHYST).lightLevel(s -> 11).noLootTable()));
@@ -951,7 +951,7 @@ public final class ModBlocks {
                     .sound(SoundType.WOOD).noOcclusion().noLootTable()));
     public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.ArborBlock> ARBOR = BLOCKS.register("arbor",
             () -> new com.jams.relicforge.withheld.rigging.loft.ArborBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
-                    .sound(SoundType.METAL).noLootTable()));
+                    .sound(SoundType.METAL).noLootTable().noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.FlyDoorBlock> FLY_DOOR = BLOCKS.register("fly_door",
             () -> new com.jams.relicforge.withheld.rigging.loft.FlyDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 3600000f)
                     .sound(SoundType.WOOD).noLootTable().isValidSpawn((st, l, p, e) -> false)));

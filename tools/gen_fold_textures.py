@@ -23,6 +23,8 @@ def mix(a, b, t):
 DEEP = (8, 14, 22, 235)
 TEAL = (127, 224, 208, 255)
 PALE = (220, 255, 250, 255)
+VOID = (5, 4, 12, 255)
+CREASE = (52, 34, 92, 255)
 
 
 def hash2(x, y, s):
@@ -41,10 +43,12 @@ def membrane(frames=16):
                 # Folded lines: two sets of slow sine creases drifting across, and faint stars.
                 a = math.sin((x * 0.55 + y * 0.25) + t * 2 * math.pi)
                 b = math.sin((y * 0.6 - x * 0.2) - t * 2 * math.pi * 2 + 1.3)
+                # photo booth 2026-12-07: a dark motif, the void showing through (in the world FoldMembraneRenderer
+                # draws the end portal's starfield; this is its item and its particles)
                 crease = max(0.0, 1 - abs(a + b) * 1.6)
-                c = mix(DEEP, TEAL, crease * 0.55)
+                c = mix(VOID, CREASE, crease * 0.6)
                 star = hash2(x, y, 7)
-                if star > 0.965:
+                if star > 0.94:
                     tw = 0.5 + 0.5 * math.sin(t * 2 * math.pi * 3 + star * 40)
                     c = mix(c, PALE, tw)
                 px.append(c)

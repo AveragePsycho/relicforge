@@ -176,8 +176,8 @@ cut(trim, pool)
 cut(pool, trim)
 family(trim)
 plight = entry('pool_light', 'Pool Light', 'pool_rooms', 'pool_light',
-               {'housing': B + 'pool_frame', 'bezel': B + 'pool_enamel', 'lens_on': B + 'pool_lens_on',
-                'lens_off': B + 'pool_lens_off'},
+               {'housing': B + 'pool_enamel', 'bezel': 'minecraft:block/iron_block', 'lens_on': B + 'decor/pool_light_lens_on',
+                'lens_off': B + 'decor/pool_light_lens_off'},
                'pickaxe', 'GLASS', 'SNOW', (0.6, 0.6), light=15)
 shaped(plight, plight['id'], ['GGG', 'GSG', 'GLG'], {'G': item('glass'), 'L': item('sea_lantern'),
                                                     'S': item(swatch_item('pool_rooms'))}, 4)
@@ -473,24 +473,42 @@ def light_panel_models(e):
     write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}_on'})
 
 
-POOL_LIGHT_BOX = (3, 3, 12, 13, 13, 16)   # the housing and bezel, facing north: Java turns it for the other facings
+POOL_LIGHT_BOX = (2, 2, 12.5, 14, 14, 16)   # the housing and bezel, facing north: Java turns it for the other facings
+
+
+def _disc_runs(r_in, r_out):
+    """Rows of a pixel disc round the face's centre (8, 8): (y, x0, x1) runs of cells whose centres lie in r_in..r_out."""
+    runs = []
+    for y in range(16):
+        row = [x for x in range(16) if r_in <= ((x + 0.5 - 8) ** 2 + (y + 0.5 - 8) ** 2) ** 0.5 < r_out]
+        while row:
+            x0 = row[0]
+            x1 = x0
+            while x1 + 1 in row:
+                x1 += 1
+            runs.append((y, x0, x1 + 1))
+            row = [x for x in row if x > x1]
+    return runs
 
 
 def pool_light_models(e):
-    """A pool wall light: an enamelled housing on the wall, a 1 px bezel and the lens sunk half a pixel inside it."""
+    """A pool wall light (photo booth 2026-12-07: "not recognisable as a light, nor a pool light"): round, as pool lights
+    are. An enamelled housing disc on the wall, a raised stainless bezel ring, and the lens sunk a pixel inside the ring,
+    painted as a round reflector (decor/pool_light_lens_on/off): white at the heart, pool-water blue at the rim."""
     name = e['id']
     t = e['tex']
     for lit in (True, False):
         tx = {'housing': t['housing'], 'bezel': t['bezel'], 'lens': t['lens_on' if lit else 'lens_off']}
-        bez = lambda frm, to: el(frm, to, {s: f('#bezel') for s in ('north', 'east', 'west', 'up', 'down')})
-        els = [
-            el((3, 3, 13), (13, 13, 16), {'south': f('#housing', 'south'), 'east': f('#housing'), 'west': f('#housing'),
-                                          'up': f('#housing'), 'down': f('#housing'), 'north': f('#housing')}),
-            bez((3, 12, 12), (13, 13, 13)), bez((3, 3, 12), (13, 4, 13)),
-            bez((3, 4, 12), (4, 12, 13)), bez((12, 4, 12), (13, 12, 13)),
-            el((4, 4, 12.5), (12, 12, 13), {'north': f('#lens', None, [0, 0, 16, 16])}, shade=not lit, glow=lit),
-            el((7, 13, 13.5), (9, 13.5, 15.5), {s: f('#bezel') for s in ('north', 'east', 'west', 'up')}),  # the cable lug
-        ]
+        els = []
+        for y, x0, x1 in _disc_runs(0, 6.1):                                   # the housing, on the wall
+            els.append(el((x0, 15 - y, 14.5), (x1, 16 - y, 16), {s: f('#housing', 'south' if s == 'south' else None)
+                                                                  for s in ('north', 'south', 'east', 'west', 'up', 'down')}))
+        for y, x0, x1 in _disc_runs(4.6, 6.1):                                 # the stainless bezel ring
+            els.append(el((x0, 15 - y, 12.5), (x1, 16 - y, 14.5), {s: f('#bezel') for s in ('north', 'east', 'west', 'up', 'down')}))
+        for y, x0, x1 in _disc_runs(0, 4.6):                                   # the lens, a pixel back in the ring
+            els.append(el((x0, 15 - y, 13.5), (x1, 16 - y, 14.5), {'north': f('#lens', None, [x0, y, x1, y + 1])},
+                          shade=not lit, glow=lit))
+        els.append(el((7, 14, 14.5), (9, 15, 16), {s: f('#bezel') for s in ('north', 'east', 'west', 'up')}))  # cable gland
         write(f'{A}/models/block/{name}_{"on" if lit else "off"}.json', built(tx, els, cutout=True))
     write(f'{A}/blockstates/{name}.json', facing6(name, {'powered': ('false', 'true'), 'waterlogged': ('false', 'true')},
                                                    lambda p: f'relicforge:block/{name}_{"off" if p["powered"] == "true" else "on"}'))

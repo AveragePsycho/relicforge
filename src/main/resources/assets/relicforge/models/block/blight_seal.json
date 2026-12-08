@@ -4,7 +4,8 @@
   "textures": {
     "particle": "#base",
     "base": "relicforge:block/blight_seal",
-    "glow": "relicforge:block/blight_seal_glow"
+    "glow": "relicforge:block/blight_seal_glow",
+    "rim": "relicforge:block/blight_strut"
   },
   "elements": [
     {
@@ -15,18 +16,10 @@
       ],
       "to": [
         16,
-        16,
+        14.5,
         16
       ],
       "faces": {
-        "down": {
-          "texture": "#base",
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#base",
-          "cullface": "up"
-        },
         "north": {
           "texture": "#base",
           "cullface": "north"
@@ -35,13 +28,17 @@
           "texture": "#base",
           "cullface": "south"
         },
+        "east": {
+          "texture": "#base",
+          "cullface": "east"
+        },
         "west": {
           "texture": "#base",
           "cullface": "west"
         },
-        "east": {
+        "down": {
           "texture": "#base",
-          "cullface": "east"
+          "cullface": "down"
         }
       }
     },
@@ -53,40 +50,317 @@
       ],
       "to": [
         16.01,
-        16.01,
+        14.5,
         16.01
       ],
-      "shade": false,
       "faces": {
-        "down": {
-          "texture": "#glow",
-          "tintindex": 0,
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#glow",
-          "tintindex": 0,
-          "cullface": "up"
-        },
         "north": {
           "texture": "#glow",
-          "tintindex": 0,
           "cullface": "north"
         },
         "south": {
           "texture": "#glow",
-          "tintindex": 0,
           "cullface": "south"
-        },
-        "west": {
-          "texture": "#glow",
-          "tintindex": 0,
-          "cullface": "west"
         },
         "east": {
           "texture": "#glow",
-          "tintindex": 0,
           "cullface": "east"
+        },
+        "west": {
+          "texture": "#glow",
+          "cullface": "west"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        2.5,
+        14,
+        2.5
+      ],
+      "to": [
+        13.5,
+        14.5,
+        13.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        14.51,
+        2.5
+      ],
+      "to": [
+        13.5,
+        14.51,
+        13.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#glow"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        0,
+        14.5,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        2.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14.5,
+        13.5
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14.5,
+        2.5
+      ],
+      "to": [
+        2.5,
+        16,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        13.5,
+        14.5,
+        2.5
+      ],
+      "to": [
+        16,
+        16,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        14.5,
+        2.5
+      ],
+      "to": [
+        8.75,
+        15.25,
+        4.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        14.5,
+        11.5
+      ],
+      "to": [
+        8.75,
+        15.25,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        14.5,
+        7.25
+      ],
+      "to": [
+        4.5,
+        15.25,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        11.5,
+        14.5,
+        7.25
+      ],
+      "to": [
+        13.5,
+        15.25,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
         }
       }
     }

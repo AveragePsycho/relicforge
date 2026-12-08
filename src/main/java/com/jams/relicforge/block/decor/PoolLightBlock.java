@@ -26,7 +26,7 @@ import java.util.Map;
 public class PoolLightBlock extends LightPanelBlock implements SimpleWaterloggedBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     /** The housing and bezel facing north (tools/gen_decor.py POOL_LIGHT_BOX): x0, y0, z0, x1, y1, z1 in pixels. */
-    private static final double[] BOX = {3, 3, 12, 13, 13, 16};
+    private static final double[] BOX = {2, 2, 12.5, 14, 14, 16};
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {

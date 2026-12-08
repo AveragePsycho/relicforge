@@ -166,6 +166,128 @@ def oil_concrete():
                                                      [(9, 5), (10, 5)])}
 
 
+# --- workshop/leather_fold (bellows_furnace): "bellows not readable" -------------------------------------------------------
+# The bellows' bag was three red steps, read as bricks. Its pleats now alternate the leather with this fold shade: the
+# workshop leather pulled darker and cooler, the shadow inside each crease.
+@painter
+def leather_fold():
+    src = Image.open(os.path.join(ROOT, 'workshop', 'leather.png')).convert('RGB')
+    px = [[tuple(int(v) for v in (c[0] * 0.62, c[1] * 0.6, c[2] * 0.7)) for c in (src.getpixel((x, y)) for x in range(16))]
+          for y in range(16)]
+    return {'workshop/leather_fold': px}
+
+
+# --- filing_shutter: "Doesn't read as a shutter" ----------------------------------------------------------------------
+# It was a framed grey box with four thin lines. A roller shutter is its slats: four 4-pixel slats a block, each rounded
+# (lit lip on top, falling into shade, a deep cool crease under it), no frame, so a doorway of them is one curtain of
+# steel. End-lock clips on every other slat, scuffs in clumps along the lips.
+SHUT = {'lip': (170, 174, 178), 'hi': (146, 150, 156), 'mid': (122, 126, 134), 'low': (100, 103, 114),
+        'crease': (58, 58, 72), 'clip': (186, 182, 168), 'scuff': (134, 132, 130)}
+
+
+@painter
+def filing_shutter():
+    rng = random.Random(4401)
+    rows = ('lip', 'hi', 'mid', 'low')
+    px = [[SHUT[rows[y % 4]] for _ in range(16)] for y in range(16)]
+    for y in range(3, 16, 4):
+        for x in range(16):
+            px[y][x] = SHUT['crease']
+    for slat in range(4):
+        y = slat * 4
+        cx = 2 if slat % 2 == 0 else 10
+        px[y + 1][cx] = px[y + 1][cx + 1] = SHUT['clip']           # the end-lock clip on the slat's face
+        px[y + 2][cx] = px[y + 2][cx + 1] = SHUT['low']
+        for _ in range(2):                                         # scuffs along the lip, two or three pixels
+            x = rng.randrange(16)
+            for i in range(rng.choice((2, 3))):
+                if px[y + 1][(x + i) % 16] == SHUT['hi']:
+                    px[y + 1][(x + i) % 16] = SHUT['scuff']
+    return {'filing_shutter': px}
+
+
+# --- decor/pool_light_lens_on/off (decor_pool_light): "Not recognisable as a light, nor a pool light" --------------------
+# The lens of the round pool light (gen_decor.pool_light_models): a reflector seen through glass, in rings round the
+# centre: a white-hot heart, a pale ring, the dimpled reflector, a pool-blue rim. Off, the same rings in cool greys.
+LENS_ON = ((252, 253, 250), (232, 246, 248), (204, 236, 242), (150, 212, 228), (110, 184, 210))
+LENS_OFF = ((176, 180, 184), (156, 162, 168), (138, 144, 152), (116, 124, 134), (98, 106, 118))
+
+
+def lens(ramp):
+    px = canvas(ramp[-1])
+    for y in range(16):
+        for x in range(16):
+            d = ((x + 0.5 - 8) ** 2 + (y + 0.5 - 8) ** 2) ** 0.5
+            i = 0 if d < 1.6 else 1 if d < 2.6 else 2 if d < 3.4 else 3 if d < 4.1 else 4
+            if i == 2 and (x + y) % 2 == 0:                                       # the dimpled reflector
+                i = 1
+            if i == 1 and x < 8 and y < 8 and (x + y) % 3 == 0:                   # top-left glint on the glass
+                i = 0
+            px[y][x] = ramp[i]
+    return px
+
+
+@painter
+def pool_lens():
+    return {'decor/pool_light_lens_on': lens(LENS_ON), 'decor/pool_light_lens_off': lens(LENS_OFF)}
+
+
+# --- blight_vent_strip (blight_vent): the curtain's strips and the passage behind them --------------------------------
+# Rubbery chitin strips, wet: a lit left edge, a sheen streak, a cool shadow on the right; worn ends at the foot. The last
+# column (x 15) is the passage's black, sampled by the model for the dark behind the curtain.
+STRIP = {'hi': (132, 122, 160), 'sheen': (108, 100, 136), 'mid': (78, 72, 102), 'low': (56, 50, 76), 'tip': (96, 70, 96),
+         'void': (12, 10, 18)}
+
+
+@painter
+def vent_strip():
+    rng = random.Random(4501)
+    px = canvas(STRIP['mid'])
+    for y in range(16):
+        for x in range(15):
+            k = x % 3
+            px[y][x] = STRIP['hi'] if k == 0 else STRIP['mid'] if k == 1 else STRIP['low']
+        if rng.random() < 0.35:
+            px[y][rng.randrange(0, 15, 3) + 1] = STRIP['sheen']
+        px[y][15] = STRIP['void']
+    for x in range(15):
+        px[15][x] = STRIP['tip']
+    return {'blight_vent_strip': px}
+
+
+# --- anchor_knot_thread (anchor_knot): "Not visually appealing, looks like a placeholder" -------------------------------
+# The thread a knot is tied of: twisted strands on the diagonal, lit (the model draws it full-bright), pale at the twist's
+# crown and a deep blue in its grooves.
+THREAD = ((210, 230, 250), (172, 208, 244), (120, 168, 232), (70, 104, 190))
+
+
+@painter
+def knot_thread():
+    px = canvas(THREAD[1])
+    for y in range(16):
+        for x in range(16):
+            px[y][x] = THREAD[(x + y) % 4] if (x + y) % 4 != 3 or (x - y) % 8 else THREAD[1]
+    return {'anchor_knot_thread': px}
+
+
+# --- house_conservator_{side,top}_glow (house_conservator): "more detail, more emissive, clear signifiers" -------------
+# Masks of the lit House Script and eye on the Conservator's plates (every pixel brighter than the alloy, the rest
+# clear), drawn full-bright over the plates by the model (qa_booth_fixes.conservator).
+@painter
+def conservator_glow():
+    out = {}
+    for n in ('house_conservator_side', 'house_conservator_top'):
+        src = Image.open(os.path.join(ROOT, n + '.png')).convert('RGBA')
+        px = canvas((0, 0, 0, 0))
+        for y in range(16):
+            for x in range(16):
+                c = src.getpixel((x, y))
+                if c[1] > 110 and c[2] > 110:
+                    px[y][x] = c
+        out[n + '_glow'] = px
+    return out
+
+
 def main():
     sheet = sys.argv[sys.argv.index('--sheet') + 1] if '--sheet' in sys.argv else None
     before = {}

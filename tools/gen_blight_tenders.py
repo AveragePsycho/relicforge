@@ -149,7 +149,8 @@ def main():
     b, g = vent()
     b.save(out("blight_vent"))
     g.save(out("blight_vent_glow"))
-    save(os.path.join(MODELS, "blight_vent.json"), overlay_cube(tex("blight_vent"), tex("blight_vent_glow")))
+    import qa_booth_fixes   # photo booth 2026-12-07: a 3D mouth with a strip curtain, not a painted cube
+    qa_booth_fixes.vent()
     save(os.path.join(STATES, "blight_vent.json"), {"variants": {"": {"model": tex("blight_vent")}}})
     save(os.path.join(ITEMS, "blight_vent.json"), {"parent": tex("blight_vent")})
 

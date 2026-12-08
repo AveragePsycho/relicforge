@@ -84,11 +84,7 @@ def textures():
             if (x + y) % 4 == 0 or (x - y) % 4 == 0:
                 im.putpixel((x, y), (150, 110, 170, 255) if (x + y) % 8 == 0 else (120, 96, 140, 255))
     save(im, 'woven_screen')
-    im = img((120, 124, 130), 603, 4, edge=(70, 72, 78))
-    for y in range(2, 15, 3):
-        for x in range(1, 15):
-            im.putpixel((x, y), (86, 88, 94, 255))
-    save(im, 'filing_shutter')
+    # filing_shutter is painted by tools/qa_booth_textures.py (photo booth 2026-12-07: "doesn't read as a shutter")
     # Sign-off sheets: paper, its number, and (signed) a scrawl across the foot.
     for n in range(1, 5):
         for signed in (False, True):

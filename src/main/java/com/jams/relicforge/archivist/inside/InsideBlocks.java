@@ -230,7 +230,7 @@ public final class InsideBlocks {
     public static final RegistryObject<Block> QUILL = reg("archivist_quill",
             () -> new Stated(body(MapColor.SAND, SoundType.BONE_BLOCK), AXIS));
     /** A quill's steel nib on its inkwell, its slit lit with the Font it writes. */
-    public static final RegistryObject<Block> NIB = plain("archivist_nib", body(MapColor.COLOR_GRAY, SoundType.METAL, s -> 6));
+    public static final RegistryObject<Block> NIB = plain("archivist_nib", body(MapColor.COLOR_GRAY, SoundType.METAL, s -> 6).noOcclusion());   // nib-shaped
     /** Red sealing wax pressed with the Archivist's mark; poured, the seal stands raised and its mark lights gold. */
     public static final RegistryObject<Block> WAX = reg("archivist_wax", () -> new Stated(body(MapColor.COLOR_RED, SoundType.CANDLE), PIECE));
     public static final RegistryObject<Block> WAX_LIT = reg("archivist_wax_lit", () -> new Stated(body(MapColor.COLOR_RED, SoundType.CANDLE, s -> 11), PIECE));
