@@ -5,7 +5,7 @@
     "particle": "relicforge:block/blight_plating",
     "side": "relicforge:block/blight_plating",
     "top": "relicforge:block/blight_glyph",
-    "band": "relicforge:block/blight_comb_glow"
+    "band": "relicforge:block/blight_ward"
   },
   "elements": [
     {
@@ -23,54 +23,54 @@
         "down": {
           "texture": "#side",
           "uv": [
-            2,
-            2,
-            14,
-            14
+            4,
+            4,
+            16,
+            16
           ]
         },
         "up": {
           "texture": "#top",
           "uv": [
-            2,
-            2,
-            14,
-            14
+            0,
+            0,
+            12,
+            12
           ]
         },
         "north": {
           "texture": "#side",
           "uv": [
-            2,
             4,
-            14,
+            4,
+            16,
             16
           ]
         },
         "south": {
           "texture": "#side",
           "uv": [
-            2,
             4,
-            14,
+            4,
+            16,
             16
           ]
         },
         "west": {
           "texture": "#side",
           "uv": [
-            2,
             4,
-            14,
+            4,
+            16,
             16
           ]
         },
         "east": {
           "texture": "#side",
           "uv": [
-            2,
             4,
-            14,
+            4,
+            16,
             16
           ]
         }
@@ -93,36 +93,36 @@
           "texture": "#band",
           "uv": [
             0,
-            6,
+            1,
             16,
-            8
+            3
           ]
         },
         "south": {
           "texture": "#band",
           "uv": [
             0,
-            6,
+            1,
             16,
-            8
+            3
           ]
         },
         "west": {
           "texture": "#band",
           "uv": [
             0,
-            6,
+            1,
             16,
-            8
+            3
           ]
         },
         "east": {
           "texture": "#band",
           "uv": [
             0,
-            6,
+            1,
             16,
-            8
+            3
           ]
         }
       }

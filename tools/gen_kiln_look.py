@@ -100,11 +100,13 @@ def bore(z_face, depth, side='north', r=(4, 12), solid=False):
     # (A duct's bores from several sides would cross as solid slabs, so its walls stay one-sided.)
     soot = (5, 5, 11, 11)
     f = lambda inner: FACES if solid else (inner,)
-    els += [box((a + 0.5, a + 0.5, 0.75), (b - 0.5, a + 1.0, depth), 'mouth', faces=f('up'), uv=soot),
-            box((a + 0.5, b - 1.0, 0.75), (b - 0.5, b - 0.5, depth), 'mouth', faces=f('down'), uv=soot),
-            box((a + 0.5, a + 1.0, 0.75), (a + 1.0, b - 1.0, depth), 'mouth', faces=f('east'), uv=soot),
-            box((b - 1.0, a + 1.0, 0.75), (b - 0.5, b - 1.0, depth), 'mouth', faces=f('west'), uv=soot),
-            box((a + 1.0, a + 1.0, depth), (b - 1.0, b - 1.0, depth), 'mouth', faces=('north',), uv=(0, 0, 16, 16))]
+    # The walls' inner faces sit flush with the collar's inner edge (a + 0.5): photo booth 2026-12-07, a half-pixel slot
+    # between collar and wall let the sky show through the bore.
+    els += [box((a, a, 0.75), (b, a + 0.5, depth), 'mouth', faces=f('up'), uv=soot),
+            box((a, b - 0.5, 0.75), (b, b, depth), 'mouth', faces=f('down'), uv=soot),
+            box((a, a + 0.5, 0.75), (a + 0.5, b - 0.5, depth), 'mouth', faces=f('east'), uv=soot),
+            box((b - 0.5, a + 0.5, 0.75), (b, b - 0.5, depth), 'mouth', faces=f('west'), uv=soot),
+            box((a + 0.5, a + 0.5, depth), (b - 0.5, b - 0.5, depth), 'mouth', faces=('north',), uv=(0, 0, 16, 16))]
     return els
 
 

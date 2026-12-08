@@ -484,9 +484,13 @@ part('iron_lap', 'iron_lap', 'Iron Lap', tex('planks', 'iron', 'face', 'brass', 
 part('felt_buff', 'felt_buff', 'Felt Buff', tex('planks', 'iron', 'brass', 'dark', 'log', felt=V + 'white_wool', rouge=V + 'red_terracotta'), [
     box((2, 0, 2), (14, 5, 14), 'planks'), box((2.5, 5, 2.5), (13.5, 6, 13.5), 'dark'),
     *moving('disc',                                                                         # spins while a facet is held to it
-            disc_y(6, 7.25, 8, 8, 6, 'iron'), disc_y(7.25, 9, 8, 8, 5.5, 'felt'),           # the felt-faced wheel
+            disc_y(6, 7.25, 8, 8, 6, 'iron'),
+            # the felt pad (photo booth 2026-12-07: its three tops shared a plane and showed seams): domed, so the
+            # centre square stands a quarter higher than the octagon's arms and no two tops meet in one plane
+            *disc_y(7.25, 8.75, 8, 8, 5.5, 'felt')[:2], box((3.5, 7.3, 3.5), (12.5, 9, 12.5), 'felt'),
             box((7, 9, 7), (9, 9.75, 9), 'brass')),
-    box((11.5, 6, 11.5), (14, 7.5, 14), 'brass'), box((12, 7.5, 12), (13.5, 8, 13.5), 'rouge'),  # a cake of rouge
+    # a cake of rouge on a bracket outside the case (it sat inside the wheel's sweep and clipped through the felt)
+    box((14, 3, 10.5), (16, 4, 14.5), 'brass'), box((14.25, 4, 11), (15.75, 5, 14), 'rouge'),
 ], [G('wool'), I('iron_ingot')], sound='WOOL', colour='WOOL', tool='axe')
 part('angle_plate', 'angle_plate', 'Angle Plate', tex('brass', 'dark', 'iron', 'ink'), [
     box((2, 0, 4), (14, 2, 12), 'dark'),
@@ -504,6 +508,9 @@ part('draw_plate', 'draw_plate', 'Draw Plate', tex('iron', 'face', 'dark', 'log'
     *[box((2.5 + i * 2.2, 11.5 - s, 6.4), (2.5 + i * 2.2 + s, 11.5, 6.5), 'ink')             # its holes, finer each one
       for i, s in enumerate((1.5, 1.25, 1, 0.75, 0.5, 0.5))],
     *[box((2.5 + i * 2.2, 7.5 - s, 6.4), (2.5 + i * 2.2 + s, 7.5, 6.5), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
+    # the same holes where they come out the back (photo booth 2026-12-07: they showed from the front only)
+    *[box((2.5 + i * 2.2, 11.5 - s, 9.5), (2.5 + i * 2.2 + s, 11.5, 9.6), 'ink') for i, s in enumerate((1.5, 1.25, 1, 0.75, 0.5, 0.5))],
+    *[box((2.5 + i * 2.2, 7.5 - s, 9.5), (2.5 + i * 2.2 + s, 7.5, 9.6), 'ink') for i, s in enumerate((1.25, 1, 0.75, 0.5, 0.5, 0.25))],
     *moving('wire', box((3.25, 10.25, 1), (3.75, 10.75, 7.5), 'copper')),                    # wire coming through, tugged with each draw
     box((1, 15, 6), (15, 16, 10), 'dark'),
 ], [I('lightning_rod'), I('iron_ingot')], sound='MOD:BRASSWARE')

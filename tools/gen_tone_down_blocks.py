@@ -52,7 +52,8 @@ def summons():
             box((3, 13, 4.5), (4.5, 14, 11.5), "#cage"), box((11.5, 13, 4.5), (13, 14, 11.5), "#cage")]
     els += [box((5.5, 4, 5.5), (10.5, 9, 10.5), "#core"), box((5.4, 6, 5.4), (10.6, 7, 10.6), "#glow", lit=True),
             box((7.5, 9, 7.5), (8.5, 15.5, 8.5), "#glow", lit=True), box((7.5, 1, 7.5), (8.5, 4, 8.5), "#glow", lit=True)]
-    model("blight_summons", {"particle": "relicforge:block/blight_knot", "cage": "relicforge:block/blight_lattice",
+    # the cage on solid strut (photo booth 2026-12-07: the lattice's holes on 1.5-px posts read as missing segments)
+    model("blight_summons", {"particle": "relicforge:block/blight_knot", "cage": "relicforge:block/blight_strut",
                              "core": "relicforge:block/blight_knot", "glow": "relicforge:block/blight_knot_glow"}, els)
 
 

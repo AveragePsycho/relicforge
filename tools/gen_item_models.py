@@ -1421,8 +1421,12 @@ def athanor():
     m.box([5.25, 13.5, 5.25], [10.75, 14.75, 10.75], 'copper')
     m.box([6.25, 14.75, 6.25], [9.75, 15.25, 9.75], 'brass')
     m.box([7.25, 15.25, 7.25], [8.75, 16, 8.75], 'brass')
-    m.box([11.5, 12, 7.4], [14.5, 12.9, 8.6], 'copper')
-    m.box([13.6, 6, 7.4], [14.5, 12, 8.6], 'copper')
+    # The pipe stands off the tower (photo booth 2026-12-07: it ran down through the band and the corner strap),
+    # held by a bracket on the upper band and ending in a collar on the lower one.
+    m.box([11.5, 12, 7.4], [15.4, 12.9, 8.6], 'copper')
+    m.box([14.5, 3.5, 7.4], [15.4, 12, 8.6], 'copper')
+    m.box([14.25, 9.1, 7.7], [14.5, 9.9, 8.3], 'brass')
+    m.box([14.25, 3, 7.15], [15.65, 3.5, 8.85], 'brass')
     return block_json(m, 'stone', ao=False)
 
 def mortar():
