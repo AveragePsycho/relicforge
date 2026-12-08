@@ -160,8 +160,8 @@ def oil_tile(seed, blobs, sheen):
 
 @painter
 def oil_concrete():
-    return {'decor/oil_stained_concrete_0': oil_tile(4301, [(5, 9, 5), (9, 11, 4.5), (8, 6.5, 3.2), (12, 13, 2.2)],
-                                                     [(5, 8), (6, 8)]),
+    return {'decor/oil_stained_concrete_0': oil_tile(4301, [(7, 8, 5), (9.5, 9, 4.5), (8, 6.5, 3.2), (10.5, 11, 2.2)],
+                                                     [(6, 7), (7, 7)]),
             'decor/oil_stained_concrete_1': oil_tile(4302, [(10, 6, 4.8), (7, 8, 3.6), (12, 10, 3), (4, 12, 1.8)],
                                                      [(9, 5), (10, 5)])}
 
