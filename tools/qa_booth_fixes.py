@@ -184,12 +184,16 @@ def bellows_elements(nozzle):
     E.append(box((12.75, 0, 4.75), (13.75, 2, 5.75), '#planks'))                     # legs
     E.append(box((14.25, 0, 11.25), (15.25, 2, 12.25), '#planks'))
     E.append(box((12.5, 2, 4), (15.5, 2.75, 14), '#planks'))                         # bottom board
-    # the pleated bag: slabs fanning from the hinge (z 4) like the boards, creases between them
-    for angle, y0, tex, x0, x1 in ((0.0, 2.75, '#leather', 12.75, 15.25), (-5.625, 3.1, '#leather_fold', 12.95, 15.05),
-                                   (-7.5, 3.25, '#leather', 12.45, 15.55), (-11.25, 3.25, '#leather_fold', 12.95, 15.05),
-                                   (-15.0, 3.3, '#leather', 12.45, 15.55), (-18.75, 3.4, '#leather_fold', 12.95, 15.05)):
-        e = box((x0, y0, 4.5), (x1, y0 + 0.5, 13.25), tex)
-        E.append(rot(e, angle, (14, 2.75, 4)) if angle else e)
+    # the pleated bag (the game turns elements only by 22.5-degree steps): leather filling the wedge in two steps, and
+    # under the top board four thin pleats at the board's tilt, leather and crease by turns, the leather lips standing
+    # out past the boards so the folds show down both sides
+    E.append(box((12.75, 2.75, 4.5), (15.25, 3.5, 13.25), '#leather_fold'))
+    E.append(box((12.75, 3.5, 7.5), (15.25, 4.5, 13.25), '#leather'))
+    E.append(box((12.75, 4.5, 10.5), (15.25, 5.5, 13.25), '#leather_fold'))
+    for k in range(4):
+        y0 = 2.75 + 0.25 * k
+        x0, x1, tex = (12.4, 15.6, '#leather') if k % 2 == 0 else (12.85, 15.15, '#leather_fold')
+        E.append(rot(box((x0, y0, 4.5), (x1, y0 + 0.25, 13.25), tex), -22.5, (14, 2.75, 4)))
     E.append(rot(box((12.5, 3.75, 4), (15.5, 4.5, 14), '#planks'), -22.5))                # top board
     E.append(rot(box((13.5, 4.5, 12.5), (14.5, 5.25, 15.25), '#planks'), -22.5))          # its tail
     E.append(rot(box((12.75, 4.6, 14.6), (15.25, 5.6, 15.6), '#brass'), -22.5))           # brass grip
@@ -290,7 +294,9 @@ def seal_model(rim, breach):
                        ((0.75, 15.9, 4.75), (1.75, 16.02, 11.25)), ((14.25, 15.9, 4.75), (15.25, 16.02, 11.25))):
             E.append(glow(uvbox(fr, to, '#key', (7, 7, 9, 9), faces=('up',))))
         for x, z in ((0.5, 0.5), (14, 0.5), (0.5, 14), (14, 14)):                       # corner bolts
-            E.append(uvbox((x, 16, z), (x + 1.5, 16.5, z + 1.5), '#bolt', None, faces=('north', 'south', 'east', 'west', 'up')))
+            E.append(uvbox((x, 16, z), (x + 1.5, 16.5, z + 1.5), '#bolt', None, faces=('up',)))
+            E.append(uvbox((x, 16, z), (x + 1.5, 16.5, z + 1.5), '#bolt', (0, 0, 1.5, 0.5),
+                           faces=('north', 'south', 'east', 'west')))
         tex.update(key='relicforge:block/blight_seal_glow', bolt='relicforge:block/blight_strut')
     return {'parent': 'block/block', 'render_type': 'minecraft:cutout', 'textures': tex, 'elements': E}
 

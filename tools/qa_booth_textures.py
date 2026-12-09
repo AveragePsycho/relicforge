@@ -223,7 +223,10 @@ def lens(ramp):
                 i = 1
             if i == 1 and x < 8 and y < 8 and (x + y) % 3 == 0:                   # top-left glint on the glass
                 i = 0
-            px[y][x] = ramp[i]
+            c = ramp[i]
+            if (x * 3 + y) % 4 == 0 or (x + y * 5) % 7 == 0:                      # a fleck of grain in the glass
+                c = tuple(max(0, v - 9) for v in c)
+            px[y][x] = c
     return px
 
 

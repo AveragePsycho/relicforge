@@ -46,3 +46,4 @@ premises_passage_pool_rooms  # untriaged 2026-12-07
 premises_passage_school  # untriaged 2026-12-07
 premises_wall_pilaster  # untriaged 2026-12-07
 premises_wall_pipe  # untriaged 2026-12-07
+fold_membrane  # only its item and particles: in the world FoldMembraneRenderer draws the end-portal starfield (2026-12-08)
