@@ -33,6 +33,15 @@ public class ManaBrazierBlock extends Block implements EntityBlock {
         registerDefaultState(defaultBlockState().setValue(BlazeBurnerBlock.HEAT_LEVEL, HeatLevel.NONE).setValue(FIERCE, false));
     }
 
+    /** Drops itself from code: a loot table would name an item that is only registered with Create,
+     *  and loot tables can't carry a mod_loaded condition on 1.20.1, so it would fail to load without Create. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public java.util.List<net.minecraft.world.item.ItemStack> getDrops(BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        return java.util.List.of(new net.minecraft.world.item.ItemStack(this));
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlazeBurnerBlock.HEAT_LEVEL, FIERCE);
