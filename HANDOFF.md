@@ -15084,7 +15084,16 @@ playtested; nobody has heard the sounds.**
   `relicforge:brazier_heats` (Create Basin, fluid tank) is on top and it can pay, it burns kindled (0.5 Mana/s) or, after an
   empty-hand use, seething (x3, `FIERCE`); otherwise it goes to NONE (`core/rune/works/BrazierRules`). Registered as a
   `BoilerHeater` (kindled 1, seething 2, as a Blaze Burner). Models swap the coals for magma / soul fire by heat. Not
-  playtested. Still to come in layer 2: Goggles lines, Ponder scenes.
+  playtested.
+- **Goggles and Ponder** (layer 4, Jams 2026-12-08): the Governor Shaft adds "Mana Governor:" lines (Mana a second, keystone
+  fill; synced by `Governors.Shaft.report` -> `sendData`) under Create's own generator stats; the Brazier implements
+  `IHaveGoggleInformation` (heat, Mana a second, held Mana; synced in twentieths via the block update packet), lines in
+  `compat/create/Goggles`. Ponder: `frame_governor` (FrameDemo machine, a `create:shaft` set against the keystone and
+  turned by the new `BuildDemo.Spin` step, played through `compat/PonderHooks.spinner` = Create's `CreateSceneBuilder`)
+  and `mana_brazier` (FrameDemo.brazier: Conduit carved on a frame block, Brazier, Basin). Both filed under the
+  `gears_and_mana` topic ("Gears and Mana", `AwlDemo.GEARS`, not in `TOPICS`), registered only with Create
+  (`PonderHooks.playable` also drops any scene holding `create:` blocks). `Schematic` writes `axis` for `create:shaft`
+  and `blaze=kindled` for the Brazier. Not playtested.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).

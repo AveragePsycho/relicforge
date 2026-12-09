@@ -59,6 +59,7 @@ final class PonderScenes implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         for (BuildDemo demo : BuildDemo.scenes()) {
+            if (!PonderHooks.playable(demo)) continue;
             List<ResourceLocation> components = items(demo);
             if (components.isEmpty()) continue;
             helper.forComponents(components).addStoryBoard(RelicForge.id(demo.id()), (scene, util) -> play(demo, scene, util), RelicForge.id(demo.tag()));
@@ -88,11 +89,20 @@ final class PonderScenes implements PonderPlugin {
         }
         List<String> all = new ArrayList<>(List.of("workshop"));
         all.addAll(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS);
+        // Create integration: the Governor's and Brazier's topic, only with Create installed.
+        if (com.jams.relicforge.compat.create.CreateCompat.installed()) {
+            var gears = helper.registerTag(com.jams.relicforge.core.guide.demo.AwlDemo.GEARS).title("Gears and Mana")
+                    .description("Turning Create's shafts and heating its Basins with Mana").addToIndex();
+            Item brazier = ForgeRegistries.ITEMS.getValue(RelicForge.id("mana_brazier"));
+            if (brazier != null) gears.item(brazier, true, false);
+            gears.register();
+            all.add(com.jams.relicforge.core.guide.demo.AwlDemo.GEARS);
+        }
         for (String filed : all) {
             var add = helper.addToTag(RelicForge.id(filed));
             List<ResourceLocation> seen = new ArrayList<>();
             for (BuildDemo demo : BuildDemo.scenes()) {
-                if (!demo.tag().equals(filed)) continue;
+                if (!demo.tag().equals(filed) || !PonderHooks.playable(demo)) continue;
                 List<String> on = new ArrayList<>(List.of(demo.component()));
                 on.addAll(com.jams.relicforge.core.guide.demo.AwlDemo.alsoOn(demo.id()));
                 for (String c : on) {
@@ -236,6 +246,10 @@ final class PonderScenes implements PonderPlugin {
                     return f;
                 });
                 scene.idle(5);
+            } else if (step instanceof BuildDemo.Spin sp) {
+                // Create integration: only Create's scene builder can turn a shaft.
+                if (PonderHooks.spinner != null) PonderHooks.spinner.spin(scene, select(util, sp.at()), sp.rpm());
+                scene.idle(10);
             } else if (step instanceof BuildDemo.Power pw) {
                 // rf801: a lever thrown or a lamp lit.
                 scene.world().toggleRedstonePower(select(util, pw.at()));

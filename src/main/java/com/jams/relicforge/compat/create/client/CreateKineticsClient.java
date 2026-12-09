@@ -9,5 +9,8 @@ public final class CreateKineticsClient {
 
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CreateKineticsAccess.governorShaft(), GovernorShaftRenderer::new);
+        // The Governor's Ponder scene turns its shaft with Create's own scene instruction.
+        com.jams.relicforge.compat.PonderHooks.spinner = (scene, at, rpm) ->
+                new com.simibubi.create.foundation.ponder.CreateSceneBuilder(scene).world().setKineticSpeed(at, rpm);
     }
 }

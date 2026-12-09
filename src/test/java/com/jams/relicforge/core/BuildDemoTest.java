@@ -131,7 +131,8 @@ class BuildDemoTest {
         java.util.Set<String> topics = new java.util.HashSet<>();
         for (BuildDemo d : com.jams.relicforge.core.guide.demo.AwlDemo.all()) {
             ids.add(d.id());
-            assertTrue(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS.contains(d.tag()), d.id() + " is filed under a topic");
+            assertTrue(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS.contains(d.tag()) || d.tag().equals(com.jams.relicforge.core.guide.demo.AwlDemo.GEARS),
+                    d.id() + " is filed under a topic");
             topics.add(d.tag());
             for (String also : com.jams.relicforge.core.guide.demo.AwlDemo.alsoOn(d.id()))
                 assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/models/item/" + also + ".json")), also + " is an item");
@@ -140,7 +141,10 @@ class BuildDemoTest {
         assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_sorter", "awl_counter", "awl_memory", "awl_signal", "awl_coil", "awl_channels", "awl_gather",
                 "awl_filter", "awl_split", "awl_conduits", "awl_cistern"), ids.subList(0, 15));
         // rf800: then a scene per machine frame (FrameDemoTest).
-        for (String id : ids.subList(15, ids.size())) assertTrue(id.startsWith("frame_"), id);
+        // Create integration: last, the Mana Brazier's scene, under the Create-only topic with the Governor's frame.
+        for (String id : ids.subList(15, ids.size() - 1)) assertTrue(id.startsWith("frame_"), id);
+        assertEquals("mana_brazier", ids.get(ids.size() - 1));
+        assertTrue(topics.remove(com.jams.relicforge.core.guide.demo.AwlDemo.GEARS), "the Create topic has its scenes");
         assertEquals(new java.util.HashSet<>(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS), topics, "no topic is empty");
     }
 

@@ -35,7 +35,9 @@ public final class FrameDemo {
             new Machine(ModuleKind.STILL, "wqwqw", AwlDemo.FRAMES_CRAFT), new Machine(ModuleKind.ETCHER, "dqwqd", AwlDemo.FRAMES_CRAFT),
             new Machine(ModuleKind.RELIQUARY, "awqwa", AwlDemo.FRAMES_CRAFT), new Machine(ModuleKind.CONCORD, "aqwwqa", AwlDemo.FRAMES_CRAFT),
             new Machine(ModuleKind.REAPER, "eqwqeq", AwlDemo.FRAMES_CRAFT), new Machine(ModuleKind.TENDER, "eqaqe", AwlDemo.FRAMES_CRAFT),
-            new Machine(ModuleKind.TICKER, "wqeqw", AwlDemo.FRAMES_CRAFT));
+            new Machine(ModuleKind.TICKER, "wqeqw", AwlDemo.FRAMES_CRAFT),
+            // Create integration: the Mana Governor, its scene shown only with Create (it turns Create's shaft).
+            new Machine(ModuleKind.GOVERNOR, "wweeww", AwlDemo.GEARS));
 
     public static List<BuildDemo> all() {
         List<BuildDemo> out = new ArrayList<>();
@@ -243,8 +245,41 @@ public final class FrameDemo {
             steps.add(new BuildDemo.Wait(30));
         }
         steps.add(new BuildDemo.Success(set.key()));
+        List<BuildDemo.Block> all = new ArrayList<>(set.all());
+        if (m.kind() == ModuleKind.GOVERNOR) {
+            // A Create shaft set against the keystone (it becomes the Governor Shaft) turns.
+            int[] shaft = {set.key()[0], set.key()[1], set.key()[2] - 1};
+            all.add(new BuildDemo.Block("create:shaft", shaft[0], shaft[1], shaft[2], 0));
+            steps.add(new BuildDemo.Show(List.<int[]>of(shaft)));
+            steps.add(new BuildDemo.Wait(10));
+            steps.add(new BuildDemo.Spin(List.<int[]>of(shaft), 16));
+        }
         steps.add(AwlDemo.say("frame." + m.id() + ".does", set.key(), true));
+        if (m.kind() == ModuleKind.GOVERNOR) steps.add(AwlDemo.say("frame.governor.slows", set.key(), true));
         return new BuildDemo("frame_" + m.id(), "artifact_awl", m.topic(), new BuildDemo.Say("guide.relicforge.demo.machine.frame." + m.id() + ".title"), set.plate(),
-                set.all(), steps);
+                all, steps);
+    }
+
+    /**
+     * Create integration: the Mana Brazier. A frame block with a Conduit carved on top, the Brazier set beside it, and a
+     * Create Basin set on the Brazier.
+     */
+    public static BuildDemo brazier() {
+        int[] frame = {1, 1, 2}, fire = {2, 1, 2}, basin = {2, 2, 2};
+        List<BuildDemo.Block> blocks = List.of(new BuildDemo.Block(FRAME[0], frame[0], frame[1], frame[2], 0),
+                new BuildDemo.Block("relicforge:mana_brazier", fire[0], fire[1], fire[2], 0),
+                new BuildDemo.Block("create:basin", basin[0], basin[1], basin[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(List.<int[]>of(frame)));
+        steps.add(new BuildDemo.Hand(frame, AwlDemo.UP, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(frame, AwlDemo.UP, AwlDemo.middle("wwww").encode(), CARVE));
+        steps.add(new BuildDemo.Groove(frame, AwlDemo.UP, new double[][] {{0.5, 0.5, 1, 0.5}}, 12, "conduit"));
+        steps.add(new BuildDemo.Show(List.<int[]>of(fire)));
+        steps.add(AwlDemo.say("brazier.feed", fire, true));
+        steps.add(new BuildDemo.Show(List.<int[]>of(basin)));
+        steps.add(AwlDemo.say("brazier.heat", fire, true));
+        steps.add(new BuildDemo.Hand(fire, AwlDemo.NORTH, "minecraft:air", 30));
+        steps.add(AwlDemo.say("brazier.seethe", fire, true));
+        return new BuildDemo("mana_brazier", "mana_brazier", AwlDemo.GEARS, new BuildDemo.Say("guide.relicforge.demo.machine.brazier.title"), 5, blocks, steps);
     }
 }
