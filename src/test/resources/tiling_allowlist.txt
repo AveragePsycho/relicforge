@@ -12,7 +12,6 @@ archivist_panel_4  # untriaged 2026-12-07
 archivist_panel_7  # untriaged 2026-12-07
 archivist_socket_rim  # untriaged 2026-12-07
 archivist_vellum_margin  # untriaged 2026-12-07
-backrooms_ceiling  # untriaged 2026-12-07
 backrooms_ledge_side  # untriaged 2026-12-07
 backrooms_wallpaper_0_base  # untriaged 2026-12-07
 backrooms_wallpaper_0_crown  # untriaged 2026-12-07
@@ -23,7 +22,6 @@ backrooms_wallpaper_2_base  # untriaged 2026-12-07
 backrooms_wallpaper_2_crown  # untriaged 2026-12-07
 blight_grille  # untriaged 2026-12-07
 blight_thorn_side  # untriaged 2026-12-07
-blight_vent  # untriaged 2026-12-07
 boiler_brick_1  # untriaged 2026-12-07
 boiler_floor_1  # untriaged 2026-12-07
 conjured/masonry_fire  # untriaged 2026-12-07
