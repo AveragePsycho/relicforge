@@ -37,7 +37,7 @@ public final class BeyondContent {
     public static final RegistryObject<KnotBlock> KNOT = ModBlocks.BLOCKS.register("anchor_knot",
             () -> new KnotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .strength(com.jams.relicforge.core.archivist.beyond.BeyondRules.KNOT_HARDNESS, 1200f)
-                    .sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable()));
+                    .sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK).noLootTable().noOcclusion()));
     /** The light in the Font's well. */
     public static final RegistryObject<FontBlock> FONT = ModBlocks.BLOCKS.register("font_light",
             () -> new FontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(-1f, 3_600_000f)

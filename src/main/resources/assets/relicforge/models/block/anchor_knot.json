@@ -4,88 +4,490 @@
   "textures": {
     "particle": "#base",
     "base": "relicforge:block/anchor_knot",
-    "glow": "relicforge:block/anchor_knot_glow"
+    "thread": "relicforge:block/anchor_knot_thread"
   },
   "elements": [
     {
       "from": [
-        0,
-        0,
-        0
+        3,
+        3,
+        3
       ],
       "to": [
-        16,
-        16,
-        16
+        13,
+        13,
+        13
       ],
       "faces": {
-        "down": {
-          "texture": "#base",
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#base",
-          "cullface": "up"
-        },
         "north": {
-          "texture": "#base",
-          "cullface": "north"
+          "texture": "#base"
         },
         "south": {
-          "texture": "#base",
-          "cullface": "south"
-        },
-        "west": {
-          "texture": "#base",
-          "cullface": "west"
+          "texture": "#base"
         },
         "east": {
-          "texture": "#base",
-          "cullface": "east"
+          "texture": "#base"
+        },
+        "west": {
+          "texture": "#base"
+        },
+        "up": {
+          "texture": "#base"
+        },
+        "down": {
+          "texture": "#base"
         }
       }
     },
     {
       "from": [
-        -0.01,
-        -0.01,
-        -0.01
+        2.5,
+        6.5,
+        2.5
       ],
       "to": [
-        16.01,
-        16.01,
-        16.01
+        13.5,
+        8.5,
+        13.5
       ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        6.5,
+        2.5,
+        2.4
+      ],
+      "to": [
+        8.5,
+        13.5,
+        13.6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread",
+          "uv": [
+            7.5,
+            2.5,
+            9.5,
+            13.5
+          ]
+        },
+        "south": {
+          "texture": "#thread",
+          "uv": [
+            6.5,
+            2.5,
+            8.5,
+            13.5
+          ]
+        },
+        "east": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "up": {
+          "texture": "#thread",
+          "uv": [
+            6.5,
+            2.5,
+            8.5,
+            13.5
+          ]
+        },
+        "down": {
+          "texture": "#thread",
+          "uv": [
+            6.5,
+            2.5,
+            8.5,
+            13.5
+          ]
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        2.4,
+        2.4,
+        8.5
+      ],
+      "to": [
+        13.6,
+        13.6,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "south": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            2.5,
+            13.5,
+            13.5
+          ]
+        },
+        "east": {
+          "texture": "#thread",
+          "uv": [
+            5.5,
+            2.5,
+            7.5,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#thread",
+          "uv": [
+            8.5,
+            2.5,
+            10.5,
+            13.5
+          ]
+        },
+        "up": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            8.5,
+            13.5,
+            10.5
+          ]
+        },
+        "down": {
+          "texture": "#thread",
+          "uv": [
+            2.5,
+            5.5,
+            13.5,
+            7.5
+          ]
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        2.25,
+        9.75,
+        2.25
+      ],
+      "to": [
+        13.75,
+        11.25,
+        13.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
       "shade": false,
       "forge_data": {
         "block_light": 15,
         "sky_light": 15
       },
+      "rotation": {
+        "angle": 22.5,
+        "axis": "y",
+        "origin": [
+          8,
+          8,
+          8
+        ]
+      }
+    },
+    {
+      "from": [
+        7.25,
+        13,
+        7.25
+      ],
+      "to": [
+        8.75,
+        16,
+        8.75
+      ],
       "faces": {
-        "down": {
-          "texture": "#glow",
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#glow",
-          "cullface": "up"
-        },
         "north": {
-          "texture": "#glow",
-          "cullface": "north"
+          "texture": "#thread"
         },
         "south": {
-          "texture": "#glow",
-          "cullface": "south"
-        },
-        "west": {
-          "texture": "#glow",
-          "cullface": "west"
+          "texture": "#thread"
         },
         "east": {
-          "texture": "#glow",
-          "cullface": "east"
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
         }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        7.25,
+        0,
+        7.25
+      ],
+      "to": [
+        8.75,
+        3,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        7.25,
+        7.25,
+        0
+      ],
+      "to": [
+        8.75,
+        8.75,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        7.25,
+        7.25,
+        13
+      ],
+      "to": [
+        8.75,
+        8.75,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        0,
+        7.25,
+        7.25
+      ],
+      "to": [
+        3,
+        8.75,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        13,
+        7.25,
+        7.25
+      ],
+      "to": [
+        16,
+        8.75,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#thread"
+        },
+        "south": {
+          "texture": "#thread"
+        },
+        "east": {
+          "texture": "#thread"
+        },
+        "west": {
+          "texture": "#thread"
+        },
+        "up": {
+          "texture": "#thread"
+        },
+        "down": {
+          "texture": "#thread"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
       }
     }
   ]

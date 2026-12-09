@@ -94,9 +94,6 @@ def models():
                                              'textures': {'all': 'relicforge:block/sandbag'}})
     write(os.path.join(BM, 'fly_door.json'), {'credit': CREDIT, 'parent': 'minecraft:block/cube_all',
                                               'textures': {'all': 'relicforge:block/fly_door'}})
-    write(os.path.join(BM, 'arbor.json'), {'credit': CREDIT, 'parent': 'minecraft:block/cube_bottom_top',
-                                           'textures': {'top': 'minecraft:block/iron_trapdoor', 'bottom': 'minecraft:block/iron_block',
-                                                        'side': 'minecraft:block/anvil'}})
     write(os.path.join(BM, 'fly_deck.json'), {'credit': CREDIT, 'parent': 'minecraft:block/cube_column',
                                               'textures': {'end': 'minecraft:block/dark_oak_planks', 'side': 'minecraft:block/stripped_dark_oak_log'}})
     write(os.path.join(BM, 'hand_line.json'), {'credit': CREDIT, 'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout',
@@ -117,7 +114,8 @@ def models():
     write(os.path.join(BS, 'hand_line.json'), {'variants': {'facing=%s' % f: {'model': 'relicforge:block/hand_line'} for f in rot}})
     write(os.path.join(BS, 'fly_deck.json'), {'variants': {'axis=z': {'model': 'relicforge:block/fly_deck'},
                                                            'axis=x': {'model': 'relicforge:block/fly_deck', 'y': 90}}})
-    write(os.path.join(BS, 'arbor.json'), {'variants': {'need=%d' % n: {'model': 'relicforge:block/arbor'} for n in range(1, 5)}})
+    import qa_booth_fixes   # the arbor's models and states: a stage arbor with a brass tag per bag (photo booth 2026-12-07)
+    qa_booth_fixes.arbor()
     for n in ('sandbag', 'fly_door'):
         write(os.path.join(BS, n + '.json'), {'variants': {'': {'model': 'relicforge:block/' + n}}})
     for n in ('sandbag', 'fly_door', 'arbor', 'fly_deck', 'hand_line', 'pin_rail'):

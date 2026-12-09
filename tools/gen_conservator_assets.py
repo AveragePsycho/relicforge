@@ -132,9 +132,8 @@ def write(path, d):
 def models():
     os.makedirs(BM, exist_ok=True)
     os.makedirs(IM, exist_ok=True)
-    write(os.path.join(BM, 'house_conservator.json'), {
-        'credit': CREDIT, 'parent': 'minecraft:block/cube_column',
-        'textures': {'end': 'relicforge:block/house_conservator_top', 'side': 'relicforge:block/house_conservator_side'}})
+    import qa_booth_fixes   # photo booth 2026-12-07: a shrine of alloy with lit script (qa_booth_fixes.conservator)
+    qa_booth_fixes.conservator()
     write(os.path.join(BM, 'house_font.json'), {
         'credit': CREDIT, 'parent': 'minecraft:block/cube_all', 'textures': {'all': 'relicforge:block/house_font'}})
     write(os.path.join(BM, 'house_conduit.json'), {

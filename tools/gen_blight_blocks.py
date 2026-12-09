@@ -999,7 +999,8 @@ def main():
         b.save(os.path.join(TEX, name + ".png"))
         g.save(os.path.join(TEX, name + "_glow.png"))
     save(os.path.join(MODELS, "blight_resin.json"), {"parent": "block/cube_all", "textures": {"all": "relicforge:block/blight_resin"}})
-    save(os.path.join(MODELS, "blight_seal.json"), overlay_cube("relicforge:block/blight_seal", "relicforge:block/blight_seal_glow"))
+    import qa_booth_fixes   # photo booth 2026-12-07: rim, ribs and sunk iris (and the Breach Gate's own look)
+    qa_booth_fixes.seals()
     save(os.path.join(MODELS, "blight_knot.json"), overlay_cube("relicforge:block/blight_knot", "relicforge:block/blight_knot_glow"))
     save(os.path.join(MODELS, "blight_seal_open.json"), {
         "parent": "block/block", "render_type": "minecraft:cutout",

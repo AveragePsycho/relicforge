@@ -141,7 +141,8 @@ def main():
     write(os.path.join(MODELS, 'beyond_thread.json'), cube('relicforge:block/beyond_thread', 'relicforge:block/beyond_thread_glow'))
     write(os.path.join(MODELS, 'beyond_thread_dead.json'), cube('relicforge:block/beyond_thread_dead'))
     write(os.path.join(MODELS, 'beyond_thread_pale.json'), cube('relicforge:block/beyond_thread', 'relicforge:block/beyond_thread_pale_glow'))
-    write(os.path.join(MODELS, 'anchor_knot.json'), cube('relicforge:block/anchor_knot', 'relicforge:block/anchor_knot_glow'))
+    import qa_booth_fixes   # photo booth 2026-12-07: a core bound in lit thread, strands out through each face
+    qa_booth_fixes.knot()
     font_model = cube('relicforge:block/font_light', render='translucent')
     font_model['elements'][0]['shade'] = False
     font_model['elements'][0]['forge_data'] = {'block_light': 15, 'sky_light': 15}

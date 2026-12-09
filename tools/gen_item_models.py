@@ -1577,4 +1577,6 @@ if __name__ == '__main__':
             write(f'{IMOD}/{name}_{t}.json', {'parent': f'relicforge:block/{name}_{t}{w}', 'display': copy(STATION_GUI)})
     import gen_station_tiers
     gen_station_tiers.main()
+    import qa_booth_fixes          # the photo booth fixes to station models (athanor pipe, bellows) on top
+    qa_booth_fixes.main()
     print('ok')

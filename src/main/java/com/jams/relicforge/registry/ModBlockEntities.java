@@ -134,6 +134,11 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity>> HOUSE_CONSERVATOR =
             BLOCK_ENTITIES.register("house_conservator", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity::new,
                     ModBlocks.HOUSE_CONSERVATOR.get()).build(null));
+    /** The fold membrane's window into the void (FoldMembraneRenderer); holds nothing, never ticks. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.FoldMembraneBlockEntity>> FOLD_MEMBRANE =
+            BLOCK_ENTITIES.register("fold_membrane", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.FoldMembraneBlockEntity::new,
+                    ModBlocks.FOLD_MEMBRANE.get()).build(null));
     /** Plan 01 (living blocks): a block whose parts move (registry.StationPartBlocks marks which); holds nothing, never ticks. */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.living.LivingBlockEntity>> LIVING =

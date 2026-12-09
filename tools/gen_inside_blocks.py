@@ -1419,7 +1419,8 @@ def main():
     faces = {'down': 'end', 'up': 'end', 'north': 'side', 'south': 'side', 'west': 'side', 'east': 'side'}
     m = model(faces, {f: faces[f] + '_glow' for f in FACES}, 'cutout')
     m['textures'] = {'particle': s, 'end': e, 'side': s, 'end_glow': e + '_glow', 'side_glow': s + '_glow'}
-    write(os.path.join(MODELS, 'archivist_nib.json'), m)
+    import qa_booth_fixes   # photo booth 2026-12-07: the nib takes a nib's shape (qa_booth_fixes.nib)
+    qa_booth_fixes.nib()
     states('archivist_nib', {'': {'model': 'relicforge:block/archivist_nib'}})
     states('archivist_wax', {'': {'model': mdl('archivist_wax')}})
     states('archivist_wax_lit', {'': {'model': mdl('archivist_wax_lit')}})
