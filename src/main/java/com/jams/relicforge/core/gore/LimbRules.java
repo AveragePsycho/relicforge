@@ -13,7 +13,12 @@ public final class LimbRules {
 
     /** A single blow severs a limb that isn't yet Broken only if it deals this many times the limb's health. */
     public static final double ONE_BLOW = 2.5;
-    public static final double HURT_BELOW = 0.6, BROKEN_BELOW = 0.3;
+    public static final double HURT_BELOW = 0.85, BROKEN_BELOW = 0.45;
+    /**
+     * A vital head comes off (and kills) only once the creature is down to this share of its max health, or from a
+     * blow of at least this share (Jams playtest 2026-12-10: four punches to the head killed almost anything).
+     */
+    public static final double HEAD_KILL_SHARE = 0.5;
     /** What's left of a limb held at Broken by a blow that couldn't take it off. */
     static final float CLAMP = 0.01f;
 
@@ -53,6 +58,17 @@ public final class LimbRules {
      */
     public static Outcome apply(BodyPlan plan, float[] health, long state, int limb, double damage, double maxHealth,
                                 WoundFamily family, int side, boolean boss) {
+        return apply(plan, health, state, limb, damage, maxHealth, family, side, boss, true);
+    }
+
+    /** Whether a blow of {@code damage} on a creature at {@code health} of {@code max} may take its vital head. */
+    public static boolean headMayGo(double health, double damage, double max) {
+        return health - damage <= max * HEAD_KILL_SHARE || damage >= max * HEAD_KILL_SHARE;
+    }
+
+    /** As above; {@code headMayGo} false holds a vital head at Broken ({@link #headMayGo}). */
+    public static Outcome apply(BodyPlan plan, float[] health, long state, int limb, double damage, double maxHealth,
+                                WoundFamily family, int side, boolean boss, boolean headMayGo) {
         int before = LimbState.stage(state, limb);
         if (family == null || family == WoundFamily.NONE || limb < 0 || limb >= plan.size() || before == LimbState.GONE
                 || damage <= 0) {
@@ -65,7 +81,7 @@ public final class LimbRules {
         double left = health[limb] - frac;
         int after;
         WoundFamily prior = LimbState.family(state, limb);
-        boolean trunk = l.role() == BodyPlan.Role.TRUNK;
+        boolean trunk = l.role() == BodyPlan.Role.TRUNK || (!headMayGo && l.role() == BodyPlan.Role.HEAD && plan.headVital());
         if (!trunk && (!boss || bossMayLose(plan, state, limb)) && before == LimbState.BROKEN && prior == WoundFamily.FREEZE
                 && (family == WoundFamily.CRUSH || family == WoundFamily.PIERCE || family == WoundFamily.BLAST)) {
             // Frozen brittle: it shatters, and keeps the frost as its look.

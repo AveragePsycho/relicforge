@@ -48,9 +48,9 @@ class GoreLimbTest {
 
     @Test
     void stagesFollowHealthLeft() {
-        assertEquals(LimbState.WHOLE, LimbRules.stageFor(0.7));
-        assertEquals(LimbState.HURT, LimbRules.stageFor(0.5));
-        assertEquals(LimbState.BROKEN, LimbRules.stageFor(0.2));
+        assertEquals(LimbState.WHOLE, LimbRules.stageFor(0.9));
+        assertEquals(LimbState.HURT, LimbRules.stageFor(0.6));
+        assertEquals(LimbState.BROKEN, LimbRules.stageFor(0.3));
     }
 
     @Test
@@ -122,6 +122,18 @@ class GoreLimbTest {
         o = LimbRules.apply(ZOMBIE, h, o.state(), HEAD, 4, 20, WoundFamily.CRUSH, LimbState.FRONT);
         assertTrue(o.gone());
         assertTrue(o.killed());
+        // A head can't be finished early: on a creature above half health, small blows hold it at Broken.
+        float[] g = fresh(ZOMBIE);
+        long hs = 0;
+        for (int i = 0; i < 6; i++) {
+            boolean may = LimbRules.headMayGo(20 - i, 1, 20);
+            LimbRules.Outcome p = LimbRules.apply(ZOMBIE, g, hs, HEAD, 1, 20, WoundFamily.CRUSH, LimbState.FRONT, false, may);
+            hs = p.state();
+            assertFalse(p.killed(), "punch " + (i + 1) + " at " + (20 - i) + " health");
+        }
+        assertEquals(LimbState.BROKEN, LimbState.stage(hs, HEAD));
+        assertTrue(LimbRules.headMayGo(10, 1, 20), "at half health the next blow may take it");
+        assertTrue(LimbRules.headMayGo(20, 10, 20), "or one blow of half its health");
         // A fungal body's head is not vital.
         BodyPlan fungal = BodyPlan.humanoid("fungal", true, false);
         float[] f = fresh(fungal);
