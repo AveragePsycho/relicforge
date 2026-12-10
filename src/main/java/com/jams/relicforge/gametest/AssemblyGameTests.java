@@ -57,7 +57,9 @@ public final class AssemblyGameTests {
 
     /** A dummy at x 6, and a smith at x 2 facing it, holding {@code stack}. */
     private static ServerPlayer smith(GameTestHelper t, ItemStack stack) {
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        // a fake player: GameTestHelper's mock player needs a live channel, which a Forge test server doesn't give it
+        ServerPlayer p = net.minecraftforge.common.util.FakePlayerFactory.get(t.getLevel(),
+                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "assembly-test"));
         Vec3 at = t.absoluteVec(new Vec3(2.5, 2, 4.5));
         p.moveTo(at.x, at.y, at.z, -90, 0);
         p.setYHeadRot(-90);
