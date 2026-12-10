@@ -45,6 +45,9 @@ public final class StationViewer extends Anim {
             Map.entry("ratchet", "wire_ratchet"), Map.entry("bookshelf", "rune_shelf"), Map.entry("rune_book", "rune_book_stand"),
             Map.entry("copper_tray", "copper_tray"), Map.entry("amethyst", "amethyst_focus"),
             Map.entry("brace", "station_brace"),
+            // Assemblies step 3: the Assembly Bench's.
+            Map.entry("strain_gauge", "strain_gauge"), Map.entry("parts_rack", "parts_rack"), Map.entry("test_butt", "test_butt"),
+            Map.entry("rune_lamp", "rune_lamp"),
             // rf773: the foundry's blocks (FoundryBuild).
             Map.entry("kiln_drain", "kiln_drain"), Map.entry("faucet", "faucet"), Map.entry("pour_channel", "pour_channel"),
             Map.entry("output_spout", "output_spout"), Map.entry("casting_table", "casting_table"), Map.entry("casting_basin", "casting_basin"),
@@ -62,7 +65,9 @@ public final class StationViewer extends Anim {
             look("soul_lantern", 0xFF6AD8E0, 0.55), look("loupe", 0xC03A2A4A, 1), look("cleaving_block", 0xFF8A867E, 0.6), look("iron_lap", 0xFFD8DCE4, 1),
             look("felt_buff", 0xFFE8E4DC, 1), look("angle_plate", 0xFFC8B090, 0.4), look("draw_plate", 0xFFD9824A, 1), look("annealing_furnace", 0xFF5A5A62, 1),
             look("tallow_pot", 0xFF4A4C52, 0.8), look("ratchet", 0xFF8A6A40, 0.5), look("bookshelf", 0xFF8A5A30, 1), look("rune_book", 0xFFB08A58, 0.8),
-            look("copper_tray", 0xFFD9824A, 1), look("amethyst", 0xFFB070E0, 0.7), look("brace", 0xFFE8C77A, 0.5));
+            look("copper_tray", 0xFFD9824A, 1), look("amethyst", 0xFFB070E0, 0.7), look("brace", 0xFFE8C77A, 0.5),
+            look("strain_gauge", 0xFFC8A040, 1), look("parts_rack", 0xFF8A6A40, 1), look("test_butt", 0xFFC8B48A, 1),
+            look("rune_lamp", 0xFF6AE0D8, 0.7));
 
     /** Each body block's colour in the model. */
     private static final Map<String, Integer> BODY_COLOUR = Map.ofEntries(

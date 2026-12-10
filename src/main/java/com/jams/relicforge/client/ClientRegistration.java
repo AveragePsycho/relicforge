@@ -63,6 +63,7 @@ public final class ClientRegistration {
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
         // rf750 (forging rework): what the shelves, casting tables and Soul Fonts hold.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SHELF.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.PARTS_RACK.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         // Plan 01 (living blocks): moving parts of the workshop's blocks (the part blocks and the station cores).
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.LIVING.get(), com.jams.relicforge.client.living.LivingRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.FOLD_MEMBRANE.get(), FoldMembraneRenderer::new);
@@ -131,6 +132,8 @@ public final class ClientRegistration {
         }
         // rf252: a conjured item draws its relic's own form model when the form, written as data, has one.
         com.jams.relicforge.client.form.FormModels.wrap(event);
+        // Assemblies step 3b: a forged piece draws from its core and the fittings it carries.
+        com.jams.relicforge.client.workshop.ComposedModels.wrap(event);
     }
 
     private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
@@ -149,6 +152,7 @@ public final class ClientRegistration {
         event.register(com.jams.relicforge.client.blight.RotorRenderer.RING);
         com.jams.relicforge.client.living.LivingRenderer.register(event); // plan 01: living blocks' moving parts
         com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
+        com.jams.relicforge.client.workshop.ComposedModels.register(event); // Assemblies 3b: cores and fittings
 
     }
 
@@ -199,13 +203,17 @@ public final class ClientRegistration {
                 // Gore: wounds and stumps on humanoids.
                 com.jams.relicforge.client.gore.GoreLayer.add(r);
                 // The rank glow on worn artifact armour (players, armour stands, mobs wearing it).
-                if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>)
+                if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
+                    r.addLayer(new com.jams.relicforge.client.armor.FittingArmorLayer<>(r)); // Assemblies 3c: its fittings
                     r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));
+                }
             }
         }
         for (String skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)
+            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
+                r.addLayer(new com.jams.relicforge.client.armor.FittingArmorLayer<>(r));
                 r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));
+            }
         }
     }
 

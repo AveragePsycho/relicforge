@@ -120,10 +120,11 @@ class BossLootTest {
 
     @Test
     void theFixturesSpreadAcrossTheKinds() {
-        // Between them they make armour, weapons, tools and trinkets.
+        // Between them they make armour, weapons, tools, trinkets and utility pieces. Frames (Assemblies) are forged of
+        // metal only (DefaultArtifactPool.FRAME_MATERIALS), never of a fixture.
         Set<ArtifactCategory> cats = new HashSet<>();
         for (String id : DefaultArtifactPool.FIXTURES) cats.addAll(POOL.material(id).orElseThrow().categories());
-        assertEquals(Set.of(ArtifactCategory.values()), cats);
+        assertEquals(java.util.EnumSet.complementOf(java.util.EnumSet.of(ArtifactCategory.FRAME)), cats);
     }
 
     private static String read(String path) throws IOException {

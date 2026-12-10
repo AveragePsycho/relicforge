@@ -127,7 +127,7 @@ class ApotheosisTest {
         int checked = 0;
         for (long seed = 0; seed < 200; seed++) {
             ArtifactGenome g = gen.generate(seed, ArtifactGenerator.Request.of(Rarity.RARE, ArtifactGenerator.Source.FACSIMILE)).orElse(null);
-            if (g == null || g.kind().utility()) continue;
+            if (g == null || g.kind().plain()) continue;
             ArtifactGenome up = gen.ascended(g, seed);
             assertEquals(Rarity.FABLED, up.rarity());
             assertEquals(g.quality(), up.quality());

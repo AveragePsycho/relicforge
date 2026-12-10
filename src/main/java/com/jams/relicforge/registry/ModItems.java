@@ -219,6 +219,7 @@ public final class ModItems {
             case BOW -> new com.jams.relicforge.artifact.ArtifactBowItem(wears);
             case RING, AMULET, CHARM -> new com.jams.relicforge.artifact.ArtifactTrinketItem(k, new Item.Properties().stacksTo(1));
             case KEY, LANTERN, COMPASS, REBREATHER -> new com.jams.relicforge.artifact.ArtifactUtilityItem(k, wears); // rf322, Abyss step 3
+            case LOCKWORK -> new com.jams.relicforge.artifact.ArtifactLockworkItem(k, wears); // Assemblies step 4
         };
     }
 

@@ -1,0 +1,72 @@
+package com.jams.relicforge.artifact;
+
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * Assemblies step 4: a Lockwork frame. Forged like any piece, then finished at the Assembly Bench, where the parts seated
+ * on it (core.assembly) make it the gun it is. What it fires and how it's held come from that build (workshop/Lockwork);
+ * the frame itself only wears.
+ */
+public class ArtifactLockworkItem extends Item implements ArtifactItem {
+    private final ArtifactKind kind;
+
+    public ArtifactLockworkItem(ArtifactKind kind, Properties properties) {
+        super(properties.stacksTo(1));
+        this.kind = kind;
+    }
+
+    @Override
+    public ArtifactKind kind() {
+        return kind;
+    }
+
+    @Override
+    public int getMaxDamage(ItemStack stack) {
+        return ArtifactItem.maxDamage(stack, 400);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
+        return ArtifactItem.repairsWith(stack, repair);
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public boolean isBookEnchantable(ItemStack stack, ItemStack book) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem(); // a shot, a reload or heat isn't a new item
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        Component n = ArtifactItem.name(stack);
+        // Q23 A: once it makes a whole gun, the bench names the build (a label only, never a class)
+        com.jams.relicforge.core.assembly.Profile p = com.jams.relicforge.workshop.Lockwork.profile(stack);
+        if (p != null && !p.reads.isEmpty()) {
+            net.minecraft.network.chat.MutableComponent r = Component.translatable("assembly.relicforge.reads." + p.reads);
+            return n != null ? r.withStyle(n.getStyle()) : r;
+        }
+        return n != null ? n : super.getName(stack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        ArtifactTooltip.append(stack, tooltip, flag);
+    }
+}

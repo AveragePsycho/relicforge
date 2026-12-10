@@ -163,6 +163,14 @@ public final class DefaultArtifactPool {
         // what a use gives back of vanilla's 300 (about half, at gills' power).
         base(b, "gill_rebreather", ArtifactKind.REBREATHER, nums("charges", 3, "recharge", 90, "air", 140), List.of(),
                 "Rebreather", "Gill Mask");
+        // Assemblies step 4: Lockwork frames, one base per size (core.assembly.FrameSize). Forged on purpose only; what the
+        // gun does comes from the parts seated on it, so the frame carries only its durability.
+        for (String size : List.of("compact", "standard", "heavy")) {
+            b.put("lockwork_" + size, new ArtifactBase("lockwork_" + size, ArtifactKind.LOCKWORK, 5, Rarity.COMMON,
+                    nums("durability", size.equals("compact") ? 320 : size.equals("standard") ? 400 : 520), List.of(),
+                    List.of(size.equals("compact") ? "Sidearm Frame" : size.equals("standard") ? "Lockwork Frame" : "Heavy Frame",
+                            size.equals("compact") ? "Pistol Frame" : size.equals("standard") ? "Receiver" : "Gun Carriage"), Set.of()));
+        }
     }
 
     // --- materials --------------------------------------------------------------------------
@@ -175,12 +183,23 @@ public final class DefaultArtifactPool {
     public static final List<String> UTILITY_MATERIALS = List.of("copper", "iron", "gold", "diamond", "netherite", "blight_ichor",
             "headlight_lens", "pressure_gauge", "hotel_room_key", "locker_key", "facsimile_gill");
 
+    /** Assemblies step 4: what a frame is forged from: the metals that take a bore. */
+    public static final List<String> FRAME_MATERIALS = List.of("copper", "iron", "gold", "netherite");
+
     private static void materials(Map<String, ArtifactMaterial> m) {
         materials0(m);
         for (String id : UTILITY_MATERIALS) {
             ArtifactMaterial a = m.get(id);
             Set<ArtifactCategory> cats = EnumSet.copyOf(a.categories());
             cats.add(ArtifactCategory.UTILITY);
+            m.put(id, new ArtifactMaterial(a.id(), a.weight(), a.minRarity(), a.numbers(), a.leanings(), cats, a.sources(), a.elements(), a.set(),
+                    a.repair(), a.tint(), a.words()));
+        }
+        // Assemblies step 4: the metals a Lockwork frame is forged from.
+        for (String id : FRAME_MATERIALS) {
+            ArtifactMaterial a = m.get(id);
+            Set<ArtifactCategory> cats = EnumSet.copyOf(a.categories());
+            cats.add(ArtifactCategory.FRAME);
             m.put(id, new ArtifactMaterial(a.id(), a.weight(), a.minRarity(), a.numbers(), a.leanings(), cats, a.sources(), a.elements(), a.set(),
                     a.repair(), a.tint(), a.words()));
         }

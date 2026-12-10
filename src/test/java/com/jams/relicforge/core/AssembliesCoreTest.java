@@ -296,4 +296,128 @@ class AssembliesCoreTest {
                             "no model for " + k.id() + " " + v.id() + " " + mt.id());
         }
     }
+
+    @Test
+    void seatingGesturesReplayAndAPerfectHandSeatsSnug() {
+        for (Gesture g : Gesture.values()) {
+            for (long seed = 1; seed < 20; seed++) {
+                SeatGame.Result r = SeatGame.replay(g, seed, 1.0, SeatGame.ideal(g, seed));
+                assertEquals(Seat.SNUG, r.seat(), g + " seed " + seed + " scored " + r.score());
+                // the same log always gives the same score
+                assertEquals(r.score(), SeatGame.replay(g, seed, 1.0, SeatGame.ideal(g, seed)).score(), 1e-12);
+            }
+        }
+        // a thread spun too fast cross-threads
+        List<SeatGame.Sample> fast = new java.util.ArrayList<>();
+        for (int t = 0; t < 6; t++) fast.add(new SeatGame.Sample(160, true));
+        fast.add(new SeatGame.Sample(0, false));
+        SeatGame.Result r = SeatGame.replay(Gesture.THREAD, 3, 1.0, fast);
+        assertTrue(r.crossed());
+        assertNotEquals(Seat.SNUG, r.seat());
+        // a press let go early is loose; held long past the stop it binds
+        SeatGame.Setup set = SeatGame.Setup.of(5);
+        List<SeatGame.Sample> early = new java.util.ArrayList<>();
+        for (int t = 0; t < set.bottom() / 3; t++) early.add(new SeatGame.Sample(0, true));
+        early.add(new SeatGame.Sample(0, false));
+        assertEquals(Seat.LOOSE, SeatGame.replay(Gesture.PRESS, 5, 1.0, early).seat());
+        // nothing done is nothing seated well
+        assertEquals(0, SeatGame.replay(Gesture.PIN, 5, 1.0, List.of()).score());
+        // samples round-trip through the packet's ints
+        for (int turn : new int[]{-300, -1, 0, 1, 250})
+            for (boolean d : new boolean[]{false, true})
+                assertEquals(new SeatGame.Sample(turn, d), SeatGame.Sample.decode(new SeatGame.Sample(turn, d).encode()));
+    }
+
+    @Test
+    void aSeatLeansAFittingAndKeepsThroughItsForm() {
+        Fitting f = new Fitting(FittingSlot.GUARD, "minecraft:iron_ingot", "", 0.8, "swept", "Ash");
+        assertEquals(0.8, f.seated(), 1e-9, "never benched: all of it");
+        Fitting loose = f.seatedAs(Seat.LOOSE);
+        assertTrue(loose.seated() < f.seated());
+        assertEquals(loose, Fitting.decode(loose.encode()));
+        assertNull(loose.worn().seat(), "a fitting taken off has no seat until seated again");
+        assertEquals(Gesture.PEEN, SeatGame.of(FittingSlot.POMMEL));
+        assertEquals(Gesture.SET, SeatGame.of(FittingSlot.GEM));
+    }
+
+    /** Step 3b: every kind drawn from its fittings has a core, every shape of every slot, an anchor per slot and bounds. */
+    @Test
+    void everyFittedKindHasItsCoreItsShapesAndItsAnchors() {
+        java.nio.file.Path models = java.nio.file.Path.of("src/main/resources/assets/relicforge/models/item");
+        for (ArtifactKind k : ArtifactKind.values()) {
+            if (FittingSlot.of(k).isEmpty() || k.armor()) continue;
+            assertTrue(FitAnchors.KINDS.contains(k.id()), k.id() + " is drawn from its fittings");
+        }
+        for (String kind : FitAnchors.KINDS) {
+            ArtifactKind k = ArtifactKind.byId(kind);
+            assertNotNull(k, kind);
+            assertNotNull(FitAnchors.bounds(kind), kind + " bounds");
+            assertTrue(java.nio.file.Files.exists(models.resolve("artifact_core/" + kind + ".json")), kind + " core");
+            for (FittingSlot slot : FittingSlot.of(k)) {
+                assertNotNull(FitAnchors.of(kind, slot.id()), kind + " " + slot.id() + " anchor");
+                for (FittingShape.Shape sh : FittingShape.of(slot)) {
+                    assertTrue(java.nio.file.Files.exists(models.resolve("artifact_fit/" + kind + "/" + slot.id() + "_" + sh.id() + ".json")),
+                            kind + " " + slot.id() + " " + sh.id());
+                }
+            }
+        }
+    }
+
+    /**
+     * Step 3c: every armour fitting's shapes are painted for every slot, at 64 and 128, and the worn styles whose slot
+     * texture is 128 x 128 are exactly the ones client.armor.FittingArmorLayer.big names (every chest but leather's).
+     */
+    @Test
+    void wornFittingsArePaintedForEverySlotAndSize() throws java.io.IOException {
+        java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/assets/relicforge/textures/models/armor/fitting");
+        for (String part : List.of("head", "chest", "legs", "feet")) {
+            for (FittingSlot slot : List.of(FittingSlot.PADDING, FittingSlot.STRAPS, FittingSlot.GEM, FittingSlot.INLAY)) {
+                for (FittingShape.Shape sh : FittingShape.of(slot)) {
+                    String n = part + "_" + slot.id() + "_" + sh.id();
+                    assertTrue(java.nio.file.Files.exists(dir.resolve(n + ".png")), n);
+                    assertTrue(java.nio.file.Files.exists(dir.resolve(n + "_128.png")), n + "_128");
+                }
+            }
+        }
+        String mesh = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/jams/relicforge/client/armor/ArtifactArmorMesh.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("private static LayerDefinition (\\w+?)(Head|Chest|Legs|Feet)\\(\\)[\\s\\S]*?LayerDefinition\\.create\\(mesh, (\\d+)").matcher(mesh);
+        int seen = 0;
+        while (m.find()) {
+            seen++;
+            boolean big = m.group(2).equals("Chest") && !m.group(1).equals("leather");
+            assertEquals(big ? "128" : "64", m.group(3), m.group(1) + m.group(2));
+        }
+        assertEquals(24, seen, "six styles of four slots");
+    }
+
+    @Test
+    void everyBuildTheBenchCanReadHasAName() throws java.io.IOException {
+        // Q23 A: the bench names a build (a Lockwork frame takes the name); every label Reading gives needs one.
+        String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/jams/relicforge/core/assembly/Reading.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:->|=|\\?|:)\\s*\"([a-z_]+)\"").matcher(src);
+        int n = 0;
+        while (m.find()) {
+            assertTrue(TestLang.has("assembly.relicforge.reads." + m.group(1)), m.group(1) + " has no name");
+            n++;
+        }
+        assertTrue(n >= 20, "read " + n + " labels");
+    }
+
+    @Test
+    void aLockworkFrameIsForgedOfMetalInThreeSizes() {
+        var pool = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
+        for (FrameSize size : FrameSize.values())
+            assertEquals(ArtifactKind.LOCKWORK, pool.base("lockwork_" + size.id()).orElseThrow().kind(), size.id());
+        for (String m : com.jams.relicforge.core.artifact.DefaultArtifactPool.FRAME_MATERIALS)
+            assertTrue(pool.material(m).orElseThrow().fits(ArtifactKind.LOCKWORK), m);
+        assertFalse(pool.material("facsimile_gill").orElseThrow().fits(ArtifactKind.LOCKWORK));
+        // a frame rolls no affixes: its character is its parts
+        var gen = new com.jams.relicforge.core.artifact.ArtifactGenerator(pool);
+        for (Rarity r : Rarity.values()) {
+            var g = gen.generate(7L + r.ordinal(), com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(r,
+                    com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE).kind(ArtifactKind.LOCKWORK));
+            if (g.isEmpty()) continue;
+            assertTrue(g.get().affixes().isEmpty(), r + " frame rolled " + g.get().affixes());
+        }
+    }
 }

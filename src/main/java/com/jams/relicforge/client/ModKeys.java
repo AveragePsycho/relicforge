@@ -76,8 +76,59 @@ public final class ModKeys {
     public static final KeyMapping PONDER = new KeyMapping("key.relicforge.ponder",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD, CATEGORY);
 
+    /** Assemblies step 4 (Q24 A): with a Lockwork or Bellows piece in hand, reload. Shares R with the radial, which steps aside then. */
+    public static final KeyMapping RELOAD = new KeyMapping("key.relicforge.reload",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+
+    /**
+     * Assemblies step 4: the fire selector (single, burst, auto) of a held gun. The doc's B is Sophisticated Backpacks' and
+     * JourneyMap's, so it sits on Shift + R.
+     */
+    public static final KeyMapping FIRE_MODE = new KeyMapping("key.relicforge.fire_mode",
+            KeyConflictContext.IN_GAME, net.minecraftforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+
+    /** Whether the local player holds a gun (a Lockwork frame) in the main hand: its keys are live and the radial's R yields. */
+    public static boolean gunHeld() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        return p != null && com.jams.relicforge.workshop.Lockwork.is(p.getMainHandItem());
+    }
+
+    /** Live only with a gun in hand. */
+    public static final net.minecraftforge.client.settings.IKeyConflictContext GUN = new net.minecraftforge.client.settings.IKeyConflictContext() {
+        @Override
+        public boolean isActive() {
+            return KeyConflictContext.IN_GAME.isActive() && gunHeld();
+        }
+
+        @Override
+        public boolean conflicts(net.minecraftforge.client.settings.IKeyConflictContext other) {
+            return other == this || other == KeyConflictContext.UNIVERSAL;
+        }
+    };
+
+    /** In game, but stepping aside while a gun is held (the radial gives R to reload). */
+    public static final net.minecraftforge.client.settings.IKeyConflictContext NOT_GUN = new net.minecraftforge.client.settings.IKeyConflictContext() {
+        @Override
+        public boolean isActive() {
+            return KeyConflictContext.IN_GAME.isActive() && !gunHeld();
+        }
+
+        @Override
+        public boolean conflicts(net.minecraftforge.client.settings.IKeyConflictContext other) {
+            return other == this || other == KeyConflictContext.IN_GAME || other == KeyConflictContext.UNIVERSAL;
+        }
+    };
+
+    static {
+        RELOAD.setKeyConflictContext(GUN);
+        FIRE_MODE.setKeyConflictContext(GUN);
+        RADIAL.setKeyConflictContext(NOT_GUN);
+    }
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.register(RELOAD);
+        event.register(FIRE_MODE);
         event.register(PONDER);
         event.register(QUIET);
         event.register(NEXT_IN_EMBLEM);

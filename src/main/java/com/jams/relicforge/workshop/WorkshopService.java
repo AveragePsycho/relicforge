@@ -1469,6 +1469,7 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         LAST_FX.remove(player);
         FittingService.forget(player);
         ComponentRunes.forget(player);
+        AssemblyBench.forget(player);
     }
 
     // --- helpers --------------------------------------------------------------------------------

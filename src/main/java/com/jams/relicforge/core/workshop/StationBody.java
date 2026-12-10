@@ -76,7 +76,11 @@ public final class StationBody {
             spec("balance_beam", "beam_span", 7, p("counterweight", 3), r("lantern", 1)),
             spec("lathe", "lathe_bed", 4, new Part("tool_rest", 3, false), p("flywheel", 1), p("treadle", 1), p("water_wheel", 1)),
             spec("stitching_frame", "frame_rail", 9, r("spool_rack", 3), r("loom", 1)),
-            spec("fitters_bench", "bench_section", 3, p("vise", 1)),
+            // Assemblies: the Assembly Bench (the Fitter's Bench grown, Q16 A). The vise holds the piece and its grade sets
+            // how deep a frame's part tree goes; the strain gauge shows strain as a number; racks in the room offer their
+            // parts; a test butt makes the stat bars read true; a rune lamp lights the rune flow.
+            spec("fitters_bench", "bench_section", 3, p("vise", 1), p("strain_gauge", 1), r("parts_rack", 3), r("test_butt", 1),
+                    r("rune_lamp", 1)),
             // The Casting Forge keeps its kiln (its walls are its body, the hollow its size); these are its parts.
             spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), r("forge_shelf", 3)),
             // The font rests on its dais (font_rim, named Font Dais): a floor of them under it, or a stepped pyramid (1 + 9 + 25 under the font).

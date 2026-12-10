@@ -86,7 +86,11 @@ public final class FittingService {
      * let the station's plaque show.
      */
     public static boolean use(ServerPlayer player, BlockPos pos, Station station) {
-        if (station == Station.FITTERS_BENCH) return fit(player, pos);
+        if (station == Station.FITTERS_BENCH) {
+            // Assemblies step 3: the Assembly Bench's screen; sneaking keeps the quick fit (best fittings, no gestures).
+            if (!player.isShiftKeyDown() && AssemblyBench.open(player, pos)) return true;
+            return fit(player, pos);
+        }
         if (station.stage != Stage.FIT) return false;
         InteractionHand hand = blank(station, player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : blank(station, player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;

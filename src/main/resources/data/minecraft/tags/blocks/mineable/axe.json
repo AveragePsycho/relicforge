@@ -52,6 +52,8 @@
     "relicforge:decor_library_parquet_slab",
     "relicforge:decor_panelled_bookcase",
     "relicforge:decor_chalkboard_panel",
-    "relicforge:decor_peeled_wallpaper"
+    "relicforge:decor_peeled_wallpaper",
+    "relicforge:parts_rack",
+    "relicforge:test_butt"
   ]
 }

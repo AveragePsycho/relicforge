@@ -119,10 +119,10 @@ public record Workmanship(double integrity, double form, Finish finish, double f
             if (prop == null || prop.isEmpty() || prop.id().equals(own)) continue;
             // Two fittings of one material carry its property once, from the better.
             if (!carried.add(prop.id())) continue;
-            double q = f.quality();
+            double q = f.seated();
             for (Fitting g : fittings) {
                 var other = property.apply(g.material());
-                if (other != null && other.id().equals(prop.id())) q = Math.max(q, g.quality());
+                if (other != null && other.id().equals(prop.id())) q = Math.max(q, g.seated());
             }
             for (var line : prop.stats()) {
                 double scale = statScale * FITTING_PROPERTY * q;
@@ -157,7 +157,7 @@ public record Workmanship(double integrity, double form, Finish finish, double f
             }
         }
         for (Fitting f : fittings) {
-            double q = f.quality();
+            double q = f.seated();
             switch (f.slot()) {
                 case GUARD -> add(s, "resistance", 0.03 * q);
                 case GRIP -> addIf(n, "speed", round(0.15 * q));

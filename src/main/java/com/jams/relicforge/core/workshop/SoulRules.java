@@ -71,6 +71,7 @@ public final class SoulRules {
             case TOOL -> "tool";
             case TRINKET -> "trinket";
             case UTILITY -> "utility";
+            case FRAME -> "frame";
         };
     }
 
@@ -137,6 +138,7 @@ public final class SoulRules {
             case "tool" -> ArtifactCategory.TOOL;
             case "trinket" -> ArtifactCategory.TRINKET;
             case "utility" -> ArtifactCategory.UTILITY;
+            case "frame" -> ArtifactCategory.FRAME;
             default -> null;
         };
     }

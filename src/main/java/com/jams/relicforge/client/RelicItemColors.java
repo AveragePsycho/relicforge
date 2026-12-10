@@ -136,7 +136,10 @@ public final class RelicItemColors {
         }, com.jams.relicforge.registry.ModBlocks.workshop().stream().map(b -> (net.minecraft.world.level.ItemLike) b)
                 .toArray(net.minecraft.world.level.ItemLike[]::new));
         // Artifacts: layer 0 in the material's colour, layer 1 (the accent) in the rank's.
-        event.register(TintCache.of(3, com.jams.relicforge.artifact.ArtifactColors::tint),
+        // ... and from tint 10 each fitting in its material's colour (Assemblies 3b, client/workshop/ComposedModels).
+        net.minecraft.client.color.item.ItemColor fitted = TintCache.of(3, com.jams.relicforge.artifact.ArtifactColors::tint);
+        event.register((stack, tint) -> tint >= com.jams.relicforge.client.workshop.ComposedModels.TINT
+                        ? com.jams.relicforge.client.workshop.ComposedModels.tint(stack, tint) : fitted.getColor(stack, tint),
                 ModItems.ARTIFACTS.values().stream().map(r -> (net.minecraft.world.level.ItemLike) r.get())
                         .toArray(net.minecraft.world.level.ItemLike[]::new));
     }

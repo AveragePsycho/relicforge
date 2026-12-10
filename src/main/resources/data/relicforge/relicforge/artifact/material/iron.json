@@ -1,6 +1,6 @@
 {
   "weight": 14,
-  "categories": ["armor", "tool", "utility", "weapon"],
+  "categories": ["armor", "frame", "tool", "utility", "weapon"],
   "sources": ["bearer", "facsimile", "mutant"],
   "numbers": {"durability": 1, "mining_speed": 6, "power": 1, "tier": 2, "tool_durability": 1},
   "leanings": [

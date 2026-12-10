@@ -1,6 +1,6 @@
 {
   "weight": 6,
-  "categories": ["armor", "tool", "trinket", "utility", "weapon"],
+  "categories": ["armor", "frame", "tool", "trinket", "utility", "weapon"],
   "sources": ["bearer"],
   "numbers": {"durability": 0.47, "mining_speed": 12, "power": 0.7, "tier": 1, "tool_durability": 0.3},
   "leanings": [

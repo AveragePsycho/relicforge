@@ -126,7 +126,7 @@ public final class ArtifactGenerator {
      * @param melts  material id to how well it melted at the furnace (missing: clean)
      */
     public ArtifactGenome alloyed(ArtifactGenome g, Map<String, Integer> clutch, Map<String, Double> melts) {
-        if (clutch.size() < 2 || g.kind().utility()) return g;
+        if (clutch.size() < 2 || g.kind().plain()) return g;
         ArtifactGenome.Alloy a = Alloying.alloy(pool, g.seed(), clutch, melts, g.element());
         ArtifactGenome out = g.withAlloy(a);
         ArtifactAlloy named = pool.alloy(a.named()).orElse(null);
@@ -145,7 +145,7 @@ public final class ArtifactGenerator {
      */
     public ArtifactGenome ascended(ArtifactGenome g, long salt) {
         Rarity to = com.jams.relicforge.core.rune.works.GrandRules.ascendsTo(g.rarity());
-        if (to == null || g.kind().utility()) return null;
+        if (to == null || g.kind().plain()) return null;
         int slots = to.ordinal() + 1 + g.quality().bonusAffixes();
         Set<String> carried = new HashSet<>();
         for (ArtifactGenome.Affix a : g.affixes()) carried.add(a.id());

@@ -18,7 +18,7 @@ public final class Mold {
         return switch (kind) {
             case RING, AMULET, CHARM, DAGGER, CLAWS, PICKAXE, SHOVEL, HATCHET, HOE, AWL, KEY, LANTERN, COMPASS, REBREATHER -> 3;
             case BLADE, RAPIER, KATANA, BATTLEAXE, HAMMER, MACE, SPEAR, STAFF, BOW -> 4;
-            case HELMET, BOOTS -> 5;
+            case HELMET, BOOTS, LOCKWORK -> 5;
             case LEGGINGS, GREATSWORD, SCYTHE, POLEARM -> 6;
             case CHESTPLATE -> 8;
         };
@@ -49,6 +49,8 @@ public final class Mold {
                 case TOOL -> t < 0.3 ? 0.75 - 0.6 * Math.abs(t - 0.15) : 0.2;
                 // A trinket: a small band or disc.
                 case TRINKET, UTILITY -> 0.35 + 0.3 * Math.sin(Math.PI * t);
+                // Assemblies: a frame, a squared receiver with a grip tang behind it.
+                case FRAME -> t < 0.65 ? 0.6 : 0.28;
             };
             w[i] = Math.max(0.08, Math.min(0.95, w[i]));
         }

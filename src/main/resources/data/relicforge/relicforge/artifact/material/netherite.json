@@ -1,7 +1,7 @@
 {
   "weight": 2,
   "min_rarity": "rare",
-  "categories": ["armor", "tool", "utility", "weapon"],
+  "categories": ["armor", "frame", "tool", "utility", "weapon"],
   "sources": ["bearer", "mutant"],
   "numbers": {
     "durability": 2.47,

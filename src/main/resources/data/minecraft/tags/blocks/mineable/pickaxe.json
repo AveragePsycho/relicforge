@@ -1,8 +1,14 @@
 {
   "replace": false,
   "values": [
-    {"id": "relicforge:governor_shaft", "required": false},
-    {"id": "relicforge:mana_brazier", "required": false},
+    {
+      "id": "relicforge:governor_shaft",
+      "required": false
+    },
+    {
+      "id": "relicforge:mana_brazier",
+      "required": false
+    },
     "relicforge:relic_forge",
     "relicforge:archivist_station_heart",
     "relicforge:archivist_station_node",
@@ -152,6 +158,8 @@
     "relicforge:decor_stained_ceiling_tile",
     "relicforge:decor_grimy_pool_tile",
     "relicforge:decor_crumbling_boiler_brick",
-    "relicforge:decor_oil_stained_concrete"
+    "relicforge:decor_oil_stained_concrete",
+    "relicforge:strain_gauge",
+    "relicforge:rune_lamp"
   ]
 }
