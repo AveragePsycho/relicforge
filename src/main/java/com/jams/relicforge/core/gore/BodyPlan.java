@@ -91,10 +91,15 @@ public record BodyPlan(List<Limb> limbs, Kind kind, boolean headVital, String id
         return new BodyPlan(l, Kind.BIPED, headVital, id);
     }
 
-    /** A Facsimile's (or any assembled body's) pieces as limbs, in HitParts' order, so slot i is limb i. */
+    /** A Facsimile's (or any assembled body's) pieces as limbs, in HitParts' order, so slot i is limb i (only a lone head is vital). */
     public static BodyPlan fromHitParts(String id, List<HitParts.Part> parts, boolean headVital) {
-        int legs = 0;
-        for (HitParts.Part p : parts) if (p.piece() == HitParts.Piece.LEG) legs++;
+        int legs = 0, heads = 0;
+        for (HitParts.Part p : parts) {
+            if (p.piece() == HitParts.Piece.LEG) legs++;
+            if (p.piece() == HitParts.Piece.HEAD) heads++;
+        }
+        // A body with more than one head lives on when one goes.
+        headVital &= heads == 1;
         List<Limb> l = new ArrayList<>();
         for (HitParts.Part p : parts) {
             Role r = switch (p.piece()) {

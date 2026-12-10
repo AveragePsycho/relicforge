@@ -21,8 +21,16 @@ public class FacsimilePart extends PartEntity<Facsimile> {
     @Nullable
     private HitParts.Piece piece;
 
+    /** Which of the Facsimile's pieces this box is (core.facsimile.HitParts order; gore's limb index). */
+    final int slot;
+
     public FacsimilePart(Facsimile parent) {
+        this(parent, -1);
+    }
+
+    public FacsimilePart(Facsimile parent, int slot) {
         super(parent);
+        this.slot = slot;
         this.noPhysics = true;
     }
 
@@ -78,7 +86,16 @@ public class FacsimilePart extends PartEntity<Facsimile> {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         // (Not only while it has a box here: the client hit it where it saw it, which the server may not have placed.)
-        return !isInvulnerableTo(source) && getParent().hurt(source, amount);
+        // (Gore: the parent hears which piece took it, while the blow lands.)
+        if (isInvulnerableTo(source)) return false;
+        Facsimile f = getParent();
+        int was = f.goreSlot;
+        f.goreSlot = slot;
+        try {
+            return f.hurt(source, amount);
+        } finally {
+            f.goreSlot = was;
+        }
     }
 
     @Override

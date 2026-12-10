@@ -126,6 +126,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // Blighted (client.blight.BlightFacsimile): faces sealed, growths taken, neck links and arms floating apart.
         blightHidden = com.jams.relicforge.client.blight.BlightFacsimile.mangle(entity, body, frames, ageInTicks);
         blightExtras = blightHidden == null ? java.util.List.of() : com.jams.relicforge.client.blight.BlightFacsimile.extras(entity);
+        // Gore: pieces that have come off aren't drawn.
+        blightHidden = com.jams.relicforge.client.gore.ClientGore.facsimileHidden(entity, body, blightHidden);
     }
 
     /** The Blight's shards and copies this frame (drawn with the body, so the rot and seam passes have them too). */

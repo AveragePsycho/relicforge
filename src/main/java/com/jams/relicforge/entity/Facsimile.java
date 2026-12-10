@@ -179,7 +179,7 @@ public class Facsimile extends Monster {
         super(type, level);
         xpReward = 12;
         parts = new FacsimilePart[HitParts.SLOTS];
-        for (int i = 0; i < parts.length; i++) parts[i] = new FacsimilePart(this);
+        for (int i = 0; i < parts.length; i++) parts[i] = new FacsimilePart(this, i);
         // The parts' ids follow its own (as the dragon's do), so the client finds them by the same numbers.
         setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
     }
@@ -192,6 +192,8 @@ public class Facsimile extends Monster {
      * piece is. A body with fewer pieces leaves the rest of the slots empty.
      */
     private final FacsimilePart[] parts;
+    /** Gore: the piece a blow is landing on right now (set by FacsimilePart while it passes the blow on), -1 for none. */
+    public int goreSlot = -1;
     @Nullable
     private BodyAssembly.Assembled partsBody;
     private List<HitParts.Part> pieces = List.of();
@@ -248,8 +250,11 @@ public class Facsimile extends Monster {
         BodyStats s = whole ? null : stats();
         double squash = !whole && stooping() && s != null && s.height() > 0 ? Math.min(1, getBbHeight() / s.height()) : 1;
         double[] lo = new double[3], hi = new double[3];
+        // Gore: a piece that's come off has no box.
+        com.jams.relicforge.gore.Limbs limbs = whole ? null : com.jams.relicforge.gore.Limbs.get(this);
+        long limbState = limbs == null ? 0 : limbs.state();
         for (int i = 0; i < parts.length; i++) {
-            if (whole || i >= pieces.size()) {
+            if (whole || i >= pieces.size() || com.jams.relicforge.core.gore.LimbState.stage(limbState, i) == com.jams.relicforge.core.gore.LimbState.GONE) {
                 parts[i].place(null, null);
                 continue;
             }

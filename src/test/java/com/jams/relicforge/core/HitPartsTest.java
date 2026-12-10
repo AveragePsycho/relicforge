@@ -53,6 +53,28 @@ class HitPartsTest {
         assertTrue(checked > 10, "bipeds: " + checked);
     }
 
+    /** Gore: every drawn bone maps to the piece whose box holds it, so a gone limb hides just its own bones. */
+    @Test
+    void boneSlotsPointAtThePieceHoldingTheBone() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (long seed = 0; seed < 200; seed++) {
+            BodyAssembly.Assembled a = BodyAssembly.assemble(pool, BodyGenerator.generate(pool, seed));
+            List<HitParts.Part> parts = HitParts.of(a);
+            int[] slots = HitParts.boneSlots(a);
+            assertEquals(a.bones().size(), slots.length);
+            Mat4[] world = BodyPose.fk(a, null).world();
+            for (int i = 0; i < a.bones().size(); i++) {
+                if (a.bones().get(i).cubes().isEmpty()) continue;
+                assertTrue(slots[i] >= 0 && slots[i] < parts.size(), seed + ": bone " + i + " has a piece");
+                Mat4 m = world[i].scale(1, a.bones().get(i).stretch(), 1);
+                for (BodyPart.Cube c : a.bones().get(i).cubes()) {
+                    double[] mid = m.apply((c.from()[0] + c.to()[0]) / 2, (c.from()[1] + c.to()[1]) / 2, (c.from()[2] + c.to()[2]) / 2);
+                    assertTrue(inside(parts.get(slots[i]), mid), seed + ": bone " + i + " inside its piece " + slots[i]);
+                }
+            }
+        }
+    }
+
     static boolean inside(HitParts.Part p, double[] q) {
         for (int k = 0; k < 3; k++) if (q[k] < p.min()[k] - 1e-6 || q[k] > p.max()[k] + 1e-6) return false;
         return true;

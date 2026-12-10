@@ -1,0 +1,247 @@
+package com.jams.relicforge.gore;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.facsimile.BodyFrame;
+import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.LimbEffects;
+import com.jams.relicforge.core.gore.LimbLookup;
+import com.jams.relicforge.core.gore.LimbRules;
+import com.jams.relicforge.core.gore.LimbState;
+import com.jams.relicforge.core.gore.WoundFamily;
+import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.network.LimbStatePacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * Gore's server side (design "Gore and destructible bodies", step 2). Every mob carries {@link Limbs}; a blow that
+ * lands finds its limb once (a Facsimile's piece that was struck, else a ray from what struck it through the body at
+ * rest: core.gore.LimbLookup), and core.gore.LimbRules decides what it does to that limb. A limb that changes stage
+ * is sent to everyone watching (one packet, a long); legs and arms set the creature's speed and attack
+ * (core.gore.LimbEffects), an arm that comes off lets go of what it held, and a vital head that comes off kills with
+ * the same blow. Players have no limb stages (Jams Q2).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class GoreEvents {
+    private GoreEvents() {}
+
+    private static final ResourceLocation ID = RelicForge.id("limbs");
+    private static final UUID SPEED = UUID.fromString("5b1e2c0a-6f4d-4b6e-9a51-0e7c3f2d9a11");
+    private static final UUID ATTACK = UUID.fromString("5b1e2c0a-6f4d-4b6e-9a51-0e7c3f2d9a12");
+    /** A blast spreads over the limbs facing it, each taking this share of the blow at most. */
+    static final double BLAST_SHARE = 0.6;
+
+    @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class ModBus {
+        private ModBus() {}
+
+        @SubscribeEvent
+        public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+            event.register(Limbs.class);
+        }
+    }
+
+    private static final class Provider implements ICapabilitySerializable<CompoundTag> {
+        private final Limbs limbs = new Limbs();
+        private final LazyOptional<Limbs> optional = LazyOptional.of(() -> limbs);
+
+        @Override
+        public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
+            return Limbs.CAPABILITY.orEmpty(cap, optional);
+        }
+
+        @Override
+        public CompoundTag serializeNBT() {
+            return limbs.save();
+        }
+
+        @Override
+        public void deserializeNBT(CompoundTag tag) {
+            limbs.load(tag);
+        }
+    }
+
+    @SubscribeEvent
+    public static void attach(AttachCapabilitiesEvent<Entity> event) {
+        if (event.getObject() instanceof Mob) {
+            Provider provider = new Provider();
+            event.addCapability(ID, provider);
+            event.addListener(provider.optional::invalidate);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tagsUpdated(TagsUpdatedEvent event) {
+        GoreFamilies.forget();
+    }
+
+    /** A creature loaded already hurt: its legs and arms count again (the modifiers aren't saved). */
+    @SubscribeEvent
+    public static void join(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob m)) return;
+        Limbs l = Limbs.get(m);
+        if (l == null || l.state == 0) return;
+        Limbs r = GorePlans.resolve(m);
+        if (r != null) applyEffects(m, r);
+    }
+
+    @SubscribeEvent
+    public static void startTracking(PlayerEvent.StartTracking event) {
+        if (!(event.getTarget() instanceof Mob m) || !(event.getEntity() instanceof ServerPlayer player)) return;
+        Limbs l = Limbs.get(m);
+        if (l == null || l.state == 0) return;
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new LimbStatePacket(m.getId(), l.state, l.fluid.ordinal(), false));
+    }
+
+    /** Last of all (armour and every other mod's changes are in): what reaches the body is what hurts the limb. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void damage(LivingDamageEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide() || e instanceof Player || event.getAmount() <= 0 || !e.isAlive()) return;
+        Limbs l = GorePlans.resolve(e);
+        if (l == null) return;
+        DamageSource src = event.getSource();
+        WoundFamily family = GoreFamilies.of(src);
+        if (family == null) return;
+        BodyPlan plan = l.plan;
+        BodyFrame frame = frame(e, plan);
+        double amount = event.getAmount(), max = e.getMaxHealth();
+        long before = l.state;
+        boolean killed = false;
+        Vec3 from = sourcePoint(src, e);
+        int side = LimbState.FRONT;
+        if (from != null) {
+            double[] f = frame.toBody(from.x, from.y, from.z);
+            side = LimbLookup.side(f[0], f[2]);
+        }
+        if (src.is(DamageTypeTags.IS_FALL)) {
+            int[] legs = plan.of(BodyPlan.Role.LEG);
+            for (int i : legs) killed |= hit(l, i, amount / legs.length, max, family, LimbState.FRONT);
+        } else if (src.is(DamageTypeTags.IS_EXPLOSION) && from != null) {
+            float[] w = new float[plan.size()];
+            LimbLookup.facing(plan, frame.toBody(from.x, from.y, from.z), w);
+            for (int i = 0; i < plan.size(); i++) killed |= hit(l, i, amount * w[i] * BLAST_SHARE, max, family, side);
+        } else {
+            int limb = limb(e, plan, frame, src);
+            if (limb < 0) return;
+            killed = hit(l, limb, amount, max, family, side);
+        }
+        if (l.state == before) return;
+        if (killed) event.setAmount(Math.max(event.getAmount(), e.getHealth() + e.getAbsorptionAmount() + 1));
+        letGo(e, plan, before, l.state);
+        applyEffects(e, l);
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
+    }
+
+    private static boolean hit(Limbs l, int limb, double damage, double max, WoundFamily family, int side) {
+        LimbRules.Outcome o = LimbRules.apply(l.plan, l.health, l.state, limb, damage, max, family, side);
+        l.state = o.state();
+        return o.killed();
+    }
+
+    /** The body at rest where the creature stands, in its body pixels. */
+    static BodyFrame frame(LivingEntity e, BodyPlan plan) {
+        double scale;
+        if (e instanceof Facsimile f && f.body() != null) scale = f.body().scale();
+        else scale = e.getBbHeight() * 16 / Math.max(1, plan.height());
+        return new BodyFrame(e.getX(), e.getY(), e.getZ(), e.yBodyRot, scale);
+    }
+
+    /** Where the blow came from, if it says. */
+    @Nullable
+    static Vec3 sourcePoint(DamageSource src, LivingEntity victim) {
+        Entity direct = src.getDirectEntity();
+        if (direct instanceof Projectile p) return p.position().subtract(p.getDeltaMovement());
+        if (direct instanceof LivingEntity a && a != victim) return a.getEyePosition();
+        if (src.getSourcePosition() != null) return src.getSourcePosition();
+        if (src.getEntity() != null && src.getEntity() != victim) return src.getEntity().getEyePosition();
+        return null;
+    }
+
+    /** The limb a single blow finds, or -1 if it can't tell. */
+    static int limb(LivingEntity e, BodyPlan plan, BodyFrame frame, DamageSource src) {
+        if (e instanceof Facsimile f && f.goreSlot >= 0 && f.goreSlot < plan.size()) return f.goreSlot;
+        Entity direct = src.getDirectEntity();
+        Vec3 o, d;
+        if (direct instanceof Projectile p && p.getDeltaMovement().lengthSqr() > 1e-4) {
+            d = p.getDeltaMovement();
+            o = p.position().subtract(d.scale(2));
+        } else if (direct instanceof Player a && a != e) {
+            // A player strikes where they look.
+            o = a.getEyePosition();
+            d = a.getViewVector(1f);
+        } else {
+            Entity from = direct instanceof LivingEntity && direct != e ? direct : src.getEntity() != e ? src.getEntity() : null;
+            Vec3 p = from != null ? from.getEyePosition() : src.getSourcePosition();
+            if (p == null) return -1;
+            // A creature (or a power) strikes at its own height, held within the body: a wolf finds legs, a golem the head.
+            double y = Math.max(e.getY() + 0.1, Math.min(e.getY() + e.getBbHeight() - 0.1, p.y));
+            Vec3 aim = new Vec3(e.getX(), y, e.getZ());
+            o = p;
+            d = aim.subtract(p);
+        }
+        double[] ob = frame.toBody(o.x, o.y, o.z);
+        double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
+        return LimbLookup.ray(plan, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+    }
+
+    /** An arm that came off drops what its hand held: a gear a creature picked up falls, its own spawned gear is lost. */
+    static void letGo(LivingEntity e, BodyPlan plan, long before, long after) {
+        if (!(e instanceof Mob m)) return;
+        for (int i : plan.of(BodyPlan.Role.ARM)) {
+            if (LimbState.stage(after, i) != LimbState.GONE || LimbState.stage(before, i) == LimbState.GONE) continue;
+            boolean right = plan.limb(i).side() > 0;
+            EquipmentSlot slot = right != m.isLeftHanded() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            ItemStack held = m.getItemBySlot(slot);
+            if (held.isEmpty()) continue;
+            if (m.isPersistenceRequired()) m.spawnAtLocation(held.copy());
+            m.setItemSlot(slot, ItemStack.EMPTY);
+        }
+    }
+
+    static void applyEffects(LivingEntity e, Limbs l) {
+        LimbEffects fx = LimbEffects.of(l.plan, l.state);
+        modifier(e, Attributes.MOVEMENT_SPEED, SPEED, "gore_legs", fx.speed() - 1);
+        modifier(e, Attributes.ATTACK_DAMAGE, ATTACK, "gore_arms", fx.attack() - 1);
+    }
+
+    private static void modifier(LivingEntity e, Attribute attr, UUID id, String name, double amount) {
+        AttributeInstance inst = e.getAttribute(attr);
+        if (inst == null) return;
+        inst.removeModifier(id);
+        if (Math.abs(amount) > 1e-6) inst.addTransientModifier(new AttributeModifier(id, "relicforge:" + name, amount, AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+}

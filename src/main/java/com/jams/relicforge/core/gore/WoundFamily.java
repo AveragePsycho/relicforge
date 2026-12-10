@@ -55,11 +55,11 @@ public enum WoundFamily {
         if (p.contains("explosion") || p.contains("firework") || p.contains("blast")) return BLAST;
         if (p.contains("arrow") || p.contains("trident") || p.contains("thorns") || p.contains("sting") || p.contains("pierc")
                 || p.contains("spit") || p.contains("cactus") || p.contains("sweet_berry")) return PIERCE;
+        if (p.contains("corros") || p.contains("acid") || p.contains("chemical") || p.contains("digest") || p.contains("necrot")) return CORRODE;
         if (p.contains("fire") || p.contains("lava") || p.contains("hot_floor") || p.contains("scald") || p.contains("steam")
                 || p.contains("radiant") || p.contains("burn")) return BURN;
         if (p.contains("freez") || p.contains("cold") || p.contains("frost")) return FREEZE;
         if (p.contains("lightning") || p.contains("shock")) return SHOCK;
-        if (p.contains("corros") || p.contains("acid") || p.contains("chemical") || p.contains("digest") || p.contains("necrot")) return CORRODE;
         if (p.contains("slash") || p.contains("rend") || p.contains("page_turn") || p.contains("sword")) return CUT;
         if (p.contains("void") || p.contains("umbral")) return VOID;
         if (p.contains("spatial")) return SPATIAL;

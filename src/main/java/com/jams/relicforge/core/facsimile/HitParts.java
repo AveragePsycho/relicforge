@@ -38,6 +38,20 @@ public final class HitParts {
 
     /** The body's pieces, at most {@link #SLOTS} (the smallest folded into what they hang from when there are more). */
     public static List<Part> of(BodyAssembly.Assembled body) {
+        return build(body, null);
+    }
+
+    /**
+     * Which piece (index into {@link #of}) each bone of the body is drawn in, -1 for a bone with no cubes under a piece
+     * (gore: a limb that's gone hides every bone in its piece).
+     */
+    public static int[] boneSlots(BodyAssembly.Assembled body) {
+        int[] out = new int[body.bones().size()];
+        build(body, out);
+        return out;
+    }
+
+    private static List<Part> build(BodyAssembly.Assembled body, int[] boneSlot) {
         List<BodyAssembly.Placed> bones = body.bones();
         Mat4[] world = BodyPose.fk(body, null).world();
         int n = bones.size();
@@ -76,6 +90,8 @@ public final class HitParts {
             up[g] = parent < 0 ? -1 : group[parent];
             gone[g] = mins.get(g)[0] > maxs.get(g)[0];
         }
+        int[] fold = new int[roots.size()];
+        java.util.Arrays.fill(fold, -1);
         int live = 0;
         int[] kinds = new int[Piece.values().length];
         for (int g = 0; g < roots.size(); g++) {
@@ -109,13 +125,24 @@ public final class HitParts {
                 maxs.get(into)[k] = Math.max(maxs.get(into)[k], maxs.get(smallest)[k]);
             }
             gone[smallest] = true;
+            fold[smallest] = into;
             for (int g = 0; g < roots.size(); g++) if (up[g] == smallest) up[g] = into;
             live--;
         }
         List<Part> out = new ArrayList<>();
+        int[] slotOf = new int[roots.size()];
         for (int g = 0; g < roots.size(); g++) {
+            slotOf[g] = -1;
             if (gone[g]) continue;
+            slotOf[g] = out.size();
             out.add(new Part(piece(bones.get(roots.get(g)).kind()), mins.get(g), maxs.get(g)));
+        }
+        if (boneSlot != null) {
+            for (int i = 0; i < n; i++) {
+                int g = group[i];
+                for (int guard = 0; gone[g] && fold[g] >= 0 && guard < roots.size(); guard++) g = fold[g];
+                boneSlot[i] = gone[g] ? -1 : slotOf[g];
+            }
         }
         return out;
     }

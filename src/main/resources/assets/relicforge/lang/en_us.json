@@ -16606,5 +16606,10 @@
   "relicforge.ponder.mana_brazier.header": "Heating with a Mana Brazier",
   "relicforge.ponder.mana_brazier.text_1": "A Mana Brazier draws Mana from a Conduit carved on a frame block beside it.",
   "relicforge.ponder.mana_brazier.text_2": "Whatever stands on it is heated, as a Blaze Burner would heat it. It burns only while something is on top.",
-  "relicforge.ponder.mana_brazier.text_3": "Use it with an empty hand to make it seethe. Seething heat costs three times the Mana."
+  "relicforge.ponder.mana_brazier.text_3": "Use it with an empty hand to make it seethe. Seething heat costs three times the Mana.",
+  "relicforge.configgui.client.gore": "Gore",
+  "relicforge.configgui.client.gore.tooltip": "How wounds show. Full sprays, chunks and drips, Reduced keeps a small spray, Off shows no fluid. Missing limbs always show.",
+  "screen.relicforge.settings.choice.gore.off": "Off",
+  "screen.relicforge.settings.choice.gore.reduced": "Reduced",
+  "screen.relicforge.settings.choice.gore.full": "Full"
 }

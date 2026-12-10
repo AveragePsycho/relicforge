@@ -38,6 +38,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.painFeedback")
             .defineInRange("painFeedback", 1.0, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.gore.GoreSetting> GORE = BUILDER
+            .comment("Gore (2026-12-10): FULL sprays, chunks and drips from wounded creatures. REDUCED: a small spray, no drips.",
+                    "OFF: no fluid at all (missing limbs still show; they are how a fight reads).")
+            .translation("relicforge.configgui.client.gore")
+            .defineEnum("gore", com.jams.relicforge.core.gore.GoreSetting.FULL);
+
     public static final ForgeConfigSpec.DoubleValue FORGE_WINDOW = BUILDER
             .comment("Accessibility: widens every forge workshop minigame's timing window and target (1 = as designed, 2 = twice as forgiving).")
             .translation("relicforge.configgui.client.forgeWindow")
@@ -339,6 +345,7 @@ public final class ClientConfig {
                 toggle(SCREEN_DISTORTION, fx),
                 slider(SCREEN_EFFECTS, fx, times, 0.1),
                 slider(PAIN_FEEDBACK, fx, percent, 0.05),
+                new Option(GORE, fx, times, 1),
                 toggle(HIT_FEEDBACK, fx),
                 toggle(HIT_STOP, fx),
                 toggle(DROP_BEAMS, fx),
@@ -681,6 +688,15 @@ public final class ClientConfig {
             return FORGE_SKIP.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
+        }
+    }
+
+    /** Gore's fluid setting. */
+    public static com.jams.relicforge.core.gore.GoreSetting gore() {
+        try {
+            return GORE.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return com.jams.relicforge.core.gore.GoreSetting.FULL;
         }
     }
 
