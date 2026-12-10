@@ -136,6 +136,7 @@ public final class GoreEvents {
         if (r != null) {
             applyEffects(m, r);
             Dazed.update(m);
+            GoreBehaviour.update(m);
             m.refreshDimensions();
         }
     }
@@ -239,6 +240,7 @@ public final class GoreEvents {
         letGo(e, plan, before, l.state);
         applyEffects(e, l);
         Dazed.update(e);
+        GoreBehaviour.update(e);
         e.refreshDimensions();
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
     }
