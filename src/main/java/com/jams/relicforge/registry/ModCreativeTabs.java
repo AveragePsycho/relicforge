@@ -29,7 +29,7 @@ public final class ModCreativeTabs {
             ModItems.MEGALODON_JAW, ModItems.MUTANT_CARAPACE, ModItems.MUTANT_HEART);
 
     /** The mod's spawn eggs: in its own tab and in vanilla's Spawn Eggs tab (ModTabContents). */
-    static final java.util.List<RegistryObject<? extends net.minecraft.world.item.Item>> SPAWN_EGGS = java.util.List.of(
+    public static final java.util.List<RegistryObject<? extends net.minecraft.world.item.Item>> SPAWN_EGGS = java.util.List.of(
             ModItems.FACSIMILE_SPAWN_EGG, ModItems.SUNKEN_FACSIMILE_SPAWN_EGG, ModItems.WINGED_FACSIMILE_SPAWN_EGG,
             ModItems.MIMIC_FACSIMILE_SPAWN_EGG, ModItems.MUTANT_FACSIMILE_SPAWN_EGG, ModItems.DEPARTMENT_HEAD_SPAWN_EGG,
             ModItems.BLIGHT_TENDER_SPAWN_EGG, ModItems.BLIGHT_CONSTRUCT_SPAWN_EGG, ModItems.BLIGHT_SENTRY_SPAWN_EGG,
@@ -47,103 +47,7 @@ public final class ModCreativeTabs {
             .withTabsBefore(CreativeModeTabs.COMBAT)
             .icon(() -> RelicNbt.toStack(RelicContent.generator().generate(Rarity.FABLED, 1L, Set.of())))
             .displayItems((parameters, output) -> {
-                // The workshop: the guide, the Hearth and its five stations, then the smith's tools.
-                output.accept(ModItems.SMITHS_GUIDE.get());
-                output.accept(ModItems.RELIC_FORGE.get());
-                output.accept(ModItems.BELLOWS_FURNACE.get());
-                output.accept(ModItems.FORGE_ANVIL.get());
-                output.accept(ModItems.RESONANCE_ALTAR.get());
-                output.accept(ModItems.QUENCH_TROUGH.get());
-                output.accept(ModItems.SOUL_FONT.get());
-                output.accept(ModItems.GRINDSTONE_MILL.get());
-                output.accept(ModItems.ARMOURERS_STAND.get());
-                output.accept(ModItems.BALANCE_BEAM.get());
-                output.accept(ModItems.LATHE.get());
-                output.accept(ModItems.STITCHING_FRAME.get());
-                output.accept(ModItems.FITTERS_BENCH.get());
-                output.accept(ModItems.JEWELLERS_BENCH.get());
-                output.accept(ModItems.WIRE_BENCH.get());
-                output.accept(ModItems.INLAY_BENCH.get());
-                output.accept(ModItems.FORGE_SHELF.get());
-                output.accept(ModItems.SMITHS_SQUARE.get());
-                output.accept(ModItems.CASTING_TABLE.get());
-                output.accept(ModItems.PATTERN_BENCH.get());
-                output.accept(com.jams.relicforge.item.MatrixItem.create(com.jams.relicforge.core.workshop.Matrix.BLANK));
-                for (String l : com.jams.relicforge.core.workshop.Matrix.LEANS) {
-                    output.accept(com.jams.relicforge.item.MatrixItem.create(l));
-                    output.accept(com.jams.relicforge.item.MatrixPatternItem.create(l));
-                }
-                output.accept(ModItems.FORGE_CHIMNEY.get());
-                output.accept(ModItems.HAMMER_RACK.get());
-                output.accept(ModItems.STATION_BRACE.get());
-                output.accept(ModItems.KILN_DRAIN.get());
-                output.accept(ModItems.KILN_TANK.get());
-                output.accept(ModItems.FAUCET.get());
-                output.accept(ModItems.POUR_CHANNEL.get());
-                output.accept(ModItems.OUTPUT_SPOUT.get());
-                output.accept(ModItems.KILN_DUCT.get());
-                output.accept(ModItems.CASTING_BASIN.get());
-                output.accept(ModItems.INGOT_MOLD.get());
-                output.accept(com.jams.relicforge.item.PartMoldItem.create(com.jams.relicforge.item.PartMoldItem.SHOT, 0));
-                output.accept(ModItems.ANVIL_BED.get());
-                output.accept(ModItems.AXLE_FRAME.get());
-                output.accept(ModItems.PLANISHING_FLOOR.get());
-                output.accept(ModItems.BEAM_SPAN.get());
-                output.accept(ModItems.LATHE_BED.get());
-                output.accept(ModItems.FRAME_RAIL.get());
-                output.accept(ModItems.BENCH_SECTION.get());
-                output.accept(ModItems.LAPIDARY_BOARD.get());
-                output.accept(ModItems.DRAW_RUN.get());
-                output.accept(ModItems.INLAY_DESK.get());
-                output.accept(ModItems.FONT_RIM.get());
-                output.accept(ModItems.CIRCLE_FLOOR.get());
-                StationPartBlocks.ITEMS.values().forEach(i -> output.accept(i.get()));
-                output.accept(ModItems.FORGE_TONGS.get());
-                output.accept(ModItems.FORGE_FLUX.get());
-                output.accept(ModItems.PHOENIX_CINDER.get());
-                // Sundries (design v2.1): a Mainspring of each rank, then the set pieces at their least rank.
-                for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) output.accept(com.jams.relicforge.sundry.MainspringItem.of(r));
-                for (var sp : com.jams.relicforge.sundry.Sundries.setPieces().values()) {
-                    try {
-                        output.accept(com.jams.relicforge.sundry.SundryNbt.toStack(com.jams.relicforge.sundry.Sundries.roller()
-                                .setPiece(sp, sp.minRarity(), 1L, com.jams.relicforge.core.artifact.Quality.PLAIN)));
-                    } catch (RuntimeException e) {
-                        // a datapack's piece that doesn't build is left out of the tab
-                    }
-                }
-                for (var base : com.jams.relicforge.core.workshop.Blueprints.drawable(RelicContent.artifacts(), null)) {
-                    output.accept(com.jams.relicforge.item.BlueprintItem.create(base.id()));
-                }
-                output.accept(ModItems.POCKET_SEAM.get());
-                output.accept(ModItems.RESONANT_POCKET_SEAM.get());
-                // The alchemy lab: the Athanor and its four stations, then sample brews and the tonic.
-                output.accept(ModItems.ATHANOR.get());
-                output.accept(ModItems.MORTAR.get());
-                output.accept(ModItems.CRUCIBLE.get());
-                output.accept(ModItems.ALEMBIC.get());
-                output.accept(ModItems.SEALING_BENCH.get());
-                for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
-                    output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
-                }
-                output.accept(ModItems.ASSIMILATION_TONIC.get());
-                // Runeworks' ore states, shown as iron.
-                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.GRIT.get(), "minecraft:iron_ingot", 1));
-                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.WASHED_GRIT.get(), "minecraft:iron_ingot", 1));
-                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.SLURRY.get(), "minecraft:iron_ingot", 1));
-                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.DUST.get(), "minecraft:iron_ingot", 1));
-                output.accept(com.jams.relicforge.item.GritItem.of(ModItems.PURE_DUST.get(), "minecraft:iron_ingot", 1));
-                output.accept(ModItems.RUBBING.get());
-                output.accept(ModItems.WRIT_STENCIL.get());
-                output.accept(ModItems.WRIT_LEAF.get());
-                output.accept(ModItems.BEARING.get());
-                // Looking-Glass: a trapped reflection, shown holding a Wither.
-                output.accept(com.jams.relicforge.glass.TrappedReflectionItem.of(new com.jams.relicforge.core.glass.GlassCollection.Trophy(
-                        "item", "minecraft:wither", "entity.minecraft.wither", false, "", true)));
-                for (String metal : java.util.List.of("minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:netherite_ingot"))
-                    output.accept(com.jams.relicforge.item.EmblemBlankItem.of(metal));
-                for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
-                    output.accept(RelicShardItem.create(rarity, Set.of(), 1));
-                }
+                workshop(output);
                 // What Facsimiles and Mutants leave, and the effigy that calls a Mutant.
                 output.accept(ModItems.FACSIMILE_REMAINS.get());
                 for (var part : FACSIMILE_PARTS) output.accept(part.get());
@@ -285,6 +189,8 @@ public final class ModCreativeTabs {
             .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BLADE)))
             .displayItems((parameters, output) -> {
                 var gen = RelicContent.artifactGenerator();
+                // Test pieces (Jams 2026-12-10): forged pieces with workmanship for the Assembly Bench, frames, ready builds.
+                com.jams.relicforge.artifact.ForgedSamples.accept(output::accept);
                 for (var part : FACSIMILE_PARTS) output.accept(part.get());
                 output.accept(ModItems.BLIGHT_ICHOR.get());
                 // rf270: one stone of every sigil, at Rare (a twist) and Mythic (two), plain ones then Blighted.
@@ -335,4 +241,109 @@ public final class ModCreativeTabs {
                 DecorBlocks.ITEMS.values().forEach(i -> output.accept(i.get()));
             })
             .build());
+
+    /**
+     * The workshop's items in the Relics tab: the guide, every station and part, the smith's tools, molds, matrices,
+     * Blueprints, the alchemy lab and its sample brews, ore states, Emblem blanks and shards. Also what the testbench
+     * stocks its workshop chests with (testbench.Testbench), so they never fall behind the tab.
+     */
+    public static void workshop(CreativeModeTab.Output output) {
+        // The workshop: the guide, the Hearth and its five stations, then the smith's tools.
+        output.accept(ModItems.SMITHS_GUIDE.get());
+        output.accept(ModItems.RELIC_FORGE.get());
+        output.accept(ModItems.BELLOWS_FURNACE.get());
+        output.accept(ModItems.FORGE_ANVIL.get());
+        output.accept(ModItems.RESONANCE_ALTAR.get());
+        output.accept(ModItems.QUENCH_TROUGH.get());
+        output.accept(ModItems.SOUL_FONT.get());
+        output.accept(ModItems.GRINDSTONE_MILL.get());
+        output.accept(ModItems.ARMOURERS_STAND.get());
+        output.accept(ModItems.BALANCE_BEAM.get());
+        output.accept(ModItems.LATHE.get());
+        output.accept(ModItems.STITCHING_FRAME.get());
+        output.accept(ModItems.FITTERS_BENCH.get());
+        output.accept(ModItems.JEWELLERS_BENCH.get());
+        output.accept(ModItems.WIRE_BENCH.get());
+        output.accept(ModItems.INLAY_BENCH.get());
+        output.accept(ModItems.FORGE_SHELF.get());
+        output.accept(ModItems.SMITHS_SQUARE.get());
+        output.accept(ModItems.CASTING_TABLE.get());
+        output.accept(ModItems.PATTERN_BENCH.get());
+        output.accept(com.jams.relicforge.item.MatrixItem.create(com.jams.relicforge.core.workshop.Matrix.BLANK));
+        for (String l : com.jams.relicforge.core.workshop.Matrix.LEANS) {
+            output.accept(com.jams.relicforge.item.MatrixItem.create(l));
+            output.accept(com.jams.relicforge.item.MatrixPatternItem.create(l));
+        }
+        output.accept(ModItems.FORGE_CHIMNEY.get());
+        output.accept(ModItems.HAMMER_RACK.get());
+        output.accept(ModItems.STATION_BRACE.get());
+        output.accept(ModItems.KILN_DRAIN.get());
+        output.accept(ModItems.KILN_TANK.get());
+        output.accept(ModItems.FAUCET.get());
+        output.accept(ModItems.POUR_CHANNEL.get());
+        output.accept(ModItems.OUTPUT_SPOUT.get());
+        output.accept(ModItems.KILN_DUCT.get());
+        output.accept(ModItems.CASTING_BASIN.get());
+        output.accept(ModItems.INGOT_MOLD.get());
+        output.accept(com.jams.relicforge.item.PartMoldItem.create(com.jams.relicforge.item.PartMoldItem.SHOT, 0));
+        output.accept(ModItems.ANVIL_BED.get());
+        output.accept(ModItems.AXLE_FRAME.get());
+        output.accept(ModItems.PLANISHING_FLOOR.get());
+        output.accept(ModItems.BEAM_SPAN.get());
+        output.accept(ModItems.LATHE_BED.get());
+        output.accept(ModItems.FRAME_RAIL.get());
+        output.accept(ModItems.BENCH_SECTION.get());
+        output.accept(ModItems.LAPIDARY_BOARD.get());
+        output.accept(ModItems.DRAW_RUN.get());
+        output.accept(ModItems.INLAY_DESK.get());
+        output.accept(ModItems.FONT_RIM.get());
+        output.accept(ModItems.CIRCLE_FLOOR.get());
+        StationPartBlocks.ITEMS.values().forEach(i -> output.accept(i.get()));
+        output.accept(ModItems.FORGE_TONGS.get());
+        output.accept(ModItems.FORGE_FLUX.get());
+        output.accept(ModItems.PHOENIX_CINDER.get());
+        // Sundries (design v2.1): a Mainspring of each rank, then the set pieces at their least rank.
+        for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) output.accept(com.jams.relicforge.sundry.MainspringItem.of(r));
+        for (var sp : com.jams.relicforge.sundry.Sundries.setPieces().values()) {
+            try {
+                output.accept(com.jams.relicforge.sundry.SundryNbt.toStack(com.jams.relicforge.sundry.Sundries.roller()
+                        .setPiece(sp, sp.minRarity(), 1L, com.jams.relicforge.core.artifact.Quality.PLAIN)));
+            } catch (RuntimeException e) {
+                // a datapack's piece that doesn't build is left out of the tab
+            }
+        }
+        for (var base : com.jams.relicforge.core.workshop.Blueprints.drawable(RelicContent.artifacts(), null)) {
+            output.accept(com.jams.relicforge.item.BlueprintItem.create(base.id()));
+        }
+        output.accept(ModItems.POCKET_SEAM.get());
+        output.accept(ModItems.RESONANT_POCKET_SEAM.get());
+        // The alchemy lab: the Athanor and its four stations, then sample brews and the tonic.
+        output.accept(ModItems.ATHANOR.get());
+        output.accept(ModItems.MORTAR.get());
+        output.accept(ModItems.CRUCIBLE.get());
+        output.accept(ModItems.ALEMBIC.get());
+        output.accept(ModItems.SEALING_BENCH.get());
+        for (com.jams.relicforge.core.alchemy.Brew b : com.jams.relicforge.core.alchemy.SampleBrews.all()) {
+            output.accept(com.jams.relicforge.item.FlaskItem.of(b, 0));
+        }
+        output.accept(ModItems.ASSIMILATION_TONIC.get());
+        // Runeworks' ore states, shown as iron.
+        output.accept(com.jams.relicforge.item.GritItem.of(ModItems.GRIT.get(), "minecraft:iron_ingot", 1));
+        output.accept(com.jams.relicforge.item.GritItem.of(ModItems.WASHED_GRIT.get(), "minecraft:iron_ingot", 1));
+        output.accept(com.jams.relicforge.item.GritItem.of(ModItems.SLURRY.get(), "minecraft:iron_ingot", 1));
+        output.accept(com.jams.relicforge.item.GritItem.of(ModItems.DUST.get(), "minecraft:iron_ingot", 1));
+        output.accept(com.jams.relicforge.item.GritItem.of(ModItems.PURE_DUST.get(), "minecraft:iron_ingot", 1));
+        output.accept(ModItems.RUBBING.get());
+        output.accept(ModItems.WRIT_STENCIL.get());
+        output.accept(ModItems.WRIT_LEAF.get());
+        output.accept(ModItems.BEARING.get());
+        // Looking-Glass: a trapped reflection, shown holding a Wither.
+        output.accept(com.jams.relicforge.glass.TrappedReflectionItem.of(new com.jams.relicforge.core.glass.GlassCollection.Trophy(
+                "item", "minecraft:wither", "entity.minecraft.wither", false, "", true)));
+        for (String metal : java.util.List.of("minecraft:gold_ingot", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:netherite_ingot"))
+            output.accept(com.jams.relicforge.item.EmblemBlankItem.of(metal));
+        for (Rarity rarity : new Rarity[]{Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE}) {
+            output.accept(RelicShardItem.create(rarity, Set.of(), 1));
+        }
+    }
 }

@@ -15269,3 +15269,29 @@ its Stacks wing, so an entrance is only a door, its tells and its recorded box.
   its site the next time its ground loads; its waymarks go up again. V5 isn't retrofitted (new builds only).
 - Previews: `tools/vault_entrances/` (sheet.py, `VANILLA=` unzipped client-extra.jar);
   `/mnt/project-files/vault-dungeons/entrances-2026-12-10/`. Tests: `EntranceShapesTest`.
+
+## Testbench command (2026-12-10, Jams; not playtested)
+
+`/relicforge testbench` (op 2) lays a 64 x 61 plaza round the player and stands them at its store facing the stations.
+`testbench mobs` refills its yard, `testbench stock` its chests (the last bench in that dimension since the server
+started).
+
+- Layout is `core.testbench.TestbenchPlan` (pure): every station in `StationViewer.STATIONS` but the kiln, built as the
+  guide's own Resonant example (`StationViewer.example(s, 2)` + `placed`), so a new station or part appears with no
+  edit here; the Attunement Circle gets a ring of standing stones. The kiln is `FoundryBuild` on obsidian with two Kiln
+  Bellows on its north wall and a 4-high chimney (level 5). Also the alchemy lab (Resonant), a vanilla corner
+  (Reheating Forge, Pattern Bench, crafting/smithing/enchanting tables, anvil, cauldron, brewing stand) and, with
+  Create, a Mana Brazier under a Basin. Obsidian floor (Resonant footing), crying obsidian lights.
+- `testbench.Testbench` places it (every block first, then joins via `updateFromNeighbourShapes`), reads every core
+  with `Stations.read` and reports any below its level, plus block ids not registered.
+- Store: 24 double chests, one shelf each in order: the Relics tab's workshop items (`ModCreativeTabs.workshop`, now a
+  method), metals and fuel, every artifact material's item and every reagent's item (data), shards and sample relics,
+  Assemblies (`workshop.SampleAssemblies`: a finished piece of each family, empty frames, a component of every kind,
+  shape and mount, part molds, cast shot), every enchanted book at max level, gore weapons + forged weapons of every
+  kind, spawn eggs, and Create's parts when Create is installed.
+- Mob yard (roofed, so undead don't burn): a hostile pen, a passive pen (horses saddled and armoured, llamas in decor)
+  and ~26 no-AI dummies of every body plan (Facsimile kinds, Mutant, Tender, vanilla). Mobs carry tag
+  `relicforge_testbench`.
+- Tests: `TestbenchPlanTest` (fits, every station at level 5, no overlaps, every relicforge block exists) and
+  GameTest `TestbenchGameTests` (builds it in `structures/testbench_empty.nbt`, 64x16x72, from
+  `tools/gen_gametest_plot.py`).

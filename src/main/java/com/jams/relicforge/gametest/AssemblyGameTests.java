@@ -4,22 +4,10 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.assembly.Assembly;
 import com.jams.relicforge.core.assembly.AssemblyCompiler;
-import com.jams.relicforge.core.assembly.EnchantSeat;
-import com.jams.relicforge.core.assembly.Family;
-import com.jams.relicforge.core.assembly.FrameSize;
-import com.jams.relicforge.core.assembly.GunState;
-import com.jams.relicforge.core.assembly.Mount;
-import com.jams.relicforge.core.assembly.Part;
-import com.jams.relicforge.core.assembly.PartKind;
-import com.jams.relicforge.core.assembly.Rigs;
-import com.jams.relicforge.core.assembly.Seat;
-import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.gun.GunService;
 import com.jams.relicforge.gun.RigService;
 import com.jams.relicforge.network.GunInputPacket;
-import com.jams.relicforge.registry.ModItems;
-import com.jams.relicforge.workshop.Frames;
-import com.jams.relicforge.workshop.RigStacks;
+import com.jams.relicforge.workshop.SampleAssemblies;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -49,10 +37,6 @@ public final class AssemblyGameTests {
 
     private static void check(GameTestHelper t, boolean ok, String what) {
         if (!ok) t.fail(what);
-    }
-
-    private static Part part(PartKind k, String variant, Mount m) {
-        return Part.of(k, variant, m, "minecraft:iron_ingot", 0.9, 3).seated(Seat.SNUG);
     }
 
     /** A dummy at x 6, and a smith at x 2 facing it, holding {@code stack}. */
@@ -85,18 +69,9 @@ public final class AssemblyGameTests {
     /** Lockwork: a plain semi-auto rifle, loaded, fired at the dummy, hurts it. */
     @GameTest(template = PLOT, timeoutTicks = 100)
     public static void aLockworkRifleShootsTheDummy(GameTestHelper t) {
-        Mount m = Mount.STANDARD;
-        Assembly a = Assembly.frame(Family.LOCKWORK, FrameSize.STANDARD, Rarity.RARE, "minecraft:iron_ingot", 0.9)
-                .with("chamber", part(PartKind.CHAMBER, "plain", m)).with("lock", part(PartKind.LOCK, "semi", m))
-                .with("feed", part(PartKind.FEED, "box", m)).with("grip", part(PartKind.GRIP, "plain", m))
-                .with("barrel", part(PartKind.BARREL, "standard", m)).with("stock", part(PartKind.STOCK, "full", m));
+        Assembly a = SampleAssemblies.rifle();
         check(t, AssemblyCompiler.compile(a).ready(), "the rifle is whole");
-        ItemStack gun = new ItemStack(ModItems.artifact(ArtifactKind.LOCKWORK));
-        Frames.write(gun, a);
-        GunState s = new GunState();
-        s.rounds = 10;
-        s.metal = "iron";
-        gun.getOrCreateTag().putString(GunService.STATE, s.encode());
+        ItemStack gun = SampleAssemblies.frame(ArtifactKind.LOCKWORK, a, "iron", 10);
         LivingEntity target = dummy(t);
         ServerPlayer p = smith(t, gun);
         float before = target.getHealth();
@@ -113,17 +88,9 @@ public final class AssemblyGameTests {
     /** Bellows: a tank of lava held open on the dummy sets it burning. */
     @GameTest(template = PLOT, timeoutTicks = 100)
     public static void aBellowsSprayerBurnsTheDummy(GameTestHelper t) {
-        Mount m = Mount.STANDARD;
-        Assembly a = Assembly.frame(Family.BELLOWS, FrameSize.STANDARD, Rarity.RARE, "minecraft:iron_ingot", 0.9)
-                .with("tank", part(PartKind.TANK, "standard", m)).with("pump", part(PartKind.PUMP, "hand", m))
-                .with("nozzle", part(PartKind.NOZZLE, "cone", m)).with("grip", part(PartKind.GRIP, "plain", m));
+        Assembly a = SampleAssemblies.sprayer();
         check(t, AssemblyCompiler.compile(a).ready(), "the sprayer is whole");
-        ItemStack bellows = new ItemStack(ModItems.artifact(ArtifactKind.BELLOWS));
-        Frames.write(bellows, a);
-        GunState s = new GunState();
-        s.rounds = 1000;
-        s.metal = "lava";
-        bellows.getOrCreateTag().putString(GunService.STATE, s.encode());
+        ItemStack bellows = SampleAssemblies.frame(ArtifactKind.BELLOWS, a, "lava", 1000);
         LivingEntity target = dummy(t);
         ServerPlayer p = smith(t, bellows);
         float before = target.getHealth();
@@ -138,11 +105,7 @@ public final class AssemblyGameTests {
     /** Drive: a chain held on the dummy grinds it. */
     @GameTest(template = PLOT, timeoutTicks = 100)
     public static void aChainDriveGrindsTheDummy(GameTestHelper t) {
-        Assembly a = Rigs.bare(Family.DRIVE, Rarity.RARE, "minecraft:iron_ingot", 0.9)
-                .with("drive", part(PartKind.DRIVE, "chain", Mount.STANDARD));
-        ItemStack blade = new ItemStack(Items.IRON_SWORD);
-        blade.getOrCreateTag().putString(RigStacks.TAG, a.encode());
-        blade.getOrCreateTag().putString(RigStacks.RIG, AssemblyCompiler.compile(a).encode());
+        ItemStack blade = SampleAssemblies.rigged(new ItemStack(Items.IRON_SWORD), SampleAssemblies.chainDrive());
         LivingEntity target = dummy(t);
         // close enough to touch
         target.moveTo(t.absoluteVec(new Vec3(4.2, 2, 4.5)));
@@ -159,12 +122,7 @@ public final class AssemblyGameTests {
     /** Tool: Widen on an Efficiency seat mines the 3x3 round the struck block. */
     @GameTest(template = PLOT, timeoutTicks = 100)
     public static void aWidenedSeatMinesASquare(GameTestHelper t) {
-        Part seat = new Part(PartKind.SEAT, "enchant", Mount.STANDARD, EnchantSeat.material("minecraft:efficiency", 5), 0.9, 3,
-                java.util.List.of(), "", Seat.SNUG, false).cut(new com.jams.relicforge.core.assembly.Cut("widen", 1));
-        Assembly a = Rigs.bare(Family.TOOL, Rarity.RARE, "minecraft:iron_ingot", 0.9).with("seat", seat);
-        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
-        pick.getOrCreateTag().putString(RigStacks.TAG, a.encode());
-        pick.getOrCreateTag().putString(RigStacks.RIG, AssemblyCompiler.compile(a).encode());
+        ItemStack pick = SampleAssemblies.rigged(new ItemStack(Items.DIAMOND_PICKAXE), SampleAssemblies.widenedSeat());
         // a wall of stone across x 4, facing the smith
         for (int y = 2; y <= 4; y++) for (int z = 3; z <= 5; z++) t.setBlock(4, y, z, Blocks.STONE);
         ServerPlayer p = smith(t, pick);
