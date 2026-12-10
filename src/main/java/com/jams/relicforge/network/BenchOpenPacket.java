@@ -20,7 +20,7 @@ public record BenchOpenPacket(BlockPos pos, List<String> patterns, int clay) {
     }
 
     public static BenchOpenPacket decode(FriendlyByteBuf buf) {
-        return new BenchOpenPacket(buf.readBlockPos(), buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 128), b -> b.readUtf(64)),
+        return new BenchOpenPacket(buf.readBlockPos(), buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 512), b -> b.readUtf(64)),
                 buf.readVarInt());
     }
 

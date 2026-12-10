@@ -296,4 +296,47 @@ class AssembliesCoreTest {
                             "no model for " + k.id() + " " + v.id() + " " + mt.id());
         }
     }
+
+    @Test
+    void seatingGesturesReplayAndAPerfectHandSeatsSnug() {
+        for (Gesture g : Gesture.values()) {
+            for (long seed = 1; seed < 20; seed++) {
+                SeatGame.Result r = SeatGame.replay(g, seed, 1.0, SeatGame.ideal(g, seed));
+                assertEquals(Seat.SNUG, r.seat(), g + " seed " + seed + " scored " + r.score());
+                // the same log always gives the same score
+                assertEquals(r.score(), SeatGame.replay(g, seed, 1.0, SeatGame.ideal(g, seed)).score(), 1e-12);
+            }
+        }
+        // a thread spun too fast cross-threads
+        List<SeatGame.Sample> fast = new java.util.ArrayList<>();
+        for (int t = 0; t < 6; t++) fast.add(new SeatGame.Sample(160, true));
+        fast.add(new SeatGame.Sample(0, false));
+        SeatGame.Result r = SeatGame.replay(Gesture.THREAD, 3, 1.0, fast);
+        assertTrue(r.crossed());
+        assertNotEquals(Seat.SNUG, r.seat());
+        // a press let go early is loose; held long past the stop it binds
+        SeatGame.Setup set = SeatGame.Setup.of(5);
+        List<SeatGame.Sample> early = new java.util.ArrayList<>();
+        for (int t = 0; t < set.bottom() / 3; t++) early.add(new SeatGame.Sample(0, true));
+        early.add(new SeatGame.Sample(0, false));
+        assertEquals(Seat.LOOSE, SeatGame.replay(Gesture.PRESS, 5, 1.0, early).seat());
+        // nothing done is nothing seated well
+        assertEquals(0, SeatGame.replay(Gesture.PIN, 5, 1.0, List.of()).score());
+        // samples round-trip through the packet's ints
+        for (int turn : new int[]{-300, -1, 0, 1, 250})
+            for (boolean d : new boolean[]{false, true})
+                assertEquals(new SeatGame.Sample(turn, d), SeatGame.Sample.decode(new SeatGame.Sample(turn, d).encode()));
+    }
+
+    @Test
+    void aSeatLeansAFittingAndKeepsThroughItsForm() {
+        Fitting f = new Fitting(FittingSlot.GUARD, "minecraft:iron_ingot", "", 0.8, "swept", "Ash");
+        assertEquals(0.8, f.seated(), 1e-9, "never benched: all of it");
+        Fitting loose = f.seatedAs(Seat.LOOSE);
+        assertTrue(loose.seated() < f.seated());
+        assertEquals(loose, Fitting.decode(loose.encode()));
+        assertNull(loose.worn().seat(), "a fitting taken off has no seat until seated again");
+        assertEquals(Gesture.PEEN, SeatGame.of(FittingSlot.POMMEL));
+        assertEquals(Gesture.SET, SeatGame.of(FittingSlot.GEM));
+    }
 }

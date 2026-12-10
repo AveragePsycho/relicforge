@@ -375,7 +375,10 @@ public final class Stations {
             case "lathe" -> s.is(Blocks.BARREL) ? "tool_rest" : s.is(Blocks.STONECUTTER) ? "flywheel"
                     : s.is(BlockTags.WOODEN_PRESSURE_PLATES) ? "treadle" : flowing ? "water_wheel" : null;
             case "stitching_frame" -> s.is(BlockTags.WOOL) ? "spool_rack" : s.is(Blocks.LOOM) ? "loom" : null;
-            case "fitters_bench" -> s.is(BlockTags.ANVIL) ? "vise" : null;
+            // Assemblies: a comparator's dial is the strain gauge, a barrel a parts rack, a target the test butt, a sea
+            // lantern the rune lamp.
+            case "fitters_bench" -> s.is(BlockTags.ANVIL) ? "vise" : s.is(Blocks.COMPARATOR) ? "strain_gauge"
+                    : s.is(Blocks.BARREL) ? "parts_rack" : s.is(Blocks.TARGET) ? "test_butt" : s.is(Blocks.SEA_LANTERN) ? "rune_lamp" : null;
             case "soul_font" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.SOUL_LANTERN) ? "soul_lantern" : null;
             case "resonance_altar" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.AMETHYST_CLUSTER) ? "amethyst" : null;
             // The relic thread's benches (E8). The angle plate is a daylight detector's dial.

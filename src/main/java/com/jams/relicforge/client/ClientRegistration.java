@@ -63,6 +63,7 @@ public final class ClientRegistration {
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
         // rf750 (forging rework): what the shelves, casting tables and Soul Fonts hold.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SHELF.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.PARTS_RACK.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         // Plan 01 (living blocks): moving parts of the workshop's blocks (the part blocks and the station cores).
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.LIVING.get(), com.jams.relicforge.client.living.LivingRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.FOLD_MEMBRANE.get(), FoldMembraneRenderer::new);

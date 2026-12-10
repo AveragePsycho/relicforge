@@ -41,6 +41,10 @@ public final class ModBlockEntities {
 
     // rf750 (forging rework): stations and parts that hold items.
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.PartsRackBlockEntity>> PARTS_RACK =
+            BLOCK_ENTITIES.register("parts_rack", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.PartsRackBlockEntity::new,
+                    StationPartBlocks.BLOCKS.get("parts_rack").get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.ShelfBlockEntity>> SHELF =
             BLOCK_ENTITIES.register("forge_shelf", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.ShelfBlockEntity::new,
                     ModBlocks.SHELF.get()).build(null));

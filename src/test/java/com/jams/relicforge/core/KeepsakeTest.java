@@ -84,6 +84,7 @@ class KeepsakeTest {
     }
 
     private static final java.util.Set<String> STATION_PARTS = java.util.Set.of(
+            "strain_gauge", "parts_rack", "test_butt", "rune_lamp", // Assemblies step 3: the Assembly Bench's parts
             "anvil_horn", "hardy_tool", "forge_brazier", "slack_tub", "oil_cask", "ice_chest", "quench_hoist",
             "grinding_wheel", "treadle", "drip_cooler", "water_wheel", "flat_stake", "dome_stake", "edge_stake",
             "rivet_set", "counterweight", "beam_lantern", "tool_rest", "flywheel", "spool_rack", "frame_loom",

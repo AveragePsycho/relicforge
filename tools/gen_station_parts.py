@@ -406,6 +406,45 @@ part('vise', 'bench_vise', 'Bench Vise', tex('iron', 'dark', 'face', 'log', 'log
     box((0, 6, 7.25), (1.5, 6.75, 8.75), 'iron'), box((0, 13.25, 7.25), (1.5, 14, 8.75), 'iron'),
 ], [I('anvil'), I('iron_ingot')], sound='METAL')
 
+# The Assembly Bench's (Assemblies step 3): a strain gauge bolted on, and in its room a parts rack, a test butt and
+# a rune lamp.
+part('strain_gauge', 'strain_gauge', 'Strain Gauge', tex('iron', 'dark', 'brass', 'paper', 'ink'), [
+    box((4, 0, 5), (12, 2, 11), 'dark'),                                                    # the foot
+    box((7, 2, 7), (9, 6, 9), 'iron'),                                                      # the post
+    box((3.5, 6, 6.5), (12.5, 15, 9.5), 'brass'),                                           # the case
+    box((4.5, 7, 6.25), (11.5, 14, 6.5), 'paper', faces=('north',)),                        # the dial face
+    box((7.5, 10, 6), (8.5, 13.5, 6.25), 'ink', faces=('north', 'south', 'east', 'west')),  # the needle
+    box((7, 9.5, 5.75), (9, 10.5, 6.25), 'dark'),
+    box((4, 15, 7.25), (12, 15.75, 8.75), 'iron'),                                          # the spring housing
+], [I('comparator'), I('iron_ingot')], sound='METAL')
+
+part('parts_rack', 'parts_rack', 'Parts Rack', tex('planks', 'iron', 'dark', 'brass', 'log'), [
+    box((1, 0, 12), (15, 16, 14), 'planks'),                                                # the board
+    box((1, 0, 10), (15, 1.5, 14), 'log'),                                                  # the foot rail
+    box((2.5, 13, 9), (3.5, 14, 12), 'iron'), box((7.5, 13, 9), (8.5, 14, 12), 'iron'),     # pegs
+    box((12.5, 13, 9), (13.5, 14, 12), 'iron'), box((2.5, 6, 9), (3.5, 7, 12), 'iron'),
+    box((12.5, 6, 9), (13.5, 7, 12), 'iron'),
+    box((7.5, 6, 9), (8.5, 7, 12), 'iron'),                                                 # (parts hang on the pegs: PartsRackBlock)
+    box((1, 15, 11), (15, 16, 12), 'brass'),                                                # the top rail
+], [I('barrel'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
+
+part('test_butt', 'test_butt', 'Test Butt', tex('sack', 'planks', 'dark', 'paper', 'ink'), [
+    box((1, 0, 4), (15, 4, 12), 'sack'), box((2, 4, 4.5), (14, 8, 11.5), 'sack'),           # sandbags
+    box((1.5, 8, 5), (14.5, 12, 11), 'sack'),
+    box((3, 12, 5.5), (13, 15, 10.5), 'planks'),                                            # the board on top
+    box((5, 8.5, 4.75), (11, 14.5, 5), 'paper', faces=('north',)),                          # the target sheet
+    box((7, 10.5, 4.5), (9, 12.5, 4.75), 'ink', faces=('north',)),
+], [I('target'), I('sand')], sound='WOOL', colour='WOOD', tool='axe')
+
+part('rune_lamp', 'rune_lamp', 'Rune Lamp', tex('brass', 'dark', 'glass', 'rune'), [
+    box((5, 0, 5), (11, 1, 11), 'dark'),                                                    # the base
+    box((7.25, 1, 7.25), (8.75, 3, 8.75), 'brass'),
+    box((5.5, 3, 5.5), (10.5, 10, 10.5), 'rune', shade=False),                              # the glowing rune plate
+    box((5, 3, 5), (11, 10, 11), 'glass'),                                                  # the lantern glass
+    box((4.75, 10, 4.75), (11.25, 11, 11.25), 'brass'),                                     # the cap
+    box((7.5, 11, 7.5), (8.5, 13, 8.5), 'brass'),
+], [I('sea_lantern'), I('amethyst_shard')], sound='GLASS', colour='COLOR_CYAN', light=13)
+
 # The Soul Font's.
 def flame(cx, cz, y, h=4.0, w=2.5):
     """A whole soul flame on two crossed planes over a wick, the animated texture shown in full (uv 0-16), not sliced."""
@@ -792,6 +831,8 @@ public final class StationPartBlocks {{
         BLOCKS.put(part, ModBlocks.BLOCKS.register(id, () -> {{
             BlockBehaviour.Properties props = BlockBehaviour.Properties.of().mapColor(colour)
                     .strength(1.5f, 4.0f).sound(sound).noOcclusion().lightLevel(s -> light);
+            // Assemblies step 3: the Parts Rack holds what hangs on it.
+            if ("parts_rack".equals(part)) return new com.jams.relicforge.block.forge.PartsRackBlock(props, shape, part);
             return living ? new LivingPartBlock(props, shape, part) : new StationPartBlock(props, shape, part);
         }}));
     }}

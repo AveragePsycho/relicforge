@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/rune_lamp"
+  },
+  "facing=east": {
+   "model": "relicforge:block/rune_lamp",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/rune_lamp",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/rune_lamp",
+   "y": 270
+  }
+ }
+}

@@ -43,6 +43,13 @@ public class HeldItemsRenderer<T extends HeldItemsBlockEntity> implements BlockE
                 pose.translate(0, (13 + 2.6) / 16.0, 0);
                 pose.mulPose(Axis.XP.rotationDegrees(90));
                 pose.scale(0.5f, 0.5f, 0.5f);
+            } else if (be instanceof com.jams.relicforge.block.forge.PartsRackBlockEntity) {
+                // Assemblies step 3: parts hang from the rack's six pegs (two rows of three), in front of its board.
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                double[] px = {3, 8, 13};
+                double[] py = {13.5, 6.5};
+                pose.translate((px[i % 3] - 8) / 16.0, (py[i / 3] - 2.2) / 16.0, (9 - 8) / 16.0);
+                pose.scale(0.32f, 0.32f, 0.32f);
             } else if (be instanceof ShelfBlockEntity) {
                 pose.translate((i - 1) * 0.3, 0.6 + (i % 2) * 0.0, 0.05);
                 pose.scale(0.35f, 0.35f, 0.35f);

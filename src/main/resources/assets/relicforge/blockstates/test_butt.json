@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/test_butt"
+  },
+  "facing=east": {
+   "model": "relicforge:block/test_butt",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/test_butt",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/test_butt",
+   "y": 270
+  }
+ }
+}
