@@ -165,7 +165,9 @@ class GoreLimbTest {
         s = LimbState.with(s, L_LEG, LimbState.BROKEN, WoundFamily.CRUSH, 0);
         e = LimbEffects.of(ZOMBIE, s);
         assertTrue(e.crawling());
-        assertEquals(0.2, e.speed(), 1e-9);
+        assertEquals(LimbEffects.CRAWL, e.speed(), 1e-9, "hauls itself by its arms at half pace");
+        long armless = LimbState.with(LimbState.with(s, R_ARM, LimbState.GONE, WoundFamily.CUT, 0), L_ARM, LimbState.BROKEN, WoundFamily.CUT, 0);
+        assertEquals(LimbEffects.SQUIRM, LimbEffects.of(ZOMBIE, armless).speed(), 1e-9);
         s = LimbState.with(LimbState.with(0, R_ARM, LimbState.GONE, WoundFamily.CUT, 0), L_ARM, LimbState.GONE, WoundFamily.CUT, 0);
         e = LimbEffects.of(SKELETON, s);
         assertEquals(0.35, e.attack(), 1e-9);

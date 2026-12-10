@@ -12,6 +12,9 @@ package com.jams.relicforge.core.gore;
  */
 public record LimbEffects(double speed, double attack, boolean canRanged, boolean dazed, boolean crawling) {
 
+    /** Speed with no legs to stand on: pulling itself by an arm (or a body with no arms), and with nothing to pull with. */
+    public static final double CRAWL = 0.5, SQUIRM = 0.2;
+
     public static final LimbEffects WHOLE = new LimbEffects(1, 1, true, false, false);
 
     static double score(int stage) {
@@ -41,7 +44,10 @@ public record LimbEffects(double speed, double attack, boolean canRanged, boolea
             // Many legs cover for each other: half of them whole is still a decent pace.
             if (legs.length > 2) s = Math.min(1, s * (1 + 0.15 * (legs.length - 2)));
             crawling = working == 0;
-            speed = crawling ? 0.2 : 0.3 + 0.7 * s;
+            // Jams 2026-12-10: a crawler hauling itself by its arms keeps about half its pace; with no arm left it only squirms.
+            boolean pulls = arms.length == 0;
+            for (int i : arms) pulls |= LimbState.stage(state, i) < LimbState.BROKEN;
+            speed = crawling ? (pulls ? CRAWL : SQUIRM) : 0.3 + 0.7 * s;
         }
         double attack = 1;
         boolean ranged = true;
