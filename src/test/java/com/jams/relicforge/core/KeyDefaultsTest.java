@@ -25,15 +25,22 @@ public class KeyDefaultsTest {
             Path.of("src/main/java/com/jams/relicforge/client/ModKeys.java"),
             Path.of("src/main/java/com/jams/relicforge/client/archivist/setpieces/SetPieceClientSetup.java"));
     private static final Pattern MAPPING = Pattern.compile(
-            "new KeyMapping\\(\"(key\\.relicforge\\.[a-z_]+)\",\\s*KeyConflictContext\\.([A-Z_]+),\\s*(?:InputConstants\\.Type\\.KEYSYM,\\s*GLFW\\.GLFW_KEY_([A-Z0-9_]+)|InputConstants\\.UNKNOWN)");
+            "new KeyMapping\\(\"(key\\.relicforge\\.[a-z_]+)\",\\s*KeyConflictContext\\.([A-Z_]+),\\s*(?:net\\.minecraftforge\\.client\\.settings\\.KeyModifier\\.([A-Z]+),\\s*)?(?:InputConstants\\.Type\\.KEYSYM,\\s*GLFW\\.GLFW_KEY_([A-Z0-9_]+)|InputConstants\\.UNKNOWN)");
 
-    record Mapping(String id, String context, String key) {}
+    record Mapping(String id, String context, String modifier, String key) {}
+
+    /**
+     * Assemblies step 4: a gun's keys (ModKeys.GUN) are live only with a gun in hand, and the radial (ModKeys.NOT_GUN)
+     * steps aside then, so those two may share a key; any other key still clashes with a gun's.
+     */
+    static final java.util.Set<String> GUN_KEYS = java.util.Set.of("key.relicforge.reload", "key.relicforge.fire_mode");
+    static final java.util.Set<String> YIELDS_TO_GUN = java.util.Set.of("key.relicforge.radial");
 
     static List<Mapping> mappings() throws IOException {
         List<Mapping> out = new ArrayList<>();
         for (Path p : SOURCES) {
             Matcher m = MAPPING.matcher(Files.readString(p));
-            while (m.find()) out.add(new Mapping(m.group(1), m.group(2), m.group(3)));
+            while (m.find()) out.add(new Mapping(m.group(1), m.group(2), m.group(3) == null ? "NONE" : m.group(3), m.group(4)));
         }
         return out;
     }
@@ -58,7 +65,8 @@ public class KeyDefaultsTest {
         for (int i = 0; i < all.size(); i++) {
             for (int j = i + 1; j < all.size(); j++) {
                 Mapping a = all.get(i), b = all.get(j);
-                if (a.key() != null && a.key().equals(b.key()) && overlap(a.context(), b.context()))
+                boolean apart = GUN_KEYS.contains(a.id()) && YIELDS_TO_GUN.contains(b.id()) || GUN_KEYS.contains(b.id()) && YIELDS_TO_GUN.contains(a.id());
+                if (a.key() != null && a.key().equals(b.key()) && a.modifier().equals(b.modifier()) && overlap(a.context(), b.context()) && !apart)
                     clashes.append(' ').append(a.id()).append('/').append(b.id()).append(" on ").append(a.key());
             }
         }

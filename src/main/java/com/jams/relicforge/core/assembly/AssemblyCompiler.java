@@ -30,8 +30,11 @@ public final class AssemblyCompiler {
         };
     }
 
-    /** Base cooling per tick (heat runs 0..1; at 1 the lock jams). */
-    public static final double COOL = 0.01;
+    /**
+     * Base cooling per tick (heat runs 0..1; at 1 the lock jams): a hot barrel takes about 12 s to cool, so a held auto
+     * lock seizes after some fifty rounds and a rotary after about ninety, while a magazine's worth never does.
+     */
+    public static final double COOL = 0.004;
 
     public static Profile compile(Assembly a) {
         Profile p = new Profile(a.family());

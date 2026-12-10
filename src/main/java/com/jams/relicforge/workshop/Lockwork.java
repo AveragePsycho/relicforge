@@ -57,6 +57,12 @@ public final class Lockwork {
         };
     }
 
+    /** A stable number for the piece (its genome's seed), so its shots are one relic's to the hit rules. */
+    public static long seed(ItemStack stack, net.minecraft.world.entity.Entity holder) {
+        ArtifactProfile p = ArtifactNbt.profile(stack);
+        return p != null ? p.genome().seed() : holder.getUUID().getMostSignificantBits() ^ 0x10C4_0000L;
+    }
+
     /** Keeps {@code a} on the stack and caches what it compiles to. */
     public static void write(ItemStack stack, Assembly a) {
         CompoundTag t = stack.getOrCreateTag();

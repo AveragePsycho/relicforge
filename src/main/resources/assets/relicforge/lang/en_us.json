@@ -16360,6 +16360,8 @@
   "pattern.relicforge.lockwork_compact": "Sidearm Frame",
   "pattern.relicforge.lockwork_standard": "Lockwork Frame",
   "pattern.relicforge.lockwork_heavy": "Heavy Frame",
+  "key.relicforge.reload": "Reload",
+  "key.relicforge.fire_mode": "Fire Selector",
   "assembly.relicforge.kind.chamber": "Chamber",
   "assembly.relicforge.kind.barrel": "Barrel",
   "assembly.relicforge.kind.lock": "Lock",
