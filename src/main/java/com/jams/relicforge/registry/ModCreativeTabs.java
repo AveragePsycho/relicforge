@@ -189,6 +189,8 @@ public final class ModCreativeTabs {
             .icon(() -> new net.minecraft.world.item.ItemStack(ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BLADE)))
             .displayItems((parameters, output) -> {
                 var gen = RelicContent.artifactGenerator();
+                // Test pieces (Jams 2026-12-10): forged pieces with workmanship for the Assembly Bench, frames, ready builds.
+                com.jams.relicforge.artifact.ForgedSamples.accept(output::accept);
                 for (var part : FACSIMILE_PARTS) output.accept(part.get());
                 output.accept(ModItems.BLIGHT_ICHOR.get());
                 // rf270: one stone of every sigil, at Rare (a twist) and Mythic (two), plain ones then Blighted.
