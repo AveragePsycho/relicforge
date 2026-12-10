@@ -53,6 +53,10 @@ public final class GoreBodies {
     public static void pre(RenderLivingEvent.Pre<?, ?> event) {
         showAll();
         LivingEntity e = event.getEntity();
+        current = null;
+        main = null;
+        GoreGait.POSED_NOW.clear();
+        LAYERED.clear();
         if (e instanceof Facsimile || !(e instanceof Mob)) return;
         Limbs l = Limbs.get(e);
         if (l == null || l.state() == 0) return;
@@ -60,6 +64,8 @@ public final class GoreBodies {
         long state = l.state();
         BodyPlan plan = l.plan();
         EntityModel<?> model = event.getRenderer().getModel();
+        current = e;
+        main = model;
         // The pose layers (GoreGait) move parts that the model's own animation never puts back (a head's roll, a
         // trunk's depth): the model's parts as they are now are put back after this creature, so the next one
         // drawn with the same model doesn't inherit them.
@@ -88,11 +94,35 @@ public final class GoreBodies {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void post(RenderLivingEvent.Post<?, ?> event) {
+        current = null;
+        main = null;
         // (Kept on the list: the Blight's Post may put a part back as it saw it after this; the next Pre shows it again.)
         for (ModelPart p : HIDDEN) p.skipDraw = false;
         unshorten();
         unpose();
         giveBack();
+    }
+
+    /** The wounded creature being drawn now and its renderer's own model (null between creatures). */
+    private static LivingEntity current;
+    private static EntityModel<?> main;
+    /** Layer models already given this creature's wounds this frame. */
+    private static final java.util.Set<EntityModel<?>> LAYERED = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /**
+     * A layer's own copy of the body (a sheep's wool, horse armour, a saddle), just posed by its setupAnim: it gets the
+     * body's wounds too (lost parts hidden or stubbed, wounded parts posed), put back after the creature like the body's.
+     * Called from the layer mixins; does nothing for an unwounded creature or a model that is the body itself.
+     */
+    public static void layer(EntityModel<?> model, net.minecraft.world.entity.Entity e, float age) {
+        if (e != current || model == null || model == main || !(e instanceof LivingEntity le) || model instanceof HumanoidModel<?>) return;
+        Limbs l = Limbs.get(le);
+        if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (LAYERED.add(model)) {
+            snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
+            anyModel(model, l.plan(), l.state());
+        }
+        GoreGait.poseParts(model, le, l, age - le.tickCount);
     }
 
     /** Parts' poses as they were before a gore pose took them: part, then x, y, z, xRot, yRot, zRot. */

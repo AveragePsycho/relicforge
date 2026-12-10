@@ -49,20 +49,22 @@ public final class GoreGait {
         float k = weight(l, e, age);
         GaitPick gait = GaitPick.of(plan, state);
         float phase = swing * 0.6662f;
+        float partial = age - e.tickCount;
+        float[] sw = GoreDangle.step(e, age, partial, phase, Math.min(1, amount));
+        float gain = Mth.lerp(k, 1, stride(plan, state));
         for (int i : plan.of(BodyPlan.Role.LEG)) {
             ModelPart leg = plan.limb(i).side() > 0 ? m.rightLeg : m.leftLeg;
             float out = plan.limb(i).side() > 0 ? 1 : -1;
             switch (LimbState.stage(state, i)) {
-                case LimbState.HURT -> leg.xRot *= 1 - 0.5f * k;
+                case LimbState.HURT -> leg.xRot *= gain * (1 - 0.5f * k);
                 case LimbState.BROKEN -> {
                     if (gait == GaitPick.CRAWL) break;
-                    // Dragged: held stiff behind, scraping.
-                    leg.xRot = Mth.lerp(k, leg.xRot, 0.35f + 0.05f * Mth.sin(age * 0.2f));
-                    leg.zRot = Mth.lerp(k, leg.zRot, 0.08f * out);
+                    // Dragged: hanging off the hip behind it, scraping, swinging with the body.
+                    leg.xRot = Mth.lerp(k, leg.xRot, 0.35f + 0.5f * sw[i * 4]);
+                    leg.zRot = Mth.lerp(k, leg.zRot, 0.08f * out + 0.4f * sw[i * 4 + 2]);
                 }
-                case LimbState.GONE -> leg.xRot = Mth.lerp(k, leg.xRot, -0.3f);
-                default -> {
-                }
+                case LimbState.GONE -> leg.xRot = Mth.lerp(k, leg.xRot, -0.3f + 0.5f * sw[i * 4]);
+                default -> leg.xRot = Mth.clamp(leg.xRot * gain, -1.3f, 1.3f);
             }
         }
         switch (gait) {
@@ -87,11 +89,20 @@ public final class GoreGait {
         for (int i : plan.of(BodyPlan.Role.HEAD)) {
             if (LimbState.stage(state, i) != LimbState.BROKEN) continue;
             // (Set, not added to: the animation never resets a head's roll, so adding spun it round.)
-            m.head.zRot = k * 0.35f * Mth.sin(age * 0.05f);
-            m.head.xRot += k * 0.3f;
+            m.head.zRot = k * (0.2f * Mth.sin(age * 0.05f) + 0.6f * sw[i * 4 + 2]);
+            m.head.xRot += k * (0.3f + 0.4f * sw[i * 4]);
             m.hat.copyFrom(m.head);
         }
-        arms(m, e, age, l, k, gait, phase);
+        arms(m, e, age, l, k, gait, phase, sw, gain);
+    }
+
+    /**
+     * How much bigger a wounded creature's strides are drawn: slowed by its legs (gore.GoreEvents' speed modifier),
+     * vanilla shrinks its walk to a shuffle with the speed; a limping creature should take full steps, just slower.
+     */
+    static float stride(BodyPlan plan, long state) {
+        double speed = com.jams.relicforge.core.gore.LimbEffects.of(plan, state).speed();
+        return (float) Mth.clamp(1 / Math.max(speed, 0.3), 1, 2.2);
     }
 
     /** After a subclass has posed the arms its own way (zombies, skeletons, piglins, drowned). */
@@ -99,10 +110,15 @@ public final class GoreGait {
         Limbs l = limbs(e);
         if (l == null) return;
         GaitPick gait = GaitPick.of(l.plan(), l.state());
-        arms(m, e, age, l, weight(l, e, age), gait, e.walkAnimation.position(age - e.tickCount) * 0.6662f);
+        float k = weight(l, e, age), partial = age - e.tickCount;
+        float phase = e.walkAnimation.position(partial) * 0.6662f;
+        // (Steps nothing new this frame: after() already did; the same swing comes back.)
+        float[] sw = GoreDangle.step(e, age, partial, phase, Math.min(1, e.walkAnimation.speed(partial)));
+        // (No stride gain here: after() already scaled the arms' swing, and these arms were posed again from it.)
+        arms(m, e, age, l, k, gait, phase, sw, 1);
     }
 
-    private static void arms(HumanoidModel<?> m, LivingEntity e, float age, Limbs l, float k, GaitPick gait, float phase) {
+    private static void arms(HumanoidModel<?> m, LivingEntity e, float age, Limbs l, float k, GaitPick gait, float phase, float[] sw, float gain) {
         BodyPlan plan = l.plan();
         long state = l.state();
         boolean crawl = gait == GaitPick.CRAWL || gait == GaitPick.FALLEN;
@@ -118,11 +134,15 @@ public final class GoreGait {
                 arm.zRot = Mth.lerp(k, arm.zRot, (right ? 0.15f : -0.15f));
             } else if (stage == LimbState.BROKEN) {
                 // Hanging dead from the shoulder, swinging with the body.
-                arm.xRot = Mth.lerp(k, arm.xRot, (crawl ? -0.2f : 0) + 0.15f * Mth.sin(age * 0.12f + i));
+                arm.xRot = Mth.lerp(k, arm.xRot, (crawl ? -0.2f : 0) + sw[i * 4]);
                 arm.yRot = Mth.lerp(k, arm.yRot, 0);
-                arm.zRot = Mth.lerp(k, arm.zRot, right ? 0.12f : -0.12f);
+                arm.zRot = Mth.lerp(k, arm.zRot, (right ? 0.12f : -0.12f) - sw[i * 4 + 2]);
             } else if (stage == LimbState.GONE) {
-                arm.xRot = Mth.lerp(k, arm.xRot, 0.1f * Mth.sin(age * 0.12f + i));
+                arm.xRot = Mth.lerp(k, arm.xRot, 0.6f * sw[i * 4]);
+                arm.zRot = Mth.lerp(k, arm.zRot, -0.5f * sw[i * 4 + 2]);
+            } else if (gain != 1 && !crawl && Math.abs(arm.xRot) < 1.2f) {
+                // A working arm swings with the fuller stride (not one held out, a zombie's or a bow's).
+                arm.xRot = Mth.clamp(arm.xRot * gain, -1.3f, 1.3f);
             }
         }
     }
@@ -161,6 +181,22 @@ public final class GoreGait {
         if (!(e instanceof net.minecraft.world.entity.Mob) || e instanceof com.jams.relicforge.entity.Facsimile) return;
         Limbs l = Limbs.get(e);
         if (l == null || l.state() == 0 || l.plan() == null) return;
+        poseParts(model, e, l, partial);
+        float age = e.tickCount + partial;
+        GaitPick gait = GaitPick.of(l.plan(), l.state());
+        lean(pose, l.plan(), l.state(), gait, weight(l, e, age), e.walkAnimation.position(partial) * 0.6662f,
+                Math.min(1, e.walkAnimation.speed(partial)), age);
+    }
+
+    /** Models posed this frame (cleared by GoreBodies at each creature): each is posed once, whichever hook gets there first. */
+    static final java.util.Set<EntityModel<?>> POSED_NOW = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Wounded legs, arms and head of any (non-humanoid) model take over from its own animation: the body's model, and
+     * any copy of it a layer draws (wool, horse armour, a saddle), so the copy never parts company with the body.
+     */
+    static void poseParts(EntityModel<?> model, LivingEntity e, Limbs l, float partial) {
+        if (!POSED_NOW.add(model)) return;
         BodyPlan plan = l.plan();
         long state = l.state();
         ModelAnatomy ma = ModelAnatomy.of(model);
@@ -171,6 +207,8 @@ public final class GoreGait {
         GaitPick gait = GaitPick.of(plan, state);
         float swing = e.walkAnimation.position(partial), amount = Math.min(1, e.walkAnimation.speed(partial));
         float phase = swing * 0.6662f;
+        float[] sw = GoreDangle.step(e, age, partial, phase, amount);
+        float gain = Mth.lerp(k, 1, stride(plan, state));
         boolean many = plan.kind() == BodyPlan.Kind.MANY_LEGGED;
         boolean down = gait == GaitPick.CRAWL || gait == GaitPick.FALLEN;
         int[] legs = plan.of(BodyPlan.Role.LEG);
@@ -181,27 +219,31 @@ public final class GoreGait {
             PartPose rest = leg.getInitialPose();
             int stage = LimbState.stage(state, i);
             boolean front = n < legs.length / 2;
+            float dx = sw[i * 4], dz = sw[i * 4 + 2];
             if (many) {
-                // A spider's legs reach out sideways: a broken one curls under and stops stepping; a lost one is a stub held still.
+                // A spider's legs reach out sideways: a broken one curls under and drags, swinging with the body; a lost one is a stub.
                 if (stage == LimbState.BROKEN) {
-                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot);
-                    leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot * 1.6f + 0.05f * Mth.sin(age * 0.3f + n));
+                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot + 0.6f * dx);
+                    leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot * 1.6f + 0.4f * dz);
                 } else if (stage == LimbState.GONE) {
-                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot);
+                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot + 0.3f * dx);
                     leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot);
-                } else if (stage == LimbState.HURT) {
-                    leg.yRot = Mth.lerp(0.5f * k, leg.yRot, rest.yRot);
+                } else {
+                    // Working legs step wider to make up for the lost ones.
+                    leg.yRot = rest.yRot + (leg.yRot - rest.yRot) * gain * (stage == LimbState.HURT ? 0.5f : 1);
+                    leg.zRot = rest.zRot + (leg.zRot - rest.zRot) * gain;
                 }
                 continue;
             }
             switch (stage) {
-                case LimbState.HURT -> leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (leg.xRot - rest.xRot) * 0.5f);
+                case LimbState.HURT -> leg.xRot = rest.xRot + (leg.xRot - rest.xRot) * gain * (1 - 0.5f * k);
                 case LimbState.BROKEN -> {
-                    // Folded under when it's down, else held stiff and trailing (a front leg dragged back, a hind one out behind).
-                    float to = down ? rest.xRot + (front ? -1.2f : 1.2f) : rest.xRot + (front ? 0.45f : 0.7f) + 0.05f * Mth.sin(age * 0.2f + n);
+                    // Folded under when it's down, else dragging behind (a front leg dragged back, a hind one out behind), swinging loose.
+                    float to = down ? rest.xRot + (front ? -1.2f : 1.2f) : rest.xRot + (front ? 0.45f : 0.7f) + 0.6f * dx;
                     leg.xRot = Mth.lerp(k, leg.xRot, to);
+                    leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot + 0.4f * dz);
                 }
-                case LimbState.GONE -> leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (front ? -0.35f : 0.35f) + 0.08f * Mth.sin(age * 0.15f + n));
+                case LimbState.GONE -> leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (front ? -0.35f : 0.35f) + 0.5f * dx);
                 default -> {
                     if (gait == GaitPick.SCOOT) {
                         // The pair it has pushes together, harder.
@@ -211,18 +253,32 @@ public final class GoreGait {
                         leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + 0.6f * Mth.sin(age * 0.25f + n * 1.7f));
                     } else if (down) {
                         leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (front ? -1.2f : 1.2f));
+                    } else {
+                        // Full strides, just slower (the creature's own swing, scaled back up).
+                        leg.xRot = Mth.clamp(rest.xRot + (leg.xRot - rest.xRot) * gain, rest.xRot - 1.3f, rest.xRot + 1.3f);
                     }
                 }
+            }
+        }
+        for (int i : plan.of(BodyPlan.Role.ARM)) {
+            if (match[i] < 0) continue;
+            ModelPart arm = ma.parts.get(match[i]);
+            PartPose rest = arm.getInitialPose();
+            int stage = LimbState.stage(state, i);
+            if (stage == LimbState.BROKEN) {
+                arm.xRot = Mth.lerp(k, arm.xRot, rest.xRot + sw[i * 4]);
+                arm.zRot = Mth.lerp(k, arm.zRot, rest.zRot - sw[i * 4 + 2]);
+            } else if (stage == LimbState.GONE) {
+                arm.xRot = Mth.lerp(k, arm.xRot, rest.xRot + 0.6f * sw[i * 4]);
             }
         }
         for (int i : plan.of(BodyPlan.Role.HEAD)) {
             if (match[i] < 0 || LimbState.stage(state, i) != LimbState.BROKEN) continue;
             ModelPart head = ma.parts.get(match[i]);
-            // Lolling: set, never added to (a model's animation may not reset its roll).
-            head.zRot = k * 0.35f * Mth.sin(age * 0.05f);
-            head.xRot += k * 0.35f;
+            // Lolling: set, never added to (a model's animation may not reset its roll); it swings with the body.
+            head.zRot = k * (0.2f * Mth.sin(age * 0.05f) + 0.6f * sw[i * 4 + 2]);
+            head.xRot += k * (0.35f + 0.4f * sw[i * 4]);
         }
-        lean(pose, plan, state, gait, k, phase, amount, age);
     }
 
     /** The whole figure turned about its feet (model y 24) by its gait's lean, sunk toward the ground, bobbing on three legs. */
