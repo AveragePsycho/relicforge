@@ -59,12 +59,14 @@ public final class GoreBodies {
         if (GorePlans.resolve(e) == null) return;
         long state = l.state();
         BodyPlan plan = l.plan();
-        if (!plan.id().startsWith("humanoid")) return;
         boolean any = false;
         for (int i = 0; i < plan.size(); i++) if (LimbState.stage(state, i) == LimbState.GONE) any = true;
         if (!any) return;
         EntityModel<?> model = event.getRenderer().getModel();
-        if (!(model instanceof HumanoidModel<?> hm)) return;
+        if (!(model instanceof HumanoidModel<?> hm) || !plan.id().startsWith("humanoid")) {
+            anyModel(model, plan, state);
+            return;
+        }
         hide(hm, plan, state, true);
         for (HumanoidModel<?> armour : armour(event.getRenderer())) hide(armour, plan, state, false);
         // A missing arm holds nothing (the server already took it; this covers the moment before the item update).
@@ -105,21 +107,68 @@ public final class GoreBodies {
         TAKEN.clear();
     }
 
+    private static final Map<com.jams.relicforge.client.blight.ModelAnatomy, Map<String, int[]>> MATCHES = new java.util.WeakHashMap<>();
+
+    /** Which model part each plan limb is, for any model (core.gore.AnatomyMatch); null if the model can't be read. */
+    static int[] match(com.jams.relicforge.client.blight.ModelAnatomy ma, BodyPlan plan) {
+        if (ma == null) return null;
+        return MATCHES.computeIfAbsent(ma, k -> new java.util.HashMap<>())
+                .computeIfAbsent(plan.id() + "/" + plan.size(), k -> com.jams.relicforge.core.gore.AnatomyMatch.match(plan, ma.anatomy));
+    }
+
+    /** The longest axis of a part's main box, in its own frame (0 x, 1 y, 2 z). */
+    static int longAxis(double[] box) {
+        int a = 0;
+        for (int k = 1; k < 3; k++) if (box[k + 3] - box[k] > box[a + 3] - box[a]) a = k;
+        return a;
+    }
+
+    /** Any other model (animals, spiders, villagers...): a gone limb is shortened to a stub along its length, a gone head hidden. */
+    private static void anyModel(EntityModel<?> model, BodyPlan plan, long state) {
+        com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(model);
+        int[] m = match(ma, plan);
+        if (m == null) return;
+        for (int i = 0; i < plan.size(); i++) {
+            if (LimbState.stage(state, i) != LimbState.GONE || m[i] < 0) continue;
+            int p = m[i];
+            ModelPart part = ma.parts.get(p);
+            if (plan.limb(i).role() == BodyPlan.Role.HEAD) {
+                hide(part);
+                for (int t : ma.anatomy.twins[p]) hide(ma.parts.get(t));
+                continue;
+            }
+            double[] box = ma.anatomy.mainBox(p);
+            if (box == null) continue;
+            int axis = longAxis(box);
+            shorten(part, axis);
+            for (int t : ma.anatomy.twins[p]) hide(ma.parts.get(t));
+        }
+    }
+
     /** A gone arm or leg is drawn this much of its length: the stub GoreLayer caps. */
     static final float STUB = 0.25f;
     /** Parts shortened to a stub, and their length before. */
     private static final List<Object[]> SHORTENED = new ArrayList<>();
 
     private static void shorten(ModelPart p) {
+        shorten(p, 1);
+    }
+
+    private static void shorten(ModelPart p, int axis) {
         if (p == null) return;
-        SHORTENED.add(new Object[]{p, p.yScale});
-        p.yScale *= STUB;
+        SHORTENED.add(new Object[]{p, p.xScale, p.yScale, p.zScale});
+        if (axis == 0) p.xScale *= STUB;
+        else if (axis == 1) p.yScale *= STUB;
+        else p.zScale *= STUB;
     }
 
     private static void unshorten() {
         for (int i = SHORTENED.size() - 1; i >= 0; i--) {
             Object[] o = SHORTENED.get(i);
-            ((ModelPart) o[0]).yScale = (Float) o[1];
+            ModelPart p = (ModelPart) o[0];
+            p.xScale = (Float) o[1];
+            p.yScale = (Float) o[2];
+            p.zScale = (Float) o[3];
         }
     }
 

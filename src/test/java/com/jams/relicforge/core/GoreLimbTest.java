@@ -10,6 +10,7 @@ import com.jams.relicforge.core.gore.WoundFamily;
 import com.jams.relicforge.core.gore.WoundMarks;
 import com.jams.relicforge.core.gore.GoreFluid;
 import com.jams.relicforge.core.gore.Splat;
+import com.jams.relicforge.core.gore.AnatomyMatch;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -244,6 +245,43 @@ class GoreLimbTest {
         for (int[] r : runs) px += r[2] - r[1];
         assertEquals(Splat.count(big), px, "runs cover every pixel once");
         assertTrue(runs.size() < Splat.count(big), "fewer quads than pixels");
+    }
+
+    @Test
+    void plansMatchAnyModelsPartsByPlace() {
+        // A cow: front legs are the model's legs at -Z, its right is the model's -X.
+        BodyPlan cow = BodyPlan.quadruped("cow", 14.4, 22.4);
+        int[] m = AnatomyMatch.match(cow, BlightMangleTest.cow());
+        assertArrayEquals(new int[]{0, 1, 4, 5, 2, 3}, m);
+        // A zombie by its banded plan: head, body, and legs low on their own side.
+        BodyPlan banded = BodyPlan.bands("x", 9.6, 31.2);
+        int[] z = AnatomyMatch.match(banded, BlightMangleTest.zombie());
+        assertEquals(0, z[0]);
+        assertEquals(2, z[1]);
+        assertEquals(5, z[4], "right leg");
+        assertEquals(6, z[5], "left leg");
+        // A spider: six of its eight legs are matched, each once.
+        int[] sp = AnatomyMatch.match(BodyPlan.manyLegged("spider", 22.4, 14.4), BlightMangleTest.spider());
+        java.util.Set<Integer> legs = new java.util.HashSet<>();
+        for (int i = 2; i < sp.length; i++) if (sp[i] >= 0) assertTrue(legs.add(sp[i]));
+        assertEquals(6, legs.size());
+    }
+
+    @Test
+    void bossesNeverLoseTheirHeadOrLastLimb() {
+        float[] h = fresh(ZOMBIE);
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, 0, HEAD, 1000, 20, WoundFamily.CUT, 0, true);
+        assertEquals(LimbState.BROKEN, o.after());
+        o = LimbRules.apply(ZOMBIE, h, o.state(), HEAD, 1000, 20, WoundFamily.CUT, 0, true);
+        assertFalse(o.killed());
+        // No one-blow severs: the arm breaks first, then comes off.
+        long s = LimbRules.apply(ZOMBIE, h, 0, R_ARM, 1000, 20, WoundFamily.CUT, 0, true).state();
+        assertEquals(LimbState.BROKEN, LimbState.stage(s, R_ARM));
+        s = LimbRules.apply(ZOMBIE, h, s, R_ARM, 1000, 20, WoundFamily.CUT, 0, true).state();
+        assertEquals(LimbState.GONE, LimbState.stage(s, R_ARM));
+        s = LimbRules.apply(ZOMBIE, h, s, L_ARM, 1000, 20, WoundFamily.CUT, 0, true).state();
+        s = LimbRules.apply(ZOMBIE, h, s, L_ARM, 1000, 20, WoundFamily.CUT, 0, true).state();
+        assertEquals(LimbState.BROKEN, LimbState.stage(s, L_ARM), "the last arm stays on");
     }
 
     static BodyPlan quadruped() {

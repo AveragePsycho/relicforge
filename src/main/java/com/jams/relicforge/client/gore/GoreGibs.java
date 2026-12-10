@@ -82,17 +82,35 @@ public final class GoreGibs {
     static void spawn(LivingEntity e, BodyPlan.Limb limb, Vec3 at, Vec3 dir, GoreFluid fluid) {
         if (ClientGore.distance(e) > RANGE) return;
         EntityRenderer<? super LivingEntity> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
-        if (!(r instanceof LivingEntityRenderer<?, ?> lr) || !(lr.getModel() instanceof HumanoidModel<?> m)) return;
-        ModelPart part = GoreLayer.part(m, limb);
-        double[][] box = GoreLayer.bounds(part);
+        if (!(r instanceof LivingEntityRenderer<?, ?> lr)) return;
+        ModelPart part, extra = null;
+        double[][] box;
+        boolean head = limb.role() == BodyPlan.Role.HEAD, jointAtMax;
+        com.jams.relicforge.gore.Limbs limbs = com.jams.relicforge.gore.Limbs.get(e);
+        if (lr.getModel() instanceof HumanoidModel<?> m && limbs != null && limbs.plan() != null && limbs.plan().id().startsWith("humanoid")) {
+            part = GoreLayer.part(m, limb);
+            box = GoreLayer.bounds(part);
+            if (head) extra = m.hat;
+            jointAtMax = head;
+        } else {
+            // Any other model: its matched part, if it hangs along its length from its joint (legs, mostly).
+            com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(lr.getModel());
+            int[] match = limbs == null || limbs.plan() == null ? null : GoreBodies.match(ma, limbs.plan());
+            int idx = limbs == null || match == null ? -1 : limbs.plan().limbs().indexOf(limb);
+            if (idx < 0 || match[idx] < 0) return;
+            double[] mb = ma.anatomy.mainBox(match[idx]);
+            if (mb == null || GoreBodies.longAxis(mb) != 1) return;
+            part = ma.parts.get(match[idx]);
+            box = new double[][]{{mb[0], mb[1], mb[2]}, {mb[3], mb[4], mb[5]}};
+            jointAtMax = Math.abs(mb[4]) < Math.abs(mb[1]);
+        }
         if (part == null || box == null) return;
-        boolean head = limb.role() == BodyPlan.Role.HEAD;
         while (GIBS.size() >= CAP) GIBS.pollFirst();
         Vec3 vel = dir.scale(0.18 + RANDOM.nextDouble() * 0.12).add((RANDOM.nextDouble() - 0.5) * 0.1, 0.22 + RANDOM.nextDouble() * 0.12,
                 (RANDOM.nextDouble() - 0.5) * 0.1);
         Quaternionf start = new Quaternionf().rotationY((float) Math.toRadians(-e.yBodyRot + 180));
         Quaternionf spin = new Quaternionf().rotationXYZ((RANDOM.nextFloat() - 0.5f) * 0.6f, (RANDOM.nextFloat() - 0.5f) * 0.3f, (RANDOM.nextFloat() - 0.5f) * 0.6f);
-        GIBS.addLast(new Gib(part, head ? m.hat : null, lr.getTextureLocation(cast(e)), box, head, fluid, at, vel, start, spin));
+        GIBS.addLast(new Gib(part, extra, lr.getTextureLocation(cast(e)), box, jointAtMax, fluid, at, vel, start, spin));
     }
 
     @SuppressWarnings("unchecked")

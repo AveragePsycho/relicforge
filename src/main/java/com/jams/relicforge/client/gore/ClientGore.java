@@ -120,6 +120,7 @@ public final class ClientGore {
         };
         Vec3 dir = new Vec3(away[0] - w[0], 0, away[2] - w[2]).normalize();
         Vec3 at = new Vec3(w[0], w[1], w[2]);
+        sound(level, at, stage, family, fluid);
         if (stage == LimbState.GONE && (family.severs() || family == WoundFamily.FREEZE)) {
             // Frozen limbs shatter, burnt and dissolved ones are gone: only struck-off ones fly as a piece.
             if (family != WoundFamily.FREEZE && family != WoundFamily.VOID) GoreGibs.spawn(e, l, at, dir, fluid);
@@ -154,6 +155,38 @@ public final class ClientGore {
                         dir.z * s + (RANDOM.nextDouble() - 0.5) * 0.15);
             }
         }
+    }
+
+    /** What a limb breaking or coming off sounds like: a crack of bone, a wet tear, a shatter of ice, a hiss. */
+    static void sound(ClientLevel level, Vec3 at, int stage, WoundFamily family, GoreFluid fluid) {
+        if (stage < LimbState.BROKEN) return;
+        boolean gone = stage == LimbState.GONE;
+        net.minecraft.sounds.SoundEvent s;
+        float vol, pitch = 0.9f + RANDOM.nextFloat() * 0.2f;
+        if (family == WoundFamily.FREEZE) {
+            s = gone ? net.minecraft.sounds.SoundEvents.GLASS_BREAK : net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT;
+            vol = gone ? 0.8f : 0.6f;
+        } else if (family == WoundFamily.BURN || family == WoundFamily.SHOCK) {
+            s = net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH;
+            vol = gone ? 0.5f : 0.3f;
+        } else if (fluid == GoreFluid.DUST) {
+            s = net.minecraft.sounds.SoundEvents.BONE_BLOCK_BREAK;
+            vol = gone ? 1f : 0.7f;
+            pitch *= gone ? 0.9f : 1.3f;
+        } else if (fluid == GoreFluid.NONE) {
+            s = net.minecraft.sounds.SoundEvents.IRON_GOLEM_DAMAGE;
+            vol = 0.5f;
+        } else if (gone) {
+            s = net.minecraft.sounds.SoundEvents.HONEY_BLOCK_BREAK;
+            vol = 1f;
+            pitch *= 0.6f;
+            level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.BONE_BLOCK_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 0.6f, 0.8f, false);
+        } else {
+            s = net.minecraft.sounds.SoundEvents.BONE_BLOCK_BREAK;
+            vol = 0.6f;
+            pitch *= 1.4f;
+        }
+        level.playLocalSound(at.x, at.y, at.z, s, net.minecraft.sounds.SoundSource.HOSTILE, vol, pitch, false);
     }
 
     /** A block whose break bits read as chunks of what the creature is made of. */

@@ -116,6 +116,44 @@ public record BodyPlan(List<Limb> limbs, Kind kind, boolean headVital, String id
     }
 
     /**
+     * A four-legged animal from its box: {@code w} wide, {@code h} tall (pixels). Head out front at the top, trunk
+     * along the back, legs at its corners: front pair first, then the hind pair (GaitPick reads them in that order).
+     */
+    public static BodyPlan quadruped(String id, double w, double h) {
+        double len = Math.max(w, h) * 1.3, hw = w / 2, legTop = h * 0.45, half = len / 2;
+        double legW = Math.max(2, w * 0.22), headS = Math.max(3, Math.min(h * 0.45, w * 0.6));
+        List<Limb> l = new ArrayList<>();
+        l.add(new Limb(Role.HEAD, 0, new double[]{-headS / 2, h - headS, -half - headS * 0.8}, new double[]{headS / 2, h, -half + headS * 0.2}, 0.20));
+        l.add(new Limb(Role.TRUNK, 0, new double[]{-hw, legTop, -half}, new double[]{hw, h * 0.9, half}, 0.40));
+        double fz = -half + legW, bz = half - legW;
+        l.add(leg(1, hw - legW, fz, legW, legTop));
+        l.add(leg(-1, -hw + legW, fz, legW, legTop));
+        l.add(leg(1, hw - legW, bz, legW, legTop));
+        l.add(leg(-1, -hw + legW, bz, legW, legTop));
+        return new BodyPlan(l, Kind.QUADRUPED, true, id);
+    }
+
+    /** A spider-like body: head in front, a wide trunk, six legs (front to back, right then left) splayed out to its sides. */
+    public static BodyPlan manyLegged(String id, double w, double h) {
+        double hw = w / 2, legW = Math.max(2, w * 0.12), top = h * 0.8;
+        List<Limb> l = new ArrayList<>();
+        l.add(new Limb(Role.HEAD, 0, new double[]{-hw * 0.4, h * 0.2, -hw - hw * 0.5}, new double[]{hw * 0.4, top, -hw * 0.4}, 0.20));
+        l.add(new Limb(Role.TRUNK, 0, new double[]{-hw * 0.5, h * 0.2, -hw * 0.4}, new double[]{hw * 0.5, top, hw}, 0.40));
+        for (int row = 0; row < 3; row++) {
+            double z = -hw * 0.3 + row * hw * 0.5;
+            for (int side : new int[]{1, -1}) {
+                double x0 = side > 0 ? hw * 0.5 : -hw, x1 = side > 0 ? hw : -hw * 0.5;
+                l.add(new Limb(Role.LEG, side, new double[]{x0, 0, z - legW / 2}, new double[]{x1, top, z + legW / 2}, 0.10));
+            }
+        }
+        return new BodyPlan(l, Kind.MANY_LEGGED, true, id);
+    }
+
+    private static Limb leg(int side, double cx, double cz, double legW, double top) {
+        return new Limb(Role.LEG, side, new double[]{cx - legW / 2, 0, cz - legW / 2}, new double[]{cx + legW / 2, top, cz + legW / 2}, 0.15);
+    }
+
+    /**
      * Height bands of a plain box (a creature with no plan of its own): head the top quarter, legs the bottom 35%
      * split left and right, the trunk between with arms on its outer thirds. Pixels, {@code w} wide, {@code h} tall.
      */

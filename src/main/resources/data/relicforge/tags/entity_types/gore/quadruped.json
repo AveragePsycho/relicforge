@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cow", "minecraft:mooshroom", "minecraft:pig", "minecraft:sheep", "minecraft:goat",
+    "minecraft:horse", "minecraft:donkey", "minecraft:mule", "minecraft:skeleton_horse", "minecraft:zombie_horse",
+    "minecraft:llama", "minecraft:trader_llama", "minecraft:wolf", "minecraft:fox", "minecraft:cat", "minecraft:ocelot",
+    "minecraft:polar_bear", "minecraft:panda", "minecraft:hoglin", "minecraft:zoglin", "minecraft:ravager",
+    "minecraft:sniffer", "minecraft:camel"
+  ]
+}

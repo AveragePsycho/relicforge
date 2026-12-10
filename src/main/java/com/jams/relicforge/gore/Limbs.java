@@ -30,6 +30,8 @@ public final class Limbs {
     float[] health = new float[0];
     long state;
     GoreFluid fluid = GoreFluid.RED;
+    /** A boss with breakable parts (core.gore.LimbRules' boss rules). */
+    boolean boss;
     /** Health fractions read from a save before the plan is known. */
     @Nullable
     private float[] loadedHealth;

@@ -27,6 +27,10 @@ public final class GorePlans {
     public static final TagKey<EntityType<?>> HUMANOID = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/humanoid"));
     public static final TagKey<EntityType<?>> ARMS_FORWARD = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/arms_forward"));
     public static final TagKey<EntityType<?>> NONE = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/none"));
+    public static final TagKey<EntityType<?>> QUADRUPED = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/quadruped"));
+    public static final TagKey<EntityType<?>> MANY_LEGGED = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/many_legged"));
+    /** Creatures outside vanilla that still take the plain banded plan (vanilla's own take it unless tagged otherwise). */
+    public static final TagKey<EntityType<?>> BANDED = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/banded"));
 
     private static final BodyPlan HUMAN = BodyPlan.humanoid("humanoid", false, true);
     private static final BodyPlan HUMAN_ARMS_OUT = BodyPlan.humanoid("humanoid_arms_out", true, true);
@@ -39,8 +43,9 @@ public final class GorePlans {
         if (e instanceof Facsimile f) {
             BodyAssembly.Assembled body = f.body();
             if (!l.planResolved || l.planKey != body) {
-                l.setPlan(body == null || boss(e) ? null : BodyPlan.fromHitParts("facsimile", HitParts.of(body), true), body);
+                l.setPlan(body == null || (boss(e) && !breakableBoss(e)) ? null : BodyPlan.fromHitParts("facsimile", HitParts.of(body), true), body);
                 if (!e.level().isClientSide()) l.fluid = fluid(e);
+                l.boss = breakableBoss(e);
             }
         } else if (!l.planResolved) {
             l.setPlan(plan(e), null);
@@ -53,7 +58,18 @@ public final class GorePlans {
     static BodyPlan plan(LivingEntity e) {
         if (boss(e) || e.getType().is(NONE)) return null;
         if (e.getType().is(HUMANOID)) return e.getType().is(ARMS_FORWARD) ? HUMAN_ARMS_OUT : HUMAN;
+        // (Sized by the creature's box as it is now: a baby's plan is a small one. Worked out once per creature.)
+        double w = e.getBbWidth() * 16, h = e.getBbHeight() * 16;
+        if (e.getType().is(QUADRUPED)) return BodyPlan.quadruped("quadruped", w, h);
+        if (e.getType().is(MANY_LEGGED)) return BodyPlan.manyLegged("many_legged", w, h);
+        boolean vanilla = "minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace());
+        if ((vanilla || e.getType().is(BANDED)) && h >= 10) return BodyPlan.bands("banded", w, h);
         return null;
+    }
+
+    /** Bosses with breakable parts (Jams Q12, approach 6): their limbs break and come off, but never the last one or the head. */
+    public static boolean breakableBoss(LivingEntity e) {
+        return e instanceof com.jams.relicforge.entity.MutantFacsimile;
     }
 
     static boolean boss(LivingEntity e) {

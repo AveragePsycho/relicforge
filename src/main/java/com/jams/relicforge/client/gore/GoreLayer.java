@@ -42,15 +42,19 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void add(LivingEntityRenderer r) {
-        if (r.getModel() instanceof HumanoidModel<?>) r.addLayer(new GoreLayer(r));
+        r.addLayer(new GoreLayer(r));
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T e, float limbSwing, float limbSwingAmount,
                        float partial, float age, float netHeadYaw, float headPitch) {
-        if (e instanceof Facsimile || e.isInvisible() || !(getParentModel() instanceof HumanoidModel<?> m)) return;
+        if (e instanceof Facsimile || e.isInvisible()) return;
         Limbs l = Limbs.get(e);
-        if (l == null || l.state() == 0 || l.plan() == null || !l.plan().id().startsWith("humanoid")) return;
+        if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (!(getParentModel() instanceof HumanoidModel<?> m) || !l.plan().id().startsWith("humanoid")) {
+            anyModel(pose, buffers, light, e, l);
+            return;
+        }
         BodyPlan plan = l.plan();
         long state = l.state();
         boolean near = ClientGore.distance(e) <= MARK_RANGE;
@@ -87,6 +91,67 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                 }
             } else {
                 WoundMarks.wound(box[0], box[1], face(LimbState.side(state, i)), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
+            }
+            for (WoundMarks.Mark mk : marks) GoreDraw.mark(pose, vc, mk, fluid, whole, light, overlay);
+            pose.popPose();
+        }
+    }
+
+    /** Wounds and stumps on any other model's parts (matched by GoreBodies.match), each posed down its part chain. */
+    private void anyModel(PoseStack pose, MultiBufferSource buffers, int light, T e, Limbs l) {
+        com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(getParentModel());
+        BodyPlan plan = l.plan();
+        int[] match = GoreBodies.match(ma, plan);
+        if (match == null) return;
+        long state = l.state();
+        boolean near = ClientGore.distance(e) <= MARK_RANGE;
+        GoreFluid fluid = l.fluid();
+        int overlay = LivingEntityRenderer.getOverlayCoords(e, 0);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        List<WoundMarks.Mark> marks = new ArrayList<>();
+        com.jams.relicforge.core.blight.Anatomy an = ma.anatomy;
+        for (int i = 0; i < plan.size(); i++) {
+            int stage = LimbState.stage(state, i), p = match[i];
+            if (p < 0 || stage == LimbState.WHOLE || (stage != LimbState.GONE && !near)) continue;
+            double[] mb = an.mainBox(p);
+            if (mb == null) continue;
+            double[] lo = {mb[0], mb[1], mb[2]}, hi = {mb[3], mb[4], mb[5]};
+            BodyPlan.Limb limb = plan.limb(i);
+            WoundFamily fam = LimbState.family(state, i);
+            long seed = e.getId() * 341873128712L + i * 132897987541L;
+            marks.clear();
+            pose.pushPose();
+            // Down the chain of parts to this one, as the model posed them this frame.
+            int[] chain = new int[64];
+            int n = 0;
+            for (int q = p; q >= 0 && n < chain.length; q = an.parts.get(q).parent()) chain[n++] = q;
+            for (int k = n - 1; k >= 0; k--) ma.parts.get(chain[k]).translateAndRotate(pose);
+            boolean whole = false;
+            if (stage == LimbState.GONE) {
+                int axis = GoreBodies.longAxis(mb);
+                boolean atMin = Math.abs(lo[axis]) <= Math.abs(hi[axis]);
+                if (limb.role() == BodyPlan.Role.HEAD) {
+                    // The head isn't drawn: a raw stump at its joint end.
+                    WoundMarks.stump(lo, hi, axis, atMin, 1.5, fam, fluid, seed, marks);
+                    whole = true;
+                } else {
+                    ModelPart part = ma.parts.get(p);
+                    float s = axis == 0 ? part.xScale : axis == 1 ? part.yScale : part.zScale;
+                    if (s == 0) s = 1;
+                    pose.scale(axis == 0 ? 1 / s : 1, axis == 1 ? 1 / s : 1, axis == 2 ? 1 / s : 1);
+                    lo[axis] *= s;
+                    hi[axis] *= s;
+                    WoundMarks.stump(lo, hi, axis, atMin, hi[axis] - lo[axis], fam, fluid, seed, marks);
+                }
+            } else {
+                // The face toward the blow, in this part's own turn at rest (the model's front is -Z, its right -X).
+                int side = LimbState.side(state, i);
+                double dx = side == LimbState.RIGHT ? -1 : side == LimbState.LEFT ? 1 : 0, dz = side == LimbState.BACK ? 1 : side == LimbState.FRONT ? -1 : 0;
+                double[] r = an.frames[p].rotation();
+                double[] local = {r[0] * dx + r[6] * dz, r[1] * dx + r[7] * dz, r[2] * dx + r[8] * dz};
+                int axis = 0;
+                for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
+                WoundMarks.wound(lo, hi, axis * 2 + (local[axis] > 0 ? 1 : 0), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
             }
             for (WoundMarks.Mark mk : marks) GoreDraw.mark(pose, vc, mk, fluid, whole, light, overlay);
             pose.popPose();

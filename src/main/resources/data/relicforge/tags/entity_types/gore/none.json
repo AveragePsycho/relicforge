@@ -1,4 +1,12 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "minecraft:slime", "minecraft:magma_cube", "minecraft:ghast", "minecraft:phantom", "minecraft:bat",
+    "minecraft:squid", "minecraft:glow_squid", "minecraft:cod", "minecraft:salmon", "minecraft:pufferfish",
+    "minecraft:tropical_fish", "minecraft:tadpole", "minecraft:axolotl", "minecraft:allay", "minecraft:vex",
+    "minecraft:blaze", "minecraft:shulker", "minecraft:guardian", "minecraft:elder_guardian", "minecraft:bee",
+    "minecraft:silverfish", "minecraft:endermite", "minecraft:creeper", "minecraft:chicken", "minecraft:parrot",
+    "minecraft:rabbit", "minecraft:frog", "minecraft:turtle", "minecraft:dolphin", "minecraft:strider",
+    "minecraft:warden", "minecraft:snow_golem", "minecraft:armor_stand"
+  ]
 }

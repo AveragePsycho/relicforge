@@ -43,6 +43,16 @@ public final class LimbRules {
      */
     public static Outcome apply(BodyPlan plan, float[] health, long state, int limb, double damage, double maxHealth,
                                 WoundFamily family, int side) {
+        return apply(plan, health, state, limb, damage, maxHealth, family, side, false);
+    }
+
+    /**
+     * As {@link #apply}, for a boss's breakable parts (Jams Q12, approach 6) when {@code boss}: no one-blow severs, the
+     * head never comes off (no blow ends the fight early), and a part only comes off while at least one other of its
+     * kind is still on (it never loses the last limb it fights with).
+     */
+    public static Outcome apply(BodyPlan plan, float[] health, long state, int limb, double damage, double maxHealth,
+                                WoundFamily family, int side, boolean boss) {
         int before = LimbState.stage(state, limb);
         if (family == null || family == WoundFamily.NONE || limb < 0 || limb >= plan.size() || before == LimbState.GONE
                 || damage <= 0) {
@@ -56,15 +66,15 @@ public final class LimbRules {
         int after;
         WoundFamily prior = LimbState.family(state, limb);
         boolean trunk = l.role() == BodyPlan.Role.TRUNK;
-        if (!trunk && before == LimbState.BROKEN && prior == WoundFamily.FREEZE
+        if (!trunk && (!boss || bossMayLose(plan, state, limb)) && before == LimbState.BROKEN && prior == WoundFamily.FREEZE
                 && (family == WoundFamily.CRUSH || family == WoundFamily.PIERCE || family == WoundFamily.BLAST)) {
             // Frozen brittle: it shatters, and keeps the frost as its look.
             health[limb] = 0;
             return finish(plan, state, limb, before, LimbState.GONE, WoundFamily.FREEZE, side);
         }
         if (left <= 0) {
-            boolean mayTake = !trunk && takes(family) && family != WoundFamily.MIND;
-            if (mayTake && (before == LimbState.BROKEN || frac >= ONE_BLOW)) {
+            boolean mayTake = !trunk && takes(family) && family != WoundFamily.MIND && (!boss || bossMayLose(plan, state, limb));
+            if (mayTake && (before == LimbState.BROKEN || (!boss && frac >= ONE_BLOW))) {
                 health[limb] = 0;
                 after = LimbState.GONE;
             } else {
@@ -77,6 +87,14 @@ public final class LimbRules {
         }
         if (family == WoundFamily.MIND) after = Math.min(after, LimbState.BROKEN);
         return finish(plan, state, limb, before, after, family, side);
+    }
+
+    /** A boss can lose this part: not its head, and another of the same kind is still on. */
+    static boolean bossMayLose(BodyPlan plan, long state, int limb) {
+        BodyPlan.Role role = plan.limb(limb).role();
+        if (role == BodyPlan.Role.HEAD || role == BodyPlan.Role.TRUNK) return false;
+        for (int i : plan.of(role)) if (i != limb && LimbState.stage(state, i) != LimbState.GONE) return true;
+        return false;
     }
 
     private static Outcome finish(BodyPlan plan, long state, int limb, int before, int after, WoundFamily family, int side) {

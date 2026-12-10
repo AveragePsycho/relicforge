@@ -160,6 +160,7 @@ public final class GoreEvents {
             killed = hit(l, limb, amount, max, family, side);
         }
         if (l.state == before) return;
+        if (l.boss) stagger(e, before, l.state);
         if (killed) event.setAmount(Math.max(event.getAmount(), e.getHealth() + e.getAbsorptionAmount() + 1));
         letGo(e, plan, before, l.state);
         applyEffects(e, l);
@@ -167,7 +168,7 @@ public final class GoreEvents {
     }
 
     private static boolean hit(Limbs l, int limb, double damage, double max, WoundFamily family, int side) {
-        LimbRules.Outcome o = LimbRules.apply(l.plan, l.health, l.state, limb, damage, max, family, side);
+        LimbRules.Outcome o = LimbRules.apply(l.plan, l.health, l.state, limb, damage, max, family, side, l.boss);
         l.state = o.state();
         return o.killed();
     }
@@ -216,6 +217,14 @@ public final class GoreEvents {
         double[] ob = frame.toBody(o.x, o.y, o.z);
         double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
         return LimbLookup.ray(plan, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+    }
+
+    /** A boss reels when one of its parts breaks or comes off: a moment slowed, worth aiming for. */
+    static void stagger(LivingEntity e, long before, long after) {
+        int worse = 0;
+        for (int i = 0; i < LimbState.MAX; i++) worse += Math.max(0, LimbState.stage(after, i) - LimbState.stage(before, i));
+        if (worse <= 0 || LimbState.worst(after) < LimbState.BROKEN) return;
+        e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 3, false, false));
     }
 
     /** An arm that came off drops what its hand held: a gear a creature picked up falls, its own spawned gear is lost. */
