@@ -1,0 +1,66 @@
+# In-game tests: a headless server builds each test's plot and runs it, then exits with the number that failed.
+# Runs without JEI (-PnoJei), so it also proves the mod loads with no recipe viewer installed.
+# Nightly (03:00 UTC) when master changed in the last day, and by hand (Actions > GameTests > Run workflow).
+name: GameTests
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: gametest-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gametest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # A nightly run is skipped when nothing landed on master in the last day.
+      - name: Anything new?
+        id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != schedule ]; then echo "run=1" >> "$GITHUB_OUTPUT"; echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0; fi
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" -q .sha)
+          when=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" -q .commit.committer.date)
+          echo "ref=$head" >> "$GITHUB_OUTPUT"
+          if [ $(( $(date +%s) - $(date -d "$when" +%s) )) -gt 86400 ]; then echo "No commit on master in the last day (tip $head); skipped." >> "$GITHUB_STEP_SUMMARY"; else echo "run=1" >> "$GITHUB_OUTPUT"; fi
+
+      # Scheduled runs start on the repository's default branch, so check out master's tip by name.
+      - uses: actions/checkout@v4
+        if: steps.new.outputs.run
+        with:
+          ref: ${{ steps.new.outputs.ref }}
+
+      - uses: actions/setup-java@v4
+        if: steps.new.outputs.run
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Caches ~/.gradle (wrapper, dependencies and ForgeGradle's decompiled Minecraft); CI on master writes it.
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.new.outputs.run
+        with:
+          cache-read-only: true
+
+      - name: In-game tests (GameTest server)
+        if: steps.new.outputs.run
+        run: bash ./gradlew runGameTestServer -PnoJei --stacktrace
+
+      - name: Server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-log
+          path: |
+            run/logs/
+            run/crash-reports/
+          if-no-files-found: ignore

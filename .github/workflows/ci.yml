@@ -1,15 +1,43 @@
-# Compiles the mod and runs the core JUnit suite on every push and pull request to master.
-# A second job starts a GameTest server and runs the in-game tests (gametest/, the workshop's so far), without JEI
-# (-PnoJei), so it also proves the mod loads with no recipe viewer installed.
+# Compiles the mod and runs the core JUnit suite on every push and pull request to master that changes code.
+# The in-game tests (GameTest server) moved to gametest.yml: nightly and by hand, to save Actions minutes.
 name: CI
 
+# Pushes that only change docs, notes, previews, textures or lang text skip CI; the next code push checks everything.
+# (The photo booth still checks textures, and the lang style check runs on the next code push.)
 on:
   push:
     branches: [master]
+    paths:
+      - 'src/**'
+      - '!src/main/resources/assets/relicforge/textures/**'
+      - '!src/main/resources/assets/relicforge/lang/**'
+      - '!**/*.md'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'tools/lang_style_check.py'
+      - 'tools/qa/ledger.py'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches: [master]
+    paths:
+      - 'src/**'
+      - '!src/main/resources/assets/relicforge/textures/**'
+      - '!src/main/resources/assets/relicforge/lang/**'
+      - '!**/*.md'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'tools/lang_style_check.py'
+      - 'tools/qa/ledger.py'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
+# A newer push cancels the run still going for an older one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -64,33 +92,4 @@ jobs:
           path: |
             build/reports/tests/test/
             build/test-results/test/
-          if-no-files-found: ignore
-
-  # In-game tests: a headless server builds each test's plot and runs it, then exits with the number that failed.
-  gametest:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
-
-      - name: In-game tests (GameTest server)
-        run: bash ./gradlew runGameTestServer -PnoJei --stacktrace
-
-      - name: Server log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gametest-log
-          path: |
-            run/logs/
-            run/crash-reports/
           if-no-files-found: ignore
