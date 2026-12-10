@@ -239,7 +239,7 @@ public final class GoreGait {
         if (model == null || model instanceof HumanoidModel<?> && limbs(e) != null) return;
         if (!(e instanceof net.minecraft.world.entity.Mob) || e instanceof com.jams.relicforge.entity.Facsimile) return;
         Limbs l = Limbs.get(e);
-        if (l == null || l.plan() == null || (l.state() == 0 && !GoreFlinch.active(e, l))) return;
+        if (l == null || l.plan() == null || (l.state() == 0 && !GoreFlinch.active(e, l) && !GoreCorpses.dying(e))) return;
         poseParts(model, e, l, partial);
         float age = e.tickCount + partial;
         if (l.state() != 0) {
@@ -263,6 +263,7 @@ public final class GoreGait {
         if (!POSED_NOW.add(model)) return;
         if (l.state() != 0) poseWounds(model, e, l, partial);
         GoreFlinch.parts(model, e, l, partial);
+        GoreCorpses.limpAny(model, e, l);
     }
 
     private static void poseWounds(EntityModel<?> model, LivingEntity e, Limbs l, float partial) {
