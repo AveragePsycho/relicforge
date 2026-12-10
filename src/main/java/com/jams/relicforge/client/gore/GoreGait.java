@@ -86,7 +86,7 @@ public final class GoreGait {
                 }
                 lift(m, k * 2.5f * Math.abs(Mth.sin(phase)) * Math.min(1, amount * 1.5f));
             }
-            case CRAWL, FALLEN -> crawl(m, k, phase, amount);
+            case CRAWL, FALLEN -> crawl(m, trip(l, age, k), phase, amount);
             default -> {
             }
         }
@@ -106,6 +106,23 @@ public final class GoreGait {
         Limbs l = Limbs.get(e);
         if (l == null || l.plan() == null || !l.plan().id().startsWith("humanoid") || e instanceof com.jams.relicforge.entity.Facsimile) return null;
         return GoreFlinch.active(e, l) ? l : null;
+    }
+
+    /** Ticks a creature takes to go down when a leg gives way (impact pass step 4). */
+    static final float TRIP = 10;
+
+    /**
+     * How far down a creature is that just lost its footing: falling forward like a weight over {@link #TRIP} ticks
+     * (slow then fast), a little bounce as it lands. Otherwise the ordinary blend {@code k}.
+     */
+    static float trip(Limbs l, float age, float k) {
+        float t = age - l.tripAt;
+        if (l.tripAt < -100 || t < 0 || t > TRIP + 8) return k;
+        if (t < TRIP) {
+            float u = t / TRIP;
+            return u * u;
+        }
+        return 1 - 0.08f * Mth.sin((t - TRIP) / 8 * Mth.PI);
     }
 
     /**
@@ -164,7 +181,25 @@ public final class GoreGait {
                 arm.xRot = Mth.clamp(arm.xRot * gain, -1.3f, 1.3f);
             }
         }
+        // An arm just broken: the other hand grabs it a moment, then goes back to the fight (impact pass step 4).
+        float c = age - l.clutchAt;
+        if (!crawl && l.clutchAt > -100 && c >= 0 && c < CLUTCH && l.clutchLimb >= 0 && l.clutchLimb < plan.size()) {
+            boolean brokenRight = plan.limb(l.clutchLimb).side() > 0;
+            for (int i : plan.of(BodyPlan.Role.ARM)) {
+                boolean right = plan.limb(i).side() > 0;
+                if (right == brokenRight || LimbState.stage(state, i) >= LimbState.BROKEN) continue;
+                float w = Mth.clamp(Math.min(c / 4, (CLUTCH - c) / 6), 0, 1);
+                w = w * w * (3 - 2 * w);
+                ModelPart arm = right ? m.rightArm : m.leftArm;
+                arm.xRot = Mth.lerp(w, arm.xRot, -0.95f);
+                arm.yRot = Mth.lerp(w, arm.yRot, right ? -0.75f : 0.75f);
+                arm.zRot = Mth.lerp(w, arm.zRot, 0);
+            }
+        }
     }
+
+    /** Ticks the other hand holds a just-broken arm. */
+    static final float CLUTCH = 22;
 
     /** Every top-level part up (negative: down) by {@code px} pixels. */
     private static void lift(HumanoidModel<?> m, float px) {
@@ -205,7 +240,9 @@ public final class GoreGait {
         float age = e.tickCount + partial;
         if (l.state() != 0) {
             GaitPick gait = GaitPick.of(l.plan(), l.state());
-            lean(pose, l.plan(), l.state(), gait, weight(l, e, age), e.walkAnimation.position(partial) * 0.6662f,
+            float k = weight(l, e, age);
+            if (gait == GaitPick.CRAWL || gait == GaitPick.FALLEN) k = trip(l, age, k);
+            lean(pose, l.plan(), l.state(), gait, k, e.walkAnimation.position(partial) * 0.6662f,
                     Math.min(1, e.walkAnimation.speed(partial)), age);
         }
         GoreFlinch.figure(pose, e, l, partial);

@@ -332,15 +332,18 @@ public final class GoreEvents {
         e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 3, false, false));
     }
 
-    /** An arm that came off drops what its hand held: a gear a creature picked up falls, its own spawned gear is lost. */
+    /** An arm that broke or came off drops what its hand held: a gear a creature picked up falls, its own spawned gear is lost. */
     static void letGo(LivingEntity e, BodyPlan plan, long before, long after) {
         if (!(e instanceof Mob m)) return;
         for (int i : plan.of(BodyPlan.Role.ARM)) {
-            if (LimbState.stage(after, i) != LimbState.GONE || LimbState.stage(before, i) == LimbState.GONE) continue;
+            // Gone, or just broken (impact pass step 4: a broken arm can't hold its weapon either).
+            if (LimbState.stage(after, i) < LimbState.BROKEN || LimbState.stage(before, i) >= LimbState.BROKEN) continue;
             boolean right = plan.limb(i).side() > 0;
             EquipmentSlot slot = right != m.isLeftHanded() ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
             ItemStack held = m.getItemBySlot(slot);
             if (held.isEmpty()) continue;
+            // A bow stays in a broken arm's hand: an archer shoves with it instead (impact pass section 6).
+            if (LimbState.stage(after, i) == LimbState.BROKEN && held.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) continue;
             if (m.isPersistenceRequired()) m.spawnAtLocation(held.copy());
             m.setItemSlot(slot, ItemStack.EMPTY);
         }

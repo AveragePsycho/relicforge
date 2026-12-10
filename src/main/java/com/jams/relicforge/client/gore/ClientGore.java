@@ -77,6 +77,7 @@ public final class ClientGore {
         if (fresh && (r == null || com.jams.relicforge.core.gore.GaitPick.of(r.plan(), before) != com.jams.relicforge.core.gore.GaitPick.of(r.plan(), state))) {
             l.changedAt = e.tickCount;
         }
+        if (fresh && r != null) moments(e, l, r.plan(), before, state);
         e.refreshDimensions();
         if (r == null || !fresh || setting() == GoreSetting.OFF || fluid == GoreFluid.NONE) return;
         double dist = distance(e);
@@ -107,6 +108,113 @@ public final class ClientGore {
         if (!WoundFamily.of(m.family()).wounds()) return;
         l.addHit(m.limb(), new Limbs.Hit(m.face(), m.fx() / 255f, m.fy() / 255f, m.fz() / 255f, share, m.style(), m.family(), m.element(),
                 m.angle(), m.stage() >= LimbState.BROKEN, now, RANDOM.nextLong()));
+    }
+
+    // --- breaking moments (impact pass step 4) -------------------------------------------------------------------
+
+    /** A leg giving way trips it into its crawl; a broken arm is clutched; a limb coming off spurts and recoils. */
+    private static void moments(LivingEntity e, Limbs l, BodyPlan plan, long before, long state) {
+        com.jams.relicforge.core.gore.GaitPick was = com.jams.relicforge.core.gore.GaitPick.of(plan, before), now = com.jams.relicforge.core.gore.GaitPick.of(plan, state);
+        boolean down = now == com.jams.relicforge.core.gore.GaitPick.CRAWL || now == com.jams.relicforge.core.gore.GaitPick.FALLEN;
+        boolean wasDown = was == com.jams.relicforge.core.gore.GaitPick.CRAWL || was == com.jams.relicforge.core.gore.GaitPick.FALLEN;
+        if (down && !wasDown) l.tripAt = e.tickCount;
+        for (int i = 0; i < plan.size(); i++) {
+            int a = LimbState.stage(before, i), b = LimbState.stage(state, i);
+            if (b <= a) continue;
+            BodyPlan.Limb limb = plan.limb(i);
+            if (limb.role() == BodyPlan.Role.ARM && b == LimbState.BROKEN) {
+                l.clutchAt = e.tickCount;
+                l.clutchLimb = i;
+            }
+            if (b == LimbState.GONE && limb.role() != BodyPlan.Role.TRUNK) {
+                // The body recoils from it (a heavy flinch on the trunk, away from the stump's side)...
+                int[] trunk = plan.of(BodyPlan.Role.TRUNK);
+                if (trunk.length > 0) {
+                    int t = trunk[0];
+                    l.lastHitTick[t] = e.level().getGameTime();
+                    l.lastHitShare[t] = 0.45f;
+                    l.lastHitFace[t] = limb.side() > 0 ? 1 : limb.side() < 0 ? 0 : 4;
+                }
+                // ...cries out lower than its hurt...
+                lowHurt(e);
+                // ...and the stump spurts a while, in time with the piece flying off.
+                if (setting() != GoreSetting.OFF && LimbState.family(state, i).bleeds() && l.fluid().drips()) {
+                    SPURTS.add(new long[]{e.getId(), i, e.level().getGameTime() + SPURT_TICKS});
+                }
+            }
+        }
+    }
+
+    static final int SPURT_TICKS = 14;
+    /** Stumps spurting: entity id, limb, game tick it stops. */
+    private static final List<long[]> SPURTS = new java.util.ArrayList<>();
+
+    private static java.lang.reflect.Method hurtSound;
+    private static boolean hurtSoundLooked;
+
+    /** The creature's own hurt sound, pitched down (it's lost something). */
+    private static void lowHurt(LivingEntity e) {
+        try {
+            if (!hurtSoundLooked) {
+                hurtSoundLooked = true;
+                for (String name : new String[]{"getHurtSound", "m_7975_"}) {
+                    try {
+                        hurtSound = LivingEntity.class.getDeclaredMethod(name, net.minecraft.world.damagesource.DamageSource.class);
+                        hurtSound.setAccessible(true);
+                        break;
+                    } catch (NoSuchMethodException ignored) {
+                    }
+                }
+            }
+            if (hurtSound == null) return;
+            Object s = hurtSound.invoke(e, e.damageSources().generic());
+            if (s instanceof net.minecraft.sounds.SoundEvent se) {
+                e.level().playLocalSound(e.getX(), e.getEyeY(), e.getZ(), se, e.getSoundSource(), 1.2f, 0.55f + RANDOM.nextFloat() * 0.1f, false);
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+        }
+    }
+
+    private static void spurts(ClientLevel level) {
+        if (SPURTS.isEmpty()) return;
+        long now = level.getGameTime();
+        for (var it = SPURTS.iterator(); it.hasNext(); ) {
+            long[] s = it.next();
+            Entity ent = level.getEntity((int) s[0]);
+            if (now >= s[2] || !(ent instanceof LivingEntity e) || setting() == GoreSetting.OFF) {
+                it.remove();
+                continue;
+            }
+            Limbs l = Limbs.get(e);
+            if (l == null || l.plan() == null || s[1] >= l.plan().size() || distance(e) > SPRAY_RANGE) continue;
+            // Pulses, weaker each beat: a heart pumping out of the stump.
+            long left = s[2] - now;
+            if (left % 3 != 0) continue;
+            BodyPlan plan = l.plan();
+            BodyFrame frame = frame(e, plan);
+            BodyPlan.Limb limb = plan.limb((int) s[1]);
+            double[] c = limb.centre();
+            boolean leg = limb.role() == BodyPlan.Role.LEG;
+            double y = leg ? limb.max()[1] - 1 : limb.role() == BodyPlan.Role.HEAD ? limb.min()[1] + 1 : limb.max()[1] - 2;
+            double[] w = frame.toWorld(c[0], y, c[2]);
+            double[] out = frame.toWorld(c[0] + Math.signum(c[0]) * 8, y, c[2]);
+            Vec3 dir = new Vec3(out[0] - w[0], 0, out[2] - w[2]);
+            dir = dir.lengthSqr() < 1e-6 ? new Vec3(0, 0, 0) : dir.normalize();
+            double power = (double) left / SPURT_TICKS;
+            Vec3 at = new Vec3(w[0], w[1], w[2]);
+            if (distance(e) <= GoreStains.RANGE) {
+                Vec3 d = dir.scale(0.6).add(0, 0.5 + RANDOM.nextDouble() * 0.3, 0);
+                GoreStains.throwAt(level, e, at, d, 3 + power * 2, 0.3 * power + 0.1, l.fluid().rgb(), RANDOM.nextLong());
+            }
+            int rgb = l.fluid().rgb();
+            DustParticleOptions dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 1.2f);
+            int n = (int) Math.round(6 * power * ClientConfig.vfxDensity()) + 1;
+            for (int i = 0; i < n; i++) {
+                double sp = 0.15 + 0.2 * power + RANDOM.nextDouble() * 0.1;
+                level.addParticle(dust, w[0], w[1], w[2], dir.x * sp + (RANDOM.nextDouble() - 0.5) * 0.05, 0.18 * power + RANDOM.nextDouble() * 0.08,
+                        dir.z * sp + (RANDOM.nextDouble() - 0.5) * 0.05);
+            }
+        }
     }
 
     static double distance(Entity e) {
@@ -230,12 +338,15 @@ public final class ClientGore {
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || DRIPPING.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             DRIPPING.clear();
+            SPURTS.clear();
             return;
         }
+        spurts(level);
+        if (DRIPPING.isEmpty()) return;
         long now = level.getGameTime();
         if (now % 4 != 0) return;
         boolean full = setting() == GoreSetting.FULL;
@@ -275,6 +386,7 @@ public final class ClientGore {
     @SubscribeEvent
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         DRIPPING.clear();
+        SPURTS.clear();
         BONE_SLOTS.clear();
         FACS.clear();
     }

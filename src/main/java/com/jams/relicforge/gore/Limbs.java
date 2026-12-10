@@ -116,6 +116,12 @@ public final class Limbs {
     public final float[] lastHitShare = new float[LimbState.MAX];
     public final int[] lastHitFace = new int[LimbState.MAX];
 
+    /** Client: tickCount it went down (a leg gave way: it trips over 10 ticks), or -1000. */
+    public int tripAt = -1000;
+    /** Client: tickCount an arm broke and which (the other hand clutches it a moment), or -1000. */
+    public int clutchAt = -1000;
+    public int clutchLimb = -1;
+
     /** Client: whether any limb has a blow carved in it. */
     public boolean anyHits() {
         for (java.util.List<Hit> h : hits) if (h != null && !h.isEmpty()) return true;
