@@ -1507,6 +1507,11 @@ public final class WorksRuntime {
     /** On an item a player dropped by dying (rf391): a Gather leaves it be, for its owner to come back for. */
     static final String DEATH_DROP = "relicforge_death_drop";
 
+    /** Whether a player dropped this by dying (a Gather, standing or moving, leaves it be). */
+    static boolean deathDrop(net.minecraft.world.entity.item.ItemEntity e) {
+        return e.getPersistentData().getBoolean(DEATH_DROP);
+    }
+
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onPlayerDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer)) return;
