@@ -176,18 +176,50 @@ public final class GoreEvents {
             double[] f = frame.toBody(from.x, from.y, from.z);
             side = LimbLookup.side(f[0], f[2]);
         }
+        // Every blow carves where it landed (impact pass step 2): the hits, sent below whether or not a stage changed.
+        java.util.List<double[]> marks = new java.util.ArrayList<>();
         if (src.is(DamageTypeTags.IS_FALL)) {
             int[] legs = plan.of(BodyPlan.Role.LEG);
-            for (int i : legs) killed |= hit(l, i, amount / legs.length, max, family, LimbState.FRONT);
+            for (int i : legs) {
+                killed |= hit(l, i, amount / legs.length, max, family, LimbState.FRONT);
+                marks.add(new double[]{i, 4, 0.5, 0.15, 0, amount / legs.length});
+            }
         } else if (src.is(DamageTypeTags.IS_EXPLOSION) && from != null) {
             float[] w = new float[plan.size()];
-            LimbLookup.facing(plan, frame.toBody(from.x, from.y, from.z), w);
-            for (int i = 0; i < plan.size(); i++) killed |= hit(l, i, amount * w[i] * BLAST_SHARE, max, family, side);
+            double[] at = frame.toBody(from.x, from.y, from.z);
+            LimbLookup.facing(plan, at, w);
+            for (int i = 0; i < plan.size(); i++) {
+                killed |= hit(l, i, amount * w[i] * BLAST_SHARE, max, family, side);
+                if (w[i] < 0.6f) continue;
+                BodyPlan.Limb lb = plan.limb(i);
+                int face = LimbLookup.facing(lb.min(), lb.max(), at);
+                double[] fr = new double[3];
+                for (int a = 0; a < 3; a++) {
+                    double span = Math.max(1e-6, lb.max()[a] - lb.min()[a]);
+                    fr[a] = Math.max(0.1, Math.min(0.9, (at[a] - lb.min()[a]) / span));
+                }
+                fr[face / 2] = (face & 1) == 1 ? 1 : 0;
+                marks.add(new double[]{i, face, fr[0], fr[1], fr[2], amount * w[i] * BLAST_SHARE});
+            }
         } else {
+            Vec3[] ray = ray(e, src);
             int limb = limb(e, plan, frame, src);
             if (limb < 0) return;
             killed = hit(l, limb, amount, max, family, side);
+            double[] en;
+            if (ray != null) {
+                Vec3 o = ray[0], d = ray[1];
+                double[] ob = frame.toBody(o.x, o.y, o.z);
+                double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
+                en = LimbLookup.entry(plan, limb, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+            } else {
+                int face = sideFace(side);
+                en = new double[]{face, 0.5, 0.5, 0.5};
+                en[1 + face / 2] = (face & 1) == 1 ? 1 : 0;
+            }
+            marks.add(new double[]{limb, en[0], en[1], en[2], en[3], amount});
         }
+        sendHits(e, l, src, family, marks, max);
         if (l.state == before) return;
         if (l.boss) {
             stagger(e, before, l.state);
@@ -233,28 +265,63 @@ public final class GoreEvents {
     /** The limb a single blow finds, or -1 if it can't tell. */
     static int limb(LivingEntity e, BodyPlan plan, BodyFrame frame, DamageSource src) {
         if (e instanceof Facsimile f && f.goreSlot >= 0 && f.goreSlot < plan.size()) return f.goreSlot;
-        Entity direct = src.getDirectEntity();
-        Vec3 o, d;
-        if (direct instanceof Projectile p && p.getDeltaMovement().lengthSqr() > 1e-4) {
-            d = p.getDeltaMovement();
-            o = p.position().subtract(d.scale(2));
-        } else if (direct instanceof Player a && a != e) {
-            // A player strikes where they look.
-            o = a.getEyePosition();
-            d = a.getViewVector(1f);
-        } else {
-            Entity from = direct instanceof LivingEntity && direct != e ? direct : src.getEntity() != e ? src.getEntity() : null;
-            Vec3 p = from != null ? from.getEyePosition() : src.getSourcePosition();
-            if (p == null) return -1;
-            // A creature (or a power) strikes at its own height, held within the body: a wolf finds legs, a golem the head.
-            double y = Math.max(e.getY() + 0.1, Math.min(e.getY() + e.getBbHeight() - 0.1, p.y));
-            Vec3 aim = new Vec3(e.getX(), y, e.getZ());
-            o = p;
-            d = aim.subtract(p);
-        }
+        Vec3[] r = ray(e, src);
+        if (r == null) return -1;
+        Vec3 o = r[0], d = r[1];
         double[] ob = frame.toBody(o.x, o.y, o.z);
         double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
         return LimbLookup.ray(plan, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+    }
+
+    /** The line a blow came along (origin, direction), or null if it can't tell. */
+    @Nullable
+    static Vec3[] ray(LivingEntity e, DamageSource src) {
+        Entity direct = src.getDirectEntity();
+        if (direct instanceof Projectile p && p.getDeltaMovement().lengthSqr() > 1e-4) {
+            Vec3 d = p.getDeltaMovement();
+            return new Vec3[]{p.position().subtract(d.scale(2)), d};
+        }
+        if (direct instanceof Player a && a != e) {
+            // A player strikes where they look.
+            return new Vec3[]{a.getEyePosition(), a.getViewVector(1f)};
+        }
+        Entity from = direct instanceof LivingEntity && direct != e ? direct : src.getEntity() != e ? src.getEntity() : null;
+        Vec3 p = from != null ? from.getEyePosition() : src.getSourcePosition();
+        if (p == null) return null;
+        // A creature (or a power) strikes at its own height, held within the body: a wolf finds legs, a golem the head.
+        double y = Math.max(e.getY() + 0.1, Math.min(e.getY() + e.getBbHeight() - 0.1, p.y));
+        Vec3 aim = new Vec3(e.getX(), y, e.getZ());
+        return new Vec3[]{p, aim.subtract(p)};
+    }
+
+    /** The face of a limb's box (body space) toward a side. */
+    static int sideFace(int side) {
+        return switch (side) {
+            case LimbState.BACK -> 5;
+            case LimbState.RIGHT -> 1;
+            case LimbState.LEFT -> 0;
+            default -> 4;
+        };
+    }
+
+    /** Sends each blow's mark ({limb, face, fx, fy, fz, amount}) to those watching, with the blow's style. */
+    static void sendHits(LivingEntity e, Limbs l, DamageSource src, WoundFamily family, java.util.List<double[]> marks, double max) {
+        if (marks.isEmpty() || !family.wounds()) return;
+        int[] angle = new int[1];
+        com.jams.relicforge.core.gore.WoundStyle style = GoreStyles.of(src, e.getRandom(), angle);
+        int element = com.jams.relicforge.cast.ElementStyle.index(com.jams.relicforge.stats.StatEffects.elementOf(src));
+        for (double[] m : marks) {
+            int limb = (int) m[0];
+            int stage = LimbState.stage(l.state, limb);
+            if (stage == LimbState.GONE) continue;
+            int share = (int) Math.round(Math.max(0, Math.min(1, m[5] / Math.max(1e-6, max))) * 255);
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new com.jams.relicforge.network.GoreHitPacket(e.getId(), limb,
+                    (int) m[1], b(m[2]), b(m[3]), b(m[4]), share, style.ordinal(), family.ordinal(), element, angle[0], stage));
+        }
+    }
+
+    private static int b(double f) {
+        return (int) Math.round(Math.max(0, Math.min(1, f)) * 255);
     }
 
     /** A boss reels when one of its parts breaks or comes off: a moment slowed, worth aiming for. */

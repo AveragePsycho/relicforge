@@ -376,6 +376,73 @@ class GoreLimbTest {
     }
 
     @Test
+    void everyBlowCarvesInsideItsCube() {
+        int[] n = {4, 12, 4};
+        float[] min = {-2, -2, -2}, max = {2, 10, 2};
+        for (com.jams.relicforge.core.gore.WoundStyle st : com.jams.relicforge.core.gore.WoundStyle.values()) {
+            for (int face = 0; face < 6; face++) {
+                for (double k : new double[]{0.35, 1.0, 1.6}) {
+                    java.util.List<com.jams.relicforge.core.gore.Carve.Op> ops = new java.util.ArrayList<>();
+                    com.jams.relicforge.core.gore.Carve.hit(n, face, 0.9, 0.1, k, st, WoundFamily.CUT, WoundMarks.Mat.CHAR, k > 1, 100, true,
+                            com.jams.relicforge.core.gore.Carve.Role.LIMB, 9, ops);
+                    assertFalse(ops.isEmpty(), st + " face " + face);
+                    for (var op : ops) for (int a = 0; a < 3; a++) {
+                        assertTrue(op.min()[a] >= 0 && op.max()[a] <= n[a], st + " op out of the grid");
+                    }
+                    for (var q : com.jams.relicforge.core.gore.Carve.mesh(min, max, n, ops, com.jams.relicforge.core.gore.Carve.Role.LIMB, WoundFamily.CUT, GoreFluid.RED)) {
+                        for (int c = 0; c < 4; c++) for (int a = 0; a < 3; a++) {
+                            float v = q.pos()[c * 3 + a];
+                            assertTrue(v >= min[a] - 1e-4 && v <= max[a] + 1e-4, st + " quad pokes out of the cube");
+                        }
+                    }
+                }
+            }
+        }
+        // A punch with a sword still cuts; a fist only bruises (paint first).
+        java.util.List<com.jams.relicforge.core.gore.Carve.Op> slash = new java.util.ArrayList<>();
+        com.jams.relicforge.core.gore.Carve.hit(n, 4, 0.5, 0.5, 0.35, com.jams.relicforge.core.gore.WoundStyle.SLASH, WoundFamily.CUT, null, false, 0, false,
+                com.jams.relicforge.core.gore.Carve.Role.LIMB, 1, slash);
+        assertTrue(slash.stream().anyMatch(com.jams.relicforge.core.gore.Carve.Op::remove));
+        // An arrow leaves its shaft out of the face it entered.
+        float[][] shaft = com.jams.relicforge.core.gore.Carve.lodged(min, max, n, 4, 0.5, 0.5, com.jams.relicforge.core.gore.WoundStyle.ARROW);
+        assertNotNull(shaft);
+        assertTrue(shaft[0][2] < min[2] - 3, "sticks out the front");
+        assertNull(com.jams.relicforge.core.gore.Carve.lodged(min, max, n, 4, 0.5, 0.5, com.jams.relicforge.core.gore.WoundStyle.SLASH));
+    }
+
+    @Test
+    void weaponsAndDeliveriesPickTheirLook() {
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.CHOP, com.jams.relicforge.core.gore.WoundStyle.forCategory("battleaxe"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.CLEAVE, com.jams.relicforge.core.gore.WoundStyle.forCategory("claymore"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.SLASH, com.jams.relicforge.core.gore.WoundStyle.forCategory("katana"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.STAB, com.jams.relicforge.core.gore.WoundStyle.forCategory("dagger"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.PUNCTURE, com.jams.relicforge.core.gore.WoundStyle.forCategory("spear"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.CRATER, com.jams.relicforge.core.gore.WoundStyle.forCategory("mace"));
+        assertNull(com.jams.relicforge.core.gore.WoundStyle.forCategory("bow"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.BORE, com.jams.relicforge.core.gore.WoundStyle.forDelivery("searing_lance", "BEAM"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.THOUSAND_NICKS, com.jams.relicforge.core.gore.WoundStyle.forDelivery("thousand_cuts", "MARTIAL"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.SWAP, com.jams.relicforge.core.gore.WoundStyle.forDelivery("cut_and_paste", "SELF"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.BLOWOUT, com.jams.relicforge.core.gore.WoundStyle.forDelivery("nova", "AROUND_SELF"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.PELLETS, com.jams.relicforge.core.gore.WoundStyle.forDelivery("bolt", "PROJECTILE"));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.SURFACE, com.jams.relicforge.core.gore.WoundStyle.forDelivery("dragons_breath", "CONE"));
+    }
+
+    @Test
+    void aBlowEntersTheFaceItStruck() {
+        BodyPlan plan = BodyPlan.humanoid("zombie", false, true);
+        int head = plan.of(BodyPlan.Role.HEAD)[0];
+        double[] c = plan.limb(head).centre();
+        // From in front (front is -Z), level with the head's top half.
+        double[] e = com.jams.relicforge.core.gore.LimbLookup.entry(plan, head, new double[]{c[0], c[1] + 2, c[2] - 20}, new double[]{0, 0, 1});
+        assertEquals(4, (int) e[0]);
+        assertEquals(0, e[3], 1e-6);
+        assertTrue(e[2] > 0.5);
+        // From the creature's right side.
+        e = com.jams.relicforge.core.gore.LimbLookup.entry(plan, head, new double[]{c[0] + 20, c[1], c[2]}, new double[]{-1, 0, 0});
+        assertEquals(1, (int) e[0]);
+    }
+
+    @Test
     void overlayLayersTakeHolesButNoPaint() {
         int[] head = {8, 8, 8};
         for (WoundFamily f : new WoundFamily[]{WoundFamily.CRUSH, WoundFamily.BLAST, WoundFamily.BURN, WoundFamily.CORRODE}) {

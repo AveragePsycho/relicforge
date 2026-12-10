@@ -42,6 +42,73 @@ public final class LimbLookup {
         return best;
     }
 
+    /**
+     * Where a ray enters limb {@code limb}'s box (body pixels): {face, fx, fy, fz} with face 0 -X, 1 +X, 2 -Y, 3 +Y,
+     * 4 -Z, 5 +Z and the point as fractions of the box (0..1 each). A ray that misses the box (it was found as the
+     * nearest) enters at the point of the box nearest the ray, on the face toward the ray's origin.
+     */
+    public static double[] entry(BodyPlan plan, int limb, double[] o, double[] d) {
+        BodyPlan.Limb l = plan.limb(limb);
+        double[] min = l.min(), max = l.max();
+        double tMin = 0, tMax = Double.MAX_VALUE;
+        int face = -1;
+        boolean hit = true;
+        for (int a = 0; a < 3 && hit; a++) {
+            if (Math.abs(d[a]) < 1e-12) {
+                if (o[a] < min[a] || o[a] > max[a]) hit = false;
+                continue;
+            }
+            double t1 = (min[a] - o[a]) / d[a], t2 = (max[a] - o[a]) / d[a];
+            int f1 = a * 2, f2 = a * 2 + 1;
+            if (t1 > t2) {
+                double s = t1;
+                t1 = t2;
+                t2 = s;
+                int fs = f1;
+                f1 = f2;
+                f2 = fs;
+            }
+            if (t1 > tMin) {
+                tMin = t1;
+                face = f1;
+            }
+            tMax = Math.min(tMax, t2);
+            if (tMin > tMax) hit = false;
+        }
+        double[] p = new double[3];
+        if (hit && face >= 0) {
+            for (int a = 0; a < 3; a++) p[a] = o[a] + d[a] * tMin;
+        } else {
+            // Nearest point of the ray to the box's centre, pulled onto the box; the face is the one toward the origin.
+            double[] c = l.centre();
+            double dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+            double t = dd < 1e-12 ? 0 : Math.max(0, ((c[0] - o[0]) * d[0] + (c[1] - o[1]) * d[1] + (c[2] - o[2]) * d[2]) / dd);
+            for (int a = 0; a < 3; a++) p[a] = Math.max(min[a], Math.min(max[a], o[a] + d[a] * t));
+            face = facing(min, max, o);
+            int a = face / 2;
+            p[a] = (face & 1) == 1 ? max[a] : min[a];
+        }
+        double[] out = new double[4];
+        out[0] = face;
+        for (int a = 0; a < 3; a++) out[a + 1] = Math.max(0, Math.min(1, (p[a] - min[a]) / Math.max(1e-6, max[a] - min[a])));
+        return out;
+    }
+
+    /** The face of a box that looks most toward a point outside it. */
+    public static int facing(double[] min, double[] max, double[] p) {
+        int best = 4;
+        double bestD = -Double.MAX_VALUE;
+        for (int a = 0; a < 3; a++) {
+            double half = Math.max(1e-6, (max[a] - min[a]) / 2), c = (min[a] + max[a]) / 2;
+            double dd = (p[a] - c) / half;
+            if (Math.abs(dd) > bestD) {
+                bestD = Math.abs(dd);
+                best = a * 2 + (dd > 0 ? 1 : 0);
+            }
+        }
+        return best;
+    }
+
     /** The limb whose box lies nearest a point (inside counts as 0; ties go to the smaller box). */
     public static int point(BodyPlan plan, double[] p) {
         int best = -1;

@@ -6,6 +6,9 @@ import com.jams.relicforge.core.gore.GoreFluid;
 import com.jams.relicforge.core.gore.GoreSetting;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.core.gore.WoundFamily;
+import com.jams.relicforge.core.gore.WoundMarks;
+import com.jams.relicforge.core.gore.WoundStyle;
+import com.jams.relicforge.cast.ElementStyle;
 import com.jams.relicforge.gore.Limbs;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -34,7 +37,14 @@ final class GoreCarve {
     private GoreCarve() {}
 
     /** One part to draw carved this frame. */
-    record Job(ModelPart part, List<ModelPart> chain, int limb, Carve.Role role, int face, boolean skinOnly, double[] mainBox) {}
+    record Job(ModelPart part, List<ModelPart> chain, int limb, Carve.Role role, int face, boolean skinOnly, double[] mainBox, double[] rot) {
+        Job(ModelPart part, List<ModelPart> chain, int limb, Carve.Role role, int face, boolean skinOnly, double[] mainBox) {
+            this(part, chain, limb, role, face, skinOnly, mainBox, null);
+        }
+    }
+
+    /** How long a beam's bored walls glow (impact pass section 8). */
+    static final int GLOW_TICKS = 200;
 
     /** Parts hidden and owed a carved draw, for the creature being drawn now. */
     static final List<Job> JOBS = new ArrayList<>();
@@ -42,8 +52,11 @@ final class GoreCarve {
     /** Whether limb {@code i} is drawn carved: wounded but on, near enough, gore not off. */
     static boolean wanted(LivingEntity e, Limbs l, int i) {
         int stage = LimbState.stage(l.state(), i);
-        if (stage != LimbState.HURT && stage != LimbState.BROKEN) return false;
-        if (!LimbState.family(l.state(), i).wounds() || e.isInvisible() || ClientGore.setting() == GoreSetting.OFF) return false;
+        if (stage == LimbState.GONE) return false;
+        boolean hits = l.hits[i] != null && !l.hits[i].isEmpty();
+        // Every blow shows (impact pass V1): a limb still whole carves its blows too.
+        if (!hits && (stage == LimbState.WHOLE || !LimbState.family(l.state(), i).wounds())) return false;
+        if (e.isInvisible() || ClientGore.setting() == GoreSetting.OFF) return false;
         return ClientGore.distance(e) <= GoreLayer.MARK_RANGE;
     }
 
@@ -69,11 +82,22 @@ final class GoreCarve {
             for (ModelPart p : j.chain) p.translateAndRotate(pose);
             Matrix4f m = pose.last().pose();
             Matrix3f n = pose.last().normal();
+            List<Limbs.Hit> hits = l.hits[j.limb];
+            boolean anyHits = hits != null && !hits.isEmpty();
+            long now = e.level().getGameTime();
+            int glowing = 0;
+            if (anyHits) for (Limbs.Hit h : hits) if (h.style() == WoundStyle.BORE.ordinal() && now - h.tick() < GLOW_TICKS) glowing++;
             for (Object cube : cubes(j.part)) {
                 CubeInfo ci = info(cube);
                 if (ci == null) continue;
                 boolean main = j.mainBox == null || ci.matches(j.mainBox);
-                Built b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly);
+                Built b;
+                if (main && anyHits) {
+                    long key = ((((seed * 31 + l.hitsVersion[j.limb]) * 31 + glowing) * 31 + (j.skinOnly ? 1 : 0)) * 31 + l.fluid().ordinal()) * 31 + stage + 0x5EEDL;
+                    b = builtHits(cube, ci, key, hits, j, stage, l.fluid(), now);
+                } else {
+                    b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly);
+                }
                 if (insidePass) b.inside(skin, m, n, light, overlay, l.fluid());
                 else b.skin(skin, m, n, light, overlay);
             }
@@ -104,32 +128,138 @@ final class GoreCarve {
         return b;
     }
 
+    /** A cube carved by each blow that landed on it (impact pass step 2), with what's lodged in it. */
+    private static Built builtHits(Object cube, CubeInfo ci, long key, List<Limbs.Hit> hits, Job j, int stage, GoreFluid fluid, long now) {
+        Map<Long, Built> per = BUILT.computeIfAbsent(cube, k -> new LinkedHashMap<>());
+        Built b = per.get(key);
+        if (b != null) return b;
+        if (builtCount > MAX_BUILT) {
+            BUILT.clear();
+            builtCount = 0;
+            per = BUILT.computeIfAbsent(cube, k -> new LinkedHashMap<>());
+        }
+        List<Carve.Op> ops = new ArrayList<>();
+        List<float[][]> lodged = new ArrayList<>();
+        List<Integer> lodgedRgb = new ArrayList<>();
+        WoundFamily main = WoundFamily.NONE;
+        for (Limbs.Hit h : hits) {
+            WoundFamily fam = WoundFamily.of(h.family());
+            if (!fam.wounds()) continue;
+            main = fam;
+            double[] at = local(h, j.rot);
+            int face = (int) at[3];
+            int a = face / 2, ua = a == 0 ? 2 : 0, va = a == 1 ? 2 : 1;
+            WoundStyle style = WoundStyle.of(h.style());
+            String el = h.element() > 0 && h.element() < ElementStyle.INDEXED.size() ? ElementStyle.INDEXED.get(h.element()) : "";
+            WoundMarks.Mat elem = WoundStyle.elementMat(el);
+            Carve.hit(ci.n, face, at[ua], at[va], Carve.scale(h.share()), style, fam, elem, h.broken() || stage >= LimbState.BROKEN,
+                    h.angle(), now - h.tick() < GLOW_TICKS, j.role, h.seed(), ops);
+            if (!j.skinOnly) {
+                float[][] box = Carve.lodged(ci.min, ci.max, ci.n, face, at[ua], at[va], style);
+                if (box != null) {
+                    lodged.add(box);
+                    lodgedRgb.add(style == WoundStyle.RIVET ? GoreDraw.rgb(WoundMarks.Mat.METAL, fluid)
+                            : style == WoundStyle.LODGED ? ElementStyle.ofIndex(h.element()).color() & 0xFFFFFF : GoreDraw.rgb(WoundMarks.Mat.SHAFT, fluid));
+                }
+            }
+        }
+        b = new Built(ci, Carve.mesh(ci.min, ci.max, ci.n, ops, j.role, main, fluid, j.skinOnly), lodged, lodgedRgb);
+        per.put(key, b);
+        builtCount++;
+        return b;
+    }
+
+    /**
+     * Where a blow landed, on this cube: its point as fractions of the cube's own grid (x, y, z) and the face it struck
+     * ([3]). The blow is in body space (Y up, the creature's right +X); the model is Y down with its right at -X, and a
+     * part turned at rest ({@code rot}, row-major, model space) turns the blow with it.
+     */
+    static double[] local(Limbs.Hit h, double[] rot) {
+        int bf = h.face();
+        double[] nb = new double[3];
+        nb[bf / 2] = (bf & 1) == 1 ? 1 : -1;
+        double[] nm = {-nb[0], -nb[1], nb[2]};
+        double[] pm = {-(h.fx() * 2 - 1), -(h.fy() * 2 - 1), h.fz() * 2 - 1};
+        double[] nl = turn(rot, nm), pl = turn(rot, pm);
+        int axis = 0;
+        for (int k = 1; k < 3; k++) if (Math.abs(nl[k]) > Math.abs(nl[axis])) axis = k;
+        double[] out = new double[4];
+        for (int k = 0; k < 3; k++) out[k] = Math.max(0, Math.min(0.999, (pl[k] + 1) / 2));
+        out[3] = axis * 2 + (nl[axis] > 0 ? 1 : 0);
+        return out;
+    }
+
+    /** A model-space vector into a part's own turn at rest (the transpose of its rotation). */
+    private static double[] turn(double[] r, double[] v) {
+        if (r == null) return v;
+        return new double[]{r[0] * v[0] + r[3] * v[1] + r[6] * v[2], r[1] * v[0] + r[4] * v[1] + r[7] * v[2], r[2] * v[0] + r[5] * v[1] + r[8] * v[2]};
+    }
+
     /** A carved cube ready to draw: its quads with their texture coordinates. */
     static final class Built {
         final List<Carve.Quad> quads;
         final float[][] uv;
 
+        /** Things sticking out (shafts, rivets, conjured blades): their quads and colours. */
+        final List<Carve.Quad> stuck = new ArrayList<>();
+        final List<Integer> stuckRgb = new ArrayList<>();
+
         Built(CubeInfo ci, List<Carve.Quad> quads) {
+            this(ci, quads, List.of(), List.of());
+        }
+
+        Built(CubeInfo ci, List<Carve.Quad> quads, List<float[][]> lodged, List<Integer> lodgedRgb) {
             this.quads = quads;
             uv = new float[quads.size()][];
             for (int i = 0; i < quads.size(); i++) {
                 Carve.Quad q = quads.get(i);
                 if (q.mat() == null) uv[i] = ci.uv(q.face(), q.pos());
+                    // cut_and_paste: a patch of this face wears the skin of the face opposite.
+                else if (q.mat() == WoundMarks.Mat.SKIN) uv[i] = ci.uv(q.face() ^ 1, q.pos());
             }
+            for (int i = 0; i < lodged.size(); i++) {
+                float[][] b = lodged.get(i);
+                for (int f = 0; f < 6; f++) {
+                    stuck.add(boxFace(b[0], b[1], f));
+                    stuckRgb.add(lodgedRgb.get(i));
+                }
+            }
+        }
+
+        private static Carve.Quad boxFace(float[] lo, float[] hi, int face) {
+            int a = face / 2, ua = a == 0 ? 2 : 0, va = a == 1 ? 2 : 1;
+            float plane = (face & 1) == 1 ? hi[a] : lo[a];
+            float[][] corners = {{lo[ua], lo[va]}, {hi[ua], lo[va]}, {hi[ua], hi[va]}, {lo[ua], hi[va]}};
+            float[] pos = new float[12];
+            for (int q = 0; q < 4; q++) {
+                pos[q * 3 + a] = plane;
+                pos[q * 3 + ua] = corners[q][0];
+                pos[q * 3 + va] = corners[q][1];
+            }
+            return new Carve.Quad(face, pos, WoundMarks.Mat.SHAFT, a == 1 ? 1f : a == 0 ? 0.8f : 0.9f);
         }
 
         void skin(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay) {
             for (int i = 0; i < quads.size(); i++) {
                 Carve.Quad q = quads.get(i);
-                if (q.mat() != null || uv[i] == null) continue;
+                if ((q.mat() != null && q.mat() != WoundMarks.Mat.SKIN) || uv[i] == null) continue;
                 quad(vc, m, n, q, 1, 1, 1, uv[i], light, overlay);
             }
         }
 
         void inside(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay, GoreFluid fluid) {
-            for (Carve.Quad q : quads) {
-                if (q.mat() == null) continue;
+            for (int i = 0; i < quads.size(); i++) {
+                Carve.Quad q = quads.get(i);
+                if (q.mat() == null || (q.mat() == WoundMarks.Mat.SKIN && uv[i] != null)) continue;
                 int c = GoreDraw.rgb(q.mat(), fluid);
+                float s = q.shade();
+                // A glowing wall stays bright in the dark.
+                int lt = q.mat() == WoundMarks.Mat.GLOW ? 0xF000F0 : light;
+                quad(vc, m, n, q, ((c >> 16) & 255) / 255f * s, ((c >> 8) & 255) / 255f * s, (c & 255) / 255f * s, null, lt, overlay);
+            }
+            for (int i = 0; i < stuck.size(); i++) {
+                Carve.Quad q = stuck.get(i);
+                int c = stuckRgb.get(i);
                 float s = q.shade();
                 quad(vc, m, n, q, ((c >> 16) & 255) / 255f * s, ((c >> 8) & 255) / 255f * s, (c & 255) / 255f * s, null, light, overlay);
             }

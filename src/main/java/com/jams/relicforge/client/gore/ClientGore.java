@@ -93,6 +93,22 @@ public final class ClientGore {
         if (bleeding && fluid.drips() && setting() == GoreSetting.FULL) DRIPPING.put(entityId, level.getGameTime() + DRIP_TICKS);
     }
 
+    /** From the server: one blow on one limb (impact pass step 2): kept for its carving and its flinch. */
+    public static void hit(com.jams.relicforge.network.GoreHitPacket m) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(m.entityId()) instanceof LivingEntity e)) return;
+        Limbs l = Limbs.get(e);
+        if (l == null || m.limb() >= LimbState.MAX) return;
+        long now = level.getGameTime();
+        float share = m.share() / 255f;
+        l.lastHitTick[m.limb()] = now;
+        l.lastHitShare[m.limb()] = share;
+        l.lastHitFace[m.limb()] = m.face();
+        if (!WoundFamily.of(m.family()).wounds()) return;
+        l.addHit(m.limb(), new Limbs.Hit(m.face(), m.fx() / 255f, m.fy() / 255f, m.fz() / 255f, share, m.style(), m.family(), m.element(),
+                m.angle(), m.stage() >= LimbState.BROKEN, now, RANDOM.nextLong()));
+    }
+
     static double distance(Entity e) {
         Camera cam = Minecraft.getInstance().gameRenderer.getMainCamera();
         return cam.getPosition().distanceTo(e.position());
@@ -285,6 +301,7 @@ public final class ClientGore {
             case SPROUT -> "membrane";
             case GLOW -> "glow";
             case SHAFT -> "cloth";
+            case METAL -> "bone";
         };
     }
 

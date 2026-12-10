@@ -128,7 +128,11 @@ public final class PayloadApplier {
             if (fx.shatter() && AfflictionService.imprisoned(target)) amount *= 2;
             // rf282: a payload may name the hit's own damage type (the Boiler Rooms' scald is steam).
             String type = EffectProfile.hitType(payloads, com.jams.relicforge.RelicContent.pool());
-            if (AfflictionService.damage(ctx, target, amount, type)) dealt = amount;
+            // Gore: the wound takes the delivery's shape (gore.GoreStyles, impact pass section 8).
+            final double hitAmount = amount;
+            String del = ctx.genome().delivery();
+            if (com.jams.relicforge.gore.GoreStyles.relic(del, Targeting.shapeOf(del).name(),
+                    () -> AfflictionService.damage(ctx, target, hitAmount, type))) dealt = amount;
             com.jams.relicforge.ravenous.RavenousService.struck(ctx, target, dealt); // its grown branches
             com.jams.relicforge.effect.Wounds.after(ctx, target, wound, dealt > 0);
         }

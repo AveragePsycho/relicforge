@@ -207,7 +207,7 @@ public final class GoreBodies {
             for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
             ModelPart part = ma.parts.get(p);
             if (!hideOwn(part)) continue;
-            GoreCarve.JOBS.add(new GoreCarve.Job(part, chain, i, GoreCarve.role(plan.limb(i).role()), axis * 2 + (local[axis] > 0 ? 1 : 0), false, mb));
+            GoreCarve.JOBS.add(new GoreCarve.Job(part, chain, i, GoreCarve.role(plan.limb(i).role()), axis * 2 + (local[axis] > 0 ? 1 : 0), false, mb, r));
         }
     }
 

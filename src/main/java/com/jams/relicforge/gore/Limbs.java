@@ -87,10 +87,52 @@ public final class Limbs {
     /** Client: the creature's tickCount when a limb last got worse (pose layers blend in from it). */
     public int changedAt = -1000;
 
-    /** Client: the state the server sent. */
+    /** Client: the state the server sent. A limb gone or healed whole forgets its blows. */
     public void accept(long state, GoreFluid fluid) {
+        for (int i = 0; i < LimbState.MAX; i++) {
+            int now = LimbState.stage(state, i);
+            if ((now == LimbState.GONE || (now == LimbState.WHOLE && LimbState.stage(this.state, i) != LimbState.WHOLE)) && hits[i] != null && !hits[i].isEmpty()) {
+                hits[i].clear();
+                hitsVersion[i]++;
+            }
+        }
         this.state = state;
         this.fluid = fluid;
+    }
+
+    /** Client: one blow's mark on a limb (impact pass step 2), as network.GoreHitPacket sent it. */
+    public record Hit(int face, float fx, float fy, float fz, float share, int style, int family, int element, int angle,
+                      boolean broken, long tick, long seed) {}
+
+    /** Client: the most blows a limb keeps; older ones go (a new blow over an old one takes its place). */
+    public static final int HITS = 6;
+    /** Client: each limb's blows, oldest first. */
+    @SuppressWarnings("unchecked")
+    public final java.util.List<Hit>[] hits = new java.util.List[LimbState.MAX];
+    /** Client: bumped whenever a limb's blows change (its carving is rebuilt). */
+    public final int[] hitsVersion = new int[LimbState.MAX];
+    /** Client: game time of the last blow on each limb, and how big it was (flinches read these). */
+    public final long[] lastHitTick = new long[LimbState.MAX];
+    public final float[] lastHitShare = new float[LimbState.MAX];
+    public final int[] lastHitFace = new int[LimbState.MAX];
+
+    /** Client: adds a blow; one landing over an old one (same face, close by) replaces it, a little bigger. */
+    public void addHit(int limb, Hit h) {
+        if (limb < 0 || limb >= LimbState.MAX) return;
+        java.util.List<Hit> list = hits[limb];
+        if (list == null) hits[limb] = list = new java.util.ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            Hit o = list.get(i);
+            if (o.face() == h.face() && Math.abs(o.fx() - h.fx()) < 0.15f && Math.abs(o.fy() - h.fy()) < 0.15f && Math.abs(o.fz() - h.fz()) < 0.15f) {
+                list.remove(i);
+                float share = Math.min(1, Math.max(o.share(), h.share()) + 0.25f * Math.min(o.share(), h.share()));
+                h = new Hit(h.face(), h.fx(), h.fy(), h.fz(), share, h.style(), h.family(), h.element(), h.angle(), h.broken() || o.broken(), h.tick(), h.seed());
+                break;
+            }
+        }
+        list.add(h);
+        while (list.size() > HITS) list.remove(0);
+        hitsVersion[limb]++;
     }
 
     public CompoundTag save() {

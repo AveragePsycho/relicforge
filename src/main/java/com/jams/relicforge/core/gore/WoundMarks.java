@@ -15,7 +15,7 @@ import java.util.Random;
 public final class WoundMarks {
     private WoundMarks() {}
 
-    public enum Mat { SKIN, FLESH, DARK, BONE, CHAR, ICE, ROT, SPROUT, GLOW, SHAFT }
+    public enum Mat { SKIN, FLESH, DARK, BONE, CHAR, ICE, ROT, SPROUT, GLOW, SHAFT, METAL }
 
     /**
      * One box: {@code mat} on every face, except face {@code face} (-1 none) which takes {@code faceMat}. A stump's stub

@@ -176,7 +176,11 @@ public final class Carve {
         }
 
         Op paint(int pu, int pv, int w, int h, WoundMarks.Mat mat) {
-            int[][] b = box(pu, pv, w, h, 1);
+            return paint(pu, pv, w, h, mat, 1);
+        }
+
+        Op paint(int pu, int pv, int w, int h, WoundMarks.Mat mat, int depth) {
+            int[][] b = box(pu, pv, w, h, depth);
             return new Op(b[0], b[1], false, mat);
         }
 
@@ -188,6 +192,267 @@ public final class Carve {
             if (pu + w >= nu) b[1][u] = nu;
             return new Op(b[0], b[1], true, null);
         }
+    }
+
+
+    // --- one blow (gore impact pass: every blow carves where it landed, shaped by its weapon or delivery) ----------
+
+    /** How big a blow's wound is, from the blow against max health: 0.35 (a punch) to 1.6 (a third of it or more). */
+    public static double scale(double blowShare) {
+        return Math.max(0.35, Math.min(1.6, Math.sqrt(Math.max(0, blowShare)) * 2.2));
+    }
+
+    /**
+     * The ops for one blow struck on face {@code face} of a cube {@code n} voxels across, centred at {@code fu}, {@code fv}
+     * (0..1 along the face's u and v axes), {@code k} big ({@link #scale}), shaped by {@code style} (or its family's
+     * plain wound), {@code angle} 0..255 a half turn (a slash's swing), {@code elem} the element's surface (or null).
+     * {@code broken}: the limb was Broken by it or before, so it cuts deeper. {@code fresh}: a beam's walls still glow.
+     */
+    public static void hit(int[] n, int face, double fu, double fv, double k, WoundStyle style, WoundFamily family, WoundMarks.Mat elem,
+                           boolean broken, int angle, boolean fresh, Role role, long seed, List<Op> out) {
+        if (family == null || !family.wounds()) return;
+        Random r = new Random(seed * 0x9E3779B97F4A7C15L + face * 131L + (long) (fu * 977) * 31 + (long) (fv * 977));
+        F f = new F(n, face);
+        int cu = clamp((int) Math.floor(fu * f.nu), 0, f.nu - 1), cv = clamp((int) Math.floor(fv * f.nv), 0, f.nv - 1);
+        int deep = Math.max(1, f.nd / 2), d1 = broken ? deep : k > 1.1 ? 2 : 1;
+        double a = angle / 255.0 * Math.PI;
+        int len = Math.max(2, (int) Math.round(Math.max(f.nu, f.nv) * 0.3 * k + 1));
+        WoundStyle st = style == null || style == WoundStyle.FAMILY ? byFamily(family) : style;
+        int before = out.size();
+        switch (st) {
+            case SLASH -> line(f, cu, cv, a, len, Math.max(1, d1), true, out);
+            case CLEAVE -> {
+                int l2 = Math.max(len, (int) Math.round(f.nu * 0.6 * k + 1));
+                line(f, cu, cv, a, l2, Math.max(2, d1 + 1), true, out);
+                line(f, cu + (Math.abs(Math.sin(a)) > 0.7 ? 1 : 0), cv + (Math.abs(Math.sin(a)) > 0.7 ? 0 : 1), a, l2, Math.max(1, d1), true, out);
+            }
+            case CHOP -> {
+                // A V: the middle row deepest, the rows either side shallow (bone shows at the bottom on its own).
+                int w = Math.max(2, (int) Math.round(f.nu * 0.4 * k + 1));
+                out.add(f.cut(cu - w / 2, cv, w, 1, Math.max(2, deep + (broken ? 1 : 0))));
+                out.add(f.cut(cu - w / 2, cv - 1, w, 1, 1));
+                out.add(f.cut(cu - w / 2, cv + 1, w, 1, 1));
+            }
+            case STAB -> {
+                int holes = 1 + (k > 0.8 ? 1 : 0) + r.nextInt(2);
+                for (int i = 0; i < holes; i++) {
+                    int u = cu + (i == 0 ? 0 : r.nextInt(3) - 1), v = cv + (i == 0 ? 0 : r.nextInt(3) - 1);
+                    out.add(f.paint(u, v, 1, 1, WoundMarks.Mat.DARK));
+                    out.add(f.cut(u, v, 1, 1, Math.max(2, f.nd - 1)));
+                }
+            }
+            case PUNCTURE -> {
+                int s = k > 0.9 ? 2 : 1;
+                out.add(f.paint(cu - 1, cv - 1, s + 2, s + 2, WoundMarks.Mat.DARK));
+                out.add(f.cut(cu, cv, s, s, k > 1.2 || broken ? f.nd : Math.max(2, deep)));
+            }
+            case TRIDENT -> {
+                for (int i = -1; i <= 1; i++) out.add(f.cut(cu + i * 2, cv, 1, 1, Math.max(2, deep)));
+            }
+            case CRATER, DENTS -> {
+                int s = Math.max(1, (int) Math.round(1.5 * k + (broken ? 1 : 0)));
+                out.add(f.paint(cu - 1 - s / 2, cv - 1 - s / 2, s + 2, s + 2, WoundMarks.Mat.DARK));
+                out.add(f.cut(cu - s / 2, cv - s / 2, s, s, 1));
+                if (s >= 2) out.add(f.cut(cu, cv, 1, 1, broken ? deep : 2));
+                if (st == WoundStyle.DENTS && k > 0.6) out.add(f.cut(cu + 2, cv + 1, 1, 1, 1));
+            }
+            case SPIKE -> {
+                out.add(f.paint(cu - 2, cv - 2, 5, 5, WoundMarks.Mat.DARK));
+                out.add(f.cut(cu - 1, cv - 1, 3, 3, 1));
+                out.add(f.cut(cu, cv, 1, 1, Math.max(3, f.nd - 1)));
+            }
+            case HOOK -> {
+                line(f, cu - len / 2, cv, 0, len, Math.max(1, d1), false, out);
+                int end = cu + len / 2;
+                out.add(f.cut(end, cv, 1, 3, 1));
+                // The flap: raw flesh below the gash.
+                out.add(f.paint(cu - len / 2, cv + 1, Math.max(1, len - 1), 1, WoundMarks.Mat.FLESH));
+            }
+            case RAKE -> {
+                for (int i = -1; i <= 1; i++) {
+                    double ox = -Math.sin(a) * i * 2, oy = Math.cos(a) * i * 2;
+                    line(f, cu + (int) Math.round(ox), cv + (int) Math.round(oy), a, len, 1, false, out);
+                }
+            }
+            case BRUISE -> {
+                int s = Math.max(1, (int) Math.round(2 * k));
+                out.add(f.paint(cu - s / 2, cv - s / 2, s + 1, s, WoundMarks.Mat.DARK));
+                if (k > 0.7 || broken) out.add(f.cut(cu, cv, 1, 1, 1));
+                // A split lip: the head's front, low down.
+                if (role == Role.HEAD && face == 4 && r.nextInt(3) == 0) out.add(f.cut(f.nu / 2 - 1 + r.nextInt(2), f.nv - 2, 1, 1, 1));
+            }
+            case ARROW, BOLT, RIVET -> {
+                out.add(f.paint(cu - 1, cv - 1, 3, 3, WoundMarks.Mat.DARK));
+                out.add(f.cut(cu, cv, 1, 1, st == WoundStyle.BOLT ? Math.max(2, f.nd - 1) : 2));
+            }
+            case LODGED -> {
+                out.add(f.paint(cu - 1, cv - 1, 3, 3, elem != null ? elem : WoundMarks.Mat.DARK));
+                out.add(f.cut(cu, cv, 1, 1, Math.max(2, deep)));
+            }
+            case BORE -> {
+                // A tunnel along the line, its walls lit (or the element's surface once they cool).
+                int s = k > 1.0 ? 2 : 1;
+                WoundMarks.Mat wallM = fresh ? WoundMarks.Mat.GLOW : elem != null ? elem : WoundMarks.Mat.CHAR;
+                out.add(f.paint(cu - 1, cv - 1, s + 2, s + 2, wallM, f.nd));
+                out.add(f.cut(cu, cv, s, s, broken || k > 0.9 ? f.nd : Math.max(2, deep + 1)));
+            }
+            case PELLETS -> {
+                int m = 2 + r.nextInt(3);
+                for (int i = 0; i < m; i++) {
+                    int u = cu + r.nextInt(5) - 2, v = cv + r.nextInt(5) - 2;
+                    if (elem != null) out.add(f.paint(u - 1, v, 3, 1, elem));
+                    out.add(f.cut(u, v, 1, 1, 1));
+                }
+            }
+            case BLOWOUT -> {
+                int s = broken ? 3 : k > 0.9 ? 3 : 2;
+                WoundMarks.Mat rim = elem != null ? elem : WoundMarks.Mat.CHAR;
+                for (int i = 0; i < 2; i++) {
+                    int u = i == 0 ? cu - s / 2 : (r.nextBoolean() ? 0 : Math.max(0, f.nu - s)), v = i == 0 ? cv - s / 2 : f.rv(r, s);
+                    out.add(f.paint(u - 1, v - 1, s + 2, s + 2, rim));
+                    out.add(f.cut(u, v, s, s, broken ? deep : 1));
+                    if (i == 1) out.add(f.cutEdge(u, v, s, s, broken ? 2 : 1));
+                }
+            }
+            case NICKS -> {
+                for (int i = 0; i < 3; i++) {
+                    double aa = a + (r.nextDouble() - 0.5) * 1.6;
+                    line(f, cu + r.nextInt(5) - 2, cv + r.nextInt(5) - 2, aa, Math.max(2, len - 1), 1, false, out);
+                }
+            }
+            case THOUSAND_NICKS -> {
+                for (int i = 0; i < 6 + (int) (8 * k); i++) out.add(f.cut(r.nextInt(f.nu), r.nextInt(f.nv), 1, 1, 1));
+            }
+            case SURFACE -> {
+                WoundMarks.Mat m = elem != null ? elem : wall(family) != null ? wall(family) : WoundMarks.Mat.DARK;
+                int w = Math.max(2, (int) Math.round(f.nu * Math.min(1, 0.5 * k + 0.3))), h = Math.max(2, (int) Math.round(f.nv * Math.min(1, 0.5 * k + 0.3)));
+                out.add(f.paint(cu - w / 2, cv - h / 2, w, h, m));
+            }
+            case BRANCH -> {
+                int u = cu;
+                int rows = Math.max(3, (int) Math.round(f.nv * 0.6 * k));
+                for (int v = cv - rows / 2; v < cv + rows / 2 + 1; v++) {
+                    u = clamp(u + r.nextInt(3) - 1, 0, f.nu - 1);
+                    out.add(broken && v % 3 == 1 ? f.cut(u, v, 1, 1, 1) : f.paint(u, v, 1, 1, WoundMarks.Mat.CHAR));
+                    if (r.nextInt(4) == 0) out.add(f.paint(u + (r.nextBoolean() ? 1 : -1), v, 1, 1, WoundMarks.Mat.CHAR));
+                }
+            }
+            case SLICE -> out.add(f.cut(0, cv, f.nu, 1, broken ? deep : Math.max(1, d1)));
+            case SWAP -> {
+                int s = Math.max(2, (int) Math.round(2.5 * k));
+                out.add(f.paint(cu - s / 2, cv - s / 2, s, s, WoundMarks.Mat.SKIN));
+                out.add(f.cut(cu - s / 2, cv - s / 2 - 1, s, 1, 1));
+            }
+            case ERASE -> {
+                for (int i = 0; i < (broken ? 3 : 2); i++) {
+                    int s = 1 + r.nextInt(2);
+                    int u = cu + r.nextInt(3) - 1 - s / 2, v = cv + r.nextInt(3) - 1 - s / 2;
+                    out.add(f.paint(u - 1, v - 1, s + 2, s + 2, WoundMarks.Mat.DARK));
+                    out.add(f.cut(u, v, s, s, Math.max(2, deep)));
+                }
+            }
+            case BITE -> {
+                for (int i = -2; i <= 2; i += 2) {
+                    out.add(f.cut(cu + i, cv - 1, 1, 1, 1));
+                    out.add(f.cut(cu + i, cv + 1, 1, 1, 1));
+                }
+            }
+            default -> familyHit(f, cu, cv, k, family, broken, deep, r, out);
+        }
+        // The element's surface round whatever was cut (fire chars the rim, ice frosts it), if the style left none.
+        if (elem != null && st != WoundStyle.SURFACE && st != WoundStyle.BORE && st != WoundStyle.LODGED && out.size() > before) {
+            out.add(before, f.paint(cu - 2, cv - 2, 5, 5, elem));
+        }
+    }
+
+    /** What a blow with no style of its own looks like: its family's wound, small, at the hit. */
+    private static WoundStyle byFamily(WoundFamily f) {
+        return switch (f) {
+            case CUT -> WoundStyle.SLASH;
+            case CRUSH -> WoundStyle.CRATER;
+            case PIERCE -> WoundStyle.PUNCTURE;
+            case BLAST -> WoundStyle.BLOWOUT;
+            case SHOCK -> WoundStyle.BRANCH;
+            case VOID -> WoundStyle.ERASE;
+            case SPATIAL -> WoundStyle.SLICE;
+            default -> WoundStyle.FAMILY;
+        };
+    }
+
+    private static void familyHit(F f, int cu, int cv, double k, WoundFamily family, boolean broken, int deep, Random r, List<Op> out) {
+        int s = Math.max(2, (int) Math.round(2 * k + 0.5));
+        switch (family) {
+            case BURN -> {
+                out.add(f.paint(cu - s / 2, cv - s / 2, s + 1, s, WoundMarks.Mat.CHAR));
+                if (broken || k > 1) out.add(f.cut(cu, cv, 1 + (k > 1.2 ? 1 : 0), 1, 1));
+            }
+            case FREEZE -> {
+                out.add(f.paint(cu - s / 2, cv - s / 2, s, s + 1, WoundMarks.Mat.ICE));
+                if (broken) out.add(f.cut(cu, cv, 2, 1, 1));
+            }
+            case CORRODE -> {
+                out.add(f.paint(cu - s / 2, cv - s / 2, s + 1, s + 1, WoundMarks.Mat.ROT));
+                out.add(f.cut(cu, cv, 1, 1, broken ? deep : 1));
+            }
+            case VERDANT -> {
+                for (int i = 0; i < 2 + (broken ? 2 : 0); i++) out.add(f.paint(cu + r.nextInt(3) - 1, cv + r.nextInt(3) - 1, 1, 1, WoundMarks.Mat.SPROUT));
+            }
+            case BLEED -> {
+                out.add(f.paint(cu, cv, 1, 3, WoundMarks.Mat.FLESH));
+                out.add(f.cut(cu, cv, 1, 1, 1));
+            }
+            default -> out.add(f.cut(cu, cv, 1, 1, 1));
+        }
+    }
+
+    /** A line of 1x1 cuts from about ({@code cu}, {@code cv}) at angle {@code a}, deepest in the middle if {@code taper}. */
+    private static void line(F f, int cu, int cv, double a, int len, int depth, boolean taper, List<Op> out) {
+        double du = Math.cos(a), dv = Math.sin(a);
+        int lastU = Integer.MIN_VALUE, lastV = Integer.MIN_VALUE;
+        for (int i = 0; i < len * 2; i++) {
+            double t = (i / 2.0) - (len - 1) / 2.0;
+            int u = cu + (int) Math.round(du * t), v = cv + (int) Math.round(dv * t);
+            if (u == lastU && v == lastV) continue;
+            lastU = u;
+            lastV = v;
+            double mid = 1 - Math.abs(t) / Math.max(1, len / 2.0);
+            int d = taper ? Math.max(1, (int) Math.round(depth * (0.4 + 0.6 * mid))) : depth;
+            out.add(f.cut(u, v, 1, 1, d));
+        }
+    }
+
+    private static int clamp(int x, int lo, int hi) {
+        return Math.max(lo, Math.min(hi, x));
+    }
+
+    /**
+     * What a lodged wound leaves sticking out (in the cube's pixels: two corners), or null: an arrow's shaft, a bolt,
+     * a rivet head, a conjured blade. Straight out of the face at the hit.
+     */
+    public static float[][] lodged(float[] min, float[] max, int[] n, int face, double fu, double fv, WoundStyle style) {
+        if (style == null || !style.lodges()) return null;
+        F f = new F(n, face);
+        int cu = clamp((int) Math.floor(fu * f.nu), 0, f.nu - 1), cv = clamp((int) Math.floor(fv * f.nv), 0, f.nv - 1);
+        float su = (max[f.u] - min[f.u]) / f.nu, sv = (max[f.v] - min[f.v]) / f.nv;
+        float pu = min[f.u] + (cu + 0.5f) * su, pv = min[f.v] + (cv + 0.5f) * sv;
+        float halfU, halfV, out, in;
+        switch (style) {
+            case RIVET -> { halfU = 1f; halfV = 1f; out = 0.75f; in = 0.25f; }
+            case LODGED -> { halfU = 0.5f; halfV = 1f; out = 6f; in = 2f; }
+            case BOLT -> { halfU = 0.5f; halfV = 0.5f; out = 3f; in = 2f; }
+            default -> { halfU = 0.5f; halfV = 0.5f; out = 5f; in = 1.5f; }
+        }
+        float surface = f.positive ? max[f.a] : min[f.a];
+        float sign = f.positive ? 1 : -1;
+        float[] lo = new float[3], hi = new float[3];
+        lo[f.u] = pu - halfU;
+        hi[f.u] = pu + halfU;
+        lo[f.v] = pv - halfV;
+        hi[f.v] = pv + halfV;
+        float a0 = surface - sign * in, a1 = surface + sign * out;
+        lo[f.a] = Math.min(a0, a1);
+        hi[f.a] = Math.max(a0, a1);
+        return new float[][]{lo, hi};
     }
 
     // --- the inside -------------------------------------------------------------------------------------------
@@ -319,6 +584,8 @@ public final class Carve {
                         } else {
                             m = inside(n, p[0], p[1], p[2], role, fluid);
                             if (wallMat != null && d <= 1 && m != WoundMarks.Mat.BONE) m = wallMat;
+                            // A painted voxel shows its paint on the walls of a hole too (a bore's glowing walls).
+                            if (paint[idx] != null && paint[idx] != WoundMarks.Mat.SKIN) m = paint[idx];
                             shade = Math.min(4, d + 1);
                         }
                         key[iu * nv + iv] = 2 + m.ordinal() * 8 + shade;

@@ -22,6 +22,7 @@ final class GoreDraw {
             case SPROUT -> 0x4E8A2E;
             case GLOW -> 0xE8F0FF;
             case SHAFT -> 0x6B4A2A;
+            case METAL -> 0x8A8D91;
         };
     }
 
