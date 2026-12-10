@@ -255,7 +255,7 @@ public final class Carve {
         return mesh(min, max, n, ops, role, family, fluid, false);
     }
 
-    /** As {@link #mesh}; {@code skinOnly} for an overlay layer (a hat, a jacket): holes in it, but no inside drawn. */
+    /** As {@link #mesh}; {@code skinOnly} for an overlay layer (a hat, a jacket): holes in it, but no inside or paint drawn. */
     public static List<Quad> mesh(float[] min, float[] max, int[] n, List<Op> ops, Role role, WoundFamily family, GoreFluid fluid, boolean skinOnly) {
         int nx = n[0], ny = n[1], nz = n[2];
         boolean[] solid = new boolean[nx * ny * nz];
@@ -271,7 +271,9 @@ public final class Carve {
                             // Bone stands up to rot.
                             if (corrode && inside(n, x, y, z, role, fluid) == WoundMarks.Mat.BONE) continue;
                             solid[i] = false;
-                        } else {
+                        } else if (!skinOnly) {
+                            // An overlay layer floats a half pixel off the skin: paint on it would hang in the air
+                            // as a dark frame (Jams playtest 2026-12-10), so it only takes the holes.
                             paint[i] = op.mat;
                         }
                     }

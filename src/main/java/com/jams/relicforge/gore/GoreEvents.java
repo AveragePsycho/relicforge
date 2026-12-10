@@ -167,6 +167,7 @@ public final class GoreEvents {
         BodyPlan plan = l.plan;
         BodyFrame frame = frame(e, plan);
         double amount = event.getAmount(), max = e.getMaxHealth();
+        hitHealth = e.getHealth() + e.getAbsorptionAmount();
         long before = l.state;
         boolean killed = false;
         Vec3 from = sourcePoint(src, e);
@@ -200,8 +201,12 @@ public final class GoreEvents {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
     }
 
+    /** The struck creature's health as the blow lands (read by hit; the server thread only). */
+    private static double hitHealth;
+
     private static boolean hit(Limbs l, int limb, double damage, double max, WoundFamily family, int side) {
-        LimbRules.Outcome o = LimbRules.apply(l.plan, l.health, l.state, limb, damage, max, family, side, l.boss);
+        LimbRules.Outcome o = LimbRules.apply(l.plan, l.health, l.state, limb, damage, max, family, side, l.boss,
+                LimbRules.headMayGo(hitHealth, damage, max));
         l.state = o.state();
         return o.killed();
     }
