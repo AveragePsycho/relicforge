@@ -132,6 +132,8 @@ public final class ClientRegistration {
         }
         // rf252: a conjured item draws its relic's own form model when the form, written as data, has one.
         com.jams.relicforge.client.form.FormModels.wrap(event);
+        // Assemblies step 3b: a forged piece draws from its core and the fittings it carries.
+        com.jams.relicforge.client.workshop.ComposedModels.wrap(event);
     }
 
     private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
@@ -150,6 +152,7 @@ public final class ClientRegistration {
         event.register(com.jams.relicforge.client.blight.RotorRenderer.RING);
         com.jams.relicforge.client.living.LivingRenderer.register(event); // plan 01: living blocks' moving parts
         com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
+        com.jams.relicforge.client.workshop.ComposedModels.register(event); // Assemblies 3b: cores and fittings
 
     }
 

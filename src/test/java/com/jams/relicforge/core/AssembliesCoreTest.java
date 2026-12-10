@@ -339,4 +339,27 @@ class AssembliesCoreTest {
         assertEquals(Gesture.PEEN, SeatGame.of(FittingSlot.POMMEL));
         assertEquals(Gesture.SET, SeatGame.of(FittingSlot.GEM));
     }
+
+    /** Step 3b: every kind drawn from its fittings has a core, every shape of every slot, an anchor per slot and bounds. */
+    @Test
+    void everyFittedKindHasItsCoreItsShapesAndItsAnchors() {
+        java.nio.file.Path models = java.nio.file.Path.of("src/main/resources/assets/relicforge/models/item");
+        for (ArtifactKind k : ArtifactKind.values()) {
+            if (FittingSlot.of(k).isEmpty() || k.armor()) continue;
+            assertTrue(FitAnchors.KINDS.contains(k.id()), k.id() + " is drawn from its fittings");
+        }
+        for (String kind : FitAnchors.KINDS) {
+            ArtifactKind k = ArtifactKind.byId(kind);
+            assertNotNull(k, kind);
+            assertNotNull(FitAnchors.bounds(kind), kind + " bounds");
+            assertTrue(java.nio.file.Files.exists(models.resolve("artifact_core/" + kind + ".json")), kind + " core");
+            for (FittingSlot slot : FittingSlot.of(k)) {
+                assertNotNull(FitAnchors.of(kind, slot.id()), kind + " " + slot.id() + " anchor");
+                for (FittingShape.Shape sh : FittingShape.of(slot)) {
+                    assertTrue(java.nio.file.Files.exists(models.resolve("artifact_fit/" + kind + "/" + slot.id() + "_" + sh.id() + ".json")),
+                            kind + " " + slot.id() + " " + sh.id());
+                }
+            }
+        }
+    }
 }

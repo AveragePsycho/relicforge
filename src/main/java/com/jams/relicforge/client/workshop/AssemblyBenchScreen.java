@@ -9,7 +9,13 @@ import com.jams.relicforge.item.FittingItem;
 import com.jams.relicforge.network.AssemblyActionPacket;
 import com.jams.relicforge.network.AssemblyViewPacket;
 import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.artifact.ArtifactNbt;
+import com.jams.relicforge.core.assembly.FitAnchors;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.resources.model.BakedModel;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,7 +45,7 @@ import java.util.Set;
 public class AssemblyBenchScreen extends Screen {
     private AssemblyViewPacket view;
     private int selected;
-    private double yaw = 30, yawVel = 0.6;
+    private double yaw = -25, yawVel = 0;
     private boolean dragging;
     private double lastX;
     private int ticks;
@@ -108,12 +114,32 @@ public class AssemblyBenchScreen extends Screen {
         return -1;
     }
 
-    /** Where each slot sits on the piece, on screen. Until the held models carry their anchors, spread along it. */
+    /** Where each slot sits on the piece, on screen: its anchor on the kind's model, turned as the piece is drawn. */
     private List<double[]> hotspots() {
         List<double[]> out = new ArrayList<>();
         int n = view.slots().size();
-        for (int i = 0; i < n; i++) out.add(AssemblyView.spread(width, height, i, n));
+        String kind = kind();
+        for (int i = 0; i < n; i++) {
+            double[] a = kind == null || pose == null ? null : FitAnchors.of(kind, view.slots().get(i).id());
+            out.add(a == null ? AssemblyView.spread(width, height, i, n) : project(pose, a[0] / 16, a[1] / 16, a[2] / 16));
+        }
         return out;
+    }
+
+    /** The piece's kind id when its model is drawn from its fittings (FitAnchors.KINDS), else null. */
+    @javax.annotation.Nullable
+    private String kind() {
+        String id = ArtifactNbt.fromStack(piece()).map(g -> g.kind().id()).orElse(null);
+        return id != null && FitAnchors.KINDS.contains(id) ? id : null;
+    }
+
+    /** The matrix the piece's model is drawn with this frame (its FIXED transform and centring included), or null. */
+    @javax.annotation.Nullable
+    private Matrix4f pose;
+
+    private static double[] project(Matrix4f m, double x, double y, double z) {
+        Vector4f v = new Vector4f((float) x, (float) y, (float) z, 1).mul(m);
+        return new double[]{v.x(), v.y()};
     }
 
     private double[] gaugeCentre() {
@@ -193,24 +219,65 @@ public class AssemblyBenchScreen extends Screen {
         return f == null || f.material().isEmpty() ? null : FittingItem.material(f.material()).getString();
     }
 
-    /** The piece itself on its stand: the real item model, turned. */
+    /**
+     * The piece itself on its stand: the real item model, turned, sized so its kind's whole length fits the stage
+     * (the bounds FitAnchors gives; a head before the Soul Font is drawn at a fixed size).
+     */
     private void drawPiece(GuiGraphics g, float pt) {
         ItemStack stack = piece();
+        pose = null;
         if (stack.isEmpty()) return;
         int[] a = AssemblyView.pieceArea(width, height);
-        float size = Math.min(a[2] * 0.7f, a[3] * 1.3f);
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(a[0] + a[2] / 2.0, a[1] + a[3] * 0.5, 150);
-        pose.scale(size, -size, size);
-        pose.mulPose(Axis.XP.rotationDegrees(-18));
-        pose.mulPose(Axis.YP.rotationDegrees((float) (yaw + (dragging ? 0 : yawVel * pt))));
-        Lighting.setupFor3DItems();
         Minecraft mc = Minecraft.getInstance();
-        mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, g.bufferSource(), mc.level, 0);
+        BakedModel model = ComposedModels.resolved(stack);
+        float turn = (float) (yaw + (dragging ? 0 : yawVel * pt));
+        // First at unit size, to measure the piece as it's turned now; then scaled and centred into the stage.
+        double[] b = FitAnchors.bounds(String.valueOf(kind()));
+        // A long piece (a blade, a haft) is laid level in the vise, its business end to the right.
+        float lay = b != null && b[4] - b[1] > 1.5 * (b[3] - b[0]) ? -135 : 0;
+        PoseStack probe = new PoseStack();
+        place(probe, model, 0, 0, 1, turn, lay);
+        float size = Math.min(a[2], a[3]) * 0.78f;
+        double cxo = 0, cyo = 0;
+        if (b != null) {
+            double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+            for (int i = 0; i < 8; i++) {
+                double[] p = project(probe.last().pose(), b[(i & 1) == 0 ? 0 : 3] / 16, b[(i & 2) == 0 ? 1 : 4] / 16, b[(i & 4) == 0 ? 2 : 5] / 16);
+                x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+            }
+            size = (float) Math.min(a[2] * 0.92 / Math.max(1e-3, x1 - x0), a[3] * 0.95 / Math.max(1e-3, y1 - y0));
+            cxo = (x0 + x1) / 2 * size;
+            cyo = (y0 + y1) / 2 * size;
+        }
+        double cx = a[0] + a[2] / 2.0 - cxo, cy = a[1] + a[3] / 2.0 - cyo;
+        PoseStack at = new PoseStack();
+        at.last().pose().set(g.pose().last().pose());
+        place(at, model, cx, cy, size, turn, lay);
+        pose = new Matrix4f(at.last().pose());
+        var gp = g.pose();
+        gp.pushPose();
+        gp.translate(cx, cy, 150);
+        gp.scale(size, -size, size);
+        gp.mulPose(Axis.XP.rotationDegrees(-18));
+        gp.mulPose(Axis.YP.rotationDegrees(turn));
+        gp.mulPose(Axis.ZP.rotationDegrees(lay));
+        Lighting.setupFor3DItems();
+        mc.getItemRenderer().renderStatic(stack, ItemDisplayContext.FIXED, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, gp, g.bufferSource(), mc.level, 0);
         g.flush();
         Lighting.setupForFlatItems();
-        pose.popPose();
+        gp.popPose();
+    }
+
+    /** The piece's pose as renderStatic will make it: placed, turned, then its model's FIXED transform and centring. */
+    private static void place(PoseStack p, BakedModel model, double x, double y, float size, float turn, float lay) {
+        p.translate(x, y, 150);
+        p.scale(size, -size, size);
+        p.mulPose(Axis.XP.rotationDegrees(-18));
+        p.mulPose(Axis.YP.rotationDegrees(turn));
+        p.mulPose(Axis.ZP.rotationDegrees(lay));
+        model.getTransforms().getTransform(ItemDisplayContext.FIXED).apply(false, p);
+        p.translate(-0.5f, -0.5f, -0.5f);
     }
 
     // --- input ---------------------------------------------------------------------------------------
@@ -298,7 +365,7 @@ public class AssemblyBenchScreen extends Screen {
         }
         if (!dragging) {
             yaw += yawVel;
-            yawVel += (0.6 - yawVel) * 0.05; // drifts back to a slow turn
+            yawVel *= 0.85; // a flick turns it, then it settles where it's left
         }
         if (gesture != null) sample();
     }
