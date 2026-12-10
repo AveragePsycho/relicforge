@@ -74,6 +74,10 @@ public class ChestLootModifier extends LootModifier {
         Optional<ChestLoot.Resolved> r = resolve(context.getLevel(), BlockPos.containing(origin), table);
         if (r.isEmpty()) return loot;
         loot.addAll(stacks(r.get(), context.getRandom(), ServerConfig.chestLootMultiplier()));
+        // Assemblies (Q14 A): a scavenged component now and then, more often in Vaults and the Backrooms.
+        String where = table + " " + context.getLevel().dimension().location();
+        if (context.getRandom().nextDouble() < Math.min(0.5, com.jams.relicforge.workshop.Components.scavengeChance(where) * ServerConfig.chestLootMultiplier()))
+            loot.add(com.jams.relicforge.workshop.Components.scavenged(context.getRandom().nextLong()));
         // Sundries (design v2.1): rolled apart, a Backrooms level's own stock among its set pieces.
         SeededRandom srng = new SeededRandom(context.getRandom().nextLong());
         ChestLoot.rollSundry(r.get().tier(), srng, ServerConfig.chestLootMultiplier()).ifPresent(rank -> loot.add(

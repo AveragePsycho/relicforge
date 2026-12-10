@@ -25,6 +25,8 @@ public class LatheScreen extends WorkshopScreen {
     private final List<Button> pickButtons = new ArrayList<>();
     private LatheGame game;
     private FittingSlot slot;
+    /** Assemblies step 2: what the station was asked to make, sent back as the result's lean ("" for a plain fitting). */
+    private String make = "";
     private Button done;
     private double mouseX, mouseY;
     private int pump, lastCatches, pumpedAt = -100;
@@ -43,6 +45,15 @@ public class LatheScreen extends WorkshopScreen {
         level = lvl;
         turner = LatheGame.Turner.of(open.rigOf(), lvl);
         for (int i = 4; i < o.size(); i++) {
+            // Assemblies step 2: the station was asked to make one thing (a shaped fitting or a component); it plays the
+            // game of the fitting nearest its size.
+            com.jams.relicforge.core.assembly.Makes m = o.get(i).contains(":") ? com.jams.relicforge.core.assembly.Makes.decode(o.get(i)) : null;
+            if (m != null && m.game() != null) {
+                make = o.get(i);
+                slots.clear();
+                slots.add(m.game());
+                break;
+            }
             FittingSlot s = FittingSlot.byId(o.get(i));
             if (s != null) slots.add(s);
         }
@@ -63,6 +74,14 @@ public class LatheScreen extends WorkshopScreen {
         }
         done = addRenderableWidget(button(Component.translatable("screen.relicforge.grind.done"), b -> finish(), px + panelW - 74, py + panelH - 22, 64, 14));
         done.visible = game != null;
+        if (!make.isEmpty() && game == null && !slots.isEmpty()) pick(slots.get(0));
+    }
+
+    /** What the result says was made: the component, or the fitting's slot. */
+    private Component madeName() {
+        com.jams.relicforge.core.assembly.Makes m = make.isEmpty() ? null : com.jams.relicforge.core.assembly.Makes.decode(make);
+        if (m != null && m.isPart()) return Component.translatable("assembly.relicforge.variant." + m.what() + "." + m.shape());
+        return Component.translatable("fitting.relicforge.slot." + slot.id());
     }
 
     private void pick(FittingSlot s) {
@@ -128,15 +147,15 @@ public class LatheScreen extends WorkshopScreen {
 
     private void finish() {
         if (finished() || game == null) return;
-        send(false, game.score(), 0, slot.id(), List.of(), List.of(), 0, List.of(), game.encode(), Component.translatable("screen.relicforge.workshop.result",
-                Component.translatable("fitting.relicforge.slot." + slot.id()), Math.round(game.score() * 100) + "%"), game.report());
+        send(false, game.score(), 0, make.isEmpty() ? slot.id() : make, List.of(), List.of(), 0, List.of(), game.encode(),
+                Component.translatable("screen.relicforge.workshop.result", madeName(), Math.round(game.score() * 100) + "%"), game.report());
     }
 
     @Override
     protected void sendSkip() {
         FittingSlot s = slot != null ? slot : slots.isEmpty() ? FittingSlot.GRIP : slots.get(0);
         com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.StageResultPacket(open.pos(), open.stage(),
-                open.offhand(), true, false, 0, 0, s.id(), List.of(), List.of(), 0, List.of(), List.of()));
+                open.offhand(), true, false, 0, 0, make.isEmpty() ? s.id() : make, List.of(), List.of(), 0, List.of(), List.of()));
     }
 
     @Override
