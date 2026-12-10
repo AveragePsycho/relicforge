@@ -128,10 +128,11 @@ public final class AssemblyGameTests {
         ServerPlayer p = smith(t, bellows);
         float before = target.getHealth();
         GunService.input(p, new GunInputPacket(GunInputPacket.TRIGGER, true));
-        tick(p, 12);
-        GunService.input(p, new GunInputPacket(GunInputPacket.TRIGGER, false));
-        check(t, target.isOnFire() || target.getHealth() < before, "the dummy was sprayed");
-        t.succeed();
+        // the spray lands every few game ticks, so the smith is ticked along with the world
+        t.onEachTick(() -> tick(p, 1));
+        t.succeedWhen(() -> {
+            if (!target.isOnFire() && target.getHealth() >= before) throw new net.minecraft.gametest.framework.GameTestAssertException("the dummy was sprayed");
+        });
     }
 
     /** Drive: a chain held on the dummy grinds it. */
@@ -148,10 +149,11 @@ public final class AssemblyGameTests {
         ServerPlayer p = smith(t, blade);
         float before = target.getHealth();
         RigService.input(p, true);
-        tick(p, 20);
-        RigService.input(p, false);
-        check(t, target.getHealth() < before, "the chain bit the dummy");
-        t.succeed();
+        // the chain bites every few game ticks, so the smith is ticked along with the world
+        t.onEachTick(() -> tick(p, 1));
+        t.succeedWhen(() -> {
+            if (target.getHealth() >= before) throw new net.minecraft.gametest.framework.GameTestAssertException("the chain bit the dummy");
+        });
     }
 
     /** Tool: Widen on an Efficiency seat mines the 3x3 round the struck block. */
