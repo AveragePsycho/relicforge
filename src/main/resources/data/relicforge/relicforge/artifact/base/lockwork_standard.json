@@ -1,0 +1,6 @@
+{
+  "kind": "lockwork",
+  "weight": 5,
+  "numbers": {"durability": 400},
+  "words": ["Lockwork Frame", "Receiver"]
+}

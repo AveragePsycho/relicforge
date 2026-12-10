@@ -209,7 +209,7 @@ class ArchivistWritingTest {
                 assertEquals(r, g.rarity());
                 // Every slot is filled unless the kind runs out of affixes (a Staff Key has three).
                 assertTrue(g.affixes().size() <= r.ordinal() + 1 + g.quality().bonusAffixes(), g.toString());
-                if (!g.kind().utility()) assertEquals(r.ordinal() + 1 + g.quality().bonusAffixes(), g.affixes().size(), g.toString());
+                if (!g.kind().plain()) assertEquals(r.ordinal() + 1 + g.quality().bonusAffixes(), g.affixes().size(), g.toString());
                 assertEquals(g.affixes().size(), g.affixes().stream().map(ArtifactGenome.Affix::id).distinct().count());
                 for (ArtifactGenome.Affix a : g.affixes()) {
                     assertFalse(a.id().startsWith("flaw_"));

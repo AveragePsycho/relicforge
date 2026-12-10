@@ -389,4 +389,35 @@ class AssembliesCoreTest {
         }
         assertEquals(24, seen, "six styles of four slots");
     }
+
+    @Test
+    void everyBuildTheBenchCanReadHasAName() throws java.io.IOException {
+        // Q23 A: the bench names a build (a Lockwork frame takes the name); every label Reading gives needs one.
+        String src = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/jams/relicforge/core/assembly/Reading.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:->|=|\\?|:)\\s*\"([a-z_]+)\"").matcher(src);
+        int n = 0;
+        while (m.find()) {
+            assertTrue(TestLang.has("assembly.relicforge.reads." + m.group(1)), m.group(1) + " has no name");
+            n++;
+        }
+        assertTrue(n >= 20, "read " + n + " labels");
+    }
+
+    @Test
+    void aLockworkFrameIsForgedOfMetalInThreeSizes() {
+        var pool = com.jams.relicforge.core.artifact.DefaultArtifactPool.create();
+        for (FrameSize size : FrameSize.values())
+            assertEquals(ArtifactKind.LOCKWORK, pool.base("lockwork_" + size.id()).orElseThrow().kind(), size.id());
+        for (String m : com.jams.relicforge.core.artifact.DefaultArtifactPool.FRAME_MATERIALS)
+            assertTrue(pool.material(m).orElseThrow().fits(ArtifactKind.LOCKWORK), m);
+        assertFalse(pool.material("facsimile_gill").orElseThrow().fits(ArtifactKind.LOCKWORK));
+        // a frame rolls no affixes: its character is its parts
+        var gen = new com.jams.relicforge.core.artifact.ArtifactGenerator(pool);
+        for (Rarity r : Rarity.values()) {
+            var g = gen.generate(7L + r.ordinal(), com.jams.relicforge.core.artifact.ArtifactGenerator.Request.of(r,
+                    com.jams.relicforge.core.artifact.ArtifactGenerator.Source.FORGE).kind(ArtifactKind.LOCKWORK));
+            if (g.isEmpty()) continue;
+            assertTrue(g.get().affixes().isEmpty(), r + " frame rolled " + g.get().affixes());
+        }
+    }
 }

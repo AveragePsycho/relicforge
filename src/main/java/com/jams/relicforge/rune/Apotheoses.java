@@ -197,7 +197,7 @@ public final class Apotheoses {
             return to == null ? null : new Seed("r" + g.seed(), to, false);
         }
         ArtifactGenome a = WorksGear.artifact(s).orElse(null);
-        if (a == null || a.kind().utility()) return null;
+        if (a == null || a.kind().plain()) return null;
         Rarity to = GrandRules.ascendsTo(a.rarity());
         return to == null ? null : new Seed("a" + a.seed(), to, true);
     }

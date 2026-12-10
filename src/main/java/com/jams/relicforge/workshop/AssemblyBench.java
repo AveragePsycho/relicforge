@@ -4,7 +4,13 @@ import com.jams.relicforge.artifact.ArtifactNbt;
 import com.jams.relicforge.block.forge.PartsRackBlockEntity;
 import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.artifact.ArtifactProfile;
+import com.jams.relicforge.core.assembly.Assembly;
+import com.jams.relicforge.core.assembly.AssemblyCompiler;
+import com.jams.relicforge.core.assembly.Family;
 import com.jams.relicforge.core.assembly.Gesture;
+import com.jams.relicforge.core.assembly.Part;
+import com.jams.relicforge.core.assembly.Profile;
+import com.jams.relicforge.core.assembly.Strain;
 import com.jams.relicforge.core.assembly.Seat;
 import com.jams.relicforge.core.assembly.SeatGame;
 import com.jams.relicforge.core.random.Seeds;
@@ -16,6 +22,7 @@ import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.StationBody;
 import com.jams.relicforge.core.workshop.WorkState;
 import com.jams.relicforge.core.workshop.Workmanship;
+import com.jams.relicforge.item.ComponentItem;
 import com.jams.relicforge.item.FittingItem;
 import com.jams.relicforge.network.AssemblyActionPacket;
 import com.jams.relicforge.network.AssemblyViewPacket;
@@ -55,14 +62,14 @@ public final class AssemblyBench {
     private static final double REACH_SQR = 8 * 8;
 
     /** A smith at a bench: where, which hand holds the piece, the next gesture's seed and window, what the bench has. */
-    private record Session(BlockPos pos, InteractionHand hand, long seed, double window, int flags, long openedAt) {}
+    private record Session(BlockPos pos, InteractionHand hand, long seed, double window, int flags, long openedAt, int depth) {}
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
     /** The bench used: opens the screen if the smith holds a piece it works. False when they hold none (the bench's plaque shows). */
     public static boolean open(ServerPlayer player, BlockPos pos) {
-        InteractionHand hand = Piece.of(player.getMainHandItem()) != null ? InteractionHand.MAIN_HAND
-                : Piece.of(player.getOffhandItem()) != null ? InteractionHand.OFF_HAND : null;
+        InteractionHand hand = works(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
+                : works(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         if (hand == null) return false;
         ServerLevel level = player.serverLevel();
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/station/fitters_bench");
@@ -71,6 +78,19 @@ public final class AssemblyBench {
         level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.6f, 0.8f); // into the vise
         send(player, s);
         return true;
+    }
+
+    /** A piece the bench works: a forged piece with fitting slots, or (step 4) a frame whose parts are seated here. */
+    private static boolean works(ItemStack stack) {
+        return Piece.of(stack) != null || stack.getCount() == 1 && Lockwork.assembly(stack) != null;
+    }
+
+    /**
+     * Assemblies: how deep a part tree the bench's vise holds (a muzzle hangs off a barrel off a chamber): a bare or Crude
+     * bench 2, Tempered 3, Resonant 4.
+     */
+    private static int depth(Rig rig) {
+        return rig.station().isEmpty() ? 2 : Math.max(2, Math.min(4, 1 + rig.grade()));
     }
 
     private static Session session(ServerPlayer player, BlockPos pos, InteractionHand hand) {
@@ -86,7 +106,7 @@ public final class AssemblyBench {
         if (rig.has("rune_lamp")) flags |= AssemblyViewPacket.LAMP;
         if (rig.has("test_butt")) flags |= AssemblyViewPacket.BUTT;
         long seed = Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits() ^ level.getRandom().nextLong());
-        return new Session(pos.immutable(), hand, seed, window, flags, level.getGameTime());
+        return new Session(pos.immutable(), hand, seed, window, flags, level.getGameTime(), depth(rig));
     }
 
     public static void forget(UUID player) {
@@ -97,6 +117,10 @@ public final class AssemblyBench {
 
     private static void send(ServerPlayer player, Session s) {
         ItemStack stack = player.getItemInHand(s.hand);
+        if (Lockwork.is(stack)) {
+            sendFrame(player, s, stack);
+            return;
+        }
         Piece piece = Piece.of(stack);
         if (piece == null) {
             SESSIONS.remove(player.getUUID());
@@ -117,6 +141,7 @@ public final class AssemblyBench {
         Map<String, Double> max = new HashMap<>(now);
         List<AssemblyViewPacket.Cand> cands = new ArrayList<>();
         for (Offer o : offers(player, s)) {
+            if (o.fitting == null) continue;
             FittingSlot slot = o.fitting.slot();
             if (!piece.slots().contains(slot)) continue;
             ItemStack trial = stack.copy();
@@ -137,24 +162,26 @@ public final class AssemblyBench {
                 s.seed, s.window, s.flags, strain, Math.max(1, piece.slots().size()) * Seat.LOOSE.strain, piece.record(), slots, stats, cands));
     }
 
-    /** A part on offer: where it is, the stack, and the fitting it is. */
-    private record Offer(String ref, ItemStack item, Fitting fitting) {}
+    /** A part on offer: where it is, the stack, and the fitting or (step 4) the component it is. */
+    private record Offer(String ref, ItemStack item, @Nullable Fitting fitting, @Nullable Part part) {}
 
-    /** Every fitting the smith carries and every one hung on a Parts Rack in the bench's room. */
+    /** Every fitting and component the smith carries and every one hung on a Parts Rack in the bench's room. */
     private static List<Offer> offers(ServerPlayer player, Session s) {
         List<Offer> out = new ArrayList<>();
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack it = inv.getItem(i);
             Fitting f = FittingItem.read(it);
-            if (f != null) out.add(new Offer("inv:" + i, it, f));
+            Part c = f == null ? ComponentItem.read(it) : null;
+            if (f != null || c != null) out.add(new Offer("inv:" + i, it, f, c));
         }
         List<BlockPos> racks = racks(player.serverLevel(), s.pos);
         for (int r = 0; r < racks.size(); r++) {
             if (!(player.serverLevel().getBlockEntity(racks.get(r)) instanceof PartsRackBlockEntity rack)) continue;
             for (int i = 0; i < rack.slots(); i++) {
                 Fitting f = FittingItem.read(rack.get(i));
-                if (f != null) out.add(new Offer("rack:" + r + ":" + i, rack.get(i), f));
+                Part c = f == null ? ComponentItem.read(rack.get(i)) : null;
+                if (f != null || c != null) out.add(new Offer("rack:" + r + ":" + i, rack.get(i), f, c));
             }
         }
         return out;
@@ -185,6 +212,10 @@ public final class AssemblyBench {
             return;
         }
         ItemStack stack = player.getItemInHand(s.hand);
+        if (Lockwork.is(stack)) {
+            if (actionFrame(player, s, msg, stack)) next(player, s);
+            return;
+        }
         Piece piece = Piece.of(stack);
         FittingSlot slot = FittingSlot.byId(msg.slot());
         if (piece == null || slot == null || !piece.slots().contains(slot)) return;
@@ -192,7 +223,7 @@ public final class AssemblyBench {
         switch (msg.op()) {
             case "seat" -> {
                 Offer o = find(player, s, msg.ref());
-                if (o == null || o.fitting.slot() != slot) break;
+                if (o == null || o.fitting == null || o.fitting.slot() != slot) break;
                 Fitting there = piece.fitting(slot);
                 if (there != null && (s.flags & AssemblyViewPacket.VISE) == 0) break; // only a vise frees a set fitting
                 Seat seat = seated(player, s, SeatGame.of(slot), msg.log());
@@ -225,10 +256,130 @@ public final class AssemblyBench {
                 return;
             }
         }
-        // a new seed for the next gesture, and the bench as it now stands
-        Session next = new Session(s.pos, s.hand, Seeds.combine(s.seed, level.getGameTime()), s.window, s.flags, level.getGameTime());
+        next(player, s);
+    }
+
+    /** A new seed for the next gesture, and the bench as it now stands. */
+    private static void next(ServerPlayer player, Session s) {
+        long now = player.serverLevel().getGameTime();
+        Session next = new Session(s.pos, s.hand, Seeds.combine(s.seed, now), s.window, s.flags, now, s.depth);
         SESSIONS.put(player.getUUID(), next);
         send(player, next);
+    }
+
+    // --- a frame on the bench (Assemblies step 4) -----------------------------------------------------
+
+    /** The bars a Lockwork build shows: what it hits for, how fast, how far, how wide, how it kicks, what it holds, its zoom. */
+    static final List<String> GUN_KEYS = List.of("damage", "rate", "range", "spread", "recoil", "capacity", "zoom");
+
+    private static void sendFrame(ServerPlayer player, Session s, ItemStack stack) {
+        Assembly a = Lockwork.assembly(stack);
+        if (a == null) {
+            SESSIONS.remove(player.getUUID());
+            return;
+        }
+        boolean vise = (s.flags & AssemblyViewPacket.VISE) != 0;
+        List<AssemblyViewPacket.Slot> slots = new ArrayList<>();
+        for (Family.Slot fs : a.family().slots()) {
+            Part p = a.part(fs.id());
+            slots.add(new AssemblyViewPacket.Slot(fs.id(), Math.max(0, fs.depth() - 1), "assembly.relicforge.kind." + fs.kind().id(),
+                    p == null ? ItemStack.EMPTY : ComponentItem.create(p), fs.kind().gesture.id(),
+                    p == null || p.seat() == null ? "" : p.seat().id(), p != null && !vise));
+        }
+        Profile now = AssemblyCompiler.compile(a);
+        Map<String, Double> max = new HashMap<>();
+        for (String k : GUN_KEYS) max.put(k, now.get(k));
+        List<AssemblyViewPacket.Cand> cands = new ArrayList<>();
+        for (Offer o : offers(player, s)) {
+            if (o.part == null) continue;
+            Family.Slot fs = slotFor(a.family(), o.part);
+            if (fs == null) continue;
+            boolean fits = fits(a, fs.id(), o.part, s.depth, vise);
+            Profile with = fits ? AssemblyCompiler.compile(a.with(fs.id(), o.part.seated(Seat.SNUG))) : now;
+            List<Double> ghost = new ArrayList<>();
+            for (String k : GUN_KEYS) {
+                ghost.add(with.get(k));
+                max.merge(k, with.get(k), Math::max);
+            }
+            cands.add(new AssemblyViewPacket.Cand(fs.id(), o.ref, o.item.copyWithCount(1), fits, ghost));
+            if (cands.size() >= 200) break;
+        }
+        List<AssemblyViewPacket.Stat> stats = new ArrayList<>();
+        for (String k : GUN_KEYS) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
+        Strain strain = Strain.of(a);
+        Workmanship wm = ArtifactNbt.workmanship(stack);
+        List<AssemblyViewPacket.Line> record = wm == null ? List.of() : record(wm);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AssemblyViewPacket(s.pos, s.hand == InteractionHand.OFF_HAND,
+                s.seed, s.window, s.flags, strain.total(), Math.max(1e-6, strain.budget()), record, slots, stats, cands));
+    }
+
+    /** The slot a component goes in on this family (each kind has one), or null if the family takes none. */
+    @Nullable
+    static Family.Slot slotFor(Family family, Part p) {
+        for (Family.Slot fs : family.slots()) if (fs.kind() == p.kind()) return fs;
+        return null;
+    }
+
+    /** Whether {@code p} seats in {@code slot}, in place of what is there if the vise can free it (its children stay on). */
+    static boolean fits(Assembly a, String slot, Part p, int depth, boolean vise) {
+        if (a.has(slot) && !vise) return false;
+        // tried on the frame without what's there (its parent stays; its children are put back on after)
+        return (a.has(slot) ? a.without(slot) : a).fits(slot, p, depth) == Assembly.Fit.OK;
+    }
+
+    /** One change to a frame; true when the frame changed (the bench is sent again). */
+    private static boolean actionFrame(ServerPlayer player, Session s, AssemblyActionPacket msg, ItemStack stack) {
+        Assembly a = Lockwork.assembly(stack);
+        if (a == null || a.family().slot(msg.slot()) == null) return false;
+        String slot = msg.slot();
+        boolean vise = (s.flags & AssemblyViewPacket.VISE) != 0;
+        ServerLevel level = player.serverLevel();
+        Part there = a.part(slot);
+        switch (msg.op()) {
+            case "seat" -> {
+                Offer o = find(player, s, msg.ref());
+                if (o == null || o.part == null) return false;
+                Family.Slot fs = slotFor(a.family(), o.part);
+                if (fs == null || !fs.id().equals(slot) || !fits(a, slot, o.part, s.depth, vise)) return false;
+                Gesture g = o.part.kind().gesture;
+                Seat seat = seated(player, s, g, msg.log());
+                if (seat == null) return false;
+                Part seated = o.part.seated(seat);
+                o.item.shrink(1);
+                rackChanged(level, s, msg.ref());
+                if (there != null) give(player, ComponentItem.create(there.seated(null)));
+                String maker = a.maker().isEmpty() ? player.getGameProfile().getName() : a.maker();
+                Assembly next = a.with(slot, seated);
+                Lockwork.write(stack, new Assembly(next.family(), next.size(), next.rank(), next.material(), next.quality(), maker, next.parts()));
+                sound(level, s.pos, g, seat);
+                StationFx.play(level, seat == Seat.SNUG ? StationMove.STRIKE_PERFECT : StationMove.STRIKE_GOOD, StationFx.colour(null),
+                        Vec3.atCenterOf(s.pos).add(0, 0.7, 0));
+                return true;
+            }
+            case "reseat" -> {
+                if (there == null) return false;
+                Gesture g = there.kind().gesture;
+                Seat seat = seated(player, s, g, msg.log());
+                if (seat == null) return false;
+                Lockwork.write(stack, a.with(slot, there.seated(seat)));
+                sound(level, s.pos, g, seat);
+                return true;
+            }
+            case "take" -> {
+                if (!vise || there == null) return false;
+                // a barrel comes off with its muzzle and what hangs under it
+                for (String sub : a.under(slot)) {
+                    Part p = a.part(sub);
+                    if (p != null) give(player, ComponentItem.create(p.seated(null)));
+                }
+                Lockwork.write(stack, a.without(slot));
+                level.playSound(null, s.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
     }
 
     /** The seat a gesture log gives, replayed here; null when it was too quick to be a hand's. */

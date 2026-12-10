@@ -98,7 +98,12 @@ public final class Patterns {
             return;
         }
         List<String> patterns = new ArrayList<>();
-        for (ArtifactKind k : ArtifactKind.values()) patterns.add(k.id());
+        for (ArtifactKind k : ArtifactKind.values()) {
+            // Assemblies step 4: a frame's size is pressed into its mold (a sidearm, a long gun, a heavy frame)
+            if (k.frame()) for (com.jams.relicforge.core.assembly.FrameSize f : com.jams.relicforge.core.assembly.FrameSize.values())
+                patterns.add(k.id() + "_" + f.id());
+            else patterns.add(k.id());
+        }
         for (String a : ALWAYS) if (!patterns.contains(a)) patterns.add(a);
         for (String l : bench.learned()) if (!patterns.contains(l)) patterns.add(l);
         patterns.addAll(Components.patterns()); // Assemblies: component molds, always known
@@ -118,10 +123,22 @@ public final class Patterns {
     @Nullable
     private static ItemStack make(ServerPlayer player, PatternBenchBlockEntity bench, String id) {
         ArtifactKind kind = ArtifactKind.byId(id);
-        if (kind != null) return MoldItem.create(kind, "");
+        if (kind != null && !kind.frame()) return MoldItem.create(kind, "");
+        String frame = frameBase(id);
+        if (frame != null) return MoldItem.create(ArtifactKind.LOCKWORK, frame);
         if (!bench.learned().contains(id) && !ALWAYS.contains(id)) return null;
         for (Map.Entry<String, BiFunction<ServerPlayer, String, ItemStack>> e : PRESSERS.entrySet()) {
             if (id.startsWith(e.getKey())) return e.getValue().apply(player, id);
+        }
+        return null;
+    }
+
+    /** A frame pattern's base ("lockwork_heavy"), or null if {@code id} isn't one. */
+    @Nullable
+    static String frameBase(String id) {
+        for (ArtifactKind k : ArtifactKind.values()) {
+            if (!k.frame() || !id.startsWith(k.id() + "_")) continue;
+            if (com.jams.relicforge.core.assembly.FrameSize.byId(id.substring(k.id().length() + 1)) != null) return id;
         }
         return null;
     }

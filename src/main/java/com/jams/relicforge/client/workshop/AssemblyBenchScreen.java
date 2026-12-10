@@ -216,7 +216,13 @@ public class AssemblyBenchScreen extends Screen {
     /** A part's second line: the material it's made of, when it's a fitting. */
     private static String sub(ItemStack stack) {
         Fitting f = FittingItem.read(stack);
-        return f == null || f.material().isEmpty() ? null : FittingItem.material(f.material()).getString();
+        if (f == null) {
+            // a component: its shape (a long barrel, a drum feed)
+            com.jams.relicforge.core.assembly.Part p = com.jams.relicforge.item.ComponentItem.read(stack);
+            return p == null || p.variant().isEmpty() ? null
+                    : Component.translatable("assembly.relicforge.variant." + p.kind().id() + "." + p.variant()).getString();
+        }
+        return f.material().isEmpty() ? null : FittingItem.material(f.material()).getString();
     }
 
     /**

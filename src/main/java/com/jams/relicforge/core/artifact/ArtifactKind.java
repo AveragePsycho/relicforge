@@ -44,7 +44,12 @@ public enum ArtifactKind {
     /** rf322, utility: points at the nearest Blight Hive, Hold or Backrooms seep. */
     COMPASS(ArtifactCategory.UTILITY, "mainhand"),
     /** Abyss step 3, utility: grown from Sunken Facsimile gills; used under water it gives back a breath, held it slows drowning. */
-    REBREATHER(ArtifactCategory.UTILITY, "mainhand");
+    REBREATHER(ArtifactCategory.UTILITY, "mainhand"),
+    /**
+     * Assemblies step 4: the Lockwork frame, a firearm's receiver in three sizes (its base: compact, standard, heavy).
+     * The gun it becomes comes from the parts seated on it at the Assembly Bench (core.assembly).
+     */
+    LOCKWORK(ArtifactCategory.FRAME, "mainhand");
 
     public final ArtifactCategory category;
     public final String slot;
@@ -73,6 +78,19 @@ public enum ArtifactKind {
 
     public boolean armor() {
         return category == ArtifactCategory.ARMOR;
+    }
+
+    /** Assemblies step 4: a frame, whose use comes from the parts seated on it (core.assembly), not from rolled affixes. */
+    public boolean frame() {
+        return category == ArtifactCategory.FRAME;
+    }
+
+    /**
+     * Assemblies step 4: rolls no affixes and lends no material leanings or property (a utility piece, or a frame whose
+     * character is its parts and runes).
+     */
+    public boolean plain() {
+        return utility() || frame();
     }
 
     /** rf322: used for what it does; its durability is its charges, which come back by themselves. */

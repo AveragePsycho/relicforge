@@ -8,7 +8,9 @@ import java.util.Locale;
  * on purpose, or found where a loot table asks for one.
  */
 public enum ArtifactCategory {
-    ARMOR(35), WEAPON(30), TOOL(15), TRINKET(20), UTILITY(0);
+    ARMOR(35), WEAPON(30), TOOL(15), TRINKET(20), UTILITY(0),
+    /** Assemblies: a forged frame that parts are seated on at the Assembly Bench (a firearm's receiver). Forged on purpose only. */
+    FRAME(0);
 
     /** How often a drop is this category (0: only when asked for). */
     public final int weight;

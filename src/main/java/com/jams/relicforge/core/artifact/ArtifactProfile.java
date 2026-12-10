@@ -105,11 +105,11 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         // A utility piece doesn't fight: its material's leanings (stats while held) don't come with it.
         // rf490: an alloy's materials each lend theirs, weighed by share (Alloying.weights); a pure piece's weigh 1.
         List<Double> weights = Alloying.weights(g.alloy());
-        for (int i = 0; i < (k.utility() ? 0 : mat.leanings().size()); i++) {
+        for (int i = 0; i < (k.plain() ? 0 : mat.leanings().size()); i++) {
             StatLine s = mat.leanings().get(i);
             implicits.add(add(stats, s.resolve(g.element()), s.value(ArtifactGenome.roll(g.materialRolls(), i), statScale * weights.get(0))));
         }
-        for (int p = 0; p < (k.utility() ? 0 : g.alloy().parts().size()); p++) {
+        for (int p = 0; p < (k.plain() ? 0 : g.alloy().parts().size()); p++) {
             ArtifactGenome.Part part = g.alloy().parts().get(p);
             ArtifactMaterial pm = pool.material(part.material()).orElse(null);
             if (pm == null) continue;
@@ -151,7 +151,7 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
         }
         // rf490: a piece of one material carries its material's property, a named alloy its own, a plain mix none.
         ArtifactAlloy named = pool.alloy(g.alloy().named()).orElse(null);
-        ArtifactProperty prop = k.utility() ? ArtifactProperty.NONE
+        ArtifactProperty prop = k.plain() ? ArtifactProperty.NONE
                 : g.alloy().isEmpty() ? mat.property() : named != null ? named.property() : ArtifactProperty.NONE;
         Trait trait = null;
         if (!prop.isEmpty()) {
