@@ -59,10 +59,14 @@ public final class GoreBodies {
         if (GorePlans.resolve(e) == null) return;
         long state = l.state();
         BodyPlan plan = l.plan();
+        EntityModel<?> model = event.getRenderer().getModel();
+        // The pose layers (GoreGait) move parts that the model's own animation never puts back (a head's roll, a
+        // trunk's depth): the model's parts as they are now are put back after this creature, so the next one
+        // drawn with the same model doesn't inherit them.
+        if (model instanceof HumanoidModel<?> sm) snapshot(sm);
         boolean any = false;
         for (int i = 0; i < plan.size(); i++) if (LimbState.stage(state, i) == LimbState.GONE) any = true;
         if (!any) return;
-        EntityModel<?> model = event.getRenderer().getModel();
         if (!(model instanceof HumanoidModel<?> hm) || !plan.id().startsWith("humanoid")) {
             anyModel(model, plan, state);
             return;
@@ -86,7 +90,31 @@ public final class GoreBodies {
         // (Kept on the list: the Blight's Post may put a part back as it saw it after this; the next Pre shows it again.)
         for (ModelPart p : HIDDEN) p.skipDraw = false;
         unshorten();
+        unpose();
         giveBack();
+    }
+
+    /** Parts' poses as they were before a gore pose took them: part, then x, y, z, xRot, yRot, zRot. */
+    private static final List<Object[]> POSED = new ArrayList<>();
+
+    private static void snapshot(HumanoidModel<?> m) {
+        List<ModelPart> parts = new ArrayList<>(List.of(m.head, m.hat, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg));
+        if (m instanceof PlayerModel<?> pm) parts.addAll(List.of(pm.jacket, pm.rightSleeve, pm.leftSleeve, pm.rightPants, pm.leftPants));
+        for (ModelPart p : parts) POSED.add(new Object[]{p, new float[]{p.x, p.y, p.z, p.xRot, p.yRot, p.zRot}});
+    }
+
+    private static void unpose() {
+        for (int i = POSED.size() - 1; i >= 0; i--) {
+            Object[] o = POSED.get(i);
+            ModelPart p = (ModelPart) o[0];
+            float[] v = (float[]) o[1];
+            p.x = v[0];
+            p.y = v[1];
+            p.z = v[2];
+            p.xRot = v[3];
+            p.yRot = v[4];
+            p.zRot = v[5];
+        }
     }
 
     private static void showAll() {
@@ -94,6 +122,8 @@ public final class GoreBodies {
         HIDDEN.clear();
         unshorten();
         SHORTENED.clear();
+        unpose();
+        POSED.clear();
         giveBack();
     }
 

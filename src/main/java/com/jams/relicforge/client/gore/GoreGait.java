@@ -80,7 +80,8 @@ public final class GoreGait {
         }
         for (int i : plan.of(BodyPlan.Role.HEAD)) {
             if (LimbState.stage(state, i) != LimbState.BROKEN) continue;
-            m.head.zRot += k * 0.35f * Mth.sin(age * 0.05f);
+            // (Set, not added to: the animation never resets a head's roll, so adding spun it round.)
+            m.head.zRot = k * 0.35f * Mth.sin(age * 0.05f);
             m.head.xRot += k * 0.3f;
             m.hat.copyFrom(m.head);
         }
