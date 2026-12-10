@@ -86,6 +86,25 @@ public final class GunModels {
     public static void register(ModelEvent.RegisterAdditional event) {
         for (String name : LayoutData.MODELS) event.register(model(name));
         for (String f : FRAMES) event.register(model(f));
+        for (String r : RIG_MODELS) event.register(rigModel(r));
+    }
+
+    /** Rig parts drawn fitted to each forged kind (tools/gen_rig_models.py): models/item/rig/<kind>/<name>. */
+    private static final List<String> RIG_MODELS = rigModels();
+
+    private static List<String> rigModels() {
+        List<String> out = new ArrayList<>();
+        for (String k : List.of("blade", "dagger", "greatsword", "katana", "rapier", "claws", "battleaxe", "hammer", "spear", "scythe", "mace", "polearm"))
+            for (String n : List.of("housing", "drive_chain", "drive_piston", "drive_flywheel", "drive_arc_coil", "reservoir_vial", "reservoir_coil"))
+                out.add(k + "/" + n);
+        for (String k : List.of("pickaxe", "shovel", "hatchet", "hoe"))
+            for (String n : List.of("housing", "seat_enchant", "reservoir_vial", "reservoir_coil"))
+                out.add(k + "/" + n);
+        return List.copyOf(out);
+    }
+
+    static ResourceLocation rigModel(String name) {
+        return RelicForge.id("item/rig/" + name);
     }
 
     /** ModelEvent.ModifyBakingResult: keeps the parts and wraps the Lockwork frame's item model. */
@@ -97,6 +116,7 @@ public final class GunModels {
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
         for (String f : FRAMES) keep(models, missing, model(f));
+        for (String r : RIG_MODELS) keep(models, missing, rigModel(r));
         for (ArtifactKind kind : KINDS) {
             ResourceLocation key = ForgeRegistries.ITEMS.getKey(ModItems.artifact(kind));
             if (key == null) continue;
@@ -241,10 +261,24 @@ public final class GunModels {
         RandomSource rand = RandomSource.create(42);
         List<Family.Slot> slots = a.family().slots();
         BakedModel first = null;
+        boolean housed = false;
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
             Part p = a.part(slot);
             if (p == null || slot.equals("head")) continue;
+            int base = TINT + 3 * i;
+            // fitted to the kind (Jams 2026-12-10: in line with the mockups): the drive or seat brings its housing
+            BakedModel fitted = PARTS.get(rigModel(kind + "/" + slot + "_" + p.variant()));
+            if (fitted != null) {
+                if (first == null) first = fitted;
+                add(sides, loose, fitted, null, base, rand);
+                BakedModel housing = PARTS.get(rigModel(kind + "/housing"));
+                if (!housed && housing != null && !slot.equals("reservoir")) {
+                    add(sides, loose, housing, null, base, rand);
+                    housed = true;
+                }
+                continue;
+            }
             BakedModel m = PARTS.get(model(ComponentItem.model(p)));
             double[] at = rigAnchor(kind, slot);
             if (m == null || at == null) continue;
@@ -252,10 +286,7 @@ public final class GunModels {
             // parts are modelled lying along x; a forged piece stands along y
             Matrix4f mat = new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f)
                     .rotateZ((float) Math.toRadians(90)).scale(0.8f).translate(-0.5f, -0.5f, -0.5f);
-            var move = QuadTransformers.applying(new Transformation(mat));
-            int base = TINT + 3 * i;
-            for (Direction d : Direction.values()) sides.get(d).addAll(retint(move.process(m.getQuads(null, d, rand)), base));
-            loose.addAll(retint(move.process(m.getQuads(null, null, rand)), base));
+            add(sides, loose, m, QuadTransformers.applying(new Transformation(mat)), base, rand);
         }
         BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
         if (RIGS.size() > 512) RIGS.clear();
@@ -285,6 +316,16 @@ public final class GunModels {
             if (a != null) return a;
         }
         return null;
+    }
+
+    private static void add(Map<Direction, List<BakedQuad>> sides, List<BakedQuad> loose, BakedModel m,
+                            @Nullable net.minecraftforge.client.model.IQuadTransformer move, int base, RandomSource rand) {
+        for (Direction d : Direction.values()) {
+            List<BakedQuad> q = m.getQuads(null, d, rand);
+            sides.get(d).addAll(retint(move == null ? q : move.process(q), base));
+        }
+        List<BakedQuad> q = m.getQuads(null, null, rand);
+        loose.addAll(retint(move == null ? q : move.process(q), base));
     }
 
     private static List<BakedQuad> retint(List<BakedQuad> in, int base) {
@@ -351,7 +392,11 @@ public final class GunModels {
                 Part p = a.part(slots.get(i).id());
                 int metal = ComponentItem.tint(p == null ? "" : p.material());
                 known[3 * i] = metal;
-                known[3 * i + 1] = p != null && !p.runes().isEmpty() ? 0x9FE6F0 : 0xC8A060; // cut runes glow; else brass trim
+                var pk = slots.get(i).kind();
+                known[3 * i + 1] = pk == com.jams.relicforge.core.assembly.PartKind.RESERVOIR ? 0x6FC8FF // a reservoir's Mana
+                        : pk == com.jams.relicforge.core.assembly.PartKind.DRIVE ? 0xF0E078 // a drive's lit grooves
+                        : pk == com.jams.relicforge.core.assembly.PartKind.SEAT ? 0xC070FF // a seat's enchant
+                        : p != null && !p.runes().isEmpty() ? 0x9FE6F0 : 0xC8A060; // cut runes glow; else brass trim
                 known[3 * i + 2] = shade(metal, 0.62);
             }
             boolean[] hot = new boolean[slots.size()];
