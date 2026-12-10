@@ -118,4 +118,31 @@ public final class LimbRules {
         boolean killed = after == LimbState.GONE && plan.limb(limb).role() == BodyPlan.Role.HEAD && plan.headVital();
         return new Outcome(s, before, after, killed);
     }
+
+    /** A killing blow with this share of max health left over takes off the limb it hit (impact pass V8 A). */
+    public static final double OVERKILL = 0.5;
+    /** A blast kill with this much left over throws every limb facing it. */
+    public static final double BLAST_OVERKILL = 0.25;
+
+    /**
+     * What a killing blow does past death (impact pass step 5): {@code over} health left over takes off the limb it
+     * hit (never the trunk) when it's at least {@link #OVERKILL} of {@code max}; a cutting kill to the head takes the
+     * head whatever is left over; a blast kill ({@code blast}: each limb's share of it, or null) with
+     * {@link #BLAST_OVERKILL} over throws every limb that faced it. Bosses keep their bodies (their deaths are their
+     * own).
+     */
+    public static long overkill(BodyPlan plan, long state, int limb, float[] blast, WoundFamily family, int side, double over, double max, boolean boss) {
+        if (boss || family == null || !family.wounds() || plan == null) return state;
+        if (blast != null) {
+            if (over < max * BLAST_OVERKILL) return state;
+            for (int i = 0; i < plan.size() && i < blast.length; i++) {
+                if (blast[i] >= 0.6f && plan.limb(i).role() != BodyPlan.Role.TRUNK) state = LimbState.with(state, i, LimbState.GONE, family, side);
+            }
+            return state;
+        }
+        if (limb < 0 || limb >= plan.size() || plan.limb(limb).role() == BodyPlan.Role.TRUNK) return state;
+        boolean head = plan.limb(limb).role() == BodyPlan.Role.HEAD;
+        if ((head && family == WoundFamily.CUT) || over >= max * OVERKILL) state = LimbState.with(state, limb, LimbState.GONE, family, side);
+        return state;
+    }
 }

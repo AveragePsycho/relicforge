@@ -443,6 +443,29 @@ class GoreLimbTest {
     }
 
     @Test
+    void overkillTakesThePieceItHit() {
+        BodyPlan plan = BodyPlan.humanoid("zombie", false, true);
+        int head = plan.of(BodyPlan.Role.HEAD)[0], arm = plan.of(BodyPlan.Role.ARM)[0], trunk = plan.of(BodyPlan.Role.TRUNK)[0];
+        // A crushing kill with little to spare leaves the arm on; with half the creature's health over, it's off.
+        assertEquals(LimbState.WHOLE, LimbState.stage(LimbRules.overkill(plan, 0, arm, null, WoundFamily.CRUSH, 0, 3, 20, false), arm));
+        assertEquals(LimbState.GONE, LimbState.stage(LimbRules.overkill(plan, 0, arm, null, WoundFamily.CRUSH, 0, 10, 20, false), arm));
+        // A cutting kill to the head takes it, however close.
+        assertEquals(LimbState.GONE, LimbState.stage(LimbRules.overkill(plan, 0, head, null, WoundFamily.CUT, 0, 0.5, 20, false), head));
+        // Never the trunk, never a boss.
+        assertEquals(LimbState.WHOLE, LimbState.stage(LimbRules.overkill(plan, 0, trunk, null, WoundFamily.CUT, 0, 40, 20, false), trunk));
+        assertEquals(0, LimbRules.overkill(plan, 0, arm, null, WoundFamily.CUT, 0, 40, 20, true));
+        // A blast kill throws what faced it.
+        float[] w = new float[plan.size()];
+        java.util.Arrays.fill(w, 0.4f);
+        w[arm] = 0.9f;
+        w[trunk] = 1f;
+        long s = LimbRules.overkill(plan, 0, -1, w, WoundFamily.BLAST, 0, 6, 20, false);
+        assertEquals(LimbState.GONE, LimbState.stage(s, arm));
+        assertEquals(LimbState.WHOLE, LimbState.stage(s, trunk));
+        assertEquals(LimbState.WHOLE, LimbState.stage(s, head));
+    }
+
+    @Test
     void overlayLayersTakeHolesButNoPaint() {
         int[] head = {8, 8, 8};
         for (WoundFamily f : new WoundFamily[]{WoundFamily.CRUSH, WoundFamily.BLAST, WoundFamily.BURN, WoundFamily.CORRODE}) {

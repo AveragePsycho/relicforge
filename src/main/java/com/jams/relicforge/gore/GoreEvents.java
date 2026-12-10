@@ -178,6 +178,8 @@ public final class GoreEvents {
         }
         // Every blow carves where it landed (impact pass step 2): the hits, sent below whether or not a stage changed.
         java.util.List<double[]> marks = new java.util.ArrayList<>();
+        float[] blastShare = null;
+        int struck = -1;
         if (src.is(DamageTypeTags.IS_FALL)) {
             int[] legs = plan.of(BodyPlan.Role.LEG);
             for (int i : legs) {
@@ -188,6 +190,7 @@ public final class GoreEvents {
             float[] w = new float[plan.size()];
             double[] at = frame.toBody(from.x, from.y, from.z);
             LimbLookup.facing(plan, at, w);
+            blastShare = w;
             for (int i = 0; i < plan.size(); i++) {
                 killed |= hit(l, i, amount * w[i] * BLAST_SHARE, max, family, side);
                 if (w[i] < 0.6f) continue;
@@ -206,6 +209,7 @@ public final class GoreEvents {
             int limb = limb(e, plan, frame, src);
             if (limb < 0) return;
             killed = hit(l, limb, amount, max, family, side);
+            struck = limb;
             double[] en;
             if (ray != null) {
                 Vec3 o = ray[0], d = ray[1];
@@ -220,6 +224,12 @@ public final class GoreEvents {
             marks.add(new double[]{limb, en[0], en[1], en[2], en[3], amount});
         }
         sendHits(e, l, src, family, marks, max);
+        // Overkill (impact pass step 5): a blow that kills with plenty to spare takes the piece it hit with it.
+        double left = hitHealth;
+        double dealt = killed ? Math.max(amount, left + 1) : amount;
+        if (dealt >= left && (struck >= 0 || blastShare != null)) {
+            l.state = LimbRules.overkill(plan, l.state, struck, src.is(DamageTypeTags.IS_EXPLOSION) ? blastShare : null, family, side, dealt - left, max, l.boss);
+        }
         if (l.state == before) return;
         if (l.boss) {
             stagger(e, before, l.state);

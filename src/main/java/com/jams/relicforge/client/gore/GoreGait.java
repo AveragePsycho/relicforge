@@ -46,6 +46,7 @@ public final class GoreGait {
         if (l == null) {
             Limbs f = flinching(e);
             if (f != null) GoreFlinch.humanoid(m, e, f, age - e.tickCount, false);
+            GoreCorpses.limp(m, e);
             return;
         }
         BodyPlan plan = l.plan();
@@ -99,6 +100,7 @@ public final class GoreGait {
         }
         arms(m, e, age, l, k, gait, phase, sw, gain);
         GoreFlinch.humanoid(m, e, l, partial, false);
+        GoreCorpses.limp(m, e);
     }
 
     /** A humanoid not wounded but flinching from a blow (impact pass step 3), or null. */
@@ -140,6 +142,7 @@ public final class GoreGait {
         if (l == null) {
             Limbs f = flinching(e);
             if (f != null) GoreFlinch.humanoid(m, e, f, age - e.tickCount, true);
+            GoreCorpses.limp(m, e);
             return;
         }
         GaitPick gait = GaitPick.of(l.plan(), l.state());
@@ -150,6 +153,7 @@ public final class GoreGait {
         // (No stride gain here: after() already scaled the arms' swing, and these arms were posed again from it.)
         arms(m, e, age, l, k, gait, phase, sw, 1);
         GoreFlinch.humanoid(m, e, l, partial, true);
+        GoreCorpses.limp(m, e);
     }
 
     private static void arms(HumanoidModel<?> m, LivingEntity e, float age, Limbs l, float k, GaitPick gait, float phase, float[] sw, float gain) {

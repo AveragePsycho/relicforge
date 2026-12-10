@@ -1,0 +1,240 @@
+package com.jams.relicforge.client.gore;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.GoreSetting;
+import com.jams.relicforge.core.gore.LimbState;
+import com.jams.relicforge.gore.GorePlans;
+import com.jams.relicforge.gore.Limbs;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Quaternionf;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Deaths that keep the body (gore impact pass step 5; Jams V7 A). A creature that dies no longer tips over red and
+ * puffs away: it collapses limp the way the killing blow pushed it (or onto its side, on four or more legs), lands
+ * with a little bounce, a pool of its blood spreads under it, and after about 4 seconds it sinks into the ground.
+ * Client only: the server removes the creature after its usual second (loot, XP and the death all happen as ever);
+ * the client keeps drawing what it had for the rest, at most {@link #CAP} at once, oldest first to go.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class GoreCorpses {
+    private GoreCorpses() {}
+
+    static final int KEEP = 80, FALL = 10, SINK = 20, CAP = 24;
+    private static final RandomSource RANDOM = RandomSource.create();
+
+    private static final class Corpse {
+        final long diedAt;
+        final float dx, dz;
+        int pooled;
+
+        Corpse(long diedAt, float dx, float dz) {
+            this.diedAt = diedAt;
+            this.dx = dx;
+            this.dz = dz;
+        }
+    }
+
+    private static final Map<LivingEntity, Corpse> DYING = new WeakHashMap<>();
+    private static final List<LivingEntity> KEPT = new ArrayList<>();
+    /** Death and hurt times taken off the creature being drawn (vanilla's tip-over and red), put back after. */
+    private static LivingEntity held;
+    private static int heldDeath, heldHurt;
+
+    /** Whether this creature's body is kept when it dies. */
+    public static boolean keeps(LivingEntity e) {
+        if (!(e instanceof Mob) || ClientGore.setting() == GoreSetting.OFF) return false;
+        Limbs l = Limbs.get(e);
+        // (Bosses have no plan: their deaths are their own.)
+        return l != null && GorePlans.resolve(e) != null;
+    }
+
+    private static Corpse start(LivingEntity e) {
+        Limbs l = Limbs.get(e);
+        // Falls the way the last blow pushed it; on four or more legs, over onto its side.
+        float[] push = {0, 0, 1};
+        if (l != null) {
+            int last = -1;
+            for (int i = 0; i < LimbState.MAX; i++) if (l.lastHitTick[i] != 0 && (last < 0 || l.lastHitTick[i] > l.lastHitTick[last])) last = i;
+            if (last >= 0) push = GoreFlinch.push(l.lastHitFace[last]);
+        }
+        float mx = push[0], mz = push[2];
+        if (l != null && l.plan() != null && l.plan().kind() != BodyPlan.Kind.BIPED) {
+            mx = mx >= 0 ? 1 : -1;
+            mz = 0;
+        }
+        if (Math.abs(mx) + Math.abs(mz) < 1e-3) mz = 1;
+        // Model space to the world (the renderer turns the model by 180 - body yaw after flipping x and y).
+        float th = (180 - e.yBodyRot) * Mth.DEG_TO_RAD;
+        float c = Mth.cos(th), s = Mth.sin(th);
+        float wx = -mx * c + mz * s, wz = mx * s + mz * c;
+        float len = Mth.sqrt(wx * wx + wz * wz);
+        return new Corpse(e.level().getGameTime(), wx / len, wz / len);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void pre(RenderLivingEvent.Pre<?, ?> event) {
+        LivingEntity e = event.getEntity();
+        if (!e.isDeadOrDying() || !keeps(e)) return;
+        Corpse c = DYING.computeIfAbsent(e, GoreCorpses::start);
+        float t = (float) (e.level().getGameTime() - c.diedAt) + event.getPartialTick();
+        held = e;
+        heldDeath = e.deathTime;
+        heldHurt = e.hurtTime;
+        e.deathTime = 0;
+        e.hurtTime = 0;
+        collapse(event.getPoseStack(), c, t, e.getBbWidth());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void post(RenderLivingEvent.Post<?, ?> event) {
+        if (held != event.getEntity()) return;
+        held.deathTime = heldDeath;
+        held.hurtTime = heldHurt;
+        held = null;
+    }
+
+    /** Over about its feet the way it fell, a bounce as it lands, then down into the ground. */
+    private static void collapse(PoseStack pose, Corpse c, float t, float width) {
+        float angle;
+        if (t < FALL) {
+            float u = t / FALL;
+            angle = Mth.HALF_PI * u * u;
+        } else {
+            angle = Mth.HALF_PI - 0.12f * Math.max(0, Mth.sin((t - FALL) / 7 * Mth.PI)) * Mth.clamp(1 - (t - FALL) / 7, 0, 1);
+        }
+        float sink = t > KEEP - SINK ? (t - (KEEP - SINK)) / SINK * (width * 0.6f + 0.3f) : 0;
+        pose.translate(0, width * 0.35f * Mth.sin(angle) - sink, 0);
+        pose.mulPose(new Quaternionf().rotateAxis(angle, c.dz, 0, -c.dx));
+    }
+
+    /** A dead humanoid goes limp: arms flung loose, legs straight, head lolled (after its own animation). */
+    static void limp(HumanoidModel<?> m, LivingEntity e) {
+        if (!e.isDeadOrDying() || !keeps(e)) return;
+        Corpse c = DYING.get(e);
+        float t = c == null ? 0 : (float) (e.level().getGameTime() - c.diedAt);
+        float k = Mth.clamp(t / FALL, 0, 1);
+        int seed = e.getId();
+        m.rightArm.xRot = Mth.lerp(k, m.rightArm.xRot, -0.3f - 0.3f * ((seed & 1)));
+        m.rightArm.zRot = Mth.lerp(k, m.rightArm.zRot, 0.5f);
+        m.leftArm.xRot = Mth.lerp(k, m.leftArm.xRot, -0.2f - 0.4f * ((seed >> 1) & 1));
+        m.leftArm.zRot = Mth.lerp(k, m.leftArm.zRot, -0.5f);
+        m.rightLeg.xRot = Mth.lerp(k, m.rightLeg.xRot, 0.05f);
+        m.leftLeg.xRot = Mth.lerp(k, m.leftLeg.xRot, -0.05f);
+        m.rightLeg.zRot = Mth.lerp(k, m.rightLeg.zRot, 0.1f);
+        m.leftLeg.zRot = Mth.lerp(k, m.leftLeg.zRot, -0.1f);
+        m.head.yRot = Mth.lerp(k, m.head.yRot, ((seed >> 2) & 1) == 0 ? 0.6f : -0.6f);
+        m.head.xRot = Mth.lerp(k, m.head.xRot, 0.2f);
+        m.hat.copyFrom(m.head);
+        m.attackTime = 0;
+    }
+
+    /** The server took it away: keep drawing the body until its time is up. */
+    @SubscribeEvent
+    public static void leave(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() || !(event.getEntity() instanceof LivingEntity e) || !e.isDeadOrDying()) return;
+        Corpse c = DYING.get(e);
+        if (c == null || e.level().getGameTime() - c.diedAt >= KEEP) return;
+        e.walkAnimation.setSpeed(0);
+        KEPT.add(e);
+        while (KEPT.size() > CAP) KEPT.remove(0);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || KEPT.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) {
+            KEPT.clear();
+            return;
+        }
+        Vec3 cam = event.getCamera().getPosition();
+        float partial = event.getPartialTick();
+        EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        PoseStack pose = event.getPoseStack();
+        long now = level.getGameTime();
+        for (int i = KEPT.size() - 1; i >= 0; i--) {
+            LivingEntity e = KEPT.get(i);
+            Corpse c = DYING.get(e);
+            if (c == null || now - c.diedAt >= KEEP || e.level() != level || ClientGore.setting() == GoreSetting.OFF) {
+                KEPT.remove(i);
+                continue;
+            }
+            if (cam.distanceToSqr(e.position()) > 96 * 96) continue;
+            int light = d.getPackedLightCoords(e, partial);
+            d.render(e, e.getX() - cam.x, e.getY() - cam.y, e.getZ() - cam.z, e.getYRot(), partial, pose, buf, light);
+        }
+        buf.endBatch();
+    }
+
+    /** The pool under it: a splash where it falls, spreading as it lies there. */
+    @SubscribeEvent
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || DYING.isEmpty()) return;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            DYING.clear();
+            KEPT.clear();
+            return;
+        }
+        long now = level.getGameTime();
+        for (var it = DYING.entrySet().iterator(); it.hasNext(); ) {
+            var en = it.next();
+            LivingEntity e = en.getKey();
+            Corpse c = en.getValue();
+            long t = now - c.diedAt;
+            if (t > KEEP + 20) {
+                it.remove();
+                continue;
+            }
+            Limbs l = Limbs.get(e);
+            if (l == null || !l.fluid().drips() || ClientGore.setting() == GoreSetting.OFF || ClientGore.distance(e) > GoreStains.RANGE) continue;
+            // Three spreads: as it lands, and twice more, wider.
+            int due = t >= FALL + 30 ? 3 : t >= FALL + 12 ? 2 : t >= FALL ? 1 : 0;
+            while (c.pooled < due) {
+                c.pooled++;
+                double reach = 0.4 + 0.45 * c.pooled;
+                double cx = e.getX() + c.dx * e.getBbHeight() * 0.45, cz = e.getZ() + c.dz * e.getBbHeight() * 0.45;
+                int n = ClientGore.setting() == GoreSetting.FULL ? 4 : 2;
+                for (int i = 0; i < n; i++) {
+                    double a = RANDOM.nextDouble() * Mth.TWO_PI, r = RANDOM.nextDouble() * reach;
+                    Vec3 from = new Vec3(cx + Math.cos(a) * r, e.getY() + 0.4, cz + Math.sin(a) * r);
+                    GoreStains.throwAt(level, e, from, new Vec3(0, -1, 0), 1.5, 0.5 + 0.2 * c.pooled, l.fluid().rgb(), RANDOM.nextLong());
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        DYING.clear();
+        KEPT.clear();
+        held = null;
+    }
+}
