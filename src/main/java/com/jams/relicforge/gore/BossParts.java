@@ -114,6 +114,7 @@ public final class BossParts {
         GoreEvents.stagger(boss, before, l.state);
         broke(boss, l, before, null);
         GoreEvents.applyEffects(boss, l);
+        boss.refreshDimensions();
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> boss), new LimbStatePacket(boss.getId(), l.state, l.fluid.ordinal(), true));
     }
 

@@ -71,8 +71,13 @@ public final class ClientGore {
         long before = l.state();
         GoreFluid fluid = GoreFluid.of(fluidId);
         l.accept(state, fluid);
-        if (fresh) l.changedAt = e.tickCount;
         Limbs r = GorePlans.resolve(e);
+        // The pose layers blend in again only when the gait changes: a crawler losing the broken leg it was already
+        // dragging stays down (it used to stand up for the blend; Jams playtest 2026-12-10).
+        if (fresh && (r == null || com.jams.relicforge.core.gore.GaitPick.of(r.plan(), before) != com.jams.relicforge.core.gore.GaitPick.of(r.plan(), state))) {
+            l.changedAt = e.tickCount;
+        }
+        e.refreshDimensions();
         if (r == null || !fresh || setting() == GoreSetting.OFF || fluid == GoreFluid.NONE) return;
         double dist = distance(e);
         if (dist > SPRAY_RANGE) return;

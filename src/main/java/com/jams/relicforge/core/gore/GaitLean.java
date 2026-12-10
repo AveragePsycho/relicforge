@@ -42,4 +42,22 @@ public record GaitLean(double roll, double pitch, double drop) {
             default -> NONE;
         };
     }
+
+    /**
+     * How tall the creature's box stays for its gait, a share of its standing height (1: standing), so a creature
+     * lying on the ground is hit where it lies (Jams playtest 2026-12-10: boxes left standing over crawlers).
+     */
+    public static double height(BodyPlan plan, GaitPick gait) {
+        return switch (gait) {
+            case CRAWL, FALLEN -> plan.kind() == BodyPlan.Kind.BIPED ? 0.32 : 0.55;
+            case ON_SIDE -> 0.65;
+            case SCOOT -> 0.8;
+            default -> 1;
+        };
+    }
+
+    /** The width a creature lying full length along the ground needs, blocks: a crawling biped is as long as it was tall. */
+    public static double width(BodyPlan plan, GaitPick gait, double width) {
+        return (gait == GaitPick.CRAWL || gait == GaitPick.FALLEN) && plan.kind() == BodyPlan.Kind.BIPED ? Math.max(width, 0.9) : width;
+    }
 }

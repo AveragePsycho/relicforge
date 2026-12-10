@@ -110,6 +110,22 @@ public final class GoreEvents {
         GoreFamilies.forget();
     }
 
+    /** A creature down on the ground has a box that lies there with it (core.gore.GaitLean.height). */
+    @SubscribeEvent
+    public static void size(net.minecraftforge.event.entity.EntityEvent.Size event) {
+        if (!(event.getEntity() instanceof Mob m) || m instanceof Facsimile) return;
+        Limbs l = Limbs.get(m);
+        if (l == null || l.state == 0 || l.plan == null) return;
+        com.jams.relicforge.core.gore.GaitPick gait = com.jams.relicforge.core.gore.GaitPick.of(l.plan, l.state);
+        double h = com.jams.relicforge.core.gore.GaitLean.height(l.plan, gait);
+        if (h >= 1) return;
+        net.minecraft.world.entity.EntityDimensions d = event.getNewSize();
+        float w = (float) com.jams.relicforge.core.gore.GaitLean.width(l.plan, gait, d.width);
+        float height = (float) Math.max(0.3, d.height * h);
+        event.setNewSize(d.fixed ? net.minecraft.world.entity.EntityDimensions.fixed(w, height) : net.minecraft.world.entity.EntityDimensions.scalable(w, height), false);
+        event.setNewEyeHeight(height * 0.8f);
+    }
+
     /** A creature loaded already hurt: its legs and arms count again (the modifiers aren't saved). */
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent event) {
@@ -120,6 +136,7 @@ public final class GoreEvents {
         if (r != null) {
             applyEffects(m, r);
             Dazed.update(m);
+            m.refreshDimensions();
         }
     }
 
@@ -179,6 +196,7 @@ public final class GoreEvents {
         letGo(e, plan, before, l.state);
         applyEffects(e, l);
         Dazed.update(e);
+        e.refreshDimensions();
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
     }
 
