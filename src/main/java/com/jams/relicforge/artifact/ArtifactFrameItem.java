@@ -19,7 +19,7 @@ public class ArtifactFrameItem extends Item implements ArtifactItem {
     private final ArtifactKind kind;
 
     public ArtifactFrameItem(ArtifactKind kind, Properties properties) {
-        super(properties.stacksTo(1));
+        super(properties); // durability already caps the stack at 1; stacksTo after durability throws
         this.kind = kind;
     }
 
