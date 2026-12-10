@@ -171,6 +171,9 @@ public final class DefaultArtifactPool {
                     List.of(size.equals("compact") ? "Sidearm Frame" : size.equals("standard") ? "Lockwork Frame" : "Heavy Frame",
                             size.equals("compact") ? "Pistol Frame" : size.equals("standard") ? "Receiver" : "Gun Carriage"), Set.of()));
         }
+        // Assemblies step 5: the Bellows frame, one size.
+        b.put("bellows", new ArtifactBase("bellows", ArtifactKind.BELLOWS, 5, Rarity.COMMON, nums("durability", 380), List.of(),
+                List.of("Bellows Frame", "Sprayer"), Set.of()));
     }
 
     // --- materials --------------------------------------------------------------------------

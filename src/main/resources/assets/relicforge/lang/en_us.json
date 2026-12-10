@@ -16867,5 +16867,11 @@
   "screen.relicforge.bench.rec.facet": "Faceted",
   "screen.relicforge.bench.rec.draw": "Drawn",
   "screen.relicforge.bench.rec.integrity": "Sound",
-  "screen.relicforge.bench.rec.fit": "Seated"
+  "screen.relicforge.bench.rec.fit": "Seated",
+  "screen.relicforge.bench.stat.cone": "Cone",
+  "screen.relicforge.bench.stat.flow": "Flow",
+  "screen.relicforge.bench.stat.tank": "Tank",
+  "screen.relicforge.bench.stat.potency": "Potency",
+  "item.relicforge.artifact_bellows": "Bellows Frame",
+  "artifact.relicforge.kind.bellows": "Bellows"
 }

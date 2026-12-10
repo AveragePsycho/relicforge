@@ -6,7 +6,7 @@ import com.jams.relicforge.core.assembly.Profile;
 import com.jams.relicforge.network.GunInputPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.ShotFxPacket;
-import com.jams.relicforge.workshop.Lockwork;
+import com.jams.relicforge.workshop.Frames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -60,10 +60,10 @@ public final class GunClient {
         var p = Minecraft.getInstance().player;
         if (p == null) return null;
         ItemStack s = p.getMainHandItem();
-        if (!Lockwork.is(s)) return null;
+        if (!Frames.is(s)) return null;
         if (s != cachedStack || cached == null) {
             cachedStack = s;
-            cached = Lockwork.profile(s);
+            cached = Frames.profile(s);
         }
         return cached;
     }
@@ -189,11 +189,51 @@ public final class GunClient {
             case ShotFxPacket.CRACK -> {
                 for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.LARGE_SMOKE, from.x, from.y, from.z, 0, 0.03, 0);
             }
+            case ShotFxPacket.SPRAY -> {
+                if (!msg.ends().isEmpty()) spray(level, from, msg.ends().get(0), ((msg.flags() >> 5) & 7) - 1, msg.flags());
+            }
             case ShotFxPacket.RACK -> t[1] = now;
             case ShotFxPacket.RELOAD -> t[2] = now;
             default -> {
             }
         }
+    }
+
+    /** A Bellows piece's stream (Assemblies step 5): its fuel thrown out along a widening cone, falling short where it struck. */
+    private static void spray(net.minecraft.client.multiplayer.ClientLevel level, Vec3 from, Vec3 to, int fuel, int flags) {
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (len < 1e-3) return;
+        Vec3 dir = d.scale(1 / len);
+        boolean beam = (flags & ShotFxPacket.BEAM) != 0;
+        double speed = Math.min(1.2, len / 8);
+        var r = level.random;
+        int n = beam ? 6 : 10;
+        for (int i = 0; i < n; i++) {
+            double w = beam ? 0.03 : 0.12;
+            double vx = dir.x * speed + (r.nextDouble() - 0.5) * w * speed * 4;
+            double vy = dir.y * speed + (r.nextDouble() - 0.5) * w * speed * 4;
+            double vz = dir.z * speed + (r.nextDouble() - 0.5) * w * speed * 4;
+            double k = r.nextDouble() * 0.3;
+            double x = from.x + d.x * k * 0.2, y = from.y + d.y * k * 0.2, z = from.z + d.z * k * 0.2;
+            switch (fuel) {
+                case 0 -> { // lava: flame
+                    level.addParticle(r.nextInt(4) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, x, y, z, vx, vy, vz);
+                    if (r.nextInt(5) == 0) level.addParticle(ParticleTypes.SMOKE, x, y, z, vx * 0.5, vy * 0.5 + 0.02, vz * 0.5);
+                }
+                case 1 -> level.addParticle(r.nextBoolean() ? ParticleTypes.SPLASH : ParticleTypes.BUBBLE_POP, x, y, z, vx, vy, vz); // water
+                case 2 -> { // molten metal: glowing slag that sets
+                    level.addParticle(new DustParticleOptions(new Vector3f(1f, 0.45f + r.nextFloat() * 0.2f, 0.1f), 1.0f), x, y, z, vx, vy, vz);
+                    if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.LAVA, x, y, z, 0, 0, 0);
+                }
+                default -> { // a brew or potion: a coloured mist
+                    int c = fuel == 3 ? 0xB070E0 : 0x70C0E0;
+                    level.addParticle(ParticleTypes.ENTITY_EFFECT, x + vx * 2, y + vy * 2, z + vz * 2,
+                            ((c >> 16) & 255) / 255.0, ((c >> 8) & 255) / 255.0, (c & 255) / 255.0);
+                }
+            }
+        }
+        if (fuel == 1 || fuel == 2) level.addParticle(fuel == 1 ? ParticleTypes.SPLASH : ParticleTypes.SMOKE, to.x, to.y, to.z, 0, 0.05, 0);
     }
 
     /** A thin line of motes from the muzzle to where the round stopped, and a puff where it struck. */

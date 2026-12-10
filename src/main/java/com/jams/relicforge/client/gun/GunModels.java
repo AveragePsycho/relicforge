@@ -12,7 +12,7 @@ import com.jams.relicforge.core.assembly.LayoutData;
 import com.jams.relicforge.core.assembly.Part;
 import com.jams.relicforge.item.ComponentItem;
 import com.jams.relicforge.registry.ModItems;
-import com.jams.relicforge.workshop.Lockwork;
+import com.jams.relicforge.workshop.Frames;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.math.Transformation;
@@ -70,10 +70,22 @@ public final class GunModels {
         return model("frame_lockwork_" + size.id());
     }
 
+    /** The frame models the composer can draw on: Lockwork in its three sizes, the other families standard only. */
+    static final List<String> FRAMES = List.of("frame_lockwork_compact", "frame_lockwork_standard", "frame_lockwork_heavy",
+            "frame_bellows_standard", "frame_drive_standard", "frame_tool_standard");
+
+    /** The kinds whose item model is drawn from their parts. */
+    static final List<ArtifactKind> KINDS = List.of(ArtifactKind.LOCKWORK, ArtifactKind.BELLOWS);
+
+    static ResourceLocation frame(Assembly a) {
+        String fam = a.family().id();
+        return fam.equals("lockwork") ? frame(a.size()) : model("frame_" + fam + "_standard");
+    }
+
     /** ModelEvent.RegisterAdditional: every part and frame model, baked on their own to be put together. */
     public static void register(ModelEvent.RegisterAdditional event) {
         for (String name : LayoutData.MODELS) event.register(model(name));
-        for (FrameSize s : FrameSize.values()) event.register(frame(s));
+        for (String f : FRAMES) event.register(model(f));
     }
 
     /** ModelEvent.ModifyBakingResult: keeps the parts and wraps the Lockwork frame's item model. */
@@ -83,12 +95,14 @@ public final class GunModels {
         Map<ResourceLocation, BakedModel> models = event.getModels();
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
-        for (FrameSize s : FrameSize.values()) keep(models, missing, frame(s));
-        ResourceLocation key = ForgeRegistries.ITEMS.getKey(ModItems.artifact(ArtifactKind.LOCKWORK));
-        if (key == null) return;
-        ModelResourceLocation mrl = new ModelResourceLocation(key, "inventory");
-        BakedModel original = models.get(mrl);
-        if (original != null) models.put(mrl, new Wrapped(original));
+        for (String f : FRAMES) keep(models, missing, model(f));
+        for (ArtifactKind kind : KINDS) {
+            ResourceLocation key = ForgeRegistries.ITEMS.getKey(ModItems.artifact(kind));
+            if (key == null) continue;
+            ModelResourceLocation mrl = new ModelResourceLocation(key, "inventory");
+            BakedModel original = models.get(mrl);
+            if (original != null) models.put(mrl, new Wrapped(original));
+        }
     }
 
     private static void keep(Map<ResourceLocation, BakedModel> models, BakedModel missing, ResourceLocation id) {
@@ -99,7 +113,7 @@ public final class GunModels {
     /** The gun model a held Lockwork piece draws with (its parts), or null. */
     @Nullable
     public static GunModel of(ItemStack stack) {
-        Assembly a = Lockwork.assembly(stack);
+        Assembly a = Frames.assembly(stack);
         if (a == null) return null;
         boolean out = feedOut(stack, a);
         String key = a.encode() + (out ? "#out" : "");
@@ -126,6 +140,8 @@ public final class GunModels {
     /** Where a part's attach point sits on its frame, in model pixels (LayoutData's keys). */
     @Nullable
     static double[] anchor(Assembly a, String slot, Part p) {
+        String fam = a.family().id();
+        if (!fam.equals("lockwork")) return LayoutData.ANCHORS.get(fam + "|" + slot);
         String m = a.mount().id();
         String bv = a.has("barrel") ? a.part("barrel").variant() : "standard";
         String key = switch (slot) {
@@ -139,7 +155,7 @@ public final class GunModels {
 
     @Nullable
     static GunModel compose(Assembly a, boolean feedOut) {
-        BakedModel frame = PARTS.get(frame(a.size()));
+        BakedModel frame = PARTS.get(frame(a));
         if (frame == null) return null;
         RandomSource rand = RandomSource.create(42);
         Map<Direction, List<BakedQuad>> sides = new EnumMap<>(Direction.class);
@@ -175,7 +191,9 @@ public final class GunModels {
         }
         var profile = AssemblyCompiler.compile(a);
         // held at the grip (a hand's breadth below its anchor); sighted down the sight's line, or the receiver's top
-        double[] grip = LayoutData.ANCHORS.getOrDefault("lockwork|" + a.mount().id() + "|grip", new double[]{-5, -1, 0});
+        String fam = a.family().id();
+        double[] grip = LayoutData.ANCHORS.getOrDefault(fam.equals("lockwork") ? "lockwork|" + a.mount().id() + "|grip" : fam + "|grip",
+                new double[]{-5, -1, 0});
         double[] hold = {8 + grip[0], 8 + grip[1] - 1.2, 8};
         double[] eye;
         if (sight != null && !sight.empty()) {
@@ -231,15 +249,16 @@ public final class GunModels {
     // --- tints ---------------------------------------------------------------------------------------------
 
     private static final Map<String, int[]> TINTS = new HashMap<>();
+    private static final Map<String, boolean[]> HOT = new HashMap<>();
 
     /** A part's tint ({@link #TINT} + 3 * slot + 0 metal / 1 trim / 2 dark), the barrel and muzzle reddening with heat. */
     public static int tint(ItemStack stack, int tint) {
         CompoundTag tag = stack.getTag();
         if (tag == null) return -1;
-        String enc = tag.getString(Lockwork.TAG);
+        String enc = tag.getString(Frames.TAG);
         int[] known = TINTS.get(enc);
         if (known == null) {
-            Assembly a = Lockwork.assembly(stack);
+            Assembly a = Frames.assembly(stack);
             if (a == null) return -1;
             List<Family.Slot> slots = a.family().slots();
             known = new int[slots.size() * 3];
@@ -250,15 +269,26 @@ public final class GunModels {
                 known[3 * i + 1] = p != null && !p.runes().isEmpty() ? 0x9FE6F0 : 0xC8A060; // cut runes glow; else brass trim
                 known[3 * i + 2] = shade(metal, 0.62);
             }
-            if (TINTS.size() > 512) TINTS.clear();
+            boolean[] hot = new boolean[slots.size()];
+            for (int i = 0; i < slots.size(); i++) {
+                var kind = slots.get(i).kind();
+                hot[i] = kind == com.jams.relicforge.core.assembly.PartKind.BARREL || kind == com.jams.relicforge.core.assembly.PartKind.MUZZLE
+                        || kind == com.jams.relicforge.core.assembly.PartKind.NOZZLE;
+            }
+            if (TINTS.size() > 512) {
+                TINTS.clear();
+                HOT.clear();
+            }
             TINTS.put(enc, known);
+            HOT.put(enc, hot);
         }
         int k = tint - TINT;
         if (k < 0 || k >= known.length) return -1;
         int c = known[k];
         int slot = k / 3;
-        // heat shows on the barrel and muzzle (slots 6 and 7 on a Lockwork tree), never in words
-        if (slot == 6 || slot == 7) {
+        // heat shows on the barrel and muzzle (or a sprayer's nozzle), never in words
+        boolean[] hot = HOT.get(enc);
+        if (hot != null && slot < hot.length && hot[slot]) {
             ClientLevel level = Minecraft.getInstance().level;
             if (level != null && tag.contains(com.jams.relicforge.gun.GunService.STATE)) {
                 GunState s = com.jams.relicforge.gun.GunService.state(stack);

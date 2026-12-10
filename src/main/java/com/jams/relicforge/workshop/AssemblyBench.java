@@ -82,7 +82,7 @@ public final class AssemblyBench {
 
     /** A piece the bench works: a forged piece with fitting slots, or (step 4) a frame whose parts are seated here. */
     private static boolean works(ItemStack stack) {
-        return Piece.of(stack) != null || stack.getCount() == 1 && Lockwork.assembly(stack) != null;
+        return Piece.of(stack) != null || stack.getCount() == 1 && Frames.assembly(stack) != null;
     }
 
     /**
@@ -117,7 +117,7 @@ public final class AssemblyBench {
 
     private static void send(ServerPlayer player, Session s) {
         ItemStack stack = player.getItemInHand(s.hand);
-        if (Lockwork.is(stack)) {
+        if (Frames.is(stack)) {
             sendFrame(player, s, stack);
             return;
         }
@@ -212,7 +212,7 @@ public final class AssemblyBench {
             return;
         }
         ItemStack stack = player.getItemInHand(s.hand);
-        if (Lockwork.is(stack)) {
+        if (Frames.is(stack)) {
             if (actionFrame(player, s, msg, stack)) next(player, s);
             return;
         }
@@ -271,9 +271,15 @@ public final class AssemblyBench {
 
     /** The bars a Lockwork build shows: what it hits for, how fast, how far, how wide, how it kicks, what it holds, its zoom. */
     static final List<String> GUN_KEYS = List.of("damage", "rate", "range", "spread", "recoil", "capacity", "zoom");
+    /** A Bellows build's bars: what each touch does, how far and wide it reaches, how fast it drinks, what it holds, how strong it lands. */
+    static final List<String> SPRAY_KEYS = List.of("damage", "range", "cone", "flow", "tank", "potency");
+
+    static List<String> barKeys(Assembly a) {
+        return "bellows".equals(a.family().id()) ? SPRAY_KEYS : GUN_KEYS;
+    }
 
     private static void sendFrame(ServerPlayer player, Session s, ItemStack stack) {
-        Assembly a = Lockwork.assembly(stack);
+        Assembly a = Frames.assembly(stack);
         if (a == null) {
             SESSIONS.remove(player.getUUID());
             return;
@@ -287,8 +293,9 @@ public final class AssemblyBench {
                     p == null || p.seat() == null ? "" : p.seat().id(), p != null && !vise));
         }
         Profile now = AssemblyCompiler.compile(a);
+        List<String> keys = barKeys(a);
         Map<String, Double> max = new HashMap<>();
-        for (String k : GUN_KEYS) max.put(k, now.get(k));
+        for (String k : keys) max.put(k, now.get(k));
         List<AssemblyViewPacket.Cand> cands = new ArrayList<>();
         for (Offer o : offers(player, s)) {
             if (o.part == null) continue;
@@ -297,7 +304,7 @@ public final class AssemblyBench {
             boolean fits = fits(a, fs.id(), o.part, s.depth, vise);
             Profile with = fits ? AssemblyCompiler.compile(a.with(fs.id(), o.part.seated(Seat.SNUG))) : now;
             List<Double> ghost = new ArrayList<>();
-            for (String k : GUN_KEYS) {
+            for (String k : keys) {
                 ghost.add(with.get(k));
                 max.merge(k, with.get(k), Math::max);
             }
@@ -305,7 +312,7 @@ public final class AssemblyBench {
             if (cands.size() >= 200) break;
         }
         List<AssemblyViewPacket.Stat> stats = new ArrayList<>();
-        for (String k : GUN_KEYS) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
+        for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
         Strain strain = Strain.of(a);
         Workmanship wm = ArtifactNbt.workmanship(stack);
         List<AssemblyViewPacket.Line> record = wm == null ? List.of() : record(wm);
@@ -329,7 +336,7 @@ public final class AssemblyBench {
 
     /** One change to a frame; true when the frame changed (the bench is sent again). */
     private static boolean actionFrame(ServerPlayer player, Session s, AssemblyActionPacket msg, ItemStack stack) {
-        Assembly a = Lockwork.assembly(stack);
+        Assembly a = Frames.assembly(stack);
         if (a == null || a.family().slot(msg.slot()) == null) return false;
         String slot = msg.slot();
         boolean vise = (s.flags & AssemblyViewPacket.VISE) != 0;
@@ -350,7 +357,7 @@ public final class AssemblyBench {
                 if (there != null) give(player, ComponentItem.create(there.seated(null)));
                 String maker = a.maker().isEmpty() ? player.getGameProfile().getName() : a.maker();
                 Assembly next = a.with(slot, seated);
-                Lockwork.write(stack, new Assembly(next.family(), next.size(), next.rank(), next.material(), next.quality(), maker, next.parts()));
+                Frames.write(stack, new Assembly(next.family(), next.size(), next.rank(), next.material(), next.quality(), maker, next.parts()));
                 sound(level, s.pos, g, seat);
                 StationFx.play(level, seat == Seat.SNUG ? StationMove.STRIKE_PERFECT : StationMove.STRIKE_GOOD, StationFx.colour(null),
                         Vec3.atCenterOf(s.pos).add(0, 0.7, 0));
@@ -361,7 +368,7 @@ public final class AssemblyBench {
                 Gesture g = there.kind().gesture;
                 Seat seat = seated(player, s, g, msg.log());
                 if (seat == null) return false;
-                Lockwork.write(stack, a.with(slot, there.seated(seat)));
+                Frames.write(stack, a.with(slot, there.seated(seat)));
                 sound(level, s.pos, g, seat);
                 return true;
             }
@@ -372,7 +379,7 @@ public final class AssemblyBench {
                     Part p = a.part(sub);
                     if (p != null) give(player, ComponentItem.create(p.seated(null)));
                 }
-                Lockwork.write(stack, a.without(slot));
+                Frames.write(stack, a.without(slot));
                 level.playSound(null, s.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
                 return true;
             }

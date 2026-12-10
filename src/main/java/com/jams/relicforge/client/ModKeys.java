@@ -90,7 +90,7 @@ public final class ModKeys {
     /** Whether the local player holds a gun (a Lockwork frame) in the main hand: its keys are live and the radial's R yields. */
     public static boolean gunHeld() {
         var p = net.minecraft.client.Minecraft.getInstance().player;
-        return p != null && com.jams.relicforge.workshop.Lockwork.is(p.getMainHandItem());
+        return p != null && com.jams.relicforge.workshop.Frames.is(p.getMainHandItem());
     }
 
     /** Live only with a gun in hand. */

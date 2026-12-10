@@ -9,13 +9,14 @@ import com.jams.relicforge.core.assembly.GunRules;
 import com.jams.relicforge.core.assembly.GunState;
 import com.jams.relicforge.core.assembly.Hands;
 import com.jams.relicforge.core.assembly.Profile;
+import com.jams.relicforge.core.assembly.SprayRules;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.effect.AfflictionService;
 import com.jams.relicforge.item.CastShotItem;
 import com.jams.relicforge.network.GunInputPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.ShotFxPacket;
-import com.jams.relicforge.workshop.Lockwork;
+import com.jams.relicforge.workshop.Frames;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -117,9 +118,9 @@ public final class GunService {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         ItemStack stack = player.getMainHandItem();
         Hold h = HOLDS.get(player.getUUID());
-        Profile p = Lockwork.is(stack) ? Lockwork.profile(stack) : null;
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
         movement(player, p, h);
-        if (p == null || p.family != Family.LOCKWORK) {
+        if (p == null || p.family != Family.LOCKWORK && p.family != Family.BELLOWS) {
             if (h != null) {
                 h.trigger = false;
                 h.pressed = false;
@@ -133,6 +134,12 @@ public final class GunService {
         GunState s = state(stack);
         String before = s.encode();
         long now = player.level().getGameTime();
+        if (p.family == Family.BELLOWS) {
+            if (GunRules.reloadDone(s, now)) refill(player, stack, p, s);
+            if (h.trigger) spray(player, stack, p, s, h, now);
+            save(stack, s, before);
+            return;
+        }
         if (GunRules.reloadDone(s, now)) finishReload(player, stack, p, s);
         GunRules.spin(p, s, h.trigger);
         boolean pressed = h.pressed;
@@ -222,8 +229,16 @@ public final class GunService {
     }
 
     /** The relic machinery a shot borrows: its elements colour it and name its damage; plain shot is kinetic. */
+    static CastContext context(ServerPlayer player, Profile p, SprayRules.Fuel fuel) {
+        if (fuel == null || !p.elements.isEmpty()) return context(player, p);
+        RelicGenome g = new RelicGenome(Frames.seed(player.getMainHandItem(), player), com.jams.relicforge.core.relic.Rarity.COMMON, 1, 1.0,
+                "cone", "", List.of(), List.of(), List.of(), fuel == SprayRules.Fuel.LAVA || fuel == SprayRules.Fuel.MOLTEN ? List.of("fire")
+                : fuel == SprayRules.Fuel.WATER ? List.of("water") : List.of(), List.of(), List.of(), "", List.of(), "", "", null);
+        return CastContext.of(player, g, 1.0);
+    }
+
     static CastContext context(ServerPlayer player, Profile p) {
-        RelicGenome g = new RelicGenome(Lockwork.seed(player.getMainHandItem(), player), com.jams.relicforge.core.relic.Rarity.COMMON, 1, 1.0,
+        RelicGenome g = new RelicGenome(Frames.seed(player.getMainHandItem(), player), com.jams.relicforge.core.relic.Rarity.COMMON, 1, 1.0,
                 p.delivery.isEmpty() ? "bolt" : p.delivery, "", List.of(), List.of(), List.of(), p.elements, List.of(), List.of(),
                 "", List.of(), "", "", null);
         return CastContext.of(player, g, 1.0);
@@ -361,11 +376,22 @@ public final class GunService {
     // --- the hands' other work ---------------------------------------------------------------------------
 
     private static void reload(ServerPlayer player, ItemStack stack) {
-        Profile p = Lockwork.is(stack) ? Lockwork.profile(stack) : null;
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
         if (p == null || !p.ready()) return;
         GunState s = state(stack);
         String before = s.encode();
         long now = player.level().getGameTime();
+        if (p.family == Family.BELLOWS) {
+            if (s.reloading(now) || s.rounds >= (int) p.get("tank") || !player.getAbilities().instabuild && fuel(player, s) < 0) {
+                fx(player, ShotFxPacket.CLICK, p, List.of());
+                return;
+            }
+            s.reloadAt = now + 30;
+            fx(player, ShotFxPacket.RELOAD, p, List.of());
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.6f, 0.9f);
+            save(stack, s, before);
+            return;
+        }
         if (!p.is("coil") && !player.getAbilities().instabuild && shot(player) < 0) {
             fx(player, ShotFxPacket.CLICK, p, List.of()); // nothing to load
             return;
@@ -408,6 +434,248 @@ public final class GunService {
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8f, 1.1f);
     }
 
+    // --- a Bellows piece ------------------------------------------------------------------------------------
+
+    /** The tank's brew (a brew fuel's whole potion), kept beside its state. */
+    public static final String TANK_BREW = "TankBrew";
+
+    /** A held stream: the pump draws from the tank, the nozzle throws it in a cone, what's in it is struck a few times a second. */
+    private static void spray(ServerPlayer player, ItemStack stack, Profile p, GunState s, Hold h, long now) {
+        if (!p.ready() || s.reloading(now)) return;
+        if (s.jammed) {
+            if (h.pressed || player.tickCount - h.clickedAt > 10) {
+                h.clickedAt = player.tickCount;
+                fx(player, ShotFxPacket.JAM, p, List.of());
+            }
+            return;
+        }
+        SprayRules.Fuel fuel = SprayRules.Fuel.of(s.metal);
+        int draw = player.getAbilities().instabuild ? 0 : SprayRules.draw(p.get("flow", 50), now);
+        if (fuel == null || s.rounds <= 0 && !player.getAbilities().instabuild) {
+            if (player.tickCount - h.clickedAt > 10) {
+                h.clickedAt = player.tickCount;
+                fx(player, ShotFxPacket.CLICK, p, List.of());
+            }
+            return;
+        }
+        s.rounds = Math.max(0, s.rounds - draw);
+        double heat = s.heat(now, p.get("cool", com.jams.relicforge.core.assembly.AssemblyCompiler.COOL)) + p.get("heat", 0.01);
+        s.setHeat(heat, now);
+        if (heat >= GunRules.OVERHEAT && !p.is("jam_free")) s.jammed = true; // the pump seizes hot: clear it (Shift + right mouse)
+        ServerLevel level = player.serverLevel();
+        double cone = SprayRules.cone(p, h.aiming), reach = SprayRules.reach(p, h.aiming);
+        Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
+        CastContext ctx = context(player, p, fuel);
+        Vec3 end = Targeting.blockEnd(ctx, eye, look, reach);
+        if (now % SprayRules.HIT_EVERY == 0) {
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(eye, eye).inflate(reach);
+            for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
+                Vec3 at = t.getBoundingBox().getCenter().subtract(eye);
+                if (!SprayRules.inCone(look.x, look.y, look.z, at.x, at.y, at.z, cone, reach)) continue;
+                if (!fuel.mist() && !Targeting.isValidTarget(ctx, t)) continue;
+                if (fuel.mist() && t instanceof Player other && !com.jams.relicforge.support.Allies.pvp(player, other)
+                        && !player.isAlliedTo(other) && !com.jams.relicforge.party.Crews.same(player, other)) continue;
+                if (!wanted(p, t)) continue;
+                if (!sees(level, eye, t)) continue;
+                sprayed(ctx, player, stack, p, fuel, t);
+            }
+            if (fuel == SprayRules.Fuel.WATER) douse(level, player, end);
+        }
+        if (now % 2 == 0) fx(player, ShotFxPacket.SPRAY, p, muzzle(player), List.of(end), 0f, fuelFlag(fuel));
+        if (now % 6 == 0) level.playSound(null, player.getX(), player.getEyeY(), player.getZ(),
+                fuel == SprayRules.Fuel.LAVA || fuel == SprayRules.Fuel.MOLTEN ? SoundEvents.FIRECHARGE_USE : SoundEvents.BOAT_PADDLE_WATER,
+                SoundSource.PLAYERS, 0.35f, fuel == SprayRules.Fuel.LAVA ? 0.6f : 1.2f);
+        if (player.getRandom().nextFloat() < 0.01f && !player.getAbilities().instabuild)
+            stack.hurtAndBreak(1, player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+    }
+
+    private static boolean sees(ServerLevel level, Vec3 eye, LivingEntity t) {
+        Vec3 to = t.getBoundingBox().getCenter();
+        return level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, null)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** One hit of the stream on a creature, by its fuel. */
+    private static void sprayed(CastContext ctx, ServerPlayer player, ItemStack stack, Profile p, SprayRules.Fuel fuel, LivingEntity t) {
+        double potency = p.get("potency", 1);
+        double dmg = SprayRules.damage(fuel, p.get("damage") * potency, t.isSensitiveToWater());
+        if (dmg > 0) AfflictionService.damage(ctx, t, dmg);
+        switch (fuel) {
+            case LAVA -> t.setSecondsOnFire(4);
+            case MOLTEN -> {
+                t.setSecondsOnFire(2);
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), player);
+                // the slag sets: a creature caught in it long enough has its armour shredded
+                MobEffectInstance slow = t.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                if (slow != null && slow.getAmplifier() >= 1) t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0), player);
+                shred(t);
+            }
+            case WATER -> {
+                t.clearFire();
+                Vec3 d = t.position().subtract(player.position()).normalize().scale(0.25 * potency);
+                t.push(d.x, 0.05, d.z);
+                t.hurtMarked = true;
+            }
+            case BREW -> {
+                CompoundTag tag = stack.getTag();
+                com.jams.relicforge.alchemy.BrewNbt.read(tag == null ? new CompoundTag() : tag.getCompound(TANK_BREW))
+                        .ifPresent(b -> com.jams.relicforge.alchemy.AlchemyService.dose(t, b, 0.2 * potency, player));
+            }
+            case POTION -> {
+                String id = state(stack).metal.substring("potion:".length());
+                var potion = net.minecraftforge.registries.ForgeRegistries.POTIONS.getValue(net.minecraft.resources.ResourceLocation.tryParse(id));
+                if (potion == null) return;
+                for (MobEffectInstance e : potion.getEffects()) {
+                    if (e.getEffect().isInstantenous()) e.getEffect().applyInstantenousEffect(player, player, t, e.getAmplifier(), 0.25 * potency);
+                    else t.addEffect(new MobEffectInstance(e.getEffect(), Math.max(20, (int) (e.getDuration() * 0.1 * potency)), e.getAmplifier()), player);
+                }
+            }
+        }
+    }
+
+    private static final UUID SHRED = UUID.fromString("5b0f8e4e-3f43-4d6c-9a3e-6a1b7c2e9f12");
+
+    /** Set slag shreds armour for a while: a flat cut that the next coat renews. */
+    private static void shred(LivingEntity t) {
+        AttributeInstance armor = t.getAttribute(Attributes.ARMOR);
+        if (armor == null) return;
+        armor.removeModifier(SHRED);
+        armor.addTransientModifier(new AttributeModifier(SHRED, "Bellows slag", -0.3, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        SHREDDED.put(t.getUUID(), t.level().getGameTime() + 100);
+    }
+
+    private static final Map<UUID, Long> SHREDDED = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onLiving(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide || SHREDDED.isEmpty()) return;
+        Long until = SHREDDED.get(e.getUUID());
+        if (until == null || e.level().getGameTime() < until) return;
+        SHREDDED.remove(e.getUUID());
+        AttributeInstance armor = e.getAttribute(Attributes.ARMOR);
+        if (armor != null) armor.removeModifier(SHRED);
+    }
+
+    /** Water puts out the fire it lands on. */
+    private static void douse(ServerLevel level, ServerPlayer player, Vec3 at) {
+        net.minecraft.core.BlockPos c = net.minecraft.core.BlockPos.containing(at);
+        for (net.minecraft.core.BlockPos b : net.minecraft.core.BlockPos.betweenClosed(c.offset(-1, -1, -1), c.offset(1, 1, 1))) {
+            if (level.getBlockState(b).is(net.minecraft.tags.BlockTags.FIRE) && com.jams.relicforge.cast.Casters.mayEdit(level, player, b, level.getBlockState(b))) {
+                level.removeBlock(b, false);
+                level.playSound(null, b, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.4f);
+            }
+        }
+    }
+
+    static int fuelFlag(SprayRules.Fuel f) {
+        return f == null ? 0 : (f.ordinal() + 1) << 5;
+    }
+
+    /** The R key on a Bellows piece, done: the tank takes what the pack's containers hold, one fuel at a time. */
+    private static void refill(ServerPlayer player, ItemStack stack, Profile p, GunState s) {
+        int cap = (int) p.get("tank");
+        s.reloadAt = 0;
+        if (player.getAbilities().instabuild) {
+            if (s.metal.isEmpty()) s.metal = "lava";
+            s.rounds = cap;
+            fx(player, ShotFxPacket.LOADED, p, List.of());
+            return;
+        }
+        var inv = player.getInventory();
+        boolean any = false;
+        for (int i = 0; i < inv.getContainerSize() && s.rounds < cap; i++) {
+            ItemStack it = inv.getItem(i);
+            Pour pour = pour(it);
+            if (pour == null || !SprayRules.fits(s.rounds > 0 ? s.metal : "", s.rounds, pour.key) || s.rounds + pour.mb > cap) continue;
+            s.metal = pour.key;
+            s.rounds += pour.mb;
+            if (pour.brew != null) stack.getOrCreateTag().put(TANK_BREW, pour.brew);
+            it.shrink(1);
+            if (!pour.left.isEmpty() && !inv.add(pour.left)) player.drop(pour.left, false);
+            any = true;
+        }
+        if (!any) return;
+        fx(player, ShotFxPacket.LOADED, p, List.of());
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BUCKET_FILL_LAVA, SoundSource.PLAYERS, 0.6f, 1.1f);
+    }
+
+    /** What a container in the pack pours into a tank: its fuel's key, how much, what's left in the hand, and a brew. */
+    private record Pour(String key, int mb, ItemStack left, @javax.annotation.Nullable CompoundTag brew) {}
+
+    @javax.annotation.Nullable
+    private static Pour pour(ItemStack it) {
+        if (it.is(net.minecraft.world.item.Items.LAVA_BUCKET)) return new Pour("lava", SprayRules.BUCKET, new ItemStack(net.minecraft.world.item.Items.BUCKET), null);
+        if (it.is(net.minecraft.world.item.Items.WATER_BUCKET)) return new Pour("water", SprayRules.BUCKET, new ItemStack(net.minecraft.world.item.Items.BUCKET), null);
+        if (it.getItem() instanceof com.jams.relicforge.item.FlaskItem) {
+            var b = com.jams.relicforge.alchemy.BrewNbt.fromStack(it).orElse(null);
+            if (b == null) return null;
+            return new Pour("brew:" + b.seed(), SprayRules.BOTTLE, ItemStack.EMPTY, com.jams.relicforge.alchemy.BrewNbt.write(b));
+        }
+        if (it.getItem() instanceof net.minecraft.world.item.PotionItem) {
+            var potion = net.minecraft.world.item.alchemy.PotionUtils.getPotion(it);
+            var id = net.minecraftforge.registries.ForgeRegistries.POTIONS.getKey(potion);
+            if (id == null || potion.getEffects().isEmpty()) return null;
+            return new Pour("potion:" + id, SprayRules.BOTTLE, new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE), null);
+        }
+        return null;
+    }
+
+    /** The first pack slot whose container fits the tank, or -1. */
+    private static int fuel(ServerPlayer player, GunState s) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            Pour p = pour(inv.getItem(i));
+            if (p != null && SprayRules.fits(s.rounds > 0 ? s.metal : "", s.rounds, p.key)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Right mouse on a tank, drain or other mod's fluid store with a Bellows piece: its tank draws lava, water, molten metal
+     * or a brew from it, one fuel at a time. True if it drew any.
+     */
+    public static boolean drawFrom(ServerPlayer player, ItemStack stack, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face) {
+        Profile p = Frames.profile(stack);
+        if (p == null || p.family != Family.BELLOWS || !p.ready()) return false;
+        var be = player.serverLevel().getBlockEntity(pos);
+        if (be == null) return false;
+        var handler = be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face).orElse(null);
+        if (handler == null) return false;
+        GunState s = state(stack);
+        String before = s.encode();
+        int room = (int) p.get("tank") - s.rounds;
+        if (room <= 0) return false;
+        for (int i = 0; i < handler.getTanks(); i++) {
+            net.minecraftforge.fluids.FluidStack in = handler.getFluidInTank(i);
+            if (in.isEmpty()) continue;
+            String key = fuelKey(in);
+            if (key == null || !SprayRules.fits(s.rounds > 0 ? s.metal : "", s.rounds, key)) continue;
+            net.minecraftforge.fluids.FluidStack want = in.copy();
+            want.setAmount(Math.min(room, in.getAmount()));
+            net.minecraftforge.fluids.FluidStack got = handler.drain(want, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            if (got.isEmpty()) continue;
+            s.metal = key;
+            s.rounds += got.getAmount();
+            if (key.startsWith("brew")) com.jams.relicforge.rune.WorksFluids.brewOf(got)
+                    .ifPresent(b -> stack.getOrCreateTag().put(TANK_BREW, com.jams.relicforge.alchemy.BrewNbt.write(b)));
+            save(stack, s, before);
+            player.serverLevel().playSound(null, pos, SoundEvents.BUCKET_FILL_LAVA, SoundSource.BLOCKS, 0.6f, 1.2f);
+            fx(player, ShotFxPacket.LOADED, p, List.of());
+            return true;
+        }
+        return false;
+    }
+
+    @javax.annotation.Nullable
+    static String fuelKey(net.minecraftforge.fluids.FluidStack f) {
+        if (f.getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA)) return "lava";
+        if (f.getFluid().isSame(net.minecraft.world.level.material.Fluids.WATER)) return "water";
+        if (com.jams.relicforge.rune.WorksFluids.isMolten(f)) return "molten:" + com.jams.relicforge.rune.WorksFluids.source(f);
+        if (com.jams.relicforge.rune.WorksFluids.isBrew(f)) return com.jams.relicforge.rune.WorksFluids.brewOf(f).map(b -> "brew:" + b.seed()).orElse(null);
+        return null;
+    }
+
     /** The first pack slot holding cast shot, or -1. */
     private static int shot(ServerPlayer player) {
         var inv = player.getInventory();
@@ -416,7 +684,7 @@ public final class GunService {
     }
 
     private static void select(ServerPlayer player, ItemStack stack) {
-        Profile p = Lockwork.is(stack) ? Lockwork.profile(stack) : null;
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
         if (p == null) return;
         GunState s = state(stack);
         String before = s.encode();
@@ -428,7 +696,7 @@ public final class GunService {
     }
 
     private static void rack(ServerPlayer player, ItemStack stack) {
-        Profile p = Lockwork.is(stack) ? Lockwork.profile(stack) : null;
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
         if (p == null) return;
         GunState s = state(stack);
         String before = s.encode();
@@ -445,7 +713,7 @@ public final class GunService {
             stack.hurtAndBreak(Math.max(1, stack.getMaxDamage() / 4), player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 0.5f);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.5f, 0.7f);
-        fx(player, ShotFxPacket.CRACK, Lockwork.profile(stack), List.of());
+        fx(player, ShotFxPacket.CRACK, Frames.profile(stack), List.of());
     }
 
     // --- what others see -----------------------------------------------------------------------------------
