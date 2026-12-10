@@ -30,7 +30,7 @@ public final class GoreGait {
     /** How far the wounded pose has taken over, 0..1 (smoothstep over {@link #BLEND} ticks). */
     static float weight(Limbs l, LivingEntity e, float age) {
         float t = Mth.clamp((age - l.changedAt) / BLEND, 0, 1);
-        if (l.changedAt < -100) t = 1;
+        if (l.changedAt < -100 || l.changedAt > age + 1) t = 1;
         return t * t * (3 - 2 * t);
     }
 
@@ -160,7 +160,8 @@ public final class GoreGait {
         for (ModelPart p : new ModelPart[]{m.head, m.hat, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
             float y = p.y - 24, z = p.z;
             p.y = 24 + y * c - z * s - 2 * k;
-            p.z = y * s + z * c + 16 * k;
+            // (Slid back so it lies centred on where it stands, inside its lowered box.)
+            p.z = y * s + z * c + 12 * k;
             p.xRot += phi;
         }
         // Face up off the ground; legs trailing, kicking a little.

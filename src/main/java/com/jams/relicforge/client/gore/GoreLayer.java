@@ -51,6 +51,12 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
         if (e instanceof Facsimile || e.isInvisible()) return;
         Limbs l = Limbs.get(e);
         if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (!GoreCarve.JOBS.isEmpty()) {
+            // The carved parts (hidden from the model in GoreBodies): skin first on the creature's own texture, then the inside.
+            int ov = LivingEntityRenderer.getOverlayCoords(e, 0);
+            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e))), e, l, light, ov, false);
+            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), e, l, light, ov, true);
+        }
         if (!(getParentModel() instanceof HumanoidModel<?> m) || !l.plan().id().startsWith("humanoid")) {
             anyModel(pose, buffers, light, e, l);
             return;
@@ -91,6 +97,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                 }
             } else {
                 WoundMarks.wound(box[0], box[1], face(LimbState.side(state, i)), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
+                marks.removeIf(mk -> !standsOut(mk));
             }
             for (WoundMarks.Mark mk : marks) GoreDraw.mark(pose, vc, mk, fluid, whole, light, overlay);
             pose.popPose();
@@ -152,10 +159,19 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                 int axis = 0;
                 for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
                 WoundMarks.wound(lo, hi, axis * 2 + (local[axis] > 0 ? 1 : 0), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
+                marks.removeIf(mk -> !standsOut(mk));
             }
             for (WoundMarks.Mark mk : marks) GoreDraw.mark(pose, vc, mk, fluid, whole, light, overlay);
             pose.popPose();
         }
+    }
+
+    /**
+     * Whether a wound mark still draws over a carved part: only what stands out of it (an arrow's shaft, sprouts,
+     * frost); the rest of the wound is cut into the part itself (GoreCarve).
+     */
+    static boolean standsOut(WoundMarks.Mark m) {
+        return m.mat() == WoundMarks.Mat.SHAFT || m.mat() == WoundMarks.Mat.SPROUT || m.mat() == WoundMarks.Mat.ICE;
     }
 
     /** The model face a side's blow lands on: the front is -Z, the creature's right is the model's -X. */

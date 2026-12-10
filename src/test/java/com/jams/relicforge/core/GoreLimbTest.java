@@ -325,4 +325,63 @@ class GoreLimbTest {
         l.add(new BodyPlan.Limb(BodyPlan.Role.LEG, -1, new double[]{-6, 0, 5}, new double[]{-2, 12, 9}, 0.15));
         return new BodyPlan(l, BodyPlan.Kind.QUADRUPED, true, "cow");
     }
+
+    @Test
+    void woundsAreCutIntoTheCube() {
+        int[] n = {4, 12, 4};
+        float[] lo = {-1, -2, -2}, hi = {3, 10, 2};
+        java.util.List<com.jams.relicforge.core.gore.Carve.Quad> whole = com.jams.relicforge.core.gore.Carve.mesh(lo, hi, n,
+                java.util.List.of(), com.jams.relicforge.core.gore.Carve.Role.LIMB, WoundFamily.NONE, GoreFluid.RED);
+        assertEquals(6, whole.size(), "an unwounded cube is its six faces");
+        assertTrue(whole.stream().allMatch(q -> q.mat() == null));
+        for (WoundFamily f : WoundFamily.values()) {
+            java.util.List<com.jams.relicforge.core.gore.Carve.Op> ops = com.jams.relicforge.core.gore.Carve.wound(n, 4, LimbState.BROKEN, f,
+                    com.jams.relicforge.core.gore.Carve.Role.LIMB, 11);
+            if (!f.wounds()) {
+                assertTrue(ops.isEmpty(), f + " cuts nothing");
+                continue;
+            }
+            assertFalse(ops.isEmpty(), f + " leaves a wound");
+            for (com.jams.relicforge.core.gore.Carve.Op op : ops) {
+                for (int k = 0; k < 3; k++) assertTrue(op.min()[k] >= 0 && op.max()[k] <= n[k] && op.min()[k] < op.max()[k], f + " op in the grid");
+            }
+            java.util.List<com.jams.relicforge.core.gore.Carve.Quad> q = com.jams.relicforge.core.gore.Carve.mesh(lo, hi, n, ops,
+                    com.jams.relicforge.core.gore.Carve.Role.LIMB, f, GoreFluid.RED);
+            assertTrue(q.size() > 6, f + " changes the cube");
+            assertTrue(q.stream().anyMatch(x -> x.mat() == null), f + " keeps its skin");
+            for (com.jams.relicforge.core.gore.Carve.Quad x : q) {
+                for (int c = 0; c < 4; c++) for (int k = 0; k < 3; k++) {
+                    float v = x.pos()[c * 3 + k];
+                    assertTrue(v >= lo[k] - 1e-4 && v <= hi[k] + 1e-4, f + " quad inside the cube");
+                }
+            }
+        }
+        // A blast takes chunks out: there are holes (walls inside), not just paint.
+        java.util.List<com.jams.relicforge.core.gore.Carve.Quad> blast = com.jams.relicforge.core.gore.Carve.mesh(lo, hi, n,
+                com.jams.relicforge.core.gore.Carve.wound(n, 4, LimbState.BROKEN, WoundFamily.BLAST, com.jams.relicforge.core.gore.Carve.Role.LIMB, 3),
+                com.jams.relicforge.core.gore.Carve.Role.LIMB, WoundFamily.BLAST, GoreFluid.RED);
+        assertTrue(blast.stream().anyMatch(x -> x.mat() == WoundMarks.Mat.CHAR && x.shade() < 1), "burnt walls inside the bite");
+    }
+
+    @Test
+    void corrosionLeavesTheBones() {
+        int[] trunk = {8, 12, 4};
+        java.util.List<com.jams.relicforge.core.gore.Carve.Quad> q = com.jams.relicforge.core.gore.Carve.mesh(new float[]{-4, 0, -2}, new float[]{4, 12, 2}, trunk,
+                com.jams.relicforge.core.gore.Carve.wound(trunk, 4, LimbState.BROKEN, WoundFamily.CORRODE, com.jams.relicforge.core.gore.Carve.Role.TRUNK, 5),
+                com.jams.relicforge.core.gore.Carve.Role.TRUNK, WoundFamily.CORRODE, GoreFluid.RED);
+        assertTrue(q.stream().filter(x -> x.mat() == WoundMarks.Mat.BONE).count() >= 3, "ribs and spine show");
+        int[] limb = {4, 12, 4};
+        java.util.List<com.jams.relicforge.core.gore.Carve.Quad> l = com.jams.relicforge.core.gore.Carve.mesh(new float[]{0, 0, 0}, new float[]{4, 12, 4}, limb,
+                com.jams.relicforge.core.gore.Carve.wound(limb, 4, LimbState.BROKEN, WoundFamily.CORRODE, com.jams.relicforge.core.gore.Carve.Role.LIMB, 5),
+                com.jams.relicforge.core.gore.Carve.Role.LIMB, WoundFamily.CORRODE, GoreFluid.RED);
+        assertTrue(l.stream().anyMatch(x -> x.mat() == WoundMarks.Mat.BONE), "the bone core stands in the hole");
+        // A hat layer gets holes but no inside.
+        java.util.List<com.jams.relicforge.core.gore.Carve.Op> head = com.jams.relicforge.core.gore.Carve.wound(new int[]{8, 8, 8}, 4, LimbState.BROKEN,
+                WoundFamily.BLAST, com.jams.relicforge.core.gore.Carve.Role.HEAD, 9);
+        java.util.List<com.jams.relicforge.core.gore.Carve.Quad> hat = com.jams.relicforge.core.gore.Carve.mesh(new float[]{-4.5f, -8.5f, -4.5f},
+                new float[]{4.5f, 0.5f, 4.5f}, new int[]{9, 9, 9}, com.jams.relicforge.core.gore.Carve.rescale(head, new int[]{8, 8, 8}, new int[]{9, 9, 9}),
+                com.jams.relicforge.core.gore.Carve.Role.HEAD, WoundFamily.BLAST, GoreFluid.RED, true);
+        assertTrue(hat.stream().allMatch(x -> x.mat() == null || x.shade() == 1), "only skin and paint on a hat");
+        assertTrue(hat.size() > 6);
+    }
 }

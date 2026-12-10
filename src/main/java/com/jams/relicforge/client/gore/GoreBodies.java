@@ -2,6 +2,7 @@ package com.jams.relicforge.client.gore;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.Carve;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.gore.GorePlans;
@@ -71,6 +72,7 @@ public final class GoreBodies {
         // drawn with the same model doesn't inherit them.
         if (model instanceof HumanoidModel<?> sm) snapshot(sm);
         else snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
+        carve(e, l, model, plan);
         boolean any = false;
         for (int i = 0; i < plan.size(); i++) if (LimbState.stage(state, i) == LimbState.GONE) any = true;
         if (!any) return;
@@ -115,9 +117,23 @@ public final class GoreBodies {
      * Called from the layer mixins; does nothing for an unwounded creature or a model that is the body itself.
      */
     public static void layer(EntityModel<?> model, net.minecraft.world.entity.Entity e, float age) {
-        if (e != current || model == null || model == main || !(e instanceof LivingEntity le) || model instanceof HumanoidModel<?>) return;
+        if (e != current || model == null || model == main || !(e instanceof LivingEntity le)) return;
         Limbs l = Limbs.get(le);
         if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (model instanceof HumanoidModel<?> hm) {
+            // A humanoid's outer skin or clothes: off where a limb is gone, and over a carved wound, so it shows.
+            if (!LAYERED.add(model) || !l.plan().id().startsWith("humanoid")) return;
+            hide(hm, l.plan(), l.state(), false);
+            for (GoreCarve.Job j : GoreCarve.JOBS) {
+                BodyPlan.Limb limb = l.plan().limb(j.limb());
+                ModelPart cover = j.skinOnly() ? hm.hat : GoreLayer.part(hm, limb);
+                if (cover != null && !cover.skipDraw) {
+                    cover.skipDraw = true;
+                    HIDDEN.add(cover);
+                }
+            }
+            return;
+        }
         if (LAYERED.add(model)) {
             snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
             anyModel(model, l.plan(), l.state());
@@ -154,7 +170,57 @@ public final class GoreBodies {
         }
     }
 
+    /** Wounded parts are hidden here and drawn carved by GoreLayer (GoreCarve). */
+    private static void carve(LivingEntity e, Limbs l, EntityModel<?> model, BodyPlan plan) {
+        if (model instanceof HumanoidModel<?> hm && plan.id().startsWith("humanoid")) {
+            for (int i = 0; i < plan.size(); i++) {
+                if (!GoreCarve.wanted(e, l, i)) continue;
+                BodyPlan.Limb limb = plan.limb(i);
+                ModelPart part = GoreLayer.part(hm, limb);
+                int face = GoreLayer.face(LimbState.side(l.state(), i));
+                if (part == null || !hideOwn(part)) continue;
+                GoreCarve.JOBS.add(new GoreCarve.Job(part, List.of(part), i, GoreCarve.role(limb.role()), face, false, null));
+                // The hat layer over a head is holed with it, or it would cover the wound.
+                if (limb.role() == BodyPlan.Role.HEAD && hideOwn(hm.hat)) {
+                    GoreCarve.JOBS.add(new GoreCarve.Job(hm.hat, List.of(hm.hat), i, Carve.Role.HEAD, face, true, null));
+                }
+            }
+            return;
+        }
+        com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(model);
+        int[] m = match(ma, plan);
+        if (m == null) return;
+        com.jams.relicforge.core.blight.Anatomy an = ma.anatomy;
+        for (int i = 0; i < plan.size(); i++) {
+            int p = m[i];
+            if (p < 0 || !GoreCarve.wanted(e, l, i)) continue;
+            double[] mb = an.mainBox(p);
+            if (mb == null) continue;
+            List<ModelPart> chain = new ArrayList<>();
+            for (int q = p; q >= 0 && chain.size() < 64; q = an.parts.get(q).parent()) chain.add(0, ma.parts.get(q));
+            // The face toward the blow, in this part's own turn at rest (the model's front is -Z, its right -X).
+            int side = LimbState.side(l.state(), i);
+            double dx = side == LimbState.RIGHT ? -1 : side == LimbState.LEFT ? 1 : 0, dz = side == LimbState.BACK ? 1 : side == LimbState.FRONT ? -1 : 0;
+            double[] r = an.frames[p].rotation();
+            double[] local = {r[0] * dx + r[6] * dz, r[1] * dx + r[7] * dz, r[2] * dx + r[8] * dz};
+            int axis = 0;
+            for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
+            ModelPart part = ma.parts.get(p);
+            if (!hideOwn(part)) continue;
+            GoreCarve.JOBS.add(new GoreCarve.Job(part, chain, i, GoreCarve.role(plan.limb(i).role()), axis * 2 + (local[axis] > 0 ? 1 : 0), false, mb));
+        }
+    }
+
+    /** Hides a part's own cubes (not its children), if nothing else has; false if it was already hidden. */
+    private static boolean hideOwn(ModelPart p) {
+        if (p == null || p.skipDraw || HIDDEN.size() > 64) return false;
+        p.skipDraw = true;
+        HIDDEN.add(p);
+        return true;
+    }
+
     private static void showAll() {
+        GoreCarve.JOBS.clear();
         for (ModelPart p : HIDDEN) p.skipDraw = false;
         HIDDEN.clear();
         unshorten();

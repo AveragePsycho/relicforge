@@ -16,6 +16,7 @@
     "client.HurtTintMixin",
     "client.GoreAnimMixin",
     "client.GoreAnyGaitMixin",
+    "client.GoreLayerCopyMixin",
     "client.GoreHorseArmorMixin",
     "client.GoreLlamaDecorMixin",
     "client.GoreSaddleMixin",
