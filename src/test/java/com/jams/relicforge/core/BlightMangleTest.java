@@ -18,7 +18,7 @@ class BlightMangleTest {
         return new double[]{x, y, z, x + w, y + h, z + d};
     }
 
-    private static Anatomy.Part part(int parent, String name, double x, double y, double z, double xr, double... b) {
+    static Anatomy.Part part(int parent, String name, double x, double y, double z, double xr, double... b) {
         List<double[]> boxes = new ArrayList<>();
         for (int i = 0; i + 5 < b.length; i += 6) boxes.add(box(b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5]));
         return new Anatomy.Part(parent, name, x, y, z, xr, 0, 0, boxes);

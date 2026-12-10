@@ -309,6 +309,13 @@ public final class ClientGore {
             level.addParticle(dust, w[0] + (RANDOM.nextDouble() - 0.5) * 4 * k, w[1] + (RANDOM.nextDouble() - 0.5) * 4 * k,
                     w[2] + (RANDOM.nextDouble() - 0.5) * 4 * k, dir.x * s, 0.05 + RANDOM.nextDouble() * 0.1, dir.z * s);
         }
+        if (fluid == GoreFluid.POWDER) {
+            // A creeper's insides are half gunpowder: every wound breathes out a puff of it.
+            int m = (int) Math.round((stage == LimbState.GONE ? 8 : stage == LimbState.BROKEN ? 4 : 2) * density);
+            for (int i = 0; i < m; i++)
+                level.addParticle(ParticleTypes.SMOKE, w[0], w[1], w[2], dir.x * 0.05 + (RANDOM.nextDouble() - 0.5) * 0.05,
+                        0.03 + RANDOM.nextDouble() * 0.05, dir.z * 0.05 + (RANDOM.nextDouble() - 0.5) * 0.05);
+        }
         if (stage == LimbState.GONE || (stage == LimbState.BROKEN && !dry)) {
             // Bits of it: chunks that fly and fall.
             BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, chunk(dry && family == WoundFamily.BURN ? null : fluid, family));
@@ -367,6 +374,7 @@ public final class ClientGore {
             case NETHER -> Blocks.ORANGE_TERRACOTTA;
             case BRINE -> Blocks.WARPED_WART_BLOCK;
             case NONE -> Blocks.IRON_BLOCK;
+            case POWDER -> Blocks.GREEN_CONCRETE_POWDER;
         };
         return b.defaultBlockState();
     }

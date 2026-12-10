@@ -149,6 +149,21 @@ public record BodyPlan(List<Limb> limbs, Kind kind, boolean headVital, String id
         return new BodyPlan(l, Kind.MANY_LEGGED, true, id);
     }
 
+    /**
+     * A creeper: four stubby legs under an upright trunk with the head on top (CreeperModel, 26 pixels tall). Front
+     * pair first, then the hind pair, as {@link #quadruped}. The head is vital.
+     */
+    public static BodyPlan creeper(String id) {
+        List<Limb> l = new ArrayList<>();
+        l.add(new Limb(Role.HEAD, 0, new double[]{-4, 18, -4}, new double[]{4, 26, 4}, 0.25));
+        l.add(new Limb(Role.TRUNK, 0, new double[]{-4, 6, -2}, new double[]{4, 18, 2}, 0.40));
+        l.add(new Limb(Role.LEG, 1, new double[]{0, 0, -6}, new double[]{4, 6, -2}, 0.15));
+        l.add(new Limb(Role.LEG, -1, new double[]{-4, 0, -6}, new double[]{0, 6, -2}, 0.15));
+        l.add(new Limb(Role.LEG, 1, new double[]{0, 0, 2}, new double[]{4, 6, 6}, 0.15));
+        l.add(new Limb(Role.LEG, -1, new double[]{-4, 0, 2}, new double[]{0, 6, 6}, 0.15));
+        return new BodyPlan(l, Kind.QUADRUPED, true, id);
+    }
+
     private static Limb leg(int side, double cx, double cz, double legW, double top) {
         return new Limb(Role.LEG, side, new double[]{cx - legW / 2, 0, cz - legW / 2}, new double[]{cx + legW / 2, top, cz + legW / 2}, 0.15);
     }

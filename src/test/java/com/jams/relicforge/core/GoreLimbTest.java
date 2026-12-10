@@ -15,6 +15,7 @@ import com.jams.relicforge.core.gore.AnatomyMatch;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -308,6 +309,16 @@ class GoreLimbTest {
         java.util.Set<Integer> legs = new java.util.HashSet<>();
         for (int i = 2; i < sp.length; i++) if (sp[i] >= 0) assertTrue(legs.add(sp[i]));
         assertEquals(6, legs.size());
+        // A creeper (CreeperModel: head, body, then hind right/left, front right/left legs): upright, four stubs.
+        var creeper = com.jams.relicforge.core.blight.Anatomy.of(List.of(
+                BlightMangleTest.part(-1, "root", 0, 0, 0, 0),
+                BlightMangleTest.part(0, "head", 0, 6, 0, 0, -4, -8, -4, 8, 8, 8),
+                BlightMangleTest.part(0, "body", 0, 6, 0, 0, -4, 0, -2, 8, 12, 4),
+                BlightMangleTest.part(0, "right_hind_leg", -2, 18, 4, 0, -2, 0, -2, 4, 6, 4),
+                BlightMangleTest.part(0, "left_hind_leg", 2, 18, 4, 0, -2, 0, -2, 4, 6, 4),
+                BlightMangleTest.part(0, "right_front_leg", -2, 18, -4, 0, -2, 0, -2, 4, 6, 4),
+                BlightMangleTest.part(0, "left_front_leg", 2, 18, -4, 0, -2, 0, -2, 4, 6, 4)));
+        assertArrayEquals(new int[]{1, 2, 5, 6, 3, 4}, AnatomyMatch.match(BodyPlan.creeper("creeper"), creeper));
     }
 
     @Test
