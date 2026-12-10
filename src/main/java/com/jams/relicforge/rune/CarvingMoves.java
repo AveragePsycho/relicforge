@@ -61,6 +61,7 @@ public final class CarvingMoves {
         for (InscriptionData.Face f : faces) {
             CompoundTag t = f.inscription().save();
             t.putString("RfFace", f.face().getName());
+            MovingWorks.mark(t, f.inscription(), pos);
             out.add(t);
             InscriptionService.sync(level, pos, f.face());
         }

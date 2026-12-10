@@ -15094,6 +15094,20 @@ playtested; nobody has heard the sounds.**
   `gears_and_mana` topic ("Gears and Mana", `AwlDemo.GEARS`, not in `TOPICS`), registered only with Create
   (`PonderHooks.playable` also drops any scene holding `create:` blocks). `Schematic` writes `axis` for `create:shaft`
   and `blaze=kindled` for the Brazier. Not playtested.
+- **Step C, moving Bore/Reaper/Gather** (design layer 3, Jams 2026-12-10 "Go ahead with step C"): `rune/MovingWorks`, run
+  from `CreateContraptionCarvingsMixin` at the tail of `Contraption.tickStorage` once a cycle (20 ticks, offset by entity id),
+  server side. `CarvingMoves.lift` marks each lifted face (`MovingWorks.mark`): `RfDoes` = bore/reaper/gather/cistern, and
+  for a Bore or Reaper its shape's space as offsets from the block (`RfCells`), tier and size, since a moving machine
+  can't look its frame over. Each cycle: Bore digs its hole cells and `MovingRules.BORE_REACH`-1 layers under them along
+  the contraption's own down (`toGlobalVector`, so on a bearing it digs sideways), at its tier's pick, same skips as a
+  standing Bore (bedrock, unbreakable, block entities, claims via `Machines.allowed`); Reaper `WorksField.reap`s the plot
+  over each field cell; Gather pulls loose items in `GATHER_REACH` of its turned face (line of sight) into
+  `MountedStorageManager.getAllItems()`, 0.1 Mana an item. Pay comes only from carried Cisterns' keystone charge
+  (`MovingRules.pay`, first first, all or nothing); no Cistern or empty = sleep. Drops go to contraption storage, then the
+  machine's out buffer (it stops at a full buffer), delivered once it lands. Banked progress rides in `RfProgress`
+  (empty modules aren't saved with their inscription). FX = the standing `WorksFxPacket` at the keystone's current
+  block + `TransitPacket` arcs for the Gather. Guide page `runes.moving_works` (Create only). Glyphs stay dark while
+  moving (no contraption-space rendering). Not playtested.
 
 ## Create-tier plan 03, phase B: the other six generated Vault wings re-dressed (2026-12-06, Jams "Looking good, go ahead", not playtested)
 - `tools/wing_suites.py` (new): Roles + set pieces for ballast (iron ribs: every non-trussed room gets the `beamed` ceiling over its piers; lit portholes, ballast tanks, soul wall torches over doors), pipework (basalt pipe runs under the ceiling, manifold walls of chain + open iron trapdoors, magma sumps under closed iron trapdoors; floor accent gilded blackstone, not magma, so the runner doesn't burn), ablative (yellow/black hazard border on every floor via `Roles.border`, dead line = black carpet belt under pistons hung on iron columns (the real conveyor always carries, so it isn't used), tool crib, red work-light torches), confiscation (ceiling-panel lights, shelving with a gap, 2x2 iron-bar cage, counter + bell, wear 2%), refiling (cell fronts: bookshelves behind iron bars, card index of barrels, tinted-glass observation slit in the shell, ceiling panels; structure gray concrete, not iron bars), extrude (folder tabs of white wool above head height, spruce drawer fronts with iron pulls, gold block in the middle of every door lintel via `Roles.lintel`).
