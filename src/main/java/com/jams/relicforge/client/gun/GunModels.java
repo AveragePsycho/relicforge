@@ -92,6 +92,7 @@ public final class GunModels {
     public static void wrap(ModelEvent.ModifyBakingResult event) {
         PARTS.clear();
         COMPOSED.clear();
+        RIGS.clear();
         Map<ResourceLocation, BakedModel> models = event.getModels();
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
@@ -203,6 +204,71 @@ public final class GunModels {
         return new GunModel(frame, sides, loose, all, hold, eye, profile.hands, a.size());
     }
 
+    // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
+
+    private static final Map<String, BakedModel> RIGS = new HashMap<>();
+
+    /**
+     * A forged piece's rig parts (drive, reservoir, Enchant Seat), stood upright along the piece and placed on its own
+     * fitting anchors (core.assembly.FitAnchors), tinted as a frame's parts are. Null when none can be drawn.
+     */
+    @Nullable
+    public static BakedModel rig(Assembly a, String kind) {
+        String key = kind + "#" + a.encode();
+        BakedModel known = RIGS.get(key);
+        if (known != null || RIGS.containsKey(key)) return known;
+        Map<Direction, List<BakedQuad>> sides = new EnumMap<>(Direction.class);
+        for (Direction d : Direction.values()) sides.put(d, new ArrayList<>());
+        List<BakedQuad> loose = new ArrayList<>();
+        RandomSource rand = RandomSource.create(42);
+        List<Family.Slot> slots = a.family().slots();
+        BakedModel first = null;
+        for (int i = 0; i < slots.size(); i++) {
+            String slot = slots.get(i).id();
+            Part p = a.part(slot);
+            if (p == null || slot.equals("head")) continue;
+            BakedModel m = PARTS.get(model(ComponentItem.model(p)));
+            double[] at = rigAnchor(kind, slot);
+            if (m == null || at == null) continue;
+            if (first == null) first = m;
+            // parts are modelled lying along x; a forged piece stands along y
+            Matrix4f mat = new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f)
+                    .rotateZ((float) Math.toRadians(90)).scale(0.8f).translate(-0.5f, -0.5f, -0.5f);
+            var move = QuadTransformers.applying(new Transformation(mat));
+            int base = TINT + 3 * i;
+            for (Direction d : Direction.values()) sides.get(d).addAll(retint(move.process(m.getQuads(null, d, rand)), base));
+            loose.addAll(retint(move.process(m.getQuads(null, null, rand)), base));
+        }
+        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
+        if (RIGS.size() > 512) RIGS.clear();
+        RIGS.put(key, out);
+        return out;
+    }
+
+    /** Where a rig part sits on a forged kind: a drive at the guard or haft, a seat on the haft, a reservoir by the grip. */
+    @Nullable
+    static double[] rigAnchor(String kind, String slot) {
+        double[] a = switch (slot) {
+            case "drive" -> first(kind, "guard", "haft", "wrap");
+            case "seat" -> first(kind, "haft", "wrap", "grip");
+            case "reservoir" -> first(kind, "grip", "wrap", "haft");
+            default -> null;
+        };
+        if (a == null) return null;
+        double[] out = a.clone();
+        if (slot.equals("reservoir")) out[2] += 1.6; // hung on the side, clear of the hand
+        if (slot.equals("seat")) out[1] += 2.5;
+        return out;
+    }
+
+    private static double[] first(String kind, String... slots) {
+        for (String s : slots) {
+            double[] a = com.jams.relicforge.core.assembly.FitAnchors.of(kind, s);
+            if (a != null) return a;
+        }
+        return null;
+    }
+
     private static List<BakedQuad> retint(List<BakedQuad> in, int base) {
         List<BakedQuad> out = new ArrayList<>(in.size());
         for (BakedQuad q : in) {
@@ -259,6 +325,7 @@ public final class GunModels {
         int[] known = TINTS.get(enc);
         if (known == null) {
             Assembly a = Frames.assembly(stack);
+            if (a == null) a = Assembly.decode(enc); // a forged piece's rig (step 6)
             if (a == null) return -1;
             List<Family.Slot> slots = a.family().slots();
             known = new int[slots.size() * 3];

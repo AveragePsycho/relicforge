@@ -237,7 +237,7 @@ public final class GunService {
         return CastContext.of(player, g, 1.0);
     }
 
-    static CastContext context(ServerPlayer player, Profile p) {
+    public static CastContext context(ServerPlayer player, Profile p) {
         RelicGenome g = new RelicGenome(Frames.seed(player.getMainHandItem(), player), com.jams.relicforge.core.relic.Rarity.COMMON, 1, 1.0,
                 p.delivery.isEmpty() ? "bolt" : p.delivery, "", List.of(), List.of(), List.of(), p.elements, List.of(), List.of(),
                 "", List.of(), "", "", null);
@@ -245,7 +245,7 @@ public final class GunService {
     }
 
     /** Whether target runes on the source let this target be hit (none: anyone the relic rules allow). */
-    private static boolean wanted(Profile p, LivingEntity t) {
+    public static boolean wanted(Profile p, LivingEntity t) {
         if (p.targets.isEmpty()) return true;
         for (String r : p.targets) {
             switch (r) {

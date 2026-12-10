@@ -89,7 +89,7 @@ public final class GunClient {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
-            trigger = aiming = racking = usingBlock = false;
+            trigger = aiming = racking = usingBlock = driving = false;
             LAST.clear();
             return;
         }
@@ -108,7 +108,23 @@ public final class GunClient {
         racking = rack;
         while (ModKeys.FIRE_MODE.consumeClick()) if (gun) send(GunInputPacket.SELECT, true);
         while (ModKeys.RELOAD.consumeClick()) if (gun) send(GunInputPacket.RELOAD, true);
+        // Assemblies step 6: right mouse held with a chain or piston Drive (doors, chests and stations still take it)
+        boolean drive = mc.screen == null && driveHeld(mc.player.getMainHandItem());
+        boolean down = drive && mc.options.keyUse.isDown() && (driving || !usesBlock(mc));
+        if (down != driving) send(GunInputPacket.DRIVE, driving = down);
         if (mc.level != null && mc.level.getGameTime() % 200 == 0) LAST.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+    }
+
+    private static boolean driving;
+
+    /** A forged weapon rigged with a drive that right mouse works (chain grinds, piston charges). */
+    static boolean driveHeld(net.minecraft.world.item.ItemStack stack) {
+        var t = stack.getTag();
+        if (t == null || !t.contains(com.jams.relicforge.workshop.RigStacks.RIG)) return false;
+        Profile p = Profile.decode(t.getString(com.jams.relicforge.workshop.RigStacks.RIG));
+        if (p == null || p.family != com.jams.relicforge.core.assembly.Family.DRIVE || !p.ready()) return false;
+        String d = com.jams.relicforge.core.assembly.Rigs.drive(p);
+        return d.equals("chain") || d.equals("piston");
     }
 
     private static void send(int op, boolean down) {

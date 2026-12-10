@@ -16873,5 +16873,8 @@
   "screen.relicforge.bench.stat.tank": "Tank",
   "screen.relicforge.bench.stat.potency": "Potency",
   "item.relicforge.artifact_bellows": "Bellows Frame",
-  "artifact.relicforge.kind.bellows": "Bellows"
+  "artifact.relicforge.kind.bellows": "Bellows",
+  "screen.relicforge.bench.stat.blow": "Blow",
+  "screen.relicforge.bench.stat.level": "Level",
+  "screen.relicforge.bench.stat.reservoir": "Charge"
 }

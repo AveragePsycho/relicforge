@@ -7,6 +7,7 @@ import com.jams.relicforge.core.artifact.ArtifactProfile;
 import com.jams.relicforge.core.assembly.Assembly;
 import com.jams.relicforge.core.assembly.AssemblyCompiler;
 import com.jams.relicforge.core.assembly.Family;
+import com.jams.relicforge.core.assembly.Rigs;
 import com.jams.relicforge.core.assembly.Gesture;
 import com.jams.relicforge.core.assembly.Part;
 import com.jams.relicforge.core.assembly.Profile;
@@ -137,10 +138,41 @@ public final class AssemblyBench {
                     f == null || f.seat() == null ? "" : f.seat().id(), f != null && (s.flags & AssemblyViewPacket.VISE) == 0));
         }
         Map<String, Double> now = piece.stats(stack);
+        // Assemblies step 6: a finished melee weapon or tool also takes a Drive or Tool rig (its head is the piece itself)
+        Assembly rig = piece instanceof Finished ? RigStacks.assembly(stack) : null;
+        List<String> rigKeys = rig == null ? List.of() : rigKeys(rig.family());
+        if (rig != null) {
+            boolean vise = (s.flags & AssemblyViewPacket.VISE) != 0;
+            for (String id : Rigs.slots(rig.family())) {
+                Family.Slot fs = rig.family().slot(id);
+                Part p = rig.part(id);
+                if (p != null && p.seat() != null) strain += p.seat().strain;
+                slots.add(new AssemblyViewPacket.Slot(id, 0, "assembly.relicforge.kind." + fs.kind().id(),
+                        p == null ? ItemStack.EMPTY : ComponentItem.create(p), fs.kind().gesture.id(),
+                        p == null || p.seat() == null ? "" : p.seat().id(), p != null && !vise));
+            }
+            Profile rp = AssemblyCompiler.compile(rig);
+            for (String k : rigKeys) now.put(k, rp.get(k));
+        }
         List<String> keys = new ArrayList<>(now.keySet());
         Map<String, Double> max = new HashMap<>(now);
         List<AssemblyViewPacket.Cand> cands = new ArrayList<>();
         for (Offer o : offers(player, s)) {
+            if (o.part != null && rig != null) {
+                Family.Slot fs = slotFor(rig.family(), o.part);
+                if (fs == null || !Rigs.slots(rig.family()).contains(fs.id())) continue;
+                boolean fits = fits(rig, fs.id(), o.part, s.depth, (s.flags & AssemblyViewPacket.VISE) != 0);
+                Profile with = AssemblyCompiler.compile(fits ? rig.with(fs.id(), o.part.seated(Seat.SNUG)) : rig);
+                List<Double> ghost = new ArrayList<>();
+                for (String k : keys) {
+                    double v = rigKeys.contains(k) ? with.get(k) : now.get(k);
+                    ghost.add(v);
+                    max.merge(k, v, Math::max);
+                }
+                cands.add(new AssemblyViewPacket.Cand(fs.id(), o.ref, o.item.copyWithCount(1), fits, ghost));
+                if (cands.size() >= 200) break;
+                continue;
+            }
             if (o.fitting == null) continue;
             FittingSlot slot = o.fitting.slot();
             if (!piece.slots().contains(slot)) continue;
@@ -149,7 +181,7 @@ public final class AssemblyBench {
             Map<String, Double> with = Piece.of(trial).stats(trial);
             List<Double> ghost = new ArrayList<>();
             for (String k : keys) {
-                double v = with.getOrDefault(k, 0.0);
+                double v = rigKeys.contains(k) ? now.get(k) : with.getOrDefault(k, 0.0);
                 ghost.add(v);
                 max.merge(k, v, Math::max);
             }
@@ -159,7 +191,7 @@ public final class AssemblyBench {
         List<AssemblyViewPacket.Stat> stats = new ArrayList<>();
         for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AssemblyViewPacket(s.pos, s.hand == InteractionHand.OFF_HAND,
-                s.seed, s.window, s.flags, strain, Math.max(1, piece.slots().size()) * Seat.LOOSE.strain, piece.record(), slots, stats, cands));
+                s.seed, s.window, s.flags, strain, Math.max(1, slots.size()) * Seat.LOOSE.strain, piece.record(), slots, stats, cands));
     }
 
     /** A part on offer: where it is, the stack, and the fitting or (step 4) the component it is. */
@@ -217,6 +249,10 @@ public final class AssemblyBench {
             return;
         }
         Piece piece = Piece.of(stack);
+        if (piece instanceof Finished && FittingSlot.byId(msg.slot()) == null) {
+            if (actionRig(player, s, msg, stack)) next(player, s);
+            return;
+        }
         FittingSlot slot = FittingSlot.byId(msg.slot());
         if (piece == null || slot == null || !piece.slots().contains(slot)) return;
         ServerLevel level = player.serverLevel();
@@ -380,6 +416,67 @@ public final class AssemblyBench {
                     if (p != null) give(player, ComponentItem.create(p.seated(null)));
                 }
                 Frames.write(stack, a.without(slot));
+                level.playSound(null, s.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    /** The bars a rig adds to its piece's own: a Drive's blow and charge, a Tool seat's level and charge. */
+    static List<String> rigKeys(Family family) {
+        return family == Family.DRIVE ? List.of("blow", "reservoir") : List.of("level", "reservoir");
+    }
+
+    /**
+     * Assemblies step 6: one change to a forged piece's rig (a drive, a reservoir, an Enchant Seat). The head is the piece
+     * itself and never comes off; true when the piece changed.
+     */
+    private static boolean actionRig(ServerPlayer player, Session s, AssemblyActionPacket msg, ItemStack stack) {
+        Assembly a = RigStacks.assembly(stack);
+        String slot = msg.slot();
+        if (a == null || !Rigs.slots(a.family()).contains(slot)) return false;
+        boolean vise = (s.flags & AssemblyViewPacket.VISE) != 0;
+        ServerLevel level = player.serverLevel();
+        Part there = a.part(slot);
+        switch (msg.op()) {
+            case "seat" -> {
+                Offer o = find(player, s, msg.ref());
+                if (o == null || o.part == null) return false;
+                Family.Slot fs = slotFor(a.family(), o.part);
+                if (fs == null || !fs.id().equals(slot) || !fits(a, slot, o.part, s.depth, vise)) return false;
+                Gesture g = o.part.kind().gesture;
+                Seat seat = seated(player, s, g, msg.log());
+                if (seat == null) return false;
+                Part seated = o.part.seated(seat);
+                o.item.shrink(1);
+                rackChanged(level, s, msg.ref());
+                if (there != null) give(player, ComponentItem.create(there.seated(null)));
+                String maker = a.maker().isEmpty() ? player.getGameProfile().getName() : a.maker();
+                Assembly next = a.with(slot, seated);
+                RigStacks.write(stack, new Assembly(next.family(), next.size(), next.rank(), next.material(), next.quality(), maker, next.parts()));
+                sound(level, s.pos, g, seat);
+                StationFx.play(level, seat == Seat.SNUG ? StationMove.STRIKE_PERFECT : StationMove.STRIKE_GOOD, StationFx.colour(null),
+                        Vec3.atCenterOf(s.pos).add(0, 0.7, 0));
+                return true;
+            }
+            case "reseat" -> {
+                if (there == null) return false;
+                Gesture g = there.kind().gesture;
+                Seat seat = seated(player, s, g, msg.log());
+                if (seat == null) return false;
+                RigStacks.write(stack, a.with(slot, there.seated(seat)));
+                sound(level, s.pos, g, seat);
+                return true;
+            }
+            case "take" -> {
+                if (!vise || there == null) return false;
+                give(player, ComponentItem.create(there.seated(null)));
+                java.util.Map<String, Part> m = new java.util.LinkedHashMap<>(a.parts());
+                m.remove(slot); // only the part itself: the head below a drive is the piece and stays
+                RigStacks.write(stack, new Assembly(a.family(), a.size(), a.rank(), a.material(), a.quality(), a.maker(), m));
                 level.playSound(null, s.pos, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
                 return true;
             }

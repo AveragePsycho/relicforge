@@ -150,6 +150,15 @@ public final class ComposedModels {
                     if (wm != null) {
                         StringBuilder key = new StringBuilder(kind).append('@').append(System.identityHashCode(base));
                         List<BakedModel> parts = parts(kind, k, wm, key);
+                        // Assemblies step 6: a rig's drive, reservoir and seat drawn on the piece
+                        if (parts != null && tag.contains(com.jams.relicforge.workshop.RigStacks.TAG)) {
+                            var rig = com.jams.relicforge.core.assembly.Assembly.decode(tag.getString(com.jams.relicforge.workshop.RigStacks.TAG));
+                            BakedModel r = rig == null ? null : com.jams.relicforge.client.gun.GunModels.rig(rig, kind);
+                            if (r != null) {
+                                parts.add(r);
+                                key.append("|rig:").append(rig.encode());
+                            }
+                        }
                         if (parts != null) {
                             final BakedModel over = base;
                             out = COMPOSED.computeIfAbsent(key.toString(), x -> new Composed(over, parts));
