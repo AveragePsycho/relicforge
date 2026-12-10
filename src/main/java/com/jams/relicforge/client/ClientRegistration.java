@@ -196,6 +196,8 @@ public final class ClientRegistration {
                 r.addLayer(new com.jams.relicforge.client.rune.BodyRuneLayer<>(r));
                 // The Blight's look on any creature it has taken: first, so later layers follow its moved parts.
                 com.jams.relicforge.client.blight.BlightLayer.insertFirst(r);
+                // Gore: wounds and stumps on humanoids.
+                com.jams.relicforge.client.gore.GoreLayer.add(r);
                 // The rank glow on worn artifact armour (players, armour stands, mobs wearing it).
                 if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>)
                     r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));

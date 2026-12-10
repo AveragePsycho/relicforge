@@ -74,6 +74,9 @@ public final class Limbs {
         return true;
     }
 
+    /** Client: the creature's tickCount when a limb last got worse (pose layers blend in from it). */
+    public int changedAt = -1000;
+
     /** Client: the state the server sent. */
     public void accept(long state, GoreFluid fluid) {
         this.state = state;

@@ -7,6 +7,8 @@ import com.jams.relicforge.core.gore.LimbLookup;
 import com.jams.relicforge.core.gore.LimbRules;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.core.gore.WoundFamily;
+import com.jams.relicforge.core.gore.WoundMarks;
+import com.jams.relicforge.core.gore.GoreFluid;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -183,6 +185,50 @@ class GoreLimbTest {
         assertEquals(GaitPick.TRIPOD, GaitPick.of(cow, LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0)));
         long front = LimbState.with(LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0), legs[1], LimbState.GONE, WoundFamily.CUT, 0);
         assertEquals(GaitPick.SCOOT, GaitPick.of(cow, front));
+    }
+
+    @Test
+    void woundMarksSitOnTheStruckFace() {
+        double[] min = {-2, -2, -2}, max = {2, 10, 2};
+        for (WoundFamily f : WoundFamily.values()) {
+            for (int stage = LimbState.HURT; stage <= LimbState.BROKEN; stage++) {
+                java.util.List<WoundMarks.Mark> out = new java.util.ArrayList<>();
+                WoundMarks.wound(min, max, 4, stage, f, false, 7, out);
+                if (!f.wounds()) {
+                    assertTrue(out.isEmpty(), f + " leaves no mark");
+                    continue;
+                }
+                assertFalse(out.isEmpty(), f + " stage " + stage);
+                for (WoundMarks.Mark m : out) {
+                    // On the front (-Z) face: touching it, standing out of it, within the face's width and height.
+                    assertTrue(m.max()[2] >= min[2] - 1e-6 && m.max()[2] <= min[2] + 0.02, f + " touches the face");
+                    assertTrue(m.min()[2] < min[2], f + " stands out");
+                    assertTrue(m.min()[0] >= min[0] - 1e-6 && m.max()[0] <= max[0] + 1e-6, f + " within x");
+                    assertTrue(m.min()[1] >= min[1] - 1e-6 && m.max()[1] <= max[1] + 1e-6, f + " within y");
+                }
+            }
+        }
+        // A corroded trunk eaten through shows its ribs (several bone bars).
+        java.util.List<WoundMarks.Mark> ribs = new java.util.ArrayList<>();
+        WoundMarks.wound(new double[]{-4, 0, -2}, new double[]{4, 12, 2}, 4, LimbState.BROKEN, WoundFamily.CORRODE, true, 3, ribs);
+        assertTrue(ribs.stream().filter(m -> m.mat() == WoundMarks.Mat.BONE).count() >= 3);
+    }
+
+    @Test
+    void stumpsShowARawEndAndBone() {
+        java.util.List<WoundMarks.Mark> out = new java.util.ArrayList<>();
+        WoundMarks.stump(new double[]{-2, -2, -2}, new double[]{2, 10, 2}, 1, true, 3, WoundFamily.CUT, GoreFluid.RED, 1, out);
+        WoundMarks.Mark stub = out.get(0);
+        assertEquals(WoundMarks.Mat.SKIN, stub.mat());
+        assertEquals(WoundMarks.Mat.FLESH, stub.faceMat());
+        assertEquals(3, stub.face(), "the cut face is the far (+Y) end");
+        assertEquals(1, stub.max()[1], 1e-9);
+        WoundMarks.Mark bone = out.get(1);
+        assertEquals(WoundMarks.Mat.BONE, bone.mat());
+        assertTrue(bone.max()[1] > stub.max()[1], "bone pokes past the cut");
+        out.clear();
+        WoundMarks.stump(new double[]{-2, -2, -2}, new double[]{2, 10, 2}, 1, true, 3, WoundFamily.BURN, GoreFluid.RED, 1, out);
+        assertEquals(WoundMarks.Mat.CHAR, out.get(0).faceMat(), "burnt ends are charred");
     }
 
     static BodyPlan quadruped() {

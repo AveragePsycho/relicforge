@@ -13,6 +13,10 @@
     "defaultRequire": 0
   },
   "client": [
-    "client.HurtTintMixin"
+    "client.HurtTintMixin",
+    "client.GoreAnimMixin",
+    "client.GoreArmsMixin",
+    "client.GoreZombieArmsMixin",
+    "client.GoreZombieKinMixin"
   ]
 }

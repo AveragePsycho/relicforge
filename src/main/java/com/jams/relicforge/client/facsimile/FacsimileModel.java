@@ -74,6 +74,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             shudder = -1;
             blightHidden = null;
             blightExtras = java.util.List.of();
+            goreMarks = java.util.List.of();
         }
     }
 
@@ -128,7 +129,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         blightExtras = blightHidden == null ? java.util.List.of() : com.jams.relicforge.client.blight.BlightFacsimile.extras(entity);
         // Gore: pieces that have come off aren't drawn.
         blightHidden = com.jams.relicforge.client.gore.ClientGore.facsimileHidden(entity, body, blightHidden);
+        goreMarks = com.jams.relicforge.client.gore.ClientGore.facsimileMarks(entity, body);
     }
+
+    /** Gore's wounds and stumps this frame, each on a bone's frame. */
+    private java.util.List<com.jams.relicforge.client.gore.ClientGore.FacsMark> goreMarks = java.util.List.of();
 
     /** The Blight's shards and copies this frame (drawn with the body, so the rot and seam passes have them too). */
     private java.util.List<com.jams.relicforge.core.blight.FacsimileBlight.Extra> blightExtras = java.util.List.of();
@@ -382,6 +387,14 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                     n.set(baseNormal).mul(rotationInto(last, SCRATCH_R));
                 }
                 cube(skinMaterial, vc, cm, n, x.cube(), x.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + x.salt());
+            }
+            for (com.jams.relicforge.client.gore.ClientGore.FacsMark gm : goreMarks) {
+                if (gm.bone() >= frames.length) continue;
+                Mat4 gf = frames[gm.bone()];
+                double st = bones.get(gm.bone()).stretch();
+                Matrix4f gcm = new Matrix4f(base).mul(matrix(gf)).scale(1, (float) st, 1);
+                Matrix3f gn = new Matrix3f(baseNormal).mul(rotation(gf));
+                cube(skinMaterial, vc, gcm, gn, gm.cube(), st, light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + gm.bone() * 53L);
             }
         }
         pose.popPose();

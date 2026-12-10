@@ -65,8 +65,8 @@ public final class GoreBodies {
         if (!any) return;
         EntityModel<?> model = event.getRenderer().getModel();
         if (!(model instanceof HumanoidModel<?> hm)) return;
-        hide(hm, plan, state);
-        for (HumanoidModel<?> armour : armour(event.getRenderer())) hide(armour, plan, state);
+        hide(hm, plan, state, true);
+        for (HumanoidModel<?> armour : armour(event.getRenderer())) hide(armour, plan, state, false);
         // A missing arm holds nothing (the server already took it; this covers the moment before the item update).
         for (int i : plan.of(BodyPlan.Role.ARM)) {
             if (LimbState.stage(state, i) != LimbState.GONE) continue;
@@ -83,12 +83,15 @@ public final class GoreBodies {
     public static void post(RenderLivingEvent.Post<?, ?> event) {
         // (Kept on the list: the Blight's Post may put a part back as it saw it after this; the next Pre shows it again.)
         for (ModelPart p : HIDDEN) p.skipDraw = false;
+        unshorten();
         giveBack();
     }
 
     private static void showAll() {
         for (ModelPart p : HIDDEN) p.skipDraw = false;
         HIDDEN.clear();
+        unshorten();
+        SHORTENED.clear();
         giveBack();
     }
 
@@ -102,7 +105,25 @@ public final class GoreBodies {
         TAKEN.clear();
     }
 
-    private static void hide(HumanoidModel<?> m, BodyPlan plan, long state) {
+    /** A gone arm or leg is drawn this much of its length: the stub GoreLayer caps. */
+    static final float STUB = 0.25f;
+    /** Parts shortened to a stub, and their length before. */
+    private static final List<Object[]> SHORTENED = new ArrayList<>();
+
+    private static void shorten(ModelPart p) {
+        if (p == null) return;
+        SHORTENED.add(new Object[]{p, p.yScale});
+        p.yScale *= STUB;
+    }
+
+    private static void unshorten() {
+        for (int i = SHORTENED.size() - 1; i >= 0; i--) {
+            Object[] o = SHORTENED.get(i);
+            ((ModelPart) o[0]).yScale = (Float) o[1];
+        }
+    }
+
+    private static void hide(HumanoidModel<?> m, BodyPlan plan, long state, boolean body) {
         for (int i = 0; i < plan.size(); i++) {
             if (LimbState.stage(state, i) != LimbState.GONE) continue;
             BodyPlan.Limb limb = plan.limb(i);
@@ -113,11 +134,13 @@ public final class GoreBodies {
                     hide(m.hat);
                 }
                 case ARM -> {
-                    hide(right ? m.rightArm : m.leftArm);
+                    if (body) shorten(right ? m.rightArm : m.leftArm);
+                    else hide(right ? m.rightArm : m.leftArm);
                     if (m instanceof PlayerModel<?> pm) hide(right ? pm.rightSleeve : pm.leftSleeve);
                 }
                 case LEG -> {
-                    hide(right ? m.rightLeg : m.leftLeg);
+                    if (body) shorten(right ? m.rightLeg : m.leftLeg);
+                    else hide(right ? m.rightLeg : m.leftLeg);
                     if (m instanceof PlayerModel<?> pm) hide(right ? pm.rightPants : pm.leftPants);
                 }
                 default -> {

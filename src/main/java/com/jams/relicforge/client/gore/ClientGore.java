@@ -35,6 +35,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
 
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -67,6 +68,7 @@ public final class ClientGore {
         long before = l.state();
         GoreFluid fluid = GoreFluid.of(fluidId);
         l.accept(state, fluid);
+        if (fresh) l.changedAt = e.tickCount;
         Limbs r = GorePlans.resolve(e);
         if (r == null || !fresh || setting() == GoreSetting.OFF || fluid == GoreFluid.NONE) return;
         double dist = distance(e);
@@ -195,9 +197,100 @@ public final class ClientGore {
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         DRIPPING.clear();
         BONE_SLOTS.clear();
+        FACS.clear();
     }
 
     // --- Facsimiles -------------------------------------------------------------------------------------
+
+    /** One gore mark on a Facsimile: drawn on bone {@code bone}'s frame as one of its own cubes. */
+    public record FacsMark(int bone, com.jams.relicforge.core.facsimile.BodyPart.Cube cube) {}
+
+    private record FacsCache(long state, BodyAssembly.Assembled body, boolean near, List<FacsMark> marks) {}
+
+    private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<FacsCache> FACS = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+    private static final String[] FACE_NAMES = {"west", "east", "down", "up", "north", "south"};
+
+    static String atlas(com.jams.relicforge.core.gore.WoundMarks.Mat m) {
+        return switch (m) {
+            case SKIN -> "skin";
+            case FLESH -> "muscle";
+            case DARK -> "dark";
+            case BONE -> "bone";
+            case CHAR -> "skin_ashen";
+            case ICE -> "skin_pallid";
+            case ROT -> "skin_biomass";
+            case SPROUT -> "membrane";
+            case GLOW -> "glow";
+            case SHAFT -> "cloth";
+        };
+    }
+
+    /**
+     * A Facsimile's wounds and stumps (gore step 3): marks on the first bone of each hurt piece, in its own body's
+     * materials; a gone piece leaves a stub of its first bone with a raw end and bone. Worked out when its limbs change.
+     */
+    public static List<FacsMark> facsimileMarks(Facsimile f, BodyAssembly.Assembled body) {
+        Limbs l = Limbs.get(f);
+        if (l == null || l.state() == 0 || body == null) {
+            if (!FACS.isEmpty()) FACS.remove(f.getId());
+            return List.of();
+        }
+        boolean near = distance(f) <= GoreLayer.MARK_RANGE;
+        FacsCache c = FACS.get(f.getId());
+        if (c != null && c.state == l.state() && c.body == body && c.near == near) return c.marks;
+        if (FACS.size() > 512) FACS.clear();
+        List<FacsMark> out = buildMarks(f.getId(), body, l.state(), l.fluid(), near);
+        FACS.put(f.getId(), new FacsCache(l.state(), body, near, out));
+        return out;
+    }
+
+    private static List<FacsMark> buildMarks(int id, BodyAssembly.Assembled body, long state, GoreFluid fluid, boolean near) {
+        int[] slots = BONE_SLOTS.computeIfAbsent(body, HitParts::boneSlots);
+        List<BodyAssembly.Placed> bones = body.bones();
+        com.jams.relicforge.core.facsimile.Mat4[] rest = com.jams.relicforge.core.facsimile.BodyPose.fk(body, null).world();
+        List<FacsMark> out = new java.util.ArrayList<>();
+        List<com.jams.relicforge.core.gore.WoundMarks.Mark> marks = new java.util.ArrayList<>();
+        for (int slot = 0; slot < LimbState.MAX; slot++) {
+            int stage = LimbState.stage(state, slot);
+            if (stage == LimbState.WHOLE || (stage != LimbState.GONE && !near)) continue;
+            int root = -1;
+            for (int b = 0; b < bones.size() && root < 0; b++) {
+                if (slots[b] != slot || bones.get(b).cubes().isEmpty()) continue;
+                int parent = bones.get(b).parent();
+                if (parent < 0 || slots[parent] != slot) root = b;
+            }
+            if (root < 0) continue;
+            com.jams.relicforge.core.facsimile.BodyPart.Cube cube = bones.get(root).cubes().get(0);
+            double[] min = cube.from(), max = cube.to();
+            WoundFamily fam = LimbState.family(state, slot);
+            long seed = id * 341873128712L + slot * 132897987541L;
+            marks.clear();
+            if (stage == LimbState.GONE) {
+                int axis = 0;
+                for (int k = 1; k < 3; k++) if (max[k] - min[k] > max[axis] - min[axis]) axis = k;
+                boolean atMin = Math.abs(min[axis]) <= Math.abs(max[axis]);
+                double len = Math.max(1.5, Math.min(3, (max[axis] - min[axis]) * 0.3));
+                com.jams.relicforge.core.gore.WoundMarks.stump(min, max, axis, atMin, len, fam, fluid, seed, marks);
+            } else {
+                // The face toward where the blow came from, in the bone's own turn at rest.
+                int side = LimbState.side(state, slot);
+                double dx = side == LimbState.RIGHT ? 1 : side == LimbState.LEFT ? -1 : 0, dz = side == LimbState.BACK ? 1 : side == LimbState.FRONT ? -1 : 0;
+                double[] r = rest[root].rotation();
+                double[] local = {r[0] * dx + r[6] * dz, r[1] * dx + r[7] * dz, r[2] * dx + r[8] * dz};
+                int axis = 0;
+                for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
+                int face = axis * 2 + (local[axis] > 0 ? 1 : 0);
+                boolean trunk = bones.get(root).kind() == BodyAssembly.Kind.TORSO;
+                com.jams.relicforge.core.gore.WoundMarks.wound(min, max, face, stage, fam, trunk, seed, marks);
+            }
+            for (com.jams.relicforge.core.gore.WoundMarks.Mark m : marks) {
+                java.util.Map<String, String> faces = new java.util.HashMap<>();
+                if (m.face() >= 0) faces.put(FACE_NAMES[m.face()], atlas(m.faceMat()));
+                out.add(new FacsMark(root, new com.jams.relicforge.core.facsimile.BodyPart.Cube(m.min(), m.max(), atlas(m.mat()), faces)));
+            }
+        }
+        return List.copyOf(out);
+    }
 
     private static final Map<BodyAssembly.Assembled, int[]> BONE_SLOTS = new IdentityHashMap<>();
 
