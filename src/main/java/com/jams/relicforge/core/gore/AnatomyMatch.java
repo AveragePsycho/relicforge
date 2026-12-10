@@ -32,7 +32,7 @@ public final class AnatomyMatch {
             int best = -1;
             double bestD = reach * reach;
             for (int p : a.limbs) {
-                if (taken[p]) continue;
+                if (taken[p] || !fits(role, a.parts.get(p).name())) continue;
                 double[] q = a.centre(p);
                 double d = (q[0] - c[0]) * (q[0] - c[0]) + (q[1] - c[1]) * (q[1] - c[1]) + (q[2] - c[2]) * (q[2] - c[2]);
                 if (d < bestD) {
@@ -46,6 +46,18 @@ public final class AnatomyMatch {
             }
         }
         return out;
+    }
+
+    /**
+     * Whether a part may stand for a limb of this role by its name (Jams playtest 2026-12-10: a villager's second arm
+     * took a leg, which then swung about as a broken arm): a part named as a leg is only ever a leg, an arm only an arm.
+     */
+    static boolean fits(BodyPlan.Role role, String name) {
+        if (name == null) return true;
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("leg")) return role == BodyPlan.Role.LEG;
+        if (n.contains("arm")) return role == BodyPlan.Role.ARM;
+        return true;
     }
 
     /** A plan point (Y up from the soles, the creature's right +X) in the model's space (Y down, its right -X). */

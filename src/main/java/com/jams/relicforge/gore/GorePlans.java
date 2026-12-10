@@ -34,6 +34,10 @@ public final class GorePlans {
 
     private static final BodyPlan HUMAN = BodyPlan.humanoid("humanoid", false, true);
     private static final BodyPlan HUMAN_ARMS_OUT = BodyPlan.humanoid("humanoid_arms_out", true, true);
+    /** Villager-shaped bodies whose arms are one folded piece across the front (VillagerModel). */
+    public static final TagKey<EntityType<?>> ARMS_CROSSED = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("gore/arms_crossed"));
+    private static final BodyPlan ARMS_FOLDED = BodyPlan.armsCrossed("arms_crossed");
+    private static final BodyPlan CREEPER = BodyPlan.creeper("creeper");
 
     /** The creature's limbs with its plan worked out (or refreshed, for a Facsimile whose body changed); null if it has none. */
     @Nullable
@@ -58,6 +62,8 @@ public final class GorePlans {
     @Nullable
     static BodyPlan plan(LivingEntity e) {
         if (boss(e) || e.getType().is(NONE)) return null;
+        if (e instanceof net.minecraft.world.entity.monster.Creeper) return CREEPER;
+        if (e.getType().is(ARMS_CROSSED)) return ARMS_FOLDED;
         if (e.getType().is(HUMANOID)) return e.getType().is(ARMS_FORWARD) ? HUMAN_ARMS_OUT : HUMAN;
         // (Sized by the creature's box as it is now: a baby's plan is a small one. Worked out once per creature.)
         double w = e.getBbWidth() * 16, h = e.getBbHeight() * 16;
@@ -85,6 +91,7 @@ public final class GorePlans {
     static GoreFluid fluid(LivingEntity e) {
         if (e instanceof Facsimile) return GoreFluid.FACSIMILE;
         if (e instanceof AbstractSkeleton) return GoreFluid.DUST;
+        if (e instanceof net.minecraft.world.entity.monster.Creeper) return GoreFluid.POWDER;
         if (e.getMobType() == MobType.UNDEAD) return GoreFluid.ROT;
         if (!e.level().isClientSide()) {
             com.jams.relicforge.core.hemo.BloodType b = com.jams.relicforge.hemo.Hemomancy.bloodOf(e);
