@@ -1,0 +1,198 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.GaitPick;
+import com.jams.relicforge.core.gore.LimbEffects;
+import com.jams.relicforge.core.gore.LimbLookup;
+import com.jams.relicforge.core.gore.LimbRules;
+import com.jams.relicforge.core.gore.LimbState;
+import com.jams.relicforge.core.gore.WoundFamily;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The limb layer's core: packed state, stage rules (Jams Q4: 250% one-blow sever), hit lookup, effects, gaits. */
+class GoreLimbTest {
+
+    static final BodyPlan ZOMBIE = BodyPlan.humanoid("zombie", true, true);
+    static final BodyPlan SKELETON = BodyPlan.humanoid("skeleton", false, true);
+    static final int HEAD = 0, TRUNK = 1, R_ARM = 2, L_ARM = 3, R_LEG = 4, L_LEG = 5;
+
+    static float[] fresh(BodyPlan p) {
+        float[] h = new float[p.size()];
+        Arrays.fill(h, 1f);
+        return h;
+    }
+
+    @Test
+    void packingRoundTrips() {
+        long s = 0;
+        for (int i = 0; i < LimbState.MAX; i++) {
+            s = LimbState.with(s, i, i & 3, WoundFamily.of(i + 5), (i * 3) & 3);
+        }
+        for (int i = 0; i < LimbState.MAX; i++) {
+            assertEquals(i & 3, LimbState.stage(s, i));
+            assertEquals(WoundFamily.of(i + 5), LimbState.family(s, i));
+            assertEquals((i * 3) & 3, LimbState.side(s, i));
+        }
+        assertEquals(LimbState.GONE, LimbState.worst(s));
+        assertTrue(WoundFamily.values().length <= 16, "a family must fit in 4 bits");
+    }
+
+    @Test
+    void stagesFollowHealthLeft() {
+        assertEquals(LimbState.WHOLE, LimbRules.stageFor(0.7));
+        assertEquals(LimbState.HURT, LimbRules.stageFor(0.5));
+        assertEquals(LimbState.BROKEN, LimbRules.stageFor(0.2));
+    }
+
+    @Test
+    void ordinaryBlowsWalkALimbDownTheStages() {
+        float[] h = fresh(ZOMBIE);
+        // 20 max health: an arm holds 3. A 1.5 blow halves it.
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, 0, R_ARM, 1.5, 20, WoundFamily.CUT, LimbState.FRONT);
+        assertEquals(LimbState.HURT, o.after());
+        o = LimbRules.apply(ZOMBIE, h, o.state(), R_ARM, 1.0, 20, WoundFamily.CUT, LimbState.FRONT);
+        assertEquals(LimbState.BROKEN, o.after());
+        o = LimbRules.apply(ZOMBIE, h, o.state(), R_ARM, 1.0, 20, WoundFamily.CUT, LimbState.LEFT);
+        assertTrue(o.gone());
+        assertEquals(LimbState.LEFT, LimbState.side(o.state(), R_ARM));
+        assertFalse(o.killed());
+    }
+
+    @Test
+    void oneBlowSeversOnlyAtTwoHundredFiftyPercent() {
+        float[] h = fresh(ZOMBIE);
+        // Arm health 3: 7 is 233% -> held at Broken.
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, 0, R_ARM, 7, 20, WoundFamily.CUT, LimbState.FRONT);
+        assertEquals(LimbState.BROKEN, o.after());
+        assertTrue(h[R_ARM] > 0);
+        // 7.5 is exactly 250% -> off.
+        h = fresh(ZOMBIE);
+        o = LimbRules.apply(ZOMBIE, h, 0, R_ARM, 7.5, 20, WoundFamily.CUT, LimbState.FRONT);
+        assertEquals(LimbState.GONE, o.after());
+    }
+
+    @Test
+    void familiesThatCannotTakeALimbStopAtBroken() {
+        float[] h = fresh(ZOMBIE);
+        long s = 0;
+        for (int i = 0; i < 5; i++) {
+            s = LimbRules.apply(ZOMBIE, h, s, R_LEG, 10, 20, WoundFamily.PIERCE, LimbState.FRONT).state();
+        }
+        assertEquals(LimbState.BROKEN, LimbState.stage(s, R_LEG));
+    }
+
+    @Test
+    void trunkNeverGoesAndStagesNeverFall() {
+        float[] h = fresh(ZOMBIE);
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, 0, TRUNK, 100, 20, WoundFamily.BLAST, LimbState.FRONT);
+        assertEquals(LimbState.BROKEN, o.after());
+        o = LimbRules.apply(ZOMBIE, h, o.state(), TRUNK, 100, 20, WoundFamily.CUT, LimbState.FRONT);
+        assertEquals(LimbState.BROKEN, o.after());
+        assertFalse(o.changed());
+    }
+
+    @Test
+    void frozenBrokenLimbShattersOnACrush() {
+        float[] h = fresh(ZOMBIE);
+        long s = LimbRules.apply(ZOMBIE, h, 0, L_ARM, 2.4, 20, WoundFamily.FREEZE, LimbState.FRONT).state();
+        assertEquals(LimbState.BROKEN, LimbState.stage(s, L_ARM));
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, s, L_ARM, 0.5, 20, WoundFamily.CRUSH, LimbState.FRONT);
+        assertTrue(o.gone());
+        assertEquals(WoundFamily.FREEZE, LimbState.family(o.state(), L_ARM));
+    }
+
+    @Test
+    void vitalHeadGoneKillsAndMindOnlyDazes() {
+        float[] h = fresh(ZOMBIE);
+        LimbRules.Outcome o = LimbRules.apply(ZOMBIE, h, 0, HEAD, 50, 20, WoundFamily.MIND, LimbState.FRONT);
+        assertEquals(LimbState.BROKEN, o.after());
+        assertFalse(o.killed());
+        assertTrue(LimbEffects.of(ZOMBIE, o.state()).dazed());
+        // MIND never touches other limbs.
+        assertFalse(LimbRules.apply(ZOMBIE, h, o.state(), R_ARM, 50, 20, WoundFamily.MIND, 0).changed());
+        o = LimbRules.apply(ZOMBIE, h, o.state(), HEAD, 4, 20, WoundFamily.CRUSH, LimbState.FRONT);
+        assertTrue(o.gone());
+        assertTrue(o.killed());
+        // A fungal body's head is not vital.
+        BodyPlan fungal = BodyPlan.humanoid("fungal", true, false);
+        float[] f = fresh(fungal);
+        assertFalse(LimbRules.apply(fungal, f, 0, HEAD, 50, 20, WoundFamily.CUT, 0).killed());
+    }
+
+    @Test
+    void raysFindTheLimbTheyMeet() {
+        // From in front at chest height, a zombie's outstretched arm is met before the trunk.
+        assertEquals(R_ARM, LimbLookup.ray(ZOMBIE, new double[]{6, 22, -40}, new double[]{0, 0, 1}));
+        // A skeleton's arms hang at its sides: the same shot in the middle finds the trunk.
+        assertEquals(TRUNK, LimbLookup.ray(SKELETON, new double[]{0, 18, -40}, new double[]{0, 0, 1}));
+        assertEquals(HEAD, LimbLookup.ray(SKELETON, new double[]{0, 28, -40}, new double[]{0, 0, 1}));
+        assertEquals(L_LEG, LimbLookup.ray(SKELETON, new double[]{-2, 4, -40}, new double[]{0, 0, 1}));
+        // From the side at shoulder height, the near arm.
+        assertEquals(L_ARM, LimbLookup.ray(SKELETON, new double[]{-40, 18, 0}, new double[]{1, 0, 0}));
+        // A miss above the head takes the nearest limb (the head).
+        assertEquals(HEAD, LimbLookup.ray(SKELETON, new double[]{0, 40, -40}, new double[]{0, 0, 1}));
+        assertEquals(R_LEG, LimbLookup.point(SKELETON, new double[]{3, 1, 0}));
+    }
+
+    @Test
+    void blastsFaceAndSidesRead() {
+        float[] w = new float[SKELETON.size()];
+        LimbLookup.facing(SKELETON, new double[]{40, 16, 0}, w);
+        assertTrue(w[R_ARM] > w[L_ARM]);
+        assertTrue(w[L_ARM] >= 0.35f - 1e-6);
+        assertEquals(LimbState.FRONT, LimbLookup.side(0, -1));
+        assertEquals(LimbState.BACK, LimbLookup.side(0.2, 1));
+        assertEquals(LimbState.RIGHT, LimbLookup.side(1, 0.1));
+        assertEquals(LimbState.LEFT, LimbLookup.side(-1, 0));
+    }
+
+    @Test
+    void effectsSlowAndWeaken() {
+        assertSame(LimbEffects.WHOLE, LimbEffects.of(ZOMBIE, 0));
+        long s = LimbState.with(0, R_LEG, LimbState.GONE, WoundFamily.CUT, 0);
+        LimbEffects e = LimbEffects.of(ZOMBIE, s);
+        assertTrue(e.speed() < 0.7 && e.speed() > 0.3);
+        assertFalse(e.crawling());
+        s = LimbState.with(s, L_LEG, LimbState.BROKEN, WoundFamily.CRUSH, 0);
+        e = LimbEffects.of(ZOMBIE, s);
+        assertTrue(e.crawling());
+        assertEquals(0.2, e.speed(), 1e-9);
+        s = LimbState.with(LimbState.with(0, R_ARM, LimbState.GONE, WoundFamily.CUT, 0), L_ARM, LimbState.GONE, WoundFamily.CUT, 0);
+        e = LimbEffects.of(SKELETON, s);
+        assertEquals(0.35, e.attack(), 1e-9);
+        assertFalse(e.canRanged());
+    }
+
+    @Test
+    void gaitsComeFromTheLegInventory() {
+        assertEquals(GaitPick.ANIMATED, GaitPick.of(ZOMBIE, 0));
+        assertEquals(GaitPick.LIMP, GaitPick.of(ZOMBIE, LimbState.with(0, R_LEG, LimbState.HURT, WoundFamily.CUT, 0)));
+        assertEquals(GaitPick.DRAG, GaitPick.of(ZOMBIE, LimbState.with(0, R_LEG, LimbState.BROKEN, WoundFamily.CUT, 0)));
+        assertEquals(GaitPick.HOP, GaitPick.of(ZOMBIE, LimbState.with(0, R_LEG, LimbState.GONE, WoundFamily.CUT, 0)));
+        long noLegs = LimbState.with(LimbState.with(0, R_LEG, LimbState.GONE, WoundFamily.CUT, 0), L_LEG, LimbState.GONE, WoundFamily.CUT, 0);
+        assertEquals(GaitPick.CRAWL, GaitPick.of(ZOMBIE, noLegs));
+        long nothing = LimbState.with(LimbState.with(noLegs, R_ARM, LimbState.GONE, WoundFamily.CUT, 0), L_ARM, LimbState.GONE, WoundFamily.CUT, 0);
+        assertEquals(GaitPick.FALLEN, GaitPick.of(ZOMBIE, nothing));
+
+        BodyPlan cow = quadruped();
+        int[] legs = cow.of(BodyPlan.Role.LEG);
+        assertEquals(GaitPick.TRIPOD, GaitPick.of(cow, LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0)));
+        long front = LimbState.with(LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0), legs[1], LimbState.GONE, WoundFamily.CUT, 0);
+        assertEquals(GaitPick.SCOOT, GaitPick.of(cow, front));
+    }
+
+    static BodyPlan quadruped() {
+        java.util.List<BodyPlan.Limb> l = new java.util.ArrayList<>();
+        l.add(new BodyPlan.Limb(BodyPlan.Role.HEAD, 0, new double[]{-4, 12, -14}, new double[]{4, 20, -8}, 0.2));
+        l.add(new BodyPlan.Limb(BodyPlan.Role.TRUNK, 0, new double[]{-6, 12, -8}, new double[]{6, 22, 10}, 0.4));
+        l.add(new BodyPlan.Limb(BodyPlan.Role.LEG, 1, new double[]{2, 0, -6}, new double[]{6, 12, -2}, 0.15));
+        l.add(new BodyPlan.Limb(BodyPlan.Role.LEG, -1, new double[]{-6, 0, -6}, new double[]{-2, 12, -2}, 0.15));
+        l.add(new BodyPlan.Limb(BodyPlan.Role.LEG, 1, new double[]{2, 0, 5}, new double[]{6, 12, 9}, 0.15));
+        l.add(new BodyPlan.Limb(BodyPlan.Role.LEG, -1, new double[]{-6, 0, 5}, new double[]{-2, 12, 9}, 0.15));
+        return new BodyPlan(l, BodyPlan.Kind.QUADRUPED, true, "cow");
+    }
+}
