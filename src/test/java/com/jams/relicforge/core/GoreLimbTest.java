@@ -376,6 +376,18 @@ class GoreLimbTest {
     }
 
     @Test
+    void overlayLayersTakeHolesButNoPaint() {
+        int[] head = {8, 8, 8};
+        for (WoundFamily f : new WoundFamily[]{WoundFamily.CRUSH, WoundFamily.BLAST, WoundFamily.BURN, WoundFamily.CORRODE}) {
+            java.util.List<com.jams.relicforge.core.gore.Carve.Quad> q = com.jams.relicforge.core.gore.Carve.mesh(new float[]{-4.5f, -8.5f, -4.5f}, new float[]{4.5f, 0.5f, 4.5f}, head,
+                    com.jams.relicforge.core.gore.Carve.wound(head, 4, LimbState.BROKEN, f, com.jams.relicforge.core.gore.Carve.Role.HEAD, 3),
+                    com.jams.relicforge.core.gore.Carve.Role.HEAD, f, GoreFluid.RED, true);
+            assertFalse(q.isEmpty(), f.name());
+            for (com.jams.relicforge.core.gore.Carve.Quad x : q) assertNull(x.mat(), f + " paints the hat");
+        }
+    }
+
+    @Test
     void corrosionLeavesTheBones() {
         int[] trunk = {8, 12, 4};
         java.util.List<com.jams.relicforge.core.gore.Carve.Quad> q = com.jams.relicforge.core.gore.Carve.mesh(new float[]{-4, 0, -2}, new float[]{4, 12, 2}, trunk,
