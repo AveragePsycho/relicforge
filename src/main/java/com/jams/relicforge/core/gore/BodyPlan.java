@@ -164,6 +164,20 @@ public record BodyPlan(List<Limb> limbs, Kind kind, boolean headVital, String id
         return new BodyPlan(l, Kind.QUADRUPED, true, id);
     }
 
+    /**
+     * A villager, wandering trader or witch (VillagerModel, 34 pixels): head, trunk, two legs, and its arms folded
+     * across its front as one piece (the model's own "arms"), so a blow from in front at chest height takes the arms.
+     */
+    public static BodyPlan armsCrossed(String id) {
+        List<Limb> l = new ArrayList<>();
+        l.add(new Limb(Role.HEAD, 0, new double[]{-4, 24, -4}, new double[]{4, 34, 4}, 0.20));
+        l.add(new Limb(Role.TRUNK, 0, new double[]{-4, 12, -3}, new double[]{4, 24, 3}, 0.40));
+        l.add(new Limb(Role.ARM, 0, new double[]{-8, 15, -6.5}, new double[]{8, 24, -3}, 0.20));
+        l.add(new Limb(Role.LEG, 1, new double[]{0, 0, -2}, new double[]{4, 12, 2}, 0.20));
+        l.add(new Limb(Role.LEG, -1, new double[]{-4, 0, -2}, new double[]{0, 12, 2}, 0.20));
+        return new BodyPlan(l, Kind.BIPED, true, id);
+    }
+
     private static Limb leg(int side, double cx, double cz, double legW, double top) {
         return new Limb(Role.LEG, side, new double[]{cx - legW / 2, 0, cz - legW / 2}, new double[]{cx + legW / 2, top, cz + legW / 2}, 0.15);
     }

@@ -319,6 +319,17 @@ class GoreLimbTest {
                 BlightMangleTest.part(0, "right_front_leg", -2, 18, -4, 0, -2, 0, -2, 4, 6, 4),
                 BlightMangleTest.part(0, "left_front_leg", 2, 18, -4, 0, -2, 0, -2, 4, 6, 4)));
         assertArrayEquals(new int[]{1, 2, 5, 6, 3, 4}, AnatomyMatch.match(BodyPlan.creeper("creeper"), creeper));
+        // A villager (VillagerModel): arms folded as one piece. A leg never stands in for an arm.
+        var villager = com.jams.relicforge.core.blight.Anatomy.of(List.of(
+                BlightMangleTest.part(-1, "root", 0, 0, 0, 0),
+                BlightMangleTest.part(0, "head", 0, 0, 0, 0, -4, -10, -4, 8, 10, 8),
+                BlightMangleTest.part(0, "body", 0, 0, 0, 0, -4, 0, -3, 8, 12, 6),
+                BlightMangleTest.part(0, "arms", 0, 3, -1, -43, -8, -2, -2, 4, 8, 4, 4, -2, -2, 4, 8, 4, -4, 2, -2, 8, 4, 4),
+                BlightMangleTest.part(0, "right_leg", -2, 12, 0, 0, -2, 0, -2, 4, 12, 4),
+                BlightMangleTest.part(0, "left_leg", 2, 12, 0, 0, -2, 0, -2, 4, 12, 4)));
+        int[] banded2 = AnatomyMatch.match(BodyPlan.bands("v", 9.6, 31.2), villager);
+        assertTrue(banded2[3] != 4 && banded2[3] != 5 && banded2[2] != 4 && banded2[2] != 5, "no leg as an arm");
+        assertArrayEquals(new int[]{1, 2, 3, 4, 5}, AnatomyMatch.match(BodyPlan.armsCrossed("v"), villager));
     }
 
     @Test
