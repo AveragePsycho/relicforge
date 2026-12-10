@@ -13,9 +13,25 @@ import java.util.Map;
  * or armour, the edge its damage and crits, an armour finish its toughness and knockback resistance, a blunt finish its
  * damage and knockback, and each fitting its own stat. Loot and older pieces carry none and are unchanged.
  */
-public record Workmanship(double integrity, double form, Finish finish, double finishScore, List<Fitting> fittings) {
+public record Workmanship(double integrity, double form, Finish finish, double finishScore, List<Fitting> fittings,
+                          boolean assembled) {
     public Workmanship {
         fittings = List.copyOf(fittings);
+    }
+
+    public Workmanship(double integrity, double form, Finish finish, double finishScore, List<Fitting> fittings) {
+        this(integrity, form, finish, finishScore, fittings, false);
+    }
+
+    /**
+     * Assemblies Q21 A: a piece that has been on the Assembly Bench may leave with empty slots, at a small cost per empty
+     * slot (a bare tang, an unpadded plate). Pieces never put on the bench keep their old numbers (Q20 A).
+     */
+    public static final double EMPTY_SLOT = 0.02;
+
+    /** This workmanship with {@code fits} as its fittings, marked as finished at the Assembly Bench. */
+    public Workmanship refitted(List<Fitting> fits) {
+        return new Workmanship(integrity, form, finish, finishScore, fits, true);
     }
 
     /** What a finished cast work keeps. */
@@ -29,6 +45,7 @@ public record Workmanship(double integrity, double form, Finish finish, double f
         b.append("i=").append(r(integrity)).append(";f=").append(r(form));
         if (finish != null) b.append(";").append(finish.id()).append("=").append(r(finishScore));
         for (Fitting x : fittings) b.append(";fit=").append(x.encode());
+        if (assembled) b.append(";a=1");
         return b.toString();
     }
 
@@ -36,6 +53,7 @@ public record Workmanship(double integrity, double form, Finish finish, double f
         if (s == null || s.isEmpty()) return null;
         double integrity = 1, form = 0.5, fs = 0;
         Finish finish = null;
+        boolean assembled = false;
         List<Fitting> fits = new ArrayList<>();
         for (String part : s.split(";")) {
             int eq = part.indexOf('=');
@@ -45,6 +63,7 @@ public record Workmanship(double integrity, double form, Finish finish, double f
                 switch (k) {
                     case "i" -> integrity = Double.parseDouble(v);
                     case "f" -> form = Double.parseDouble(v);
+                    case "a" -> assembled = "1".equals(v);
                     case "fit" -> {
                         Fitting x = Fitting.decode(v);
                         if (x != null) fits.add(x);
@@ -60,7 +79,7 @@ public record Workmanship(double integrity, double form, Finish finish, double f
             } catch (NumberFormatException ignored) {
             }
         }
-        return new Workmanship(clamp(integrity), clamp(form), finish, clamp(fs), fits);
+        return new Workmanship(clamp(integrity), clamp(form), finish, clamp(fs), fits, assembled);
     }
 
     /** The fitting in {@code slot}, or null. */
@@ -158,6 +177,17 @@ public record Workmanship(double integrity, double form, Finish finish, double f
                 default -> {
                     // a relic's fittings lean the relic, not an artifact
                 }
+            }
+            // Q17 A: the shape leans one stat a little, scaled by quality (a default shape leans nothing)
+            FittingShape.Shape shape = f.shape().isEmpty() ? null : FittingShape.get(f.slot(), f.shape());
+            if (shape != null && !shape.stat().isEmpty()) add(s, shape.stat(), shape.lean() * q);
+        }
+        if (assembled) {
+            int empty = 0;
+            for (FittingSlot slot : FittingSlot.of(kind)) if (fitting(slot) == null) empty++;
+            if (empty > 0) {
+                if (kind.armor()) scale(n, "armor", 1 - EMPTY_SLOT * empty, false);
+                else scale(n, "damage", 1 - EMPTY_SLOT * empty, false);
             }
         }
         return new Applied(n, s);

@@ -52,7 +52,7 @@ public final class RelicFittings {
         if (f == null) return null;
         if (f.slot() == slot) return f;
         if (slot == FittingSlot.LENS && f.slot() == FittingSlot.GEM || slot == FittingSlot.COIL && f.slot() == FittingSlot.INLAY) {
-            return new Fitting(slot, f.material(), f.element(), f.quality());
+            return new Fitting(slot, f.material(), f.element(), f.quality(), "", f.maker());
         }
         return null;
     }
