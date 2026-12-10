@@ -64,6 +64,7 @@ public final class GoreBodies {
         // trunk's depth): the model's parts as they are now are put back after this creature, so the next one
         // drawn with the same model doesn't inherit them.
         if (model instanceof HumanoidModel<?> sm) snapshot(sm);
+        else snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
         boolean any = false;
         for (int i = 0; i < plan.size(); i++) if (LimbState.stage(state, i) == LimbState.GONE) any = true;
         if (!any) return;
@@ -101,6 +102,12 @@ public final class GoreBodies {
         List<ModelPart> parts = new ArrayList<>(List.of(m.head, m.hat, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg));
         if (m instanceof PlayerModel<?> pm) parts.addAll(List.of(pm.jacket, pm.rightSleeve, pm.leftSleeve, pm.rightPants, pm.leftPants));
         for (ModelPart p : parts) POSED.add(new Object[]{p, new float[]{p.x, p.y, p.z, p.xRot, p.yRot, p.zRot}});
+    }
+
+    /** Any other model: every part GoreGait.anyModel may pose (it reads the same anatomy). */
+    private static void snapshot(com.jams.relicforge.client.blight.ModelAnatomy ma) {
+        if (ma == null) return;
+        for (ModelPart p : ma.parts) POSED.add(new Object[]{p, new float[]{p.x, p.y, p.z, p.xRot, p.yRot, p.zRot}});
     }
 
     private static void unpose() {

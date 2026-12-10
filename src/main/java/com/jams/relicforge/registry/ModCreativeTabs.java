@@ -219,6 +219,7 @@ public final class ModCreativeTabs {
                 for (var regalia : ModItems.REGALIA.values()) output.accept(regalia.get());
                 for (int n = 1; n <= com.jams.relicforge.core.blight.TornPageSet.PAGES; n++) output.accept(com.jams.relicforge.item.TornPageItem.of(n));
                 output.accept(ModItems.HEGEMON_KERNEL_SHARD.get());
+                output.accept(ModItems.BOSS_TROPHY.get());
                 output.accept(ModItems.HEART_SEED.get());
                 output.accept(ModItems.THRONE_SLIVER.get());
                 output.accept(ModItems.HEGEMON_KERNEL.get());

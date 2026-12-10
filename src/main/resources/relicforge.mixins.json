@@ -15,6 +15,7 @@
   "client": [
     "client.HurtTintMixin",
     "client.GoreAnimMixin",
+    "client.GoreAnyGaitMixin",
     "client.GoreArmsMixin",
     "client.GoreZombieArmsMixin",
     "client.GoreZombieKinMixin"

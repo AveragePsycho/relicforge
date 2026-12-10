@@ -46,6 +46,7 @@ public final class GorePlans {
                 l.setPlan(body == null || (boss(e) && !breakableBoss(e)) ? null : BodyPlan.fromHitParts("facsimile", HitParts.of(body), true), body);
                 if (!e.level().isClientSide()) l.fluid = fluid(e);
                 l.boss = breakableBoss(e);
+                l.arena = arenaBoss(e);
             }
         } else if (!l.planResolved) {
             l.setPlan(plan(e), null);
@@ -70,6 +71,11 @@ public final class GorePlans {
     /** Bosses with breakable parts (Jams Q12, approach 6): their limbs break and come off, but never the last one or the head. */
     public static boolean breakableBoss(LivingEntity e) {
         return e instanceof com.jams.relicforge.entity.MutantFacsimile;
+    }
+
+    /** Arena bosses (Jams Q12, approach 3 + 4): breakable parts that only take wounds while it's opened up, breaks tied to its phases. */
+    public static boolean arenaBoss(LivingEntity e) {
+        return e instanceof com.jams.relicforge.entity.DepartmentHead;
     }
 
     static boolean boss(LivingEntity e) {

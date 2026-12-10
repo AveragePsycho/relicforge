@@ -408,6 +408,9 @@ public final class ModItems {
     /** A Heart Seed (tone-down T3A): dropped by a broken Heart; planted, a Hive roots there after a night. */
     public static final RegistryObject<Item> HEART_SEED = ITEMS.register("heart_seed",
             () -> new com.jams.relicforge.item.HeartSeedItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
+    /** Gore: a boss's part trophy, from its part trophy table when a part first breaks (gore.BossParts). */
+    public static final RegistryObject<Item> BOSS_TROPHY = ITEMS.register("boss_trophy",
+            () -> new com.jams.relicforge.item.BossTrophyItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     /** A Kernel shard (rf263): broken off a Hegemon's core or plate; fires its hall's lenses, or seals a cut conduit. */
     public static final RegistryObject<Item> HEGEMON_KERNEL_SHARD = ITEMS.register("hegemon_kernel_shard",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()) {

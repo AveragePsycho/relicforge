@@ -197,6 +197,7 @@ public final class BossFight {
             sl.addFreshEntity(k);
         }
         Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD, middle(), boss.position(), width(), 1);
+        com.jams.relicforge.gore.BossParts.wardRaised(boss);
         save();
     }
 
@@ -209,6 +210,8 @@ public final class BossFight {
             read.unward();
             if (boss instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) com.jams.relicforge.interstice.KnotPulls.closed(sl, d);
             Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD_BREAK, middle(), boss.position(), width(), 0);
+            // Gore: an arena boss opens up, and the part it was hurt most in breaks (gore.BossParts).
+            com.jams.relicforge.gore.BossParts.wardBroke(boss);
             save();
             return;
         }

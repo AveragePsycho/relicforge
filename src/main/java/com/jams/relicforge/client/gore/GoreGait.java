@@ -1,10 +1,16 @@
 package com.jams.relicforge.client.gore;
 
 import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.GaitLean;
 import com.jams.relicforge.core.gore.GaitPick;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.gore.Limbs;
+import com.jams.relicforge.client.blight.ModelAnatomy;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -140,5 +146,110 @@ public final class GoreGait {
         m.hat.copyFrom(m.head);
         m.rightLeg.xRot = Mth.lerp(k, m.rightLeg.xRot, phi + 0.1f * Mth.sin(phase) * amount);
         m.leftLeg.xRot = Mth.lerp(k, m.leftLeg.xRot, phi - 0.1f * Mth.sin(phase) * amount);
+    }
+
+    // --- any other model (animals, spiders, golems...) -----------------------------------------------------------
+
+    /**
+     * After any non-humanoid model's setupAnim, before it's drawn: the parts matched to wounded legs and head
+     * (core.gore.AnatomyMatch) take over, and the whole figure leans for its gait (core.gore.GaitLean) about its feet.
+     * The parts' poses are put back after the creature (GoreBodies snapshots them in Pre); the lean is on the
+     * renderer's own pushed pose, popped by the renderer.
+     */
+    public static void anyModel(EntityModel<?> model, LivingEntity e, float partial, PoseStack pose) {
+        if (model == null || model instanceof HumanoidModel<?> && limbs(e) != null) return;
+        if (!(e instanceof net.minecraft.world.entity.Mob) || e instanceof com.jams.relicforge.entity.Facsimile) return;
+        Limbs l = Limbs.get(e);
+        if (l == null || l.state() == 0 || l.plan() == null) return;
+        BodyPlan plan = l.plan();
+        long state = l.state();
+        ModelAnatomy ma = ModelAnatomy.of(model);
+        int[] match = GoreBodies.match(ma, plan);
+        if (match == null) return;
+        float age = e.tickCount + partial;
+        float k = weight(l, e, age);
+        GaitPick gait = GaitPick.of(plan, state);
+        float swing = e.walkAnimation.position(partial), amount = Math.min(1, e.walkAnimation.speed(partial));
+        float phase = swing * 0.6662f;
+        boolean many = plan.kind() == BodyPlan.Kind.MANY_LEGGED;
+        boolean down = gait == GaitPick.CRAWL || gait == GaitPick.FALLEN;
+        int[] legs = plan.of(BodyPlan.Role.LEG);
+        for (int n = 0; n < legs.length; n++) {
+            int i = legs[n];
+            if (match[i] < 0) continue;
+            ModelPart leg = ma.parts.get(match[i]);
+            PartPose rest = leg.getInitialPose();
+            int stage = LimbState.stage(state, i);
+            boolean front = n < legs.length / 2;
+            if (many) {
+                // A spider's legs reach out sideways: a broken one curls under and stops stepping; a lost one is a stub held still.
+                if (stage == LimbState.BROKEN) {
+                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot);
+                    leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot * 1.6f + 0.05f * Mth.sin(age * 0.3f + n));
+                } else if (stage == LimbState.GONE) {
+                    leg.yRot = Mth.lerp(k, leg.yRot, rest.yRot);
+                    leg.zRot = Mth.lerp(k, leg.zRot, rest.zRot);
+                } else if (stage == LimbState.HURT) {
+                    leg.yRot = Mth.lerp(0.5f * k, leg.yRot, rest.yRot);
+                }
+                continue;
+            }
+            switch (stage) {
+                case LimbState.HURT -> leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (leg.xRot - rest.xRot) * 0.5f);
+                case LimbState.BROKEN -> {
+                    // Folded under when it's down, else held stiff and trailing (a front leg dragged back, a hind one out behind).
+                    float to = down ? rest.xRot + (front ? -1.2f : 1.2f) : rest.xRot + (front ? 0.45f : 0.7f) + 0.05f * Mth.sin(age * 0.2f + n);
+                    leg.xRot = Mth.lerp(k, leg.xRot, to);
+                }
+                case LimbState.GONE -> leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (front ? -0.35f : 0.35f) + 0.08f * Mth.sin(age * 0.15f + n));
+                default -> {
+                    if (gait == GaitPick.SCOOT) {
+                        // The pair it has pushes together, harder.
+                        leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + 1.1f * Mth.sin(phase) * amount);
+                    } else if (gait == GaitPick.ON_SIDE) {
+                        // Lying on its side: the free legs paddle slowly in the air.
+                        leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + 0.6f * Mth.sin(age * 0.25f + n * 1.7f));
+                    } else if (down) {
+                        leg.xRot = Mth.lerp(k, leg.xRot, rest.xRot + (front ? -1.2f : 1.2f));
+                    }
+                }
+            }
+        }
+        for (int i : plan.of(BodyPlan.Role.HEAD)) {
+            if (match[i] < 0 || LimbState.stage(state, i) != LimbState.BROKEN) continue;
+            ModelPart head = ma.parts.get(match[i]);
+            // Lolling: set, never added to (a model's animation may not reset its roll).
+            head.zRot = k * 0.35f * Mth.sin(age * 0.05f);
+            head.xRot += k * 0.35f;
+        }
+        lean(pose, plan, state, gait, k, phase, amount, age);
+    }
+
+    /** The whole figure turned about its feet (model y 24) by its gait's lean, sunk toward the ground, bobbing on three legs. */
+    private static void lean(PoseStack pose, BodyPlan plan, long state, GaitPick gait, float k, float phase, float amount, float age) {
+        double legLen = 0;
+        for (int i : plan.of(BodyPlan.Role.LEG)) legLen = Math.max(legLen, plan.limb(i).max()[1]);
+        if (gait == GaitPick.CRAWL || gait == GaitPick.FALLEN) {
+            if (plan.kind() == BodyPlan.Kind.BIPED) {
+                // A biped that isn't a humanoid model: tipped face down onto the ground, slid back over its box.
+                float h = (float) plan.height() / 16f;
+                // (Outer frame first: lifted off the ground by a little of its thickness and slid back half its height.)
+                pose.translate(0, 1.5f - 0.15f * k, h * 0.5f * k);
+                pose.mulPose(Axis.XP.rotation(k * Mth.HALF_PI));
+                pose.translate(0, -1.5f, 0);
+                return;
+            }
+        }
+        GaitLean lean = GaitLean.of(plan, state, gait);
+        float bob = 0;
+        if (gait == GaitPick.TRIPOD) bob = -0.05f * Math.abs(Mth.sin(phase * 1.5f)) * amount;
+        else if (gait == GaitPick.HOP) bob = -0.12f * Math.abs(Mth.sin(phase)) * amount;
+        if (lean == GaitLean.NONE && bob == 0) return;
+        float drop = (float) (lean.drop() * legLen / 16) + bob;
+        pose.translate(0, 1.5f + drop * k, 0);
+        // Model space: y down, the creature's right -X, front -Z. Pitch dips the front; roll > 0 dips the right side.
+        if (lean.pitch() != 0) pose.mulPose(Axis.XP.rotation((float) lean.pitch() * k));
+        if (lean.roll() != 0) pose.mulPose(Axis.ZP.rotation((float) -lean.roll() * k));
+        pose.translate(0, -1.5f, 0);
     }
 }

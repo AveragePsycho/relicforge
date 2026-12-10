@@ -19,6 +19,8 @@ public enum GaitPick {
     TRIPOD,
     /** A quadruped with both front or both back legs out: scoots on the pair it has. */
     SCOOT,
+    /** A quadruped with both legs of one side out: falls on that side and drags itself by the other pair. */
+    ON_SIDE,
     /** Nothing left to stand on and nothing to pull with: lies where it falls, turns to face. */
     FALLEN,
     /** Many legs, some gone: the rest spread out evenly and the walk carries on. */
@@ -52,14 +54,20 @@ public enum GaitPick {
         int bad = broken + gone;
         if (bad == 0) return LIMP;
         if (bad == 1) return TRIPOD;
-        int half = legs.length / 2, badFront = 0, badBack = 0;
+        int half = legs.length / 2, badFront = 0, badBack = 0, badRight = 0, badLeft = 0, right = 0, left = 0;
         for (int k = 0; k < legs.length; k++) {
+            int side = plan.limb(legs[k]).side();
+            if (side > 0) right++;
+            else if (side < 0) left++;
             if (LimbState.stage(state, legs[k]) >= LimbState.BROKEN) {
                 if (k < half) badFront++;
                 else badBack++;
+                if (side > 0) badRight++;
+                else if (side < 0) badLeft++;
             }
         }
         if (badFront == half || badBack == legs.length - half) return SCOOT;
+        if ((right > 0 && badRight == right) || (left > 0 && badLeft == left)) return ON_SIDE;
         return working >= 2 ? TRIPOD : CRAWL;
     }
 }

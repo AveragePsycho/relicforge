@@ -1,6 +1,7 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.GaitLean;
 import com.jams.relicforge.core.gore.GaitPick;
 import com.jams.relicforge.core.gore.LimbEffects;
 import com.jams.relicforge.core.gore.LimbLookup;
@@ -187,6 +188,34 @@ class GoreLimbTest {
         assertEquals(GaitPick.TRIPOD, GaitPick.of(cow, LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0)));
         long front = LimbState.with(LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0), legs[1], LimbState.GONE, WoundFamily.CUT, 0);
         assertEquals(GaitPick.SCOOT, GaitPick.of(cow, front));
+        long rightSide = LimbState.with(LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0), legs[2], LimbState.BROKEN, WoundFamily.CUT, 0);
+        assertEquals(GaitPick.ON_SIDE, GaitPick.of(cow, rightSide));
+    }
+
+    @Test
+    void wholeBodiesLeanTowardWhatTheyLost() {
+        BodyPlan cow = quadruped();
+        int[] legs = cow.of(BodyPlan.Role.LEG);
+        assertEquals(1, cow.limb(legs[0]).side(), "plan order: front right first");
+        long frontRight = LimbState.with(0, legs[0], LimbState.GONE, WoundFamily.CUT, 0);
+        GaitLean tripod = GaitLean.of(cow, frontRight, GaitPick.of(cow, frontRight));
+        assertTrue(tripod.roll() > 0, "lists toward the gap on its right");
+        assertTrue(tripod.pitch() > 0, "dips toward the gap in front");
+        long front = LimbState.with(frontRight, legs[1], LimbState.GONE, WoundFamily.CUT, 0);
+        GaitLean scoot = GaitLean.of(cow, front, GaitPick.of(cow, front));
+        assertTrue(scoot.pitch() > 0 && scoot.roll() == 0, "chest down, level");
+        long leftSide = LimbState.with(LimbState.with(0, legs[1], LimbState.GONE, WoundFamily.CUT, 0), legs[3], LimbState.GONE, WoundFamily.CUT, 0);
+        GaitLean fallen = GaitLean.of(cow, leftSide, GaitPick.of(cow, leftSide));
+        assertTrue(fallen.roll() < -1, "lies on its left side");
+        assertEquals(GaitLean.NONE, GaitLean.of(cow, 0, GaitPick.of(cow, 0)));
+
+        BodyPlan spider = BodyPlan.manyLegged("spider", 22, 14);
+        int[] sl = spider.of(BodyPlan.Role.LEG);
+        long s = 0;
+        for (int k : sl) if (spider.limb(k).side() < 0) s = LimbState.with(s, k, LimbState.GONE, WoundFamily.CUT, 0);
+        assertEquals(GaitPick.REGROUPED, GaitPick.of(spider, s));
+        GaitLean tip = GaitLean.of(spider, s, GaitPick.REGROUPED);
+        assertTrue(tip.roll() < 0 && tip.roll() >= -GaitLean.REGROUP_MAX, "tips toward the bare left side, held");
     }
 
     @Test

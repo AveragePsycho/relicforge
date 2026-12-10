@@ -63,6 +63,8 @@ public final class GoreEvents {
     private static final UUID ATTACK = UUID.fromString("5b1e2c0a-6f4d-4b6e-9a51-0e7c3f2d9a12");
     /** A blast spreads over the limbs facing it, each taking this share of the blow at most. */
     static final double BLAST_SHARE = 0.6;
+    /** The least a boss's broken parts leave of its speed and its blows. */
+    static final double BOSS_SPEED_FLOOR = 0.75, BOSS_ATTACK_FLOOR = 0.8;
 
     @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModBus {
@@ -115,7 +117,10 @@ public final class GoreEvents {
         Limbs l = Limbs.get(m);
         if (l == null || l.state == 0) return;
         Limbs r = GorePlans.resolve(m);
-        if (r != null) applyEffects(m, r);
+        if (r != null) {
+            applyEffects(m, r);
+            Dazed.update(m);
+        }
     }
 
     @SubscribeEvent
@@ -134,6 +139,12 @@ public final class GoreEvents {
         Limbs l = GorePlans.resolve(e);
         if (l == null) return;
         DamageSource src = event.getSource();
+        if (!BossParts.open(e, l)) {
+            // A closed arena boss shrugs the wound off, but remembers where it was struck (its next phase break).
+            int limb = limb(e, l.plan, frame(e, l.plan), src);
+            if (limb >= 0) BossParts.tally(l, limb, event.getAmount());
+            return;
+        }
         WoundFamily family = GoreFamilies.of(src);
         if (family == null) return;
         BodyPlan plan = l.plan;
@@ -160,10 +171,14 @@ public final class GoreEvents {
             killed = hit(l, limb, amount, max, family, side);
         }
         if (l.state == before) return;
-        if (l.boss) stagger(e, before, l.state);
+        if (l.boss) {
+            stagger(e, before, l.state);
+            BossParts.broke(e, l, before, src);
+        }
         if (killed) event.setAmount(Math.max(event.getAmount(), e.getHealth() + e.getAbsorptionAmount() + 1));
         letGo(e, plan, before, l.state);
         applyEffects(e, l);
+        Dazed.update(e);
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
     }
 
@@ -243,8 +258,14 @@ public final class GoreEvents {
 
     static void applyEffects(LivingEntity e, Limbs l) {
         LimbEffects fx = LimbEffects.of(l.plan, l.state);
-        modifier(e, Attributes.MOVEMENT_SPEED, SPEED, "gore_legs", fx.speed() - 1);
-        modifier(e, Attributes.ATTACK_DAMAGE, ATTACK, "gore_arms", fx.attack() - 1);
+        double speed = fx.speed(), attack = fx.attack();
+        // No cheese (design "Bosses"): a boss's broken parts slow it and weaken it a little, never to a crawl.
+        if (l.boss) {
+            speed = Math.max(BOSS_SPEED_FLOOR, speed);
+            attack = Math.max(BOSS_ATTACK_FLOOR, attack);
+        }
+        modifier(e, Attributes.MOVEMENT_SPEED, SPEED, "gore_legs", speed - 1);
+        modifier(e, Attributes.ATTACK_DAMAGE, ATTACK, "gore_arms", attack - 1);
     }
 
     private static void modifier(LivingEntity e, Attribute attr, UUID id, String name, double amount) {

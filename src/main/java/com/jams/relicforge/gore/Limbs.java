@@ -32,6 +32,14 @@ public final class Limbs {
     GoreFluid fluid = GoreFluid.RED;
     /** A boss with breakable parts (core.gore.LimbRules' boss rules). */
     boolean boss;
+    /** An arena boss: its parts only take wounds while it's opened up (gore.BossParts). */
+    boolean arena;
+    /** Server, not saved: game time its open window ends (an arena boss's ward just broke, or it's reeling). */
+    long openUntil;
+    /** Server, not saved: damage an arena boss's parts were dealt while it was closed this phase. */
+    float[] tally = new float[LimbState.MAX];
+    /** Which parts have already given their trophy, a bit a limb. */
+    int trophies;
     /** Health fractions read from a save before the plan is known. */
     @Nullable
     private float[] loadedHealth;
@@ -87,6 +95,7 @@ public final class Limbs {
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
+        if (trophies != 0) tag.putInt("trophies", trophies);
         if (state == 0) return tag;
         tag.putLong("state", state);
         int[] bits = new int[health.length];
@@ -97,6 +106,7 @@ public final class Limbs {
 
     public void load(CompoundTag tag) {
         state = tag.getLong("state");
+        trophies = tag.getInt("trophies");
         int[] bits = tag.getIntArray("health");
         if (bits.length > 0 && bits.length <= LimbState.MAX) {
             float[] h = new float[bits.length];

@@ -5,4 +5,7 @@ public @interface At {
     String target() default "";
     int ordinal() default -1;
     boolean remap() default true;
+    Shift shift() default Shift.NONE;
+
+    enum Shift { NONE, BEFORE, AFTER, BY }
 }
