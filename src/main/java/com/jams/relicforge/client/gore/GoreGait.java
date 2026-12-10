@@ -128,7 +128,9 @@ public final class GoreGait {
             int stage = LimbState.stage(state, i);
             if (crawl && stage < LimbState.BROKEN) {
                 // Hauling itself along: reach forward, pull back, one arm then the other.
-                float pull = 0.45f * Mth.sin(phase + (right ? 0 : Mth.PI));
+                // (Big reaches when it's moving: it's hauling itself along at half pace.)
+                float reach = 0.3f + 0.6f * Mth.clamp(e.walkAnimation.speed(age - e.tickCount) * 3, 0, 1);
+                float pull = reach * Mth.sin(phase * 1.4f + (right ? 0 : Mth.PI));
                 arm.xRot = Mth.lerp(k, arm.xRot, -Mth.HALF_PI - 0.3f + pull);
                 arm.yRot = Mth.lerp(k, arm.yRot, 0);
                 arm.zRot = Mth.lerp(k, arm.zRot, (right ? 0.15f : -0.15f));
