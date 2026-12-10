@@ -13,6 +13,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -176,23 +177,28 @@ public final class GunClient {
         boolean self = shooter == mc.player;
         long now = level.getGameTime();
         long[] t = LAST.computeIfAbsent(msg.shooter(), k -> new long[3]);
-        Vec3 from = self && mc.options.getCameraType().isFirstPerson() && mc.player != null
-                ? mc.player.getEyePosition().add(mc.player.getLookAngle().scale(0.7)).add(0, -0.12, 0) : msg.from();
+        Vec3 from = self ? muzzleWorld(msg.from()) : msg.from();
+        Vec3 look = shooter == null ? new Vec3(0, 0, 1) : shooter.getLookAngle();
         switch (msg.kind()) {
             case ShotFxPacket.SHOT -> {
-                if ((msg.flags() & ShotFxPacket.BEAM) == 0) t[0] = now;
-                Vector3f c = new Vector3f(((msg.colour() >> 16) & 255) / 255f, ((msg.colour() >> 8) & 255) / 255f, (msg.colour() & 255) / 255f);
-                DustParticleOptions dust = new DustParticleOptions(c, (msg.flags() & ShotFxPacket.HEAVY) != 0 ? 0.9f : 0.55f);
-                for (Vec3 end : msg.ends()) tracer(level, from, end, dust, (msg.flags() & ShotFxPacket.BEAM) != 0);
-                if ((msg.flags() & ShotFxPacket.MUFFLED) == 0 && (msg.flags() & ShotFxPacket.BEAM) == 0) {
-                    level.addParticle(ParticleTypes.FLAME, from.x, from.y, from.z, 0, 0.01, 0);
-                    level.addParticle(ParticleTypes.SMALL_FLAME, from.x, from.y, from.z, 0, 0.02, 0);
+                boolean beam = (msg.flags() & ShotFxPacket.BEAM) != 0, heavy = (msg.flags() & ShotFxPacket.HEAVY) != 0;
+                boolean muffled = (msg.flags() & ShotFxPacket.MUFFLED) != 0, compact = (msg.flags() & ShotFxPacket.COMPACT) != 0;
+                if (!beam) t[0] = now;
+                Vec3 aim = msg.ends().isEmpty() ? look : msg.ends().get(0).subtract(from).normalize();
+                if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, self);
+                for (Vec3 end : msg.ends()) {
+                    GunFx.tracer(level, from, end, msg.colour(), heavy, beam);
+                    GunFx.impact(level, from, end, msg.colour(), heavy);
                 }
-                for (int i = 0; i < ((msg.flags() & ShotFxPacket.HEAVY) != 0 ? 3 : 1); i++)
-                    level.addParticle(ParticleTypes.SMOKE, from.x, from.y, from.z, (level.random.nextDouble() - 0.5) * 0.02, 0.03, (level.random.nextDouble() - 0.5) * 0.02);
-                if (self && mc.player != null && msg.kick() > 0) {
-                    mc.player.setXRot(mc.player.getXRot() - msg.kick());
-                    mc.player.setYRot(mc.player.getYRot() + (float) (level.random.nextDouble() - 0.5) * msg.kick() * 0.5f);
+                if (!beam && shooter != null) {
+                    float yaw = shooter.getYRot() * Mth.DEG_TO_RAD;
+                    Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+                    Vec3 port = from.add(aim.scale(-(compact ? 0.25 : 0.5))).add(0, 0.04, 0);
+                    GunFx.casing(level, port, aim, right);
+                }
+                if (self && msg.kick() > 0) {
+                    kickPitch += msg.kick();
+                    kickYaw += (float) (level.random.nextDouble() - 0.5) * msg.kick() * 0.5f;
                 }
             }
             case ShotFxPacket.CLICK -> {
@@ -200,11 +206,9 @@ public final class GunClient {
             }
             case ShotFxPacket.JAM -> {
                 if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.6f, 0.6f, false);
-                level.addParticle(ParticleTypes.SMOKE, from.x, from.y, from.z, 0, 0.02, 0);
+                GunFx.puff(level, from, 2, 0.2f);
             }
-            case ShotFxPacket.CRACK -> {
-                for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.LARGE_SMOKE, from.x, from.y, from.z, 0, 0.03, 0);
-            }
+            case ShotFxPacket.CRACK -> GunFx.puff(level, from, 7, 0.45f);
             case ShotFxPacket.SPRAY -> {
                 if (!msg.ends().isEmpty()) spray(level, from, msg.ends().get(0), ((msg.flags() >> 5) & 7) - 1, msg.flags());
             }
@@ -252,17 +256,60 @@ public final class GunClient {
         if (fuel == 1 || fuel == 2) level.addParticle(fuel == 1 ? ParticleTypes.SPLASH : ParticleTypes.SMOKE, to.x, to.y, to.z, 0, 0.05, 0);
     }
 
-    /** A thin line of motes from the muzzle to where the round stopped, and a puff where it struck. */
-    private static void tracer(net.minecraft.client.multiplayer.ClientLevel level, Vec3 from, Vec3 to, DustParticleOptions dust, boolean beam) {
-        Vec3 d = to.subtract(from);
-        double len = d.length();
-        if (len < 1e-3) return;
-        int n = (int) Math.min(beam ? 40 : 60, Math.ceil(len / (beam ? 0.4 : 0.8)));
-        for (int i = 1; i <= n; i++) {
-            Vec3 p = from.add(d.scale(i / (double) n));
-            level.addParticle(dust, p.x, p.y, p.z, 0, 0, 0);
+    // --- recoil --------------------------------------------------------------------------------------------
+
+    /** Kick still to be put into the view: it lands over the next few frames, quickly at first, rather than as a jump. */
+    private static float kickPitch, kickYaw;
+    private static long kickLast;
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        long t = System.nanoTime();
+        float dt = kickLast == 0 ? 0 : Math.min(0.1f, (t - kickLast) / 1e9f);
+        kickLast = t;
+        var player = Minecraft.getInstance().player;
+        if (player == null || (Math.abs(kickPitch) < 1e-3f && Math.abs(kickYaw) < 1e-3f)) {
+            kickPitch = kickYaw = 0;
+            return;
         }
-        level.addParticle(ParticleTypes.CRIT, to.x, to.y, to.z, 0, 0.05, 0);
-        level.addParticle(ParticleTypes.SMOKE, to.x, to.y, to.z, 0, 0.02, 0);
+        float f = 1 - (float) Math.exp(-dt * 30);
+        float p = kickPitch * f, y = kickYaw * f;
+        kickPitch -= p;
+        kickYaw -= y;
+        player.setXRot(Mth.clamp(player.getXRot() - p, -90, 90));
+        player.setYRot(player.getYRot() + y);
+        player.xRotO = player.getXRot();
+        player.yRotO = player.getYRot();
+    }
+
+    // --- where the muzzle is on screen ----------------------------------------------------------------------
+
+    /** The world's field of view this frame (the hand is drawn at a fixed 70, so screen points need rescaling). */
+    private static double worldFov = 70;
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onViewFov(net.minecraftforge.client.event.ViewportEvent.ComputeFov event) {
+        if (event.usedConfiguredFov()) worldFov = event.getFOV();
+    }
+
+    /**
+     * In first person, the world point that sits under the drawn muzzle: the hand's camera-space muzzle, pushed out to
+     * the world's field of view, laid along the camera's axes. Elsewhere, or before the hand has been drawn, the server's
+     * guess.
+     */
+    static Vec3 muzzleWorld(Vec3 fallback) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.getCameraType().isFirstPerson() || mc.level == null) return fallback;
+        Vector3f m = GunPoses.muzzleSeen;
+        if (m == null || mc.level.getGameTime() - GunPoses.muzzleAt > 2) return fallback;
+        var cam = mc.gameRenderer.getMainCamera();
+        double k = Math.tan(Math.toRadians(worldFov) / 2) / Math.tan(Math.toRadians(70) / 2);
+        double x = m.x * k, y = m.y * k, z = m.z;
+        Vector3f left = cam.getLeftVector(), up = cam.getUpVector(), fwd = cam.getLookVector();
+        Vec3 c = cam.getPosition();
+        return new Vec3(c.x - left.x * x + up.x * y - fwd.x * z,
+                c.y - left.y * x + up.y * y - fwd.y * z,
+                c.z - left.z * x + up.z * y - fwd.z * z);
     }
 }

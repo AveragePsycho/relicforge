@@ -739,11 +739,22 @@ public final class GunService {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), msg);
     }
 
-    /** Roughly where the muzzle is: ahead of the eye, toward the hand that holds it. */
+    /**
+     * Roughly where the muzzle is for everyone watching: ahead of the eye on the side of the hand that holds the piece,
+     * further out for a shouldered gun and lower for one carried at the hip. The shooter's own view draws from the model's
+     * real muzzle instead.
+     */
     static Vec3 muzzle(Player player) {
         Vec3 look = player.getLookAngle();
-        Vec3 right = new Vec3(-Mth.sin(player.getYRot() * Mth.DEG_TO_RAD + Mth.PI / 2), 0, Mth.cos(player.getYRot() * Mth.DEG_TO_RAD + Mth.PI / 2));
-        return player.getEyePosition().add(look.scale(0.9)).add(right.scale(-0.3)).add(0, -0.2, 0);
+        float yaw = player.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+        if (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) right = right.scale(-1);
+        Profile p = Frames.profile(player.getMainHandItem());
+        Hands h = p == null ? Hands.TWO : p.hands;
+        double ahead = h == Hands.ONE ? 0.8 : h == Hands.HIP ? 1.3 : 1.2;
+        double side = h == Hands.ONE ? 0.36 : 0.22;
+        double down = h == Hands.HIP ? 0.55 : h == Hands.ONE ? 0.25 : 0.18;
+        return player.getEyePosition().add(look.scale(ahead)).add(right.scale(side)).add(0, -down, 0);
     }
 
     static int metalColour(String metal) {

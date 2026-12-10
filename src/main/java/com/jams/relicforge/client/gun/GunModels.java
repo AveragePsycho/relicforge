@@ -166,7 +166,7 @@ public final class GunModels {
         Bounds all = new Bounds();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
-        Bounds sight = null;
+        Bounds sight = null, bore = null, under = null;
         List<Family.Slot> slots = a.family().slots();
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
@@ -189,6 +189,12 @@ public final class GunModels {
             loose.addAll(q);
             all.add(own);
             if (slot.equals("sight")) sight = own;
+            // the bore: where a shot or a stream leaves (barrel and muzzle device, or a sprayer's nozzle)
+            if (slot.equals("barrel") || slot.equals("muzzle") || slot.equals("nozzle")) {
+                if (bore == null) bore = new Bounds();
+                bore.add(own);
+            }
+            if (slot.equals("under") || slot.equals("tank")) under = own;
         }
         var profile = AssemblyCompiler.compile(a);
         // held at the grip (a hand's breadth below its anchor); sighted down the sight's line, or the receiver's top
@@ -201,7 +207,19 @@ public final class GunModels {
             boolean scope = a.part("sight").variant().startsWith("scope");
             eye = new double[]{(sight.min[0] + sight.max[0]) / 2, scope ? (sight.min[1] + sight.max[1]) / 2 + 0.2 : sight.max[1] - 0.25, 8};
         } else eye = new double[]{hold[0], all.max[1] + 0.4, 8};
-        return new GunModel(frame, sides, loose, all, hold, eye, profile.hands, a.size());
+        // the muzzle: the far end of the bore, on its centre line
+        double[] muzzle = bore != null && !bore.empty()
+                ? new double[]{bore.max[0], (bore.min[1] + bore.max[1]) / 2, (bore.min[2] + bore.max[2]) / 2}
+                : new double[]{all.max[0], (all.min[1] + all.max[1]) / 2, 8};
+        // the off hand: on a foregrip or tank if there is one, else under the barrel a third of the way along
+        double[] fore;
+        if (under != null && !under.empty() && a.part("under") != null && !a.part("under").variant().equals("bayonet"))
+            fore = new double[]{(under.min[0] + under.max[0]) / 2, under.min[1] + 0.5, 8};
+        else if (bore != null && !bore.empty() && a.family() == Family.LOCKWORK) {
+            double x = Math.max(hold[0] + 5, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.3);
+            fore = new double[]{Math.min(x, bore.max[0] - 2), bore.min[1] - 0.4, 8};
+        } else fore = new double[]{hold[0] + (all.max[0] - hold[0]) * 0.45, hold[1] + 2.5, 8};
+        return new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, profile.hands, a.size());
     }
 
     // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
@@ -239,7 +257,7 @@ public final class GunModels {
             for (Direction d : Direction.values()) sides.get(d).addAll(retint(move.process(m.getQuads(null, d, rand)), base));
             loose.addAll(retint(move.process(m.getQuads(null, null, rand)), base));
         }
-        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
+        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
         if (RIGS.size() > 512) RIGS.clear();
         RIGS.put(key, out);
         return out;
@@ -406,26 +424,52 @@ public final class GunModels {
         private final Map<Direction, List<BakedQuad>> sides;
         private final List<BakedQuad> loose;
         public final Bounds bounds;
-        /** Model pixels: the hand's grip, and the eye's line down the sight. */
-        public final double[] hold, eye;
+        /** Model pixels: the hand's grip, the eye's line down the sight, where shots leave, where the off hand holds. */
+        public final double[] hold, eye, muzzle, fore;
         public final Hands hands;
         public final FrameSize size;
 
         GunModel(BakedModel frame, Map<Direction, List<BakedQuad>> sides, List<BakedQuad> loose, Bounds bounds, double[] hold, double[] eye,
-                 Hands hands, FrameSize size) {
+                 double[] muzzle, double[] fore, Hands hands, FrameSize size) {
             super(frame);
             this.sides = sides;
             this.loose = List.copyOf(loose);
             this.bounds = bounds;
             this.hold = hold;
             this.eye = eye;
+            this.muzzle = muzzle;
+            this.fore = fore;
             this.hands = hands;
             this.size = size;
         }
 
-        /** Blocks per model pixel in the hand. */
+        /** Blocks per model pixel in first person: every build is sized to read at its class's length, whatever its parts. */
         public double scale() {
-            return size == FrameSize.COMPACT ? 0.62 / 16 : size == FrameSize.HEAVY ? 0.5 / 16 : 0.55 / 16;
+            double target = size == FrameSize.COMPACT ? 0.8 : size == FrameSize.HEAVY ? 1.6 : 1.35;
+            return target / Math.max(8, length());
+        }
+
+        /** Blocks per model pixel in third person (Jams 2026-12-10: frames read far too small at the old sizes). */
+        public double scaleWorn() {
+            double target = size == FrameSize.COMPACT ? 0.65 : size == FrameSize.HEAVY ? 1.35 : 1.1;
+            return target / Math.max(8, length());
+        }
+
+        /** Its length nose to tail, in model pixels. */
+        public double length() {
+            return bounds.empty() ? 16 : bounds.max[0] - bounds.min[0];
+        }
+
+        /**
+         * Where model pixel {@code p} lands in the first-person hand pose {@code m} (the pose {@link GunPoses#place} left
+         * and this model's first-person turn): the item renderer's own steps, done once on one point.
+         */
+        public org.joml.Vector3f firstPerson(Matrix4f m, double[] p) {
+            double s = scale();
+            org.joml.Vector4f v = new org.joml.Vector4f((float) ((p[0] - hold[0]) * s), (float) ((p[1] - hold[1]) * s),
+                    (float) ((p[2] - hold[2]) * s), 1);
+            new Matrix4f(m).rotateY((float) Math.toRadians(90)).transform(v);
+            return new org.joml.Vector3f(v.x, v.y, v.z);
         }
 
         @Override
@@ -482,8 +526,9 @@ public final class GunModels {
                 }
                 case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
                     ps.translate(0, hands == Hands.HIP ? -0.02 : 0.02, -0.02);
-                    ps.mulPose(Axis.YP.rotationDegrees(-90)); // the muzzle down the arm
-                    at(ps, scale(), hold);
+                    // the muzzle out past the hand (Jams 2026-12-10: -90 held every gun barrel-first at the holder)
+                    ps.mulPose(Axis.YP.rotationDegrees(90));
+                    at(ps, scaleWorn(), hold);
                 }
                 case GUI -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(30)).rotateY((float) Math.toRadians(-20)), 0.95);
                 case FIXED -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(0)), 0.9);
