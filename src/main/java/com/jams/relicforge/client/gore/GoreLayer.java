@@ -98,7 +98,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                 }
             } else {
                 // (A limb carved blow by blow shows what's stuck in it from the blows: no second shaft from its stage.)
-                if (l.hits[i] != null && !l.hits[i].isEmpty()) continue;
+                if (l.hits[i] != null && !l.hits[i].isEmpty()) { pose.popPose(); continue; }
                 WoundMarks.wound(box[0], box[1], face(LimbState.side(state, i)), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
                 marks.removeIf(mk -> !standsOut(mk));
             }
@@ -162,7 +162,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                 double[] local = {r[0] * dx + r[6] * dz, r[1] * dx + r[7] * dz, r[2] * dx + r[8] * dz};
                 int axis = 0;
                 for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
-                if (l.hits[i] != null && !l.hits[i].isEmpty()) continue;
+                if (l.hits[i] != null && !l.hits[i].isEmpty()) { pose.popPose(); continue; }
                 WoundMarks.wound(lo, hi, axis * 2 + (local[axis] > 0 ? 1 : 0), stage, fam, limb.role() == BodyPlan.Role.TRUNK, seed, marks);
                 marks.removeIf(mk -> !standsOut(mk));
             }
