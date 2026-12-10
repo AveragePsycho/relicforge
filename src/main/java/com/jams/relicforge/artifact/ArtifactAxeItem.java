@@ -65,4 +65,11 @@ public class ArtifactAxeItem extends AxeItem implements ArtifactItem {
     public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
         return ArtifactItem.repairsWith(stack, repair);
     }
+
+    /** Assemblies step 6: a rig's charge coming back isn't a new item (only a different piece is). */
+    @Override
+    public boolean shouldCauseReequipAnimation(net.minecraft.world.item.ItemStack oldStack, net.minecraft.world.item.ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem()
+                || !com.jams.relicforge.workshop.RigStacks.samePiece(oldStack, newStack);
+    }
 }

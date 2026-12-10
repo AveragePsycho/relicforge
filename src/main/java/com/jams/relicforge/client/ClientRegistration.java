@@ -134,6 +134,7 @@ public final class ClientRegistration {
         com.jams.relicforge.client.form.FormModels.wrap(event);
         // Assemblies step 3b: a forged piece draws from its core and the fittings it carries.
         com.jams.relicforge.client.workshop.ComposedModels.wrap(event);
+        com.jams.relicforge.client.gun.GunModels.wrap(event); // Assemblies 4c: guns drawn from their parts
     }
 
     private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
@@ -153,6 +154,7 @@ public final class ClientRegistration {
         com.jams.relicforge.client.living.LivingRenderer.register(event); // plan 01: living blocks' moving parts
         com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
         com.jams.relicforge.client.workshop.ComposedModels.register(event); // Assemblies 3b: cores and fittings
+        com.jams.relicforge.client.gun.GunModels.register(event); // Assemblies 4c: gun parts and frames
 
     }
 

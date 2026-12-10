@@ -18,7 +18,7 @@ public final class Mold {
         return switch (kind) {
             case RING, AMULET, CHARM, DAGGER, CLAWS, PICKAXE, SHOVEL, HATCHET, HOE, AWL, KEY, LANTERN, COMPASS, REBREATHER -> 3;
             case BLADE, RAPIER, KATANA, BATTLEAXE, HAMMER, MACE, SPEAR, STAFF, BOW -> 4;
-            case HELMET, BOOTS, LOCKWORK -> 5;
+            case HELMET, BOOTS, LOCKWORK, BELLOWS -> 5;
             case LEGGINGS, GREATSWORD, SCYTHE, POLEARM -> 6;
             case CHESTPLATE -> 8;
         };

@@ -1,0 +1,6 @@
+{
+  "kind": "bellows",
+  "weight": 5,
+  "numbers": {"durability": 380},
+  "words": ["Bellows Frame", "Sprayer"]
+}

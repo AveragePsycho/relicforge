@@ -36,6 +36,7 @@
     "relicforge:artifact_lantern",
     "relicforge:artifact_compass",
     "relicforge:artifact_rebreather",
-    "relicforge:artifact_lockwork"
+    "relicforge:artifact_lockwork",
+    "relicforge:artifact_bellows"
   ]
 }

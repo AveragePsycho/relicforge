@@ -1,6 +1,6 @@
 package com.jams.relicforge.workshop;
 
-import com.jams.relicforge.artifact.ArtifactLockworkItem;
+import com.jams.relicforge.artifact.ArtifactFrameItem;
 import com.jams.relicforge.artifact.ArtifactNbt;
 import com.jams.relicforge.core.artifact.ArtifactProfile;
 import com.jams.relicforge.core.assembly.Assembly;
@@ -19,13 +19,13 @@ import javax.annotation.Nullable;
  * what they make is compiled once at the bench and cached beside it ({@link Profile}), so firing reads one tag.
  * A frame never put on the bench reads as a bare frame of its forged size, rank, metal and workmanship.
  */
-public final class Lockwork {
-    private Lockwork() {}
+public final class Frames {
+    private Frames() {}
 
     public static final String TAG = "Assembly", GUN = "Gun";
 
     public static boolean is(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof ArtifactLockworkItem;
+        return !stack.isEmpty() && stack.getItem() instanceof ArtifactFrameItem;
     }
 
     /** The frame's assembly, or null for a stack that isn't a Lockwork frame (or has no genome). */
@@ -39,9 +39,17 @@ public final class Lockwork {
         }
         ArtifactProfile p = ArtifactNbt.profile(stack);
         if (p == null) return null;
+        Family family = family(p.genome().kind());
+        if (family == null) return null;
         String base = p.genome().base();
         FrameSize size = base.startsWith("lockwork_") ? FrameSize.byId(base.substring("lockwork_".length())) : null;
-        return Assembly.frame(Family.LOCKWORK, size, p.genome().rarity(), p.genome().material(), quality(stack, p));
+        return Assembly.frame(family, size, p.genome().rarity(), p.genome().material(), quality(stack, p));
+    }
+
+    /** The assembly family a frame kind builds (a Lockwork frame a gun, a Bellows frame a sprayer). */
+    @Nullable
+    public static Family family(com.jams.relicforge.core.artifact.ArtifactKind kind) {
+        return kind == null || !kind.frame() ? null : Family.byId(kind.id());
     }
 
     /** How well the frame was forged, 0..1: its pour and anvil if it was cast, else its rolled quality. */

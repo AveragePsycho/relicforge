@@ -100,7 +100,7 @@ public final class Patterns {
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) {
             // Assemblies step 4: a frame's size is pressed into its mold (a sidearm, a long gun, a heavy frame)
-            if (k.frame()) for (com.jams.relicforge.core.assembly.FrameSize f : com.jams.relicforge.core.assembly.FrameSize.values())
+            if (k == ArtifactKind.LOCKWORK) for (com.jams.relicforge.core.assembly.FrameSize f : com.jams.relicforge.core.assembly.FrameSize.values())
                 patterns.add(k.id() + "_" + f.id());
             else patterns.add(k.id());
         }
@@ -123,7 +123,7 @@ public final class Patterns {
     @Nullable
     private static ItemStack make(ServerPlayer player, PatternBenchBlockEntity bench, String id) {
         ArtifactKind kind = ArtifactKind.byId(id);
-        if (kind != null && !kind.frame()) return MoldItem.create(kind, "");
+        if (kind != null && kind != ArtifactKind.LOCKWORK) return MoldItem.create(kind, "");
         String frame = frameBase(id);
         if (frame != null) return MoldItem.create(ArtifactKind.LOCKWORK, frame);
         if (!bench.learned().contains(id) && !ALWAYS.contains(id)) return null;

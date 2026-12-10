@@ -1,0 +1,522 @@
+package com.jams.relicforge.client.gun;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.assembly.Assembly;
+import com.jams.relicforge.core.assembly.AssemblyCompiler;
+import com.jams.relicforge.core.assembly.Family;
+import com.jams.relicforge.core.assembly.FrameSize;
+import com.jams.relicforge.core.assembly.GunState;
+import com.jams.relicforge.core.assembly.Hands;
+import com.jams.relicforge.core.assembly.LayoutData;
+import com.jams.relicforge.core.assembly.Part;
+import com.jams.relicforge.item.ComponentItem;
+import com.jams.relicforge.registry.ModItems;
+import com.jams.relicforge.workshop.Frames;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mojang.math.Transformation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.ChunkRenderTypeSet;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.model.BakedModelWrapper;
+import net.minecraftforge.client.model.QuadTransformers;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Assemblies step 4c: a built Lockwork piece drawn from its parts, exactly where the Assembly Bench seats them
+ * (core.assembly.LayoutData, the same anchors the mockups and the bench use), so the gun in the hand is the gun on the
+ * bench. The frame keeps its own tints (its metal, rank and alloy); each part's metal, trim and dark faces get their own
+ * tint ({@link #TINT} + 3 * its slot + 0/1/2), its metal's colour, the barrel and muzzle reddening as they heat. Its
+ * transforms are worked out from the gun's own bounds: a long rifle fits its slot, and in the hand it is held at its grip.
+ */
+public final class GunModels {
+    private GunModels() {}
+
+    public static final int TINT = 20;
+
+    private static final Map<ResourceLocation, BakedModel> PARTS = new HashMap<>();
+    private static final Map<String, GunModel> COMPOSED = new HashMap<>();
+
+    static ResourceLocation model(String name) {
+        return RelicForge.id("item/assembly/" + name);
+    }
+
+    static ResourceLocation frame(FrameSize size) {
+        return model("frame_lockwork_" + size.id());
+    }
+
+    /** The frame models the composer can draw on: Lockwork in its three sizes, the other families standard only. */
+    static final List<String> FRAMES = List.of("frame_lockwork_compact", "frame_lockwork_standard", "frame_lockwork_heavy",
+            "frame_bellows_standard", "frame_drive_standard", "frame_tool_standard");
+
+    /** The kinds whose item model is drawn from their parts. */
+    static final List<ArtifactKind> KINDS = List.of(ArtifactKind.LOCKWORK, ArtifactKind.BELLOWS);
+
+    static ResourceLocation frame(Assembly a) {
+        String fam = a.family().id();
+        return fam.equals("lockwork") ? frame(a.size()) : model("frame_" + fam + "_standard");
+    }
+
+    /** ModelEvent.RegisterAdditional: every part and frame model, baked on their own to be put together. */
+    public static void register(ModelEvent.RegisterAdditional event) {
+        for (String name : LayoutData.MODELS) event.register(model(name));
+        for (String f : FRAMES) event.register(model(f));
+    }
+
+    /** ModelEvent.ModifyBakingResult: keeps the parts and wraps the Lockwork frame's item model. */
+    public static void wrap(ModelEvent.ModifyBakingResult event) {
+        PARTS.clear();
+        COMPOSED.clear();
+        RIGS.clear();
+        Map<ResourceLocation, BakedModel> models = event.getModels();
+        BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
+        for (String name : LayoutData.MODELS) keep(models, missing, model(name));
+        for (String f : FRAMES) keep(models, missing, model(f));
+        for (ArtifactKind kind : KINDS) {
+            ResourceLocation key = ForgeRegistries.ITEMS.getKey(ModItems.artifact(kind));
+            if (key == null) continue;
+            ModelResourceLocation mrl = new ModelResourceLocation(key, "inventory");
+            BakedModel original = models.get(mrl);
+            if (original != null) models.put(mrl, new Wrapped(original));
+        }
+    }
+
+    private static void keep(Map<ResourceLocation, BakedModel> models, BakedModel missing, ResourceLocation id) {
+        BakedModel m = models.get(id);
+        if (m != null && m != missing) PARTS.put(id, m);
+    }
+
+    /** The gun model a held Lockwork piece draws with (its parts), or null. */
+    @Nullable
+    public static GunModel of(ItemStack stack) {
+        Assembly a = Frames.assembly(stack);
+        if (a == null) return null;
+        boolean out = feedOut(stack, a);
+        String key = a.encode() + (out ? "#out" : "");
+        GunModel g = COMPOSED.get(key);
+        if (g == null) {
+            g = compose(a, out);
+            if (g == null) return null;
+            if (COMPOSED.size() > 512) COMPOSED.clear();
+            COMPOSED.put(key, g);
+        }
+        return g;
+    }
+
+    /** Mid-reload, a box, stick or drum magazine is out of the gun. */
+    private static boolean feedOut(ItemStack stack, Assembly a) {
+        Part feed = a.part("feed");
+        if (feed == null || !(feed.variant().equals("box") || feed.variant().equals("stick") || feed.variant().equals("drum"))) return false;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return false;
+        GunState s = com.jams.relicforge.gun.GunService.state(stack);
+        return s.reloading(level.getGameTime());
+    }
+
+    /** Where a part's attach point sits on its frame, in model pixels (LayoutData's keys). */
+    @Nullable
+    static double[] anchor(Assembly a, String slot, Part p) {
+        String fam = a.family().id();
+        if (!fam.equals("lockwork")) return LayoutData.ANCHORS.get(fam + "|" + slot);
+        String m = a.mount().id();
+        String bv = a.has("barrel") ? a.part("barrel").variant() : "standard";
+        String key = switch (slot) {
+            case "muzzle" -> "lockwork|" + m + "|muzzle||" + bv;
+            case "under" -> "lockwork|" + m + "|under|" + p.variant() + "|" + bv;
+            case "feed" -> p.variant().equals("tube") ? "lockwork|" + m + "|feed|tube|" + bv : "lockwork|" + m + "|feed|" + p.variant();
+            default -> "lockwork|" + m + "|" + slot;
+        };
+        return LayoutData.ANCHORS.get(key);
+    }
+
+    @Nullable
+    static GunModel compose(Assembly a, boolean feedOut) {
+        BakedModel frame = PARTS.get(frame(a));
+        if (frame == null) return null;
+        RandomSource rand = RandomSource.create(42);
+        Map<Direction, List<BakedQuad>> sides = new EnumMap<>(Direction.class);
+        List<BakedQuad> loose = new ArrayList<>();
+        for (Direction d : Direction.values()) sides.put(d, new ArrayList<>(frame.getQuads(null, d, rand)));
+        loose.addAll(frame.getQuads(null, null, rand));
+        Bounds all = new Bounds();
+        all.add(loose);
+        for (List<BakedQuad> q : sides.values()) all.add(q);
+        Bounds sight = null;
+        List<Family.Slot> slots = a.family().slots();
+        for (int i = 0; i < slots.size(); i++) {
+            String slot = slots.get(i).id();
+            Part p = a.part(slot);
+            if (p == null || feedOut && slot.equals("feed")) continue;
+            BakedModel m = PARTS.get(model(ComponentItem.model(p)));
+            double[] at = anchor(a, slot, p);
+            if (m == null || at == null) continue;
+            Transformation t = new Transformation(new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f));
+            var move = QuadTransformers.applying(t);
+            int base = TINT + 3 * i;
+            Bounds own = new Bounds();
+            for (Direction d : Direction.values()) {
+                List<BakedQuad> q = retint(move.process(m.getQuads(null, d, rand)), base);
+                own.add(q);
+                sides.get(d).addAll(q);
+            }
+            List<BakedQuad> q = retint(move.process(m.getQuads(null, null, rand)), base);
+            own.add(q);
+            loose.addAll(q);
+            all.add(own);
+            if (slot.equals("sight")) sight = own;
+        }
+        var profile = AssemblyCompiler.compile(a);
+        // held at the grip (a hand's breadth below its anchor); sighted down the sight's line, or the receiver's top
+        String fam = a.family().id();
+        double[] grip = LayoutData.ANCHORS.getOrDefault(fam.equals("lockwork") ? "lockwork|" + a.mount().id() + "|grip" : fam + "|grip",
+                new double[]{-5, -1, 0});
+        double[] hold = {8 + grip[0], 8 + grip[1] - 1.2, 8};
+        double[] eye;
+        if (sight != null && !sight.empty()) {
+            boolean scope = a.part("sight").variant().startsWith("scope");
+            eye = new double[]{(sight.min[0] + sight.max[0]) / 2, scope ? (sight.min[1] + sight.max[1]) / 2 + 0.2 : sight.max[1] - 0.25, 8};
+        } else eye = new double[]{hold[0], all.max[1] + 0.4, 8};
+        return new GunModel(frame, sides, loose, all, hold, eye, profile.hands, a.size());
+    }
+
+    // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
+
+    private static final Map<String, BakedModel> RIGS = new HashMap<>();
+
+    /**
+     * A forged piece's rig parts (drive, reservoir, Enchant Seat), stood upright along the piece and placed on its own
+     * fitting anchors (core.assembly.FitAnchors), tinted as a frame's parts are. Null when none can be drawn.
+     */
+    @Nullable
+    public static BakedModel rig(Assembly a, String kind) {
+        String key = kind + "#" + a.encode();
+        BakedModel known = RIGS.get(key);
+        if (known != null || RIGS.containsKey(key)) return known;
+        Map<Direction, List<BakedQuad>> sides = new EnumMap<>(Direction.class);
+        for (Direction d : Direction.values()) sides.put(d, new ArrayList<>());
+        List<BakedQuad> loose = new ArrayList<>();
+        RandomSource rand = RandomSource.create(42);
+        List<Family.Slot> slots = a.family().slots();
+        BakedModel first = null;
+        for (int i = 0; i < slots.size(); i++) {
+            String slot = slots.get(i).id();
+            Part p = a.part(slot);
+            if (p == null || slot.equals("head")) continue;
+            BakedModel m = PARTS.get(model(ComponentItem.model(p)));
+            double[] at = rigAnchor(kind, slot);
+            if (m == null || at == null) continue;
+            if (first == null) first = m;
+            // parts are modelled lying along x; a forged piece stands along y
+            Matrix4f mat = new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f)
+                    .rotateZ((float) Math.toRadians(90)).scale(0.8f).translate(-0.5f, -0.5f, -0.5f);
+            var move = QuadTransformers.applying(new Transformation(mat));
+            int base = TINT + 3 * i;
+            for (Direction d : Direction.values()) sides.get(d).addAll(retint(move.process(m.getQuads(null, d, rand)), base));
+            loose.addAll(retint(move.process(m.getQuads(null, null, rand)), base));
+        }
+        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
+        if (RIGS.size() > 512) RIGS.clear();
+        RIGS.put(key, out);
+        return out;
+    }
+
+    /** Where a rig part sits on a forged kind: a drive at the guard or haft, a seat on the haft, a reservoir by the grip. */
+    @Nullable
+    static double[] rigAnchor(String kind, String slot) {
+        double[] a = switch (slot) {
+            case "drive" -> first(kind, "guard", "haft", "wrap");
+            case "seat" -> first(kind, "haft", "wrap", "grip");
+            case "reservoir" -> first(kind, "grip", "wrap", "haft");
+            default -> null;
+        };
+        if (a == null) return null;
+        double[] out = a.clone();
+        if (slot.equals("reservoir")) out[2] += 1.6; // hung on the side, clear of the hand
+        if (slot.equals("seat")) out[1] += 2.5;
+        return out;
+    }
+
+    private static double[] first(String kind, String... slots) {
+        for (String s : slots) {
+            double[] a = com.jams.relicforge.core.assembly.FitAnchors.of(kind, s);
+            if (a != null) return a;
+        }
+        return null;
+    }
+
+    private static List<BakedQuad> retint(List<BakedQuad> in, int base) {
+        List<BakedQuad> out = new ArrayList<>(in.size());
+        for (BakedQuad q : in) {
+            int t = q.getTintIndex();
+            out.add(t < 0 || t > 2 ? q : new BakedQuad(q.getVertices(), base + t, q.getDirection(), q.getSprite(), q.isShade()));
+        }
+        return out;
+    }
+
+    /** A model's extent, in model pixels. */
+    static final class Bounds {
+        final double[] min = {1e9, 1e9, 1e9}, max = {-1e9, -1e9, -1e9};
+
+        void add(List<BakedQuad> quads) {
+            for (BakedQuad q : quads) {
+                int[] v = q.getVertices();
+                int stride = v.length / 4;
+                for (int k = 0; k < 4; k++) {
+                    for (int c = 0; c < 3; c++) {
+                        double x = Float.intBitsToFloat(v[k * stride + c]) * 16;
+                        min[c] = Math.min(min[c], x);
+                        max[c] = Math.max(max[c], x);
+                    }
+                }
+            }
+        }
+
+        void add(Bounds b) {
+            for (int c = 0; c < 3; c++) {
+                min[c] = Math.min(min[c], b.min[c]);
+                max[c] = Math.max(max[c], b.max[c]);
+            }
+        }
+
+        boolean empty() {
+            return min[0] > max[0];
+        }
+
+        double[] centre() {
+            return new double[]{(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2};
+        }
+    }
+
+    // --- tints ---------------------------------------------------------------------------------------------
+
+    private static final Map<String, int[]> TINTS = new HashMap<>();
+    private static final Map<String, boolean[]> HOT = new HashMap<>();
+
+    /** A part's tint ({@link #TINT} + 3 * slot + 0 metal / 1 trim / 2 dark), the barrel and muzzle reddening with heat. */
+    public static int tint(ItemStack stack, int tint) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null) return -1;
+        String enc = tag.getString(Frames.TAG);
+        int[] known = TINTS.get(enc);
+        if (known == null) {
+            Assembly a = Frames.assembly(stack);
+            if (a == null) a = Assembly.decode(enc); // a forged piece's rig (step 6)
+            if (a == null) return -1;
+            List<Family.Slot> slots = a.family().slots();
+            known = new int[slots.size() * 3];
+            for (int i = 0; i < slots.size(); i++) {
+                Part p = a.part(slots.get(i).id());
+                int metal = ComponentItem.tint(p == null ? "" : p.material());
+                known[3 * i] = metal;
+                known[3 * i + 1] = p != null && !p.runes().isEmpty() ? 0x9FE6F0 : 0xC8A060; // cut runes glow; else brass trim
+                known[3 * i + 2] = shade(metal, 0.62);
+            }
+            boolean[] hot = new boolean[slots.size()];
+            for (int i = 0; i < slots.size(); i++) {
+                var kind = slots.get(i).kind();
+                hot[i] = kind == com.jams.relicforge.core.assembly.PartKind.BARREL || kind == com.jams.relicforge.core.assembly.PartKind.MUZZLE
+                        || kind == com.jams.relicforge.core.assembly.PartKind.NOZZLE;
+            }
+            if (TINTS.size() > 512) {
+                TINTS.clear();
+                HOT.clear();
+            }
+            TINTS.put(enc, known);
+            HOT.put(enc, hot);
+        }
+        int k = tint - TINT;
+        if (k < 0 || k >= known.length) return -1;
+        int c = known[k];
+        int slot = k / 3;
+        // heat shows on the barrel and muzzle (or a sprayer's nozzle), never in words
+        boolean[] hot = HOT.get(enc);
+        if (hot != null && slot < hot.length && hot[slot]) {
+            ClientLevel level = Minecraft.getInstance().level;
+            if (level != null && tag.contains(com.jams.relicforge.gun.GunService.STATE)) {
+                GunState s = com.jams.relicforge.gun.GunService.state(stack);
+                double h = Math.min(1, s.heat(level.getGameTime(), AssemblyCompiler.COOL));
+                if (h > 0.05) c = mix(c, 0xFF5A1E, Math.pow(h, 1.4) * 0.75);
+            }
+        }
+        return c;
+    }
+
+    private static int shade(int rgb, double f) {
+        return ((int) ((rgb >> 16 & 255) * f) << 16) | ((int) ((rgb >> 8 & 255) * f) << 8) | (int) ((rgb & 255) * f);
+    }
+
+    private static int mix(int a, int b, double t) {
+        int r = (int) ((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t);
+        int g = (int) ((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t);
+        int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
+    // --- the models --------------------------------------------------------------------------------------------
+
+    /** The frame's item model, drawing a built frame from its parts. */
+    private static final class Wrapped extends BakedModelWrapper<BakedModel> {
+        private final ItemOverrides overrides;
+
+        Wrapped(BakedModel original) {
+            super(original);
+            this.overrides = new ItemOverrides() {
+                @Nullable
+                @Override
+                public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
+                    GunModel g = of(stack);
+                    return g != null ? g : original;
+                }
+            };
+        }
+
+        @Override
+        public ItemOverrides getOverrides() {
+            return overrides;
+        }
+    }
+
+    /** A gun put together: its quads, its bounds, where it's held and where it's sighted, and how it's carried. */
+    public static final class GunModel extends BakedModelWrapper<BakedModel> {
+        private final Map<Direction, List<BakedQuad>> sides;
+        private final List<BakedQuad> loose;
+        public final Bounds bounds;
+        /** Model pixels: the hand's grip, and the eye's line down the sight. */
+        public final double[] hold, eye;
+        public final Hands hands;
+        public final FrameSize size;
+
+        GunModel(BakedModel frame, Map<Direction, List<BakedQuad>> sides, List<BakedQuad> loose, Bounds bounds, double[] hold, double[] eye,
+                 Hands hands, FrameSize size) {
+            super(frame);
+            this.sides = sides;
+            this.loose = List.copyOf(loose);
+            this.bounds = bounds;
+            this.hold = hold;
+            this.eye = eye;
+            this.hands = hands;
+            this.size = size;
+        }
+
+        /** Blocks per model pixel in the hand. */
+        public double scale() {
+            return size == FrameSize.COMPACT ? 0.62 / 16 : size == FrameSize.HEAVY ? 0.5 / 16 : 0.55 / 16;
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return side == null ? loose : sides.getOrDefault(side, List.of());
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
+                                        @Nullable RenderType type) {
+            return getQuads(state, side, rand);
+        }
+
+        @Override
+        public ItemOverrides getOverrides() {
+            return ItemOverrides.EMPTY;
+        }
+
+        @Override
+        public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+            return List.of(this);
+        }
+
+        @Override
+        public List<RenderType> getRenderTypes(ItemStack stack, boolean fabulous) {
+            return originalModel.getRenderTypes(stack, fabulous);
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
+            return originalModel.getRenderTypes(state, rand, data);
+        }
+
+        @Override
+        public boolean isGui3d() {
+            return true;
+        }
+
+        @Override
+        public boolean usesBlockLight() {
+            return true;
+        }
+
+        /**
+         * The item renderer then moves the model by half a block and draws it; this puts the point that should sit at the
+         * origin there: the grip in a hand, the middle elsewhere, fitted to the slot in an inventory.
+         */
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext ctx, PoseStack ps, boolean leftHand) {
+            switch (ctx) {
+                case FIRST_PERSON_RIGHT_HAND, FIRST_PERSON_LEFT_HAND -> {
+                    ps.mulPose(Axis.YP.rotationDegrees(90)); // the muzzle away from the eye
+                    at(ps, scale(), hold);
+                }
+                case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
+                    ps.translate(0, hands == Hands.HIP ? -0.02 : 0.02, -0.02);
+                    ps.mulPose(Axis.YP.rotationDegrees(-90)); // the muzzle down the arm
+                    at(ps, scale(), hold);
+                }
+                case GUI -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(30)).rotateY((float) Math.toRadians(-20)), 0.95);
+                case FIXED -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(0)), 0.9);
+                case GROUND -> fit(ps, new Matrix4f(), 0.5);
+                default -> fit(ps, new Matrix4f(), 0.6);
+            }
+            return this;
+        }
+
+        /** Scales by {@code s} blocks a pixel with {@code p} (model pixels) at the origin. */
+        private static void at(PoseStack ps, double s, double[] p) {
+            ps.scale((float) (s * 16), (float) (s * 16), (float) (s * 16));
+            ps.translate(0.5 - p[0] / 16, 0.5 - p[1] / 16, 0.5 - p[2] / 16);
+        }
+
+        /** Turned by {@code rot}, sized so its turned extent is {@code size} blocks across, centred. */
+        private void fit(PoseStack ps, Matrix4f rot, double size) {
+            double[] c = bounds.centre();
+            double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+            for (int i = 0; i < 8; i++) {
+                Vector4f v = new Vector4f((float) ((i & 1) == 0 ? bounds.min[0] : bounds.max[0]) - (float) c[0],
+                        (float) ((i & 2) == 0 ? bounds.min[1] : bounds.max[1]) - (float) c[1],
+                        (float) ((i & 4) == 0 ? bounds.min[2] : bounds.max[2]) - (float) c[2], 1).mul(rot);
+                x0 = Math.min(x0, v.x);
+                x1 = Math.max(x1, v.x);
+                y0 = Math.min(y0, v.y);
+                y1 = Math.max(y1, v.y);
+            }
+            double ext = Math.max(1e-3, Math.max(x1 - x0, y1 - y0)) / 16;
+            ps.mulPoseMatrix(rot);
+            float s = (float) (size / ext);
+            ps.scale(s, s, s);
+            ps.translate(0.5 - c[0] / 16, 0.5 - c[1] / 16, 0.5 - c[2] / 16);
+        }
+    }
+}

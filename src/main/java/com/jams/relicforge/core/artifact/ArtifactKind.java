@@ -49,7 +49,9 @@ public enum ArtifactKind {
      * Assemblies step 4: the Lockwork frame, a firearm's receiver in three sizes (its base: compact, standard, heavy).
      * The gun it becomes comes from the parts seated on it at the Assembly Bench (core.assembly).
      */
-    LOCKWORK(ArtifactCategory.FRAME, "mainhand");
+    LOCKWORK(ArtifactCategory.FRAME, "mainhand"),
+    /** Assemblies step 5: the Bellows frame, a sprayer's body: a tank, a pump and a nozzle make it a flamethrower or a mister. */
+    BELLOWS(ArtifactCategory.FRAME, "mainhand");
 
     public final ArtifactCategory category;
     public final String slot;
