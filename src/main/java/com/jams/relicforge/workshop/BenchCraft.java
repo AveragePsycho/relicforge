@@ -42,7 +42,7 @@ public final class BenchCraft {
 
     /** {@code rig}: the bench as built when the game opened (expandable stations, E8), so the replay plays the same bench. */
     private record Pending(BlockPos pos, Stage stage, String material, long seed, int level, double window, long openedAt,
-                           com.jams.relicforge.core.workshop.Rig rig) {}
+                           com.jams.relicforge.core.workshop.Rig rig, com.jams.relicforge.core.assembly.Makes make) {}
 
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
 
@@ -79,21 +79,39 @@ public final class BenchCraft {
      */
     public static boolean use(ServerPlayer player, BlockPos pos, Station station) {
         ItemStack held = player.getMainHandItem();
-        String material = station == Station.JEWELLERS_BENCH ? gem(held) : station == Station.WIRE_BENCH ? metal(held) : null;
+        String material = material(station, held);
         if (material == null) return false;
         PENDING.remove(player.getUUID());
+        // Assemblies (Q16-Q18 A): what to make first: the fitting in a shape, or a component (a sight here, a pump or
+        // drive there). The gem or ingot is taken only once the game opens.
+        Components.choose(player, station, List.of(station == Station.JEWELLERS_BENCH
+                        ? com.jams.relicforge.core.workshop.FittingSlot.GEM : com.jams.relicforge.core.workshop.FittingSlot.INLAY),
+                make -> {
+                    ItemStack now = player.getMainHandItem();
+                    if (!Components.near(player, pos) || !material.equals(material(station, now))) return;
+                    open(player, pos, station, now, material, make);
+                });
+        return true;
+    }
+
+    @Nullable
+    private static String material(Station station, ItemStack held) {
+        return station == Station.JEWELLERS_BENCH ? gem(held) : station == Station.WIRE_BENCH ? metal(held) : null;
+    }
+
+    private static void open(ServerPlayer player, BlockPos pos, Station station, ItemStack held, String material,
+                             com.jams.relicforge.core.assembly.Makes make) {
         int level = Math.max(1, Stations.level(player.level(), pos));
         double window = StationLevel.window(level);
         Stage stage = station == Station.JEWELLERS_BENCH ? Stage.FACET : Stage.DRAW;
         long seed = new SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getLeastSignificantBits())).nextLong();
         if (!player.isCreative()) held.shrink(1);
         com.jams.relicforge.core.workshop.Rig rig = Stations.rig(player.level(), pos);
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, material, seed, level, window, player.level().getGameTime(), rig));
-        List<String> options = List.of(stage == Stage.FACET ? GEM : WIRE, String.valueOf(level), material);
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, material, seed, level, window, player.level().getGameTime(), rig, make));
+        List<String> options = List.of(stage == Stage.FACET ? GEM : WIRE, String.valueOf(level), material, make.encode());
         List<List<StageOpenPacket.Choice>> choices = stage == Stage.FACET ? List.of(gemFaces(material)) : List.of();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, false, window, seed, 0,
                 List.of(), options, choices, 0, 0, 0, List.of(), List.of(), false, "none", rig.station().isEmpty() ? "" : rig.encode()));
-        return true;
     }
 
     /** A gem's faces as the facet screen takes them: plain faces, none to recut. */
@@ -133,8 +151,18 @@ public final class BenchCraft {
         }
         if (msg.disaster() || msg.skip()) score = msg.skip() ? 0.42 : 0;
         ServerLevel level = player.serverLevel();
+        String maker = player.getGameProfile().getName();
+        if (p.make != null && p.make.isPart()) {
+            // a component: one, whatever the bench's run (a sight from the gem, a pump or drive from the drawn wire)
+            ItemStack made = Components.made(p.make, kind.equals(GEM) ? BenchFittings.gemItem(p.material) : BenchFittings.metalItem(p.material),
+                    score, p.level, maker);
+            if (!player.getInventory().add(made)) player.drop(made, false);
+            level.playSound(null, p.pos, kind.equals(GEM) ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
+            return true;
+        }
+        String shape = p.make == null ? "" : p.make.shape();
         for (int i = 0; i < spools; i++) {
-            ItemStack made = kind.equals(GEM) ? BenchFittings.gem(p.material, score) : BenchFittings.wire(p.material, score, dies);
+            ItemStack made = kind.equals(GEM) ? BenchFittings.gem(p.material, score, shape, maker) : BenchFittings.wire(p.material, score, dies, shape, maker);
             if (made.isEmpty()) return true;
             if (!player.getInventory().add(made)) player.drop(made, false);
         }

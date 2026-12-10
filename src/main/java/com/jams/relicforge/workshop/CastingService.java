@@ -260,6 +260,8 @@ public final class CastingService {
             Kilns.castOut(player, table, false);
             return;
         }
+        // Assemblies: a component mold casts a part (or shot) of the kiln's metal, no game.
+        if (mold.getItem() instanceof com.jams.relicforge.item.PartMoldItem && Components.castOut(player, table, mold)) return;
         String lean = com.jams.relicforge.item.MatrixItem.lean(mold);
         if (lean != null) {
             openRelic(player, table, lean);

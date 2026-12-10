@@ -101,6 +101,7 @@ public final class Patterns {
         for (ArtifactKind k : ArtifactKind.values()) patterns.add(k.id());
         for (String a : ALWAYS) if (!patterns.contains(a)) patterns.add(a);
         for (String l : bench.learned()) if (!patterns.contains(l)) patterns.add(l);
+        patterns.addAll(Components.patterns()); // Assemblies: component molds, always known
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BenchOpenPacket(pos, patterns, carried(player)));
     }
 
@@ -108,7 +109,7 @@ public final class Patterns {
     public static void press(ServerPlayer player, BlockPos pos, String id) {
         ServerLevel level = player.serverLevel();
         if (player.distanceToSqr(Vec3.atCenterOf(pos)) > REACH_SQR || !(level.getBlockEntity(pos) instanceof PatternBenchBlockEntity bench)) return;
-        ItemStack made = make(player, bench, id);
+        ItemStack made = id.startsWith(Components.PREFIX) ? Components.press(player, pos, id) : make(player, bench, id);
         if (made == null || made.isEmpty()) return;
         if (!clay(player)) return;
         pressed(player, pos, made);

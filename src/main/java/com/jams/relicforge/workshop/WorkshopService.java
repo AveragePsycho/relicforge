@@ -258,6 +258,8 @@ public final class WorkshopService {
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         // Forging rework step 4: a gem cut at the Jeweller's Bench, an ingot drawn at the Wire Bench (no workpiece).
         if (hand == null && BenchCraft.use(player, pos, station)) return;
+        // Assemblies: runes cut into components, Enchant Seats cut and filled, at the Inlay Bench.
+        if (hand == null && station == Station.INLAY_BENCH && ComponentRunes.use(player, pos)) return;
         // rf750: a sacrifice laid on the Soul Font, or taken back.
         if (station == Station.SOUL_FONT && hand == null && SoulFont.tend(player, pos)) return;
         // rf753: the fitting stations and the Fitter's Bench.
@@ -763,6 +765,7 @@ public final class WorkshopService {
             return;
         }
         if (BenchCraft.result(player, msg)) return;
+        if (ComponentRunes.result(player, msg)) return;
         if (com.jams.relicforge.alchemy.LabService.altarResult(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -1050,6 +1053,7 @@ public final class WorkshopService {
             return;
         }
         if (BenchCraft.leave(player, msg)) return;
+        if (ComponentRunes.leave(player, msg)) return;
         if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -1464,6 +1468,7 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         PENDING.remove(player);
         LAST_FX.remove(player);
         FittingService.forget(player);
+        ComponentRunes.forget(player);
     }
 
     // --- helpers --------------------------------------------------------------------------------

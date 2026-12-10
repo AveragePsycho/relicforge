@@ -95,11 +95,17 @@ public final class FittingService {
             WorkshopService.refuseShared(player, Component.translatable("workshop.relicforge.fit.no_thread"));
             return true;
         }
-        open(player, pos, station, hand);
+        // Assemblies (Q16-Q18 A): the smith picks what to make first: a fitting and its shape, or a component, its
+        // variant and its mount. The game is the one for that shape of work.
+        final InteractionHand h = hand;
+        Components.choose(player, station, makes(station), make -> {
+            if (!Components.near(player, pos) || !blank(station, player.getItemInHand(h))) return;
+            open(player, pos, station, h, make);
+        });
         return true;
     }
 
-    private static void open(ServerPlayer player, BlockPos pos, Station station, InteractionHand hand) {
+    private static void open(ServerPlayer player, BlockPos pos, Station station, InteractionHand hand, com.jams.relicforge.core.assembly.Makes make) {
         ServerLevel level = player.serverLevel();
         int lvl = Math.max(1, Stations.level(level, pos));
         double window = StationLevel.window(lvl);
@@ -130,7 +136,7 @@ public final class FittingService {
         options.add(station.id());
         options.add(String.valueOf(lvl));
         options.add(material);
-        for (FittingSlot s : makes(station)) options.add(s.id());
+        options.add(make.encode());
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, Stage.FIT, hand == InteractionHand.OFF_HAND,
                 window, seed, 0, List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false,
                 "none", rig.station().isEmpty() ? "" : rig.encode()));
@@ -141,8 +147,9 @@ public final class FittingService {
         if (j == null || !j.pos.equals(msg.pos())) return;
         PENDING.remove(player.getUUID());
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
-        FittingSlot slot = FittingSlot.byId(msg.lean());
-        if (slot == null || !makes(j.station).contains(slot)) return;
+        com.jams.relicforge.core.assembly.Makes make = com.jams.relicforge.core.assembly.Makes.decode(msg.lean());
+        if (make == null || !make.madeAt(j.station.id(), makes(j.station))) return;
+        FittingSlot slot = make.game(); // the game's part: the fitting itself, or the shape of work a component turns like
         ItemStack blank = player.getItemInHand(j.hand);
         var id = ForgeRegistries.ITEMS.getKey(blank.getItem());
         if (!blank(j.station, blank) || id == null || !id.toString().equals(j.material)) return;
@@ -175,7 +182,9 @@ public final class FittingService {
             blank.shrink(1);
             if (j.station == Station.STITCHING_FRAME) take(player, Items.STRING);
         }
-        ItemStack made = FittingItem.create(new Fitting(slot, j.material, "", quality));
+        String maker = player.getGameProfile().getName();
+        ItemStack made = make.isPart() ? Components.made(make, j.material, quality, j.level, maker)
+                : FittingItem.create(new Fitting(slot, j.material, "", quality, make.shape(), maker));
         if (!player.getInventory().add(made)) player.drop(made, false);
         Vec3 c = Vec3.atCenterOf(j.pos);
         level.playSound(null, j.pos, j.station == Station.LATHE ? SoundEvents.AXE_STRIP : SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.8f, 1.1f);

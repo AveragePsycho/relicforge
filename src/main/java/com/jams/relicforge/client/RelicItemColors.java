@@ -28,6 +28,14 @@ public final class RelicItemColors {
 
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
+        // Assemblies step 2: a component's metal parts take its material's colour; lenses and coils glow cyan.
+        event.register((stack, tint) -> {
+            var p = com.jams.relicforge.item.ComponentItem.read(stack);
+            if (tint == 1) return p != null && p.kind() == com.jams.relicforge.core.assembly.PartKind.FEED ? 0x5FA8FF : 0x9FE6F0;
+            return tint == 0 || tint == 2 ? com.jams.relicforge.item.ComponentItem.tint(p == null ? "" : p.material()) : -1;
+        }, ModItems.COMPONENT.get());
+        event.register((stack, tint) -> tint == 0 || tint == 2 ? com.jams.relicforge.item.ComponentItem.tint(com.jams.relicforge.item.CastShotItem.metal(stack)) : -1,
+                ModItems.CAST_SHOT.get());
         // A Heart Seed's seam (tone-down T3A): a Hive's light, before it knows which Hive it'll be.
         event.register((stack, tint) -> tint == 0 ? com.jams.relicforge.core.blight.Aspect.VOID.colour : -1,
                 com.jams.relicforge.registry.ModItems.HEART_SEED.get());

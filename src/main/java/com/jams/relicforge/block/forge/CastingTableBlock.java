@@ -49,6 +49,7 @@ public class CastingTableBlock extends HeldItemsBlock {
         // relic forging rework: a matrix sits there too; rf767: and an Exo Schematic, cast into its module.
         if (held.getItem() instanceof MoldItem || held.getItem() instanceof com.jams.relicforge.item.MatrixItem
                 || held.getItem() instanceof com.jams.relicforge.item.IngotMoldItem // rf772
+                || held.getItem() instanceof com.jams.relicforge.item.PartMoldItem // Assemblies
                 || com.jams.relicforge.workshop.HearthPlan.schematic(held)) {
             table.set(0, held.split(1));
             if (!mold.isEmpty() && !player.getInventory().add(mold)) player.drop(mold, false);

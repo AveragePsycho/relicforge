@@ -345,6 +345,13 @@ public final class ModItems {
             () -> new com.jams.relicforge.item.IngotMoldItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockItem> FAUCET = ITEMS.register("faucet", () -> new BlockItem(ModBlocks.FAUCET.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> OUTPUT_SPOUT = ITEMS.register("output_spout", () -> new BlockItem(ModBlocks.OUTPUT_SPOUT.get(), new Item.Properties()));
+    /** Assemblies step 2: a component (item.ComponentItem), a component mold, and cast shot. */
+    public static final RegistryObject<com.jams.relicforge.item.ComponentItem> COMPONENT = ITEMS.register("component",
+            () -> new com.jams.relicforge.item.ComponentItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<com.jams.relicforge.item.PartMoldItem> PART_MOLD = ITEMS.register("part_mold",
+            () -> new com.jams.relicforge.item.PartMoldItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<com.jams.relicforge.item.CastShotItem> CAST_SHOT = ITEMS.register("cast_shot",
+            () -> new com.jams.relicforge.item.CastShotItem(new Item.Properties().stacksTo(64)));
     /** rf753 (forging rework step 3): a fitting (item.FittingItem), and the fitting stations. */
     public static final RegistryObject<com.jams.relicforge.item.FittingItem> FITTING = ITEMS.register("fitting",
             () -> new com.jams.relicforge.item.FittingItem(new Item.Properties().stacksTo(1)));

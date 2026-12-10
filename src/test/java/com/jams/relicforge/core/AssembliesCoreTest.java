@@ -270,4 +270,30 @@ class AssembliesCoreTest {
         double benched = bench.apply(ArtifactKind.BLADE, nums, Map.of()).numbers().get("damage");
         assertTrue(benched < plain, "a bare tang costs a little");
     }
+
+    @Test
+    void makesRoundTripAndEveryMadePartHasAModel() {
+        for (String st : List.of("lathe", "stitching_frame", "wire_bench", "jewellers_bench")) {
+            for (com.jams.relicforge.core.assembly.Makes m : com.jams.relicforge.core.assembly.Makes.all(st, List.of(FittingSlot.GRIP))) {
+                assertEquals(m, com.jams.relicforge.core.assembly.Makes.decode(m.encode()), m.encode());
+                assertTrue(m.madeAt(st, List.of(FittingSlot.GRIP)), m.encode() + " at " + st);
+                if (!m.isPart()) continue;
+                String model = m.what() + "_" + m.shape() + "_" + m.mount().id();
+                assertTrue(com.jams.relicforge.core.assembly.LayoutData.MODELS.contains(model), "no model for " + model);
+            }
+        }
+        // old clients send a bare slot id
+        assertEquals(FittingSlot.HAFT, com.jams.relicforge.core.assembly.Makes.decode("haft").slot());
+        // a mount a variant doesn't come in is refused
+        assertNull(com.jams.relicforge.core.assembly.Makes.decode("part:barrel:long:light"));
+        assertNull(com.jams.relicforge.core.assembly.Makes.decode("part:pump:hand:heavy"));
+        // every variant of every part kind but the frame's own has a model in each mount it is made in
+        for (PartKind k : PartKind.values()) {
+            if (k == PartKind.HEAD) continue;
+            for (PartKind.Variant v : k.variants())
+                for (Mount mt : com.jams.relicforge.core.assembly.Makes.mounts(k, v.id()))
+                    assertTrue(com.jams.relicforge.core.assembly.LayoutData.MODELS.contains(k.id() + "_" + v.id() + "_" + mt.id()),
+                            "no model for " + k.id() + " " + v.id() + " " + mt.id());
+        }
+    }
 }

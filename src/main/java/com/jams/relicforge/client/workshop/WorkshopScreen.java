@@ -262,6 +262,8 @@ public abstract class WorkshopScreen extends MinigameScreen {
     @Override
     protected boolean holding(net.minecraft.world.item.ItemStack inHand) {
         if (open.practice()) return true;
+        // Assemblies: a rune cut into a component at the Inlay Bench keeps the component in hand.
+        if (open.options().contains(com.jams.relicforge.workshop.ComponentRunes.TAG)) return inHand.getItem() instanceof com.jams.relicforge.item.ComponentItem;
         // The Lathe and the Stitching Frame turn a plain blank (planks, a log, leather...), not a workpiece: it has to stay
         // in hand, as the server takes it when the game is done (FittingService puts its id at options[3]).
         if (open.stage() == Stage.FIT) {

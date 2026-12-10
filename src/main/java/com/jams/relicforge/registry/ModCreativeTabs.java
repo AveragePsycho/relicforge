@@ -84,6 +84,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.KILN_DUCT.get());
                 output.accept(ModItems.CASTING_BASIN.get());
                 output.accept(ModItems.INGOT_MOLD.get());
+                output.accept(com.jams.relicforge.item.PartMoldItem.create(com.jams.relicforge.item.PartMoldItem.SHOT, 0));
                 output.accept(ModItems.ANVIL_BED.get());
                 output.accept(ModItems.AXLE_FRAME.get());
                 output.accept(ModItems.PLANISHING_FLOOR.get());

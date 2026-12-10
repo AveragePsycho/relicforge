@@ -34,9 +34,28 @@ public class PatternBenchScreen extends Screen {
         Minecraft.getInstance().setScreen(new PatternBenchScreen(p));
     }
 
+    /** Assemblies: the component kind whose molds are shown ("barrel"), or null for the top list. */
+    private String group;
+
     @Override
     protected void init() {
-        List<String> patterns = open.patterns();
+        List<String> patterns = new java.util.ArrayList<>();
+        java.util.LinkedHashSet<String> kinds = new java.util.LinkedHashSet<>();
+        String prefix = com.jams.relicforge.workshop.Components.PREFIX;
+        for (String id : open.patterns()) {
+            if (!id.startsWith(prefix)) {
+                if (group == null) patterns.add(id);
+                continue;
+            }
+            String tail = id.substring(prefix.length());
+            String kind = tail.contains(":") ? tail.substring(0, tail.indexOf(':')) : tail;
+            if (group == null) {
+                if (kinds.add(kind)) patterns.add(">" + kind);
+            } else if (kind.equals(group)) {
+                patterns.add(id);
+            }
+        }
+        if (group != null) patterns.add("<");
         int cols = 4, bw = 68, bh = 16, gap = 3;
         int rows = (patterns.size() + cols - 1) / cols;
         panelH = Math.min(height - 8, 40 + rows * (bh + gap) + 10);
@@ -44,12 +63,36 @@ public class PatternBenchScreen extends Screen {
         py = Math.max(4, (height - panelH) / 2);
         for (int i = 0; i < patterns.size(); i++) {
             String id = patterns.get(i);
-            ArtifactKind k = ArtifactKind.byId(id);
-            Component label = k != null ? Component.translatable("artifact.relicforge.kind." + id)
-                    : Component.translatableWithFallback("pattern.relicforge." + id.replace(':', '.'), id);
             int bx = px + 10 + (i % cols) * (bw + gap), by = py + 34 + (i / cols) * (bh + gap);
-            addRenderableWidget(new FitButton(bx, by, bw, bh, label, b -> press(id)));
+            if (id.equals("<")) {
+                addRenderableWidget(new FitButton(bx, by, bw, bh, Component.translatable("screen.relicforge.bench.back"), b -> regroup(null)));
+            } else if (id.startsWith(">")) {
+                String kind = id.substring(1);
+                Component label = kind.equals(com.jams.relicforge.item.PartMoldItem.SHOT)
+                        ? Component.translatable("item.relicforge.part_mold.shot")
+                        : Component.translatable("screen.relicforge.bench.molds", Component.translatable("assembly.relicforge.kind." + kind));
+                addRenderableWidget(new FitButton(bx, by, bw, bh, label,
+                        b -> { if (kind.equals(com.jams.relicforge.item.PartMoldItem.SHOT)) press(id.replace(">", prefix)); else regroup(kind); }));
+            } else if (id.startsWith(prefix)) {
+                String[] t = id.substring(prefix.length()).split(":");
+                Component label = t.length < 3 ? Component.literal(id)
+                        : Component.translatable("screen.relicforge.bench.part",
+                                Component.translatable("assembly.relicforge.variant." + t[0] + "." + t[1]),
+                                Component.translatable("tooltip.relicforge.component.mount." + t[2]));
+                addRenderableWidget(new FitButton(bx, by, bw, bh, label, b -> press(id)));
+            } else {
+                ArtifactKind k = ArtifactKind.byId(id);
+                Component label = k != null ? Component.translatable("artifact.relicforge.kind." + id)
+                        : Component.translatableWithFallback("pattern.relicforge." + id.replace(':', '.'), id);
+                addRenderableWidget(new FitButton(bx, by, bw, bh, label, b -> press(id)));
+            }
         }
+    }
+
+    private void regroup(String kind) {
+        group = kind;
+        clearWidgets();
+        init();
     }
 
     private void press(String id) {

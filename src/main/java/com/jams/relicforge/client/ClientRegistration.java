@@ -303,6 +303,10 @@ public final class ClientRegistration {
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "angle"),
                     new net.minecraft.client.renderer.item.CompassItemPropertyFunction(
                             (level, stack, entity) -> com.jams.relicforge.artifact.utility.DowsingCompass.target(stack)));
+            // Assemblies step 2: a component is drawn with its own part's model (models/item/component.json overrides).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.COMPONENT.get(),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "part"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.item.ComponentItem.modelIndex(stack));
             // Artifact bows draw back like vanilla's.
             var artifactBow = com.jams.relicforge.registry.ModItems.artifact(com.jams.relicforge.core.artifact.ArtifactKind.BOW);
             net.minecraft.client.renderer.item.ItemProperties.register(artifactBow, new net.minecraft.resources.ResourceLocation("pull"),

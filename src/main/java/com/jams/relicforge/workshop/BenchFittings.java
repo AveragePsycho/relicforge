@@ -21,7 +21,12 @@ public final class BenchFittings {
 
     /** A cut gem: a GEM for gear, a relic's lens at the Fitter's Bench (RelicFittings.as). Its stone gives its element. */
     public static ItemStack gem(String material, double quality) {
-        return FittingItem.create(new Fitting(FittingSlot.GEM, gemItem(material), element(material), quality));
+        return gem(material, quality, "", "");
+    }
+
+    /** The same cut in a shape (Assemblies Q17 A), signed by its maker. */
+    public static ItemStack gem(String material, double quality, String shape, String maker) {
+        return FittingItem.create(new Fitting(FittingSlot.GEM, gemItem(material), element(material), quality, shape, maker));
     }
 
     /**
@@ -29,8 +34,13 @@ public final class BenchFittings {
      * holds more. Expandable stations (E8): the dies are the bench's draw plates; a long run gives more spools (BenchCraft).
      */
     public static ItemStack wire(String material, double quality, int dies) {
+        return wire(material, quality, dies, "", "");
+    }
+
+    /** The same drawn and laid in a shape (Assemblies Q17 A), signed by its maker. */
+    public static ItemStack wire(String material, double quality, int dies, String shape, String maker) {
         double gauge = Math.min(1, 0.8 + 0.04 * dies);
-        return FittingItem.create(new Fitting(FittingSlot.INLAY, metalItem(material), "", quality * gauge));
+        return FittingItem.create(new Fitting(FittingSlot.INLAY, metalItem(material), "", quality * gauge, shape, maker));
     }
 
     /** The element a gem carries into its setting. */

@@ -119,7 +119,7 @@ public class WireScreen extends WorkshopScreen {
 
     private void finish() {
         if (finished()) return;
-        send(false, game.score(), 0, "", List.of(), List.of(), 0, List.of(), game.encode(), Component.translatable("screen.relicforge.workshop.result",
+        send(false, game.score(), 0, open.options().size() > 3 ? open.options().get(3) : "", List.of(), List.of(), 0, List.of(), game.encode(), Component.translatable("screen.relicforge.workshop.result",
                 Component.translatable("workshop.relicforge.measure.draw"), Math.round(game.score() * 100) + "%"), game.report());
     }
 
