@@ -4,20 +4,9 @@
 # The pictures are kept as the "booth-shots" artifact; the next run compares against them.
 name: Photo booth
 
-# Only pushes that can change a picture: code, models, textures, sounds and other assets (not lang text or docs).
 on:
   push:
     branches: [master]
-    paths:
-      - 'src/**'
-      - '!src/main/resources/assets/relicforge/lang/**'
-      - '!**/*.md'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - 'gradle/**'
-      - 'tools/photo_booth/**'
-      - '.github/workflows/photo-booth.yml'
   workflow_dispatch:
 
 # Runs queue rather than cancel: other threads push to master often, and a cancelled booth never makes a baseline.
