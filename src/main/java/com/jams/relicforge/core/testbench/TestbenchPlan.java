@@ -119,13 +119,48 @@ public final class TestbenchPlan {
         List<Piece> out = new ArrayList<>();
         for (String s : StationViewer.STATIONS) {
             if (s.equals("relic_forge")) continue; // the foundry is the kiln, with its pour
-            StationViewer.Example ex = StationViewer.example(s, 2);
+            StationViewer.Example ex = onTheDais(StationViewer.example(s, 2));
             Piece p = new Piece(s, false);
             example(p, ex, s, ex.rig().level());
             if (s.equals("resonance_altar")) standingStones(p);
             out.add(p);
         }
         return out;
+    }
+
+    /**
+     * A station that stands on a tall body (the Soul Font on its three-step dais) keeps its room parts on the floor two
+     * blocks off in the guide's example. In the open a room part only counts within {@link StationBody#OPEN_RISE} of the
+     * core's layer, so there they don't count: here they stand on the dais's steps instead, touching it.
+     */
+    static StationViewer.Example onTheDais(StationViewer.Example ex) {
+        StationBody.Spec spec = StationBody.of(ex.station());
+        if (spec == null || !spec.under()) return ex;
+        StationViewer.Block core = null;
+        Set<Long> taken = new java.util.HashSet<>();
+        List<StationViewer.Block> body = new ArrayList<>();
+        for (StationViewer.Block b : ex.blocks()) {
+            taken.add(pos(b.x(), b.y(), b.z()));
+            if (b.line().isEmpty()) core = b;
+            if (b.line().equals("body")) body.add(b);
+        }
+        if (core == null) return ex;
+        final StationViewer.Block c = core;
+        // Spots on the steps: on top of a body block, free, nearest the core first and highest first.
+        List<int[]> spots = new ArrayList<>();
+        for (StationViewer.Block b : body) if (!taken.contains(pos(b.x(), b.y() + 1, b.z()))) spots.add(new int[]{b.x(), b.y() + 1, b.z()});
+        spots.sort(java.util.Comparator.<int[]>comparingInt(q -> -q[1]).thenComparingInt(q -> Math.abs(q[0] - c.x()) + Math.abs(q[2] - c.z())));
+        List<StationViewer.Block> out = new ArrayList<>();
+        int next = 0;
+        for (StationViewer.Block b : ex.blocks()) {
+            StationBody.Part part = spec.part(b.line());
+            boolean low = part != null && part.room() && Math.abs(b.y() - c.y()) > StationBody.OPEN_RISE;
+            if (low && next < spots.size()) {
+                int[] q = spots.get(next++);
+                out.add(new StationViewer.Block(q[0], q[1], q[2], b.colour(), b.height(), b.line()));
+            } else out.add(b);
+        }
+        return new StationViewer.Example(ex.station(), ex.grade(), ex.size(), out, ex.parts());
     }
 
     /** The Attunement Circle's standing stones: a ring four out from the altar, where nothing else stands. */
