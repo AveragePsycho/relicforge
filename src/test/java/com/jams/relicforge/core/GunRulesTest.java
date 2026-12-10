@@ -121,6 +121,23 @@ class GunRulesTest {
     }
 
     @Test
+    void swayIsBoundedAndNarrowsAimedAndCrouched() {
+        Profile p = build("semi", "box");
+        double hip = 0, aimed = 0, crouched = 0, moving = 0;
+        for (int t = 0; t < 2000; t += 7) {
+            hip = Math.max(hip, Math.abs(GunRules.sway(p, 42, t, false, false, false)[0]));
+            aimed = Math.max(aimed, Math.abs(GunRules.sway(p, 42, t, true, false, false)[0]));
+            crouched = Math.max(crouched, Math.abs(GunRules.sway(p, 42, t, true, false, true)[0]));
+            moving = Math.max(moving, Math.abs(GunRules.sway(p, 42, t, true, true, false)[0]));
+        }
+        assertTrue(aimed < hip, "aiming steadies the barrel");
+        assertTrue(crouched < aimed, "crouching steadies it more");
+        assertTrue(moving > aimed, "walking shakes it");
+        assertTrue(hip < 5, "never wild: " + hip);
+        assertTrue(aimed > 0.05, "aimed still drifts");
+    }
+
+    @Test
     void theStateTravelsOnTheStack() {
         GunState s = new GunState();
         s.rounds = 7;

@@ -292,6 +292,30 @@ public final class GunClient {
         player.yRotO = player.getYRot();
     }
 
+    // --- sway ---------------------------------------------------------------------------------------------
+
+    /**
+     * The held gun's drift now, degrees {yaw right, pitch down} (GunRules.sway, as the server fires along it), blended
+     * between the hip and aimed loops as the gun comes up so nothing jumps.
+     */
+    public static double[] sway(float pt) {
+        var mc = Minecraft.getInstance();
+        Profile p = held();
+        if (p == null || mc.player == null || mc.level == null) return new double[2];
+        double t = mc.level.getGameTime() + pt;
+        boolean moving = mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.003;
+        boolean crouched = mc.player.isCrouching();
+        double[] hip = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, false, moving, crouched);
+        double[] aim = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, true, moving, crouched);
+        float a = aim(pt);
+        return new double[]{hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
+    }
+
+    /** The world's field of view this frame, degrees. */
+    public static double fov() {
+        return worldFov;
+    }
+
     // --- where the muzzle is on screen ----------------------------------------------------------------------
 
     /** The world's field of view this frame (the hand is drawn at a fixed 70, so screen points need rescaling). */

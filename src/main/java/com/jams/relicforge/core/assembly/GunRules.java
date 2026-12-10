@@ -169,17 +169,37 @@ public final class GunRules {
     }
 
     /**
-     * The cone a shot leaves in, in degrees: the barrel's spread, tighter aimed (by how steady the build is), wider on
-     * the move, tighter crouched, and wider as the barrel heats.
+     * The cone a shot leaves in, in degrees (Jams 2026-12-10: little bloom; the miss comes from {@link #sway} instead): the
+     * barrel's spread, tight aimed, a little wider on the move or as the barrel heats.
      */
     public static double spread(Profile p, GunState s, long now, boolean aiming, boolean moving, boolean crouched) {
         double base = p.get("spread", 2);
-        double sway = p.get("sway", 1);
-        double d = base * (aiming ? 0.25 + 0.15 * sway : 1.0);
-        if (moving) d *= p.hands == Hands.HIP ? 1.4 : 1.6;
-        if (crouched) d *= 0.8;
-        d += 2.0 * Math.min(1, s.heat(now, p.get("cool", AssemblyCompiler.COOL)));
+        double d = base * (aiming ? 0.12 : 0.5);
+        if (moving) d *= p.hands == Hands.HIP ? 1.1 : 1.2;
+        if (crouched) d *= 0.9;
+        d += 0.8 * Math.min(1, s.heat(now, p.get("cool", AssemblyCompiler.COOL)));
         return d;
+    }
+
+    /**
+     * Where the barrel has drifted from the look, in degrees {yaw, pitch}, at {@code ticks} (game time, fractional on the
+     * client): a slow loop as the holder breathes, wider at the hip, on the move and for a loose build ("sway"), narrow
+     * aimed and crouched. Shots leave along it, and the held gun, the sights and a scope's picture show it, so it's read
+     * and corrected by eye (Insurgency: Sandstorm, per Jams) rather than rolled away as bloom. {@code seed} keeps two
+     * shooters out of step.
+     */
+    public static double[] sway(Profile p, long seed, double ticks, boolean aiming, boolean moving, boolean crouched) {
+        double a = p.get("sway", 1) * (aiming ? 0.45 : 1.6);
+        if (p.hands == Hands.ONE) a *= 1.3;
+        if (p.hands == Hands.HIP) a *= aiming ? 2.2 : 1.3;
+        if (moving) a *= 2.0;
+        if (crouched) a *= 0.6;
+        double ph = (seed % 1000) * 0.0137;
+        double t = ticks / 20.0 + ph;
+        double yaw = a * (0.7 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 2.3 + 1.0));
+        double pitch = a * 0.75 * (0.7 * Math.sin(t * 1.3 + 2.0) + 0.3 * Math.sin(t * 3.1 + ph));
+        if (moving) pitch += a * 0.25 * Math.sin(t * 9.0); // the step's bob
+        return new double[]{yaw, pitch};
     }
 
     /**

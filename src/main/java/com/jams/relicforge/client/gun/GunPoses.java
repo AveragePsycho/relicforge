@@ -1,7 +1,6 @@
 package com.jams.relicforge.client.gun;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.assembly.GunState;
 import com.jams.relicforge.core.assembly.Hands;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -10,6 +9,11 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -31,7 +35,8 @@ import org.joml.Vector4f;
  * it's built of. A Compact frame with no stock is held out in one hand; a stocked gun is shouldered with the off hand on
  * its foregrip or handguard; a Heavy frame is carried low at the hip. In first person both arms are drawn on the gun (the
  * grip hand on the grip, the off hand on {@link GunModels.GunModel#fore}), it sits close and large as a held gun does,
- * aiming brings the sight's line to the middle of the screen, a shot throws it back and up, and a reload dips it.
+ * aiming brings the sight's line to the middle of the screen, a shot throws it back and up, it drifts as held weight does (sway), and a reload
+ * rolls it over while the off hand swaps the magazine or feeds the tube.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class GunPoses {
@@ -155,10 +160,10 @@ public final class GunPoses {
         double hx = side * (g.hands == Hands.ONE ? 0.30 : g.hands == Hands.HIP ? 0.28 : 0.26);
         double hy = g.hands == Hands.HIP ? -0.36 : g.hands == Hands.ONE ? -0.28 : -0.27;
         double hz = g.hands == Hands.HIP ? -0.55 : g.hands == Hands.ONE ? -0.62 : -0.55;
-        // sighted: the eye a short way behind the rear sight (a scope closer, a reflex lens farther), the gun turned on
-        // the eye so the front post's top sits on the eye line
-        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.38 : 0.30;
-        float fix = g.post == null ? 0 : (float) -Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]);
+        // sighted (Jams 2026-12-10, second ADS shots): the eye on the rear sight's top edge and far enough behind it that
+        // the receiver and stock fall below the view; the gun turned on the eye only enough to put the post on the line
+        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.45 : 0.42;
+        float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.035, 0.035);
         if (g.hands == Hands.HIP) a *= 0.35; // a heavy frame is never brought to the eye, only raised a little
         Minecraft mc = Minecraft.getInstance();
         long now = mc.level == null ? 0 : mc.level.getGameTime();
@@ -170,22 +175,37 @@ public final class GunPoses {
         // a rack: a quick twist
         double racked = GunClient.since(player.getId(), 1, now) + pt;
         float twist = racked < 10 ? (float) Math.sin(racked / 10 * Math.PI) : 0;
-        // a reload: dipped and turned while the hands work
-        GunState st = com.jams.relicforge.gun.GunService.state(stack);
-        float dip = 0;
-        if (st.reloadAt > 0 && mc.level != null) {
-            double left = st.reloadAt - (now + pt);
-            double started = GunClient.since(player.getId(), 2, now) + pt;
-            dip = (float) Math.max(0, Math.min(1, Math.min(started / 5, left / 5)));
+        // a reload, in beats (GunModels.MAG_OUT/MAG_IN): the gun comes down off the eye and rolls over to show its well,
+        // bumps as the new feed seats, and a rack at the end
+        float r = GunModels.reloadProgress(stack, pt);
+        float tilt = 0, seat = 0, rack = 0;
+        if (r >= 0) {
+            a *= 1 - smooth(Math.min(r / 0.1f, (1 - r) / 0.1f));
+            tilt = smooth(Math.min(r / 0.15f, (1 - r) / 0.12f));
+            float d = (r - GunModels.MAG_IN) / 0.025f;
+            seat = (float) Math.exp(-d * d);
+            if (r > 0.8f && r < 0.95f) rack = (float) Math.sin((r - 0.8f) / 0.15f * Math.PI);
         }
-        ps.translate(Mth.lerp(a, hx, 0), Mth.lerp(a, hy, 0) - equip * 0.6, Mth.lerp(a, hz, -relief) + kickBack);
+        // sway (Insurgency-style drift, GunRules.sway): the whole gun turned about the eye. Shots go where it points, so
+        // its turn on screen is matched to the world's field of view (the hand is drawn at 70).
+        double[] sw = GunClient.sway(pt);
+        double k = Math.tan(Math.toRadians(35)) / Math.tan(Math.toRadians(Math.max(5, GunClient.fov()) / 2));
+        ps.mulPose(Axis.YP.rotationDegrees((float) (-sw[0] * k)));
+        ps.mulPose(Axis.XP.rotationDegrees((float) (-sw[1] * k)));
+        ps.translate(Mth.lerp(a, hx, 0) - side * 0.07 * tilt, Mth.lerp(a, hy, 0) - equip * 0.6 + 0.03 * tilt + 0.015 * seat,
+                Mth.lerp(a, hz, -relief) + kickBack + 0.03 * rack);
         ps.mulPose(Axis.XP.rotation(fix * a));
         ps.translate(0, -(g.eye[1] - g.hold[1]) * s * a, (g.eye[0] - g.hold[0]) * s * a);
         // at the hip the muzzle toes in a little toward the crosshair
         ps.mulPose(Axis.YP.rotationDegrees(side * 4 * (1 - a)));
-        ps.mulPose(Axis.XP.rotationDegrees(7 * kick * (float) weight - 28 * dip));
-        ps.mulPose(Axis.ZP.rotationDegrees(side * (14 * dip + 12 * twist)));
+        ps.mulPose(Axis.XP.rotationDegrees(7 * kick * (float) weight + 12 * tilt - 4 * seat));
+        ps.mulPose(Axis.ZP.rotationDegrees(-side * 22 * tilt + side * 12 * twist + side * 8 * rack));
         ps.mulPose(Axis.YP.rotationDegrees(side * 6 * twist));
+    }
+
+    private static float smooth(float u) {
+        u = Mth.clamp(u, 0, 1);
+        return u * u * (3 - 2 * u);
     }
 
     /** Whether the view is down a scope now: a scoped, shoulderable gun brought nearly all the way up. */
@@ -232,9 +252,98 @@ public final class GunPoses {
         if (player.isInvisible()) return;
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
+        float r = GunModels.reloadProgress(stack, event.getPartialTick());
+        Vector3f off = fore;
+        if (r >= 0) off = reloadHand(ps, buffers, light, stack, g, m, fore, r);
         arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
-        if (g.hands != Hands.ONE)
-            arm(ps, buffers, light, player, arm.getOpposite(), fore, new Vector3f(-side * 0.05f, -1.0f, 0.1f), side * Mth.HALF_PI);
+        if (g.hands != Hands.ONE || r >= 0)
+            arm(ps, buffers, light, player, arm.getOpposite(), off, new Vector3f(-side * 0.05f, -1.0f, 0.1f), side * Mth.HALF_PI);
+    }
+
+    /**
+     * Where the off hand is during a reload (Jams 2026-12-10 asked for more than a dip), and what it carries. A box, stick
+     * or drum magazine is pulled down out of the well and away, a full one brought up, slid in and seated; a tube is fed
+     * a round at a time from below; anything else is worked at the feed. Beats match {@link GunModels#MAG_OUT} and
+     * {@link GunModels#MAG_IN}, when the gun's own model drops and regains its feed.
+     */
+    private static Vector3f reloadHand(PoseStack ps, MultiBufferSource buffers, int light, ItemStack stack, GunModels.GunModel g,
+                                       Matrix4f m, Vector3f fore, float r) {
+        GunModels.Bounds f = g.feed;
+        Vector3f well = f == null
+                ? g.firstPerson(m, new double[]{g.hold[0] + 3, g.hold[1] - 1, g.hold[2]})
+                : g.firstPerson(m, new double[]{(f.min[0] + f.max[0]) / 2, f.min[1], (f.min[2] + f.max[2]) / 2});
+        if (g.magazine && f != null && !g.feedQuads.isEmpty()) {
+            Vector3f lift = null; // how far the carried magazine is from its seat (camera space)
+            Vector3f hand;
+            if (r < 0.1f) hand = new Vector3f(fore).lerp(well, smooth(r / 0.1f));
+            else if (r < GunModels.MAG_OUT) hand = new Vector3f(well);
+            else if (r < 0.3f) {
+                float u = (r - GunModels.MAG_OUT) / (0.3f - GunModels.MAG_OUT);
+                lift = new Vector3f(0, -0.45f * u * u, 0.05f * u);
+                hand = new Vector3f(well).add(lift);
+            } else if (r < 0.45f) {
+                lift = new Vector3f(0, -0.6f, 0.1f);
+                hand = new Vector3f(well).add(lift);
+            } else if (r < 0.65f) {
+                float u = smooth((r - 0.45f) / 0.2f);
+                lift = new Vector3f(0, Mth.lerp(u, -0.5f, -0.06f), Mth.lerp(u, 0.08f, 0));
+                hand = new Vector3f(well).add(lift);
+            } else if (r < GunModels.MAG_IN) {
+                float u = (r - 0.65f) / (GunModels.MAG_IN - 0.65f);
+                lift = new Vector3f(0, Mth.lerp(u * u, -0.06f, 0), 0);
+                hand = new Vector3f(well).add(lift);
+            } else if (r < 0.9f) hand = new Vector3f(well).lerp(fore, smooth((r - GunModels.MAG_IN) / (0.9f - GunModels.MAG_IN)));
+            else hand = new Vector3f(fore);
+            if (lift != null) magazine(ps, buffers, light, stack, g, m, lift);
+            return hand;
+        }
+        if (g.feedKind.equals("tube")) {
+            // three rounds pushed up into the tube from below, the hand dropping away for each
+            if (r < 0.12f) return new Vector3f(fore).lerp(well, smooth(r / 0.12f));
+            if (r >= 0.82f) return new Vector3f(well).lerp(fore, smooth((r - 0.82f) / 0.13f));
+            float c = (r - 0.12f) / 0.7f * 3;
+            float u = c - (float) Math.floor(c);
+            float down = -0.22f * (float) (Math.cos(u * Math.PI * 2) + 1) / 2;
+            Vector3f hand = new Vector3f(well).add(0, down, 0.02f);
+            if (u > 0.85f || u < 0.5f) shell(ps, buffers, light, hand);
+            return hand;
+        }
+        // a belt, hopper or coil: the hand goes to the feed and works it
+        float in = smooth(Math.min(r / 0.12f, (1 - r) / 0.12f));
+        float jig = 0.02f * (float) Math.sin(r * 40);
+        return new Vector3f(fore).lerp(new Vector3f(well).add(0, jig, 0), in);
+    }
+
+    /** The magazine out of the gun, drawn from its own quads where the gun would have it, moved by {@code lift}. */
+    private static void magazine(PoseStack ps, MultiBufferSource buffers, int light, ItemStack stack, GunModels.GunModel g,
+                                 Matrix4f m, Vector3f lift) {
+        double s = g.scale();
+        ps.pushPose();
+        ps.translate(lift.x, lift.y, lift.z);
+        ps.mulPoseMatrix(m);
+        ps.mulPose(Axis.YP.rotationDegrees(90));
+        ps.scale((float) (s * 16), (float) (s * 16), (float) (s * 16));
+        ps.translate(-g.hold[0] / 16, -g.hold[1] / 16, -g.hold[2] / 16);
+        var vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        for (BakedQuad q : g.feedQuads) {
+            int c = q.isTinted() ? GunModels.tint(stack, q.getTintIndex()) : -1;
+            float red = (c >> 16 & 255) / 255f, green = (c >> 8 & 255) / 255f, blue = (c & 255) / 255f;
+            vc.putBulkData(ps.last(), q, red, green, blue, light, OverlayTexture.NO_OVERLAY);
+        }
+        ps.popPose();
+    }
+
+    private static final ItemStack ROUND = new ItemStack(Items.GOLD_NUGGET);
+
+    /** A round in the hand, small, as it's pushed into a tube. */
+    private static void shell(PoseStack ps, MultiBufferSource buffers, int light, Vector3f at) {
+        Minecraft mc = Minecraft.getInstance();
+        ps.pushPose();
+        ps.translate(at.x, at.y + 0.03, at.z);
+        ps.mulPose(Axis.ZP.rotationDegrees(90));
+        ps.scale(0.18f, 0.18f, 0.18f);
+        mc.getItemRenderer().renderStatic(ROUND, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
+        ps.popPose();
     }
 
     /** One arm, its hand at {@code hand}, its length along the line from {@code shoulder}, turned {@code roll} about it. */
@@ -243,7 +352,9 @@ public final class GunPoses {
         if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer r)) return;
         boolean right = side == HumanoidArm.RIGHT;
         // the arm as PlayerRenderer draws it: pivot at the shoulder, the hand 9 pixels down its length
-        Vector3f end = new Vector3f(right ? -6 / 16f : 6 / 16f, 11 / 16f, 0);
+        // drawn slimmer than the body's arm (Jams 2026-12-10: the off arm walled off the bottom of the view)
+        float k = 0.7f;
+        Vector3f end = new Vector3f((right ? -6 / 16f : 6 / 16f) * k, 11 / 16f, 0);
         Vector3f d = new Vector3f(hand).sub(shoulder);
         if (d.lengthSquared() < 1e-6f) return;
         d.normalize();
@@ -253,6 +364,7 @@ public final class GunPoses {
         ps.pushPose();
         ps.translate(hand.x - at.x, hand.y - at.y, hand.z - at.z);
         ps.mulPose(q);
+        ps.scale(k, 1, k);
         if (right) r.renderRightHand(ps, buffers, light, player);
         else r.renderLeftHand(ps, buffers, light, player);
         ps.popPose();

@@ -204,7 +204,9 @@ public final class GunService {
         double damage = p.get("damage") * metal(s.metal, 1);
         CastContext ctx = context(player, p);
         Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
+        // the barrel's drift (GunRules.sway): the same loop the shooter sees their sights wander on
+        double[] sway = GunRules.sway(p, player.getId(), now, h.aiming, moving, crouched);
+        Vec3 look = Vec3.directionFromRotation((float) (player.getXRot() + sway[1]), (float) (player.getYRot() + sway[0]));
         if (p.is("homing")) look = home(ctx, eye, look, range);
         int pierce = Math.max(0, p.getInt("pierce")) + (s.metal.contains("netherite") ? 1 : 0);
         boolean rail = p.delivery.equals("railshot");

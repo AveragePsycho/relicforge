@@ -26,6 +26,7 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -148,14 +149,20 @@ public final class GunModels {
         return g;
     }
 
-    /** Mid-reload, a box, stick or drum magazine is out of the gun. */
+    /** Mid-reload (between pulling the old one and seating the new), a box, stick or drum magazine is out of the gun. */
     private static boolean feedOut(ItemStack stack, Assembly a) {
+        if (!magazine(a)) return false;
+        float p = reloadProgress(stack, 0);
+        return p >= MAG_OUT && p < MAG_IN;
+    }
+
+    /** Reload beats, as fractions of the reload: the old magazine comes out, the new one is seated. */
+    public static final float MAG_OUT = 0.15f, MAG_IN = 0.72f;
+
+    /** Whether the build's feed is a magazine that comes out whole (box, stick, drum). */
+    public static boolean magazine(Assembly a) {
         Part feed = a.part("feed");
-        if (feed == null || !(feed.variant().equals("box") || feed.variant().equals("stick") || feed.variant().equals("drum"))) return false;
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return false;
-        GunState s = com.jams.relicforge.gun.GunService.state(stack);
-        return s.reloading(level.getGameTime());
+        return feed != null && (feed.variant().equals("box") || feed.variant().equals("stick") || feed.variant().equals("drum"));
     }
 
     /** Where a part's attach point sits on its frame, in model pixels (LayoutData's keys). */
@@ -174,6 +181,18 @@ public final class GunModels {
         return LayoutData.ANCHORS.get(key);
     }
 
+    /** How far through a reload the held piece is, 0..1, or -1 when it isn't reloading. */
+    public static float reloadProgress(ItemStack stack, float pt) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return -1;
+        GunState s = com.jams.relicforge.gun.GunService.state(stack);
+        long now = level.getGameTime();
+        if (!s.reloading(now)) return -1;
+        var p = Frames.profile(stack);
+        int total = p == null ? 40 : Math.max(1, p.getInt("reload"));
+        return Mth.clamp(1 - (float) (s.reloadAt - (now + pt)) / total, 0, 1);
+    }
+
     @Nullable
     static GunModel compose(Assembly a, boolean feedOut) {
         BakedModel frame = PARTS.get(frame(a));
@@ -186,12 +205,14 @@ public final class GunModels {
         Bounds all = new Bounds();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
-        Bounds sight = null, bore = null, under = null, barrel = null;
+        Bounds sight = null, bore = null, under = null, barrel = null, feedB = null;
+        List<BakedQuad> feedQuads = List.of();
         List<Family.Slot> slots = a.family().slots();
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
             Part p = a.part(slot);
-            if (p == null || feedOut && slot.equals("feed")) continue;
+            if (p == null) continue;
+            boolean held = feedOut && slot.equals("feed"); // out of the gun: kept aside for the hand to carry
             BakedModel m = PARTS.get(model(ComponentItem.model(p)));
             double[] at = anchor(a, slot, p);
             if (m == null || at == null) continue;
@@ -199,13 +220,21 @@ public final class GunModels {
             var move = QuadTransformers.applying(t);
             int base = TINT + 3 * i;
             Bounds own = new Bounds();
+            List<BakedQuad> mine = new ArrayList<>();
             for (Direction d : Direction.values()) {
                 List<BakedQuad> q = retint(move.process(m.getQuads(null, d, rand)), base);
                 own.add(q);
-                sides.get(d).addAll(q);
+                mine.addAll(q);
+                if (!held) sides.get(d).addAll(q);
             }
             List<BakedQuad> q = retint(move.process(m.getQuads(null, null, rand)), base);
             own.add(q);
+            mine.addAll(q);
+            if (slot.equals("feed")) {
+                feedQuads = mine;
+                feedB = own;
+            }
+            if (held) continue;
             loose.addAll(q);
             all.add(own);
             if (slot.equals("sight")) sight = own;
@@ -234,7 +263,7 @@ public final class GunModels {
             double cx = (sight.min[0] + sight.max[0]) / 2;
             switch (optic) {
                 case "irons" -> {
-                    eye = new double[]{cx, sight.min[1] + 0.45, 8}; // the notch's floor
+                    eye = new double[]{cx, sight.max[1] - 0.1, 8}; // level with the ears' tops, the post between them
                     post = barrelPost;
                 }
                 case "bead" -> {
@@ -257,10 +286,16 @@ public final class GunModels {
         if (under != null && !under.empty() && a.part("under") != null && !a.part("under").variant().equals("bayonet"))
             fore = new double[]{(under.min[0] + under.max[0]) / 2, under.min[1] + 0.5, 8};
         else if (bore != null && !bore.empty() && a.family() == Family.LOCKWORK) {
-            double x = Math.max(hold[0] + 5, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.3);
-            fore = new double[]{Math.min(x, bore.max[0] - 2), bore.min[1] - 0.4, 8};
+            // the handguard: a hand's width ahead of the receiver, a third of the way along the barrel, just under it
+            double x = Math.max(hold[0] + 4, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.35);
+            fore = new double[]{Math.min(x, bore.max[0] - 2), bore.min[1] - 0.2, 8};
         } else fore = new double[]{hold[0] + (all.max[0] - hold[0]) * 0.45, hold[1] + 2.5, 8};
-        return new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, post, optic, profile.hands, a.size());
+        GunModel out = new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, post, optic, profile.hands, a.size());
+        out.feedQuads = List.copyOf(feedQuads);
+        out.feed = feedB == null || feedB.empty() ? null : feedB;
+        out.feedKind = a.part("feed") == null ? "" : a.part("feed").variant();
+        out.magazine = magazine(a);
+        return out;
     }
 
     // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
@@ -495,6 +530,12 @@ public final class GunModels {
         /** The front post the eye lines up on (model pixels), or null where the sight has none (reflex, scope). */
         @Nullable
         public final double[] post;
+        /** The feed's quads (model space, tinted as on the gun) and bounds, for a reload's hands; and its variant. */
+        public List<BakedQuad> feedQuads = List.of();
+        @Nullable
+        public Bounds feed;
+        public String feedKind = "";
+        public boolean magazine;
         /** The sight's variant: irons, bead, reflex, scope4, scope8, or none. */
         public final String optic;
         public final Hands hands;
@@ -535,7 +576,9 @@ public final class GunModels {
 
         /** Its length nose to tail, in model pixels. */
         public double length() {
-            return bounds.empty() ? 16 : bounds.max[0] - bounds.min[0];
+            if (bounds.empty()) return 16;
+            // a tall build (a sprayer's tank, a drum) reads as big as a long one
+            return Math.max(bounds.max[0] - bounds.min[0], 1.5 * (bounds.max[1] - bounds.min[1]));
         }
 
         /**
