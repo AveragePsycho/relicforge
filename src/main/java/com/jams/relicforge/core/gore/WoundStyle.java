@@ -65,7 +65,11 @@ public enum WoundStyle {
     /** Void: cube-shaped bites erased, black edges. */
     ERASE,
     /** Summons: bite marks, rows of small holes. */
-    BITE;
+    BITE,
+    /** A gun's round: a small clean hole going in. */
+    BULLET,
+    /** Where a round, a bolt or a spear came out the far side: bigger, ragged, flesh pushed out. */
+    EXIT;
 
     private static final WoundStyle[] ALL = values();
 
@@ -81,6 +85,22 @@ public enum WoundStyle {
     public static WoundStyle byKey(String key) {
         for (WoundStyle s : ALL) if (s.key().equals(key)) return s;
         return null;
+    }
+
+    /**
+     * How many limbs a blow of this style passes clean through (Jams playtest 2026-12-10: over-penetration), from
+     * how big it was ({@code share} of max health) and whether it carried on out of the body ({@code through}: a gun's
+     * round that went on to the next creature). Each one passed leaves an exit wound on its far side and the next
+     * limb on the line takes an entry.
+     */
+    public int passes(double share, boolean through) {
+        return switch (this) {
+            case BULLET -> through ? 8 : share >= 0.2 ? 1 : 0;
+            case BORE -> 8;
+            case PUNCTURE, BOLT -> through ? 8 : share >= 0.35 ? 1 : 0;
+            case ARROW, TRIDENT, STAB, LODGED -> through ? 8 : share >= 0.6 ? 1 : 0;
+            default -> 0;
+        };
     }
 
     /** Whether something is left sticking out of the wound (drawn on top of the carving). */

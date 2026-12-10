@@ -94,6 +94,61 @@ public final class LimbLookup {
         return out;
     }
 
+    /**
+     * Every limb a line passes through, nearest first: {limb, t in, t out, face in, fx, fy, fz in, face out, fx, fy, fz
+     * out} (faces and fractions as {@link #entry}). For a blow that goes on through one limb into the next.
+     */
+    public static java.util.List<double[]> through(BodyPlan plan, double[] o, double[] d) {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < plan.size(); i++) {
+            BodyPlan.Limb l = plan.limb(i);
+            double[] min = l.min(), max = l.max();
+            double tIn = -Double.MAX_VALUE, tOut = Double.MAX_VALUE;
+            int fIn = -1, fOut = -1;
+            boolean hit = true;
+            for (int a = 0; a < 3 && hit; a++) {
+                if (Math.abs(d[a]) < 1e-12) {
+                    if (o[a] < min[a] || o[a] > max[a]) hit = false;
+                    continue;
+                }
+                double t1 = (min[a] - o[a]) / d[a], t2 = (max[a] - o[a]) / d[a];
+                int f1 = a * 2, f2 = a * 2 + 1;
+                if (t1 > t2) {
+                    double s = t1;
+                    t1 = t2;
+                    t2 = s;
+                    int fs = f1;
+                    f1 = f2;
+                    f2 = fs;
+                }
+                if (t1 > tIn) {
+                    tIn = t1;
+                    fIn = f1;
+                }
+                if (t2 < tOut) {
+                    tOut = t2;
+                    fOut = f2;
+                }
+                if (tIn > tOut) hit = false;
+            }
+            if (!hit || fIn < 0 || fOut < 0 || tOut < 0) continue;
+            double[] r = new double[11];
+            r[0] = i;
+            r[1] = tIn;
+            r[2] = tOut;
+            r[3] = fIn;
+            r[7] = fOut;
+            for (int a = 0; a < 3; a++) {
+                double span = Math.max(1e-6, max[a] - min[a]);
+                r[4 + a] = Math.max(0, Math.min(1, (o[a] + d[a] * tIn - min[a]) / span));
+                r[8 + a] = Math.max(0, Math.min(1, (o[a] + d[a] * tOut - min[a]) / span));
+            }
+            out.add(r);
+        }
+        out.sort(java.util.Comparator.comparingDouble(r -> r[1]));
+        return out;
+    }
+
     /** The face of a box that looks most toward a point outside it. */
     public static int facing(double[] min, double[] max, double[] p) {
         int best = 4;

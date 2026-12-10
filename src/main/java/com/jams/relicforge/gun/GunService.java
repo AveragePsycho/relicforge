@@ -217,7 +217,13 @@ public final class GunService {
             int left = rail ? hits.size() : Math.min(hits.size(), 1 + pierce);
             for (int k = 0; k < left; k++) {
                 LivingEntity t = hits.get(k);
-                hit(ctx, player, p, s, t, damage * (k == 0 ? 1 : 0.7));
+                final int kk = k;
+                final boolean through = rail || k < left - 1;
+                // Gore: the round's line, so it leaves its entry and (going on) its exit (gore.GoreStyles.shot).
+                com.jams.relicforge.gore.GoreStyles.shot(eye, dir, through, p.delivery, () -> {
+                    hit(ctx, player, p, s, t, damage * (kk == 0 ? 1 : 0.7));
+                    return null;
+                });
                 if (k == left - 1 && !rail) end = closest(t, eye, dir, end);
             }
             if (p.delivery.equals("cluster_shot")) burst(ctx, player, p, s, end, damage * 0.5);

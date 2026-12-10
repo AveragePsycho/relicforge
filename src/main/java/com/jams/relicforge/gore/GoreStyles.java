@@ -47,6 +47,32 @@ public final class GoreStyles {
         for (WoundStyle s : STYLES) TAGS[s.ordinal()] = TagKey.create(Registries.ITEM, RelicForge.id("wound_style/" + s.key()));
     }
 
+    /** A gun's round landing now (server thread; set round its hit by gun.GunService): its line and whether it went on. */
+    public static net.minecraft.world.phys.Vec3 shotFrom, shotDir;
+    public static boolean shotThrough;
+    public static String shotDelivery;
+
+    /** Runs a gun's hit with its round's line known to the gore (entry where it struck, exit where it went on). */
+    public static <T> T shot(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 dir, boolean through, String delivery,
+                             java.util.function.Supplier<T> hit) {
+        var f = shotFrom;
+        var d = shotDir;
+        boolean t = shotThrough;
+        String del = shotDelivery;
+        shotFrom = from;
+        shotDir = dir;
+        shotThrough = through;
+        shotDelivery = delivery;
+        try {
+            return hit.get();
+        } finally {
+            shotFrom = f;
+            shotDir = d;
+            shotThrough = t;
+            shotDelivery = del;
+        }
+    }
+
     /** Runs a relic's hit with its delivery known to the gore (so the wound takes its shape). */
     public static <T> T relic(String delivery, String shape, java.util.function.Supplier<T> hit) {
         String d = relicDelivery, s = relicShape;
@@ -63,6 +89,10 @@ public final class GoreStyles {
     /** The style of a blow, and the swing angle (0..255 a half turn) written into {@code angle[0]}. */
     public static WoundStyle of(DamageSource src, RandomSource random, int[] angle) {
         angle[0] = random.nextInt(256);
+        if (shotFrom != null) {
+            WoundStyle s = shotDelivery == null ? null : WoundStyle.forDelivery(shotDelivery, "");
+            return s == WoundStyle.BORE ? s : WoundStyle.BULLET;
+        }
         if (relicDelivery != null) {
             WoundStyle s = WoundStyle.forDelivery(relicDelivery, relicShape);
             return s == null ? WoundStyle.FAMILY : s;

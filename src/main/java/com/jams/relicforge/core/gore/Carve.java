@@ -357,6 +357,19 @@ public final class Carve {
                     out.add(f.cut(cu + i, cv + 1, 1, 1, 1));
                 }
             }
+            case BULLET -> {
+                out.add(f.paint(cu - 1, cv - 1, 3, 3, WoundMarks.Mat.DARK));
+                // A round goes deep; one that passes clean through leaves a tunnel.
+                out.add(f.cut(cu, cv, 1, 1, k > 0.9 || broken ? f.nd : Math.max(2, deep + 1)));
+            }
+            case EXIT -> {
+                // Bigger than the way in, ragged, the flesh round it pushed out raw.
+                int s = k > 1.0 ? 3 : 2;
+                out.add(f.paint(cu - s / 2 - 1, cv - s / 2 - 1, s + 2, s + 2, WoundMarks.Mat.FLESH));
+                out.add(f.cut(cu - s / 2, cv - s / 2, s, s, Math.max(2, deep)));
+                out.add(f.cut(cu - s / 2 + r.nextInt(s), cv - s / 2 - 1, 1, 1, 1));
+                out.add(f.cut(cu - s / 2 - 1, cv - s / 2 + r.nextInt(s), 1, 1, 1));
+            }
             default -> familyHit(f, cu, cv, k, family, broken, deep, r, out);
         }
         // The element's surface round whatever was cut (fire chars the rim, ice frosts it), if the style left none.

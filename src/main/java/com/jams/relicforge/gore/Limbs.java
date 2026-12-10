@@ -104,8 +104,12 @@ public final class Limbs {
     public record Hit(int face, float fx, float fy, float fz, float share, int style, int family, int element, int angle,
                       boolean broken, long tick, long seed) {}
 
-    /** Client: the most blows a limb keeps; older ones go (a new blow over an old one takes its place). */
-    public static final int HITS = 6;
+    /**
+     * Client: the most blows a limb keeps. Every blow stays carved (Jams playtest 2026-12-10: a blow landing next to an
+     * old one used to replace it, so the first wound vanished); past this many a limb is in ribbons and a new blow
+     * only deepens the nearest old one instead of adding its own.
+     */
+    public static final int HITS = 24;
     /** Client: each limb's blows, oldest first. */
     @SuppressWarnings("unchecked")
     public final java.util.List<Hit>[] hits = new java.util.List[LimbState.MAX];
@@ -128,22 +132,32 @@ public final class Limbs {
         return false;
     }
 
-    /** Client: adds a blow; one landing over an old one (same face, close by) replaces it, a little bigger. */
+    /** Client: adds a blow (kept alongside every earlier one; when the limb is full, it deepens the nearest instead). */
     public void addHit(int limb, Hit h) {
         if (limb < 0 || limb >= LimbState.MAX) return;
         java.util.List<Hit> list = hits[limb];
         if (list == null) hits[limb] = list = new java.util.ArrayList<>();
-        for (int i = 0; i < list.size(); i++) {
-            Hit o = list.get(i);
-            if (o.face() == h.face() && Math.abs(o.fx() - h.fx()) < 0.15f && Math.abs(o.fy() - h.fy()) < 0.15f && Math.abs(o.fz() - h.fz()) < 0.15f) {
-                list.remove(i);
-                float share = Math.min(1, Math.max(o.share(), h.share()) + 0.25f * Math.min(o.share(), h.share()));
-                h = new Hit(h.face(), h.fx(), h.fy(), h.fz(), share, h.style(), h.family(), h.element(), h.angle(), h.broken() || o.broken(), h.tick(), h.seed());
-                break;
+        if (list.size() >= HITS) {
+            int best = -1;
+            float bestD = Float.MAX_VALUE;
+            for (int i = 0; i < list.size(); i++) {
+                Hit o = list.get(i);
+                if (o.face() != h.face()) continue;
+                float d = Math.abs(o.fx() - h.fx()) + Math.abs(o.fy() - h.fy()) + Math.abs(o.fz() - h.fz());
+                if (d < bestD) {
+                    bestD = d;
+                    best = i;
+                }
             }
+            if (best < 0) return;
+            Hit o = list.get(best);
+            // Same place, same shape (its seed kept): only bigger and deeper, so nothing already there vanishes.
+            list.set(best, new Hit(o.face(), o.fx(), o.fy(), o.fz(), Math.min(1, o.share() + 0.3f * h.share()), o.style(), o.family(),
+                    o.element(), o.angle(), o.broken() || h.broken(), o.tick(), o.seed()));
+            hitsVersion[limb]++;
+            return;
         }
         list.add(h);
-        while (list.size() > HITS) list.remove(0);
         hitsVersion[limb]++;
     }
 

@@ -107,6 +107,7 @@ public final class ClientGore {
         l.lastHitFace[m.limb()] = m.face();
         if (!WoundFamily.of(m.family()).wounds()) return;
         GoreBlood.blow(level, e, l.fluid(), WoundFamily.of(m.family()), share, m.attackerId());
+        if (m.style() == com.jams.relicforge.core.gore.WoundStyle.EXIT.ordinal()) exitSpray(level, e, l, m, share);
         l.addHit(m.limb(), new Limbs.Hit(m.face(), m.fx() / 255f, m.fy() / 255f, m.fz() / 255f, share, m.style(), m.family(), m.element(),
                 m.angle(), m.stage() >= LimbState.BROKEN, now, RANDOM.nextLong()));
     }
@@ -216,6 +217,38 @@ public final class ClientGore {
                 level.addParticle(dust, w[0], w[1], w[2], dir.x * sp + (RANDOM.nextDouble() - 0.5) * 0.05, 0.18 * power + RANDOM.nextDouble() * 0.08,
                         dir.z * sp + (RANDOM.nextDouble() - 0.5) * 0.05);
             }
+        }
+    }
+
+    /** Out the far side: a spray along the line the blow carried on, and a splat where it lands. */
+    private static void exitSpray(ClientLevel level, LivingEntity e, Limbs l, com.jams.relicforge.network.GoreHitPacket m, float share) {
+        Limbs r = GorePlans.resolve(e);
+        if (r == null || r.plan() == null || m.limb() >= r.plan().size() || setting() == GoreSetting.OFF || !l.fluid().drips()) return;
+        double dist = distance(e);
+        if (dist > SPRAY_RANGE) return;
+        BodyPlan.Limb limb = r.plan().limb(m.limb());
+        BodyFrame frame = frame(e, r.plan());
+        double[] p = new double[3], q = new double[3];
+        double[] f = {m.fx() / 255.0, m.fy() / 255.0, m.fz() / 255.0};
+        for (int a = 0; a < 3; a++) p[a] = limb.min()[a] + f[a] * (limb.max()[a] - limb.min()[a]);
+        System.arraycopy(p, 0, q, 0, 3);
+        q[m.face() / 2] += (m.face() & 1) == 1 ? 8 : -8;
+        double[] w = frame.toWorld(p[0], p[1], p[2]), w2 = frame.toWorld(q[0], q[1], q[2]);
+        Vec3 at = new Vec3(w[0], w[1], w[2]);
+        Vec3 dir = new Vec3(w2[0] - w[0], w2[1] - w[1], w2[2] - w[2]).normalize();
+        if (dist <= GoreStains.RANGE) {
+            for (int i = 0; i < 2; i++) {
+                Vec3 d = dir.add((RANDOM.nextDouble() - 0.5) * 0.3, -0.25 - RANDOM.nextDouble() * 0.3, (RANDOM.nextDouble() - 0.5) * 0.3);
+                GoreStains.throwAt(level, e, at, d, 3 + share * 3, 0.35 + share * 0.4, l.fluid().rgb(), RANDOM.nextLong());
+            }
+        }
+        int rgb = l.fluid().rgb();
+        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 1.3f);
+        int n = (int) Math.round((5 + share * 10) * ClientConfig.vfxDensity() * (setting() == GoreSetting.REDUCED ? 0.4 : 1));
+        for (int i = 0; i < n; i++) {
+            double sp = 0.2 + RANDOM.nextDouble() * 0.35;
+            level.addParticle(dust, w[0], w[1], w[2], dir.x * sp + (RANDOM.nextDouble() - 0.5) * 0.08, dir.y * sp + RANDOM.nextDouble() * 0.06,
+                    dir.z * sp + (RANDOM.nextDouble() - 0.5) * 0.08);
         }
     }
 
