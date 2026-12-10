@@ -457,6 +457,10 @@ public final class AssemblyBench {
                 String maker = a.maker().isEmpty() ? player.getGameProfile().getName() : a.maker();
                 Assembly next = a.with(slot, seated);
                 RigStacks.write(stack, new Assembly(next.family(), next.size(), next.rank(), next.material(), next.quality(), maker, next.parts()));
+                if (seated.kind() == com.jams.relicforge.core.assembly.PartKind.DRIVE)
+                    com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/assembly/drive");
+                if (seated.kind() == com.jams.relicforge.core.assembly.PartKind.SEAT)
+                    com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/assembly/seat");
                 sound(level, s.pos, g, seat);
                 StationFx.play(level, seat == Seat.SNUG ? StationMove.STRIKE_PERFECT : StationMove.STRIKE_GOOD, StationFx.colour(null),
                         Vec3.atCenterOf(s.pos).add(0, 0.7, 0));

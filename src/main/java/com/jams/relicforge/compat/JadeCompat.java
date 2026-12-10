@@ -64,6 +64,11 @@ public final class JadeCompat implements IWailaPlugin {
         } catch (RuntimeException | LinkageError ex) {
             com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no kiln readout ({})", ex.toString());
         }
+        try {
+            registration.registerBlockComponent(JadeRack.INSTANCE, com.jams.relicforge.block.forge.PartsRackBlock.class); // Assemblies step 7
+        } catch (RuntimeException | LinkageError ex) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no parts rack readout ({})", ex.toString());
+        }
     }
 
     private Accessor<?> onRayTrace(HitResult hit, Accessor<?> accessor, Accessor<?> original) {

@@ -193,6 +193,7 @@ public final class GunService {
     // --- a shot -----------------------------------------------------------------------------------------
 
     private static void shoot(ServerPlayer player, ItemStack stack, Profile p, GunState s, Hold h, long now) {
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/assembly/lockwork");
         ServerLevel level = player.serverLevel();
         boolean moving = player.getDeltaMovement().horizontalDistanceSqr() > 0.003;
         boolean crouched = player.isCrouching();
@@ -441,6 +442,7 @@ public final class GunService {
 
     /** A held stream: the pump draws from the tank, the nozzle throws it in a cone, what's in it is struck a few times a second. */
     private static void spray(ServerPlayer player, ItemStack stack, Profile p, GunState s, Hold h, long now) {
+        if (now % 20 == 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/assembly/bellows");
         if (!p.ready() || s.reloading(now)) return;
         if (s.jammed) {
             if (h.pressed || player.tickCount - h.clickedAt > 10) {

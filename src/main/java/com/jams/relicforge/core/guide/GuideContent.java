@@ -217,6 +217,12 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.WireDemo::new, cap("forge", "wire"), "relicforge:workshop/station/wire_bench")
                 .page(com.jams.relicforge.core.guide.visual.FacetDemo::new, cap("forge", "facet"), "relicforge:workshop/station/jewellers_bench")
                 .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench")
+                // Assemblies step 7: each page written in the first time the reader does what it shows.
+                .page(com.jams.relicforge.core.guide.visual.AssemblyPages.Tree::new, cap("forge", "assembly_tree"), "relicforge:workshop/station/fitters_bench")
+                .page(com.jams.relicforge.core.guide.visual.AssemblyPages.Lockwork::new, cap("forge", "lockwork"), "relicforge:workshop/assembly/lockwork")
+                .page(com.jams.relicforge.core.guide.visual.AssemblyPages.Bellows::new, cap("forge", "bellows"), "relicforge:workshop/assembly/bellows")
+                .page(com.jams.relicforge.core.guide.visual.AssemblyPages.Drive::new, cap("forge", "drive"), "relicforge:workshop/assembly/drive")
+                .page(com.jams.relicforge.core.guide.visual.AssemblyPages.Seat::new, cap("forge", "seat"), "relicforge:workshop/assembly/seat")
                 // rf758/rf759 (expandable stations): how a station is built out, then any station's example builds in 3D.
                 .section("guide.relicforge.section.workshop.build")
                 .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil")
