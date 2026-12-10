@@ -204,19 +204,24 @@ public final class GoreGibs {
             // The raw end where it came off, and its bone.
             used.add(RAW);
             VertexConsumer raw = buffers.getBuffer(RAW);
-            double end = g.jointAtMax ? hi[1] : lo[1], out = g.jointAtMax ? 1 : -1;
+            double end = g.jointAtMax ? hi[1] : lo[1];
             int flesh = GoreDraw.flesh(g.fluid);
-            double[] a = {lo[0] + 0.05, Math.min(end, end + out * 0.06), lo[2] + 0.05}, b = {hi[0] - 0.05, Math.max(end, end + out * 0.06), hi[2] - 0.05};
+            // (Kept WoundMarks.STUMP_LIFT off the skin on every side: closer, they flickered through it at a distance.)
+            double lift = com.jams.relicforge.core.gore.WoundMarks.STUMP_LIFT;
+            double[] a = {lo[0] + lift, 0, lo[2] + lift}, b = {hi[0] - lift, 0, hi[2] - lift};
             if (!g.jointAtMax) {
-                a[1] = end - 0.06;
-                b[1] = end + 0.3;
+                a[1] = end - lift;
+                b[1] = end + 0.5;
             } else {
-                a[1] = end - 0.3;
-                b[1] = end + 0.06;
+                a[1] = end - 0.5;
+                b[1] = end + lift;
             }
             GoreDraw.box(pose, raw, a, b, flesh, -1, flesh, false, light, OverlayTexture.NO_OVERLAY);
             double cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2, w = Math.max(0.35, (hi[0] - lo[0]) * 0.2);
             double[] c0 = {cx - w, g.jointAtMax ? end - 0.3 : end - 0.7, cz - w}, c1 = {cx + w, g.jointAtMax ? end + 0.7 : end + 0.3, cz + w};
+            // (The bone's buried end mustn't lie on the flesh's: both are inside, but cutout draws back faces too.)
+            if (g.jointAtMax) c0[1] = end - 0.3 - lift;
+            else c1[1] = end + 0.3 + lift;
             GoreDraw.box(pose, raw, c0, c1, 0xE6DFC8, -1, 0xE6DFC8, false, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
