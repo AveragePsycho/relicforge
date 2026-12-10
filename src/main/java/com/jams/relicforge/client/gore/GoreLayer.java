@@ -54,8 +54,8 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
         if (!GoreCarve.JOBS.isEmpty()) {
             // The carved parts (hidden from the model in GoreBodies): skin first on the creature's own texture, then the inside.
             int ov = LivingEntityRenderer.getOverlayCoords(e, 0);
-            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e))), e, l, light, ov, false);
-            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), e, l, light, ov, true);
+            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e))), getParentModel(), e, l, light, ov, false);
+            GoreCarve.draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(WHITE)), getParentModel(), e, l, light, ov, true);
         }
         if (!(getParentModel() instanceof HumanoidModel<?> m) || !l.plan().id().startsWith("humanoid")) {
             anyModel(pose, buffers, light, e, l);
@@ -79,6 +79,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
             long seed = e.getId() * 341873128712L + i * 132897987541L;
             marks.clear();
             pose.pushPose();
+            GoreBaby.apply(pose, getParentModel(), part);
             part.translateAndRotate(pose);
             boolean whole = false;
             if (stage == LimbState.GONE) {
@@ -132,6 +133,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
             int[] chain = new int[64];
             int n = 0;
             for (int q = p; q >= 0 && n < chain.length; q = an.parts.get(q).parent()) chain[n++] = q;
+            if (n > 0) GoreBaby.apply(pose, getParentModel(), ma.parts.get(chain[n - 1]));
             for (int k = n - 1; k >= 0; k--) ma.parts.get(chain[k]).translateAndRotate(pose);
             boolean whole = false;
             if (stage == LimbState.GONE) {

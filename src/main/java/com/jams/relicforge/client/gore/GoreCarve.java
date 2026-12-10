@@ -59,12 +59,13 @@ final class GoreCarve {
     // --- drawing -----------------------------------------------------------------------------------------------
 
     /** Draws every job: the skin pass on the creature's texture, then the inside on white. */
-    static void draw(PoseStack pose, VertexConsumer skin, LivingEntity e, Limbs l, int light, int overlay, boolean insidePass) {
+    static void draw(PoseStack pose, VertexConsumer skin, net.minecraft.client.model.EntityModel<?> model, LivingEntity e, Limbs l, int light, int overlay, boolean insidePass) {
         for (Job j : JOBS) {
             WoundFamily fam = LimbState.family(l.state(), j.limb);
             int stage = LimbState.stage(l.state(), j.limb);
             long seed = e.getId() * 341873128712L + j.limb * 132897987541L;
             pose.pushPose();
+            if (!j.chain.isEmpty()) GoreBaby.apply(pose, model, j.chain.get(0));
             for (ModelPart p : j.chain) p.translateAndRotate(pose);
             Matrix4f m = pose.last().pose();
             Matrix3f n = pose.last().normal();
