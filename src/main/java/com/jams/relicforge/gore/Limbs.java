@@ -116,6 +116,12 @@ public final class Limbs {
     public final float[] lastHitShare = new float[LimbState.MAX];
     public final int[] lastHitFace = new int[LimbState.MAX];
 
+    /** Client: whether any limb has a blow carved in it. */
+    public boolean anyHits() {
+        for (java.util.List<Hit> h : hits) if (h != null && !h.isEmpty()) return true;
+        return false;
+    }
+
     /** Client: adds a blow; one landing over an old one (same face, close by) replaces it, a little bigger. */
     public void addHit(int limb, Hit h) {
         if (limb < 0 || limb >= LimbState.MAX) return;

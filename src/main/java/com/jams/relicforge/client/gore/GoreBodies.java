@@ -60,7 +60,8 @@ public final class GoreBodies {
         LAYERED.clear();
         if (e instanceof Facsimile || !(e instanceof Mob)) return;
         Limbs l = Limbs.get(e);
-        if (l == null || l.state() == 0) return;
+        // (A creature with no stage yet still carves its blows and flinches: impact pass steps 2 and 3.)
+        if (l == null || (l.state() == 0 && !l.anyHits() && !GoreFlinch.active(e, l))) return;
         if (GorePlans.resolve(e) == null) return;
         long state = l.state();
         BodyPlan plan = l.plan();
@@ -119,7 +120,7 @@ public final class GoreBodies {
     public static void layer(EntityModel<?> model, net.minecraft.world.entity.Entity e, float age) {
         if (e != current || model == null || model == main || !(e instanceof LivingEntity le)) return;
         Limbs l = Limbs.get(le);
-        if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (l == null || l.plan() == null || (l.state() == 0 && !l.anyHits() && !GoreFlinch.active(le, l))) return;
         if (model instanceof HumanoidModel<?> hm) {
             // A humanoid's outer skin or clothes: off where a limb is gone, and over a carved wound, so it shows.
             if (!LAYERED.add(model) || !l.plan().id().startsWith("humanoid")) return;

@@ -50,7 +50,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
                        float partial, float age, float netHeadYaw, float headPitch) {
         if (e instanceof Facsimile || e.isInvisible()) return;
         Limbs l = Limbs.get(e);
-        if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (l == null || l.plan() == null || (l.state() == 0 && !l.anyHits())) return;
         if (!GoreCarve.JOBS.isEmpty()) {
             // The carved parts (hidden from the model in GoreBodies): skin first on the creature's own texture, then the inside.
             int ov = LivingEntityRenderer.getOverlayCoords(e, 0);

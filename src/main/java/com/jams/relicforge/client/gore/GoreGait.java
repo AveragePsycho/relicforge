@@ -43,7 +43,11 @@ public final class GoreGait {
     /** After the humanoid's own setupAnim. */
     public static void after(HumanoidModel<?> m, LivingEntity e, float swing, float amount, float age) {
         Limbs l = limbs(e);
-        if (l == null) return;
+        if (l == null) {
+            Limbs f = flinching(e);
+            if (f != null) GoreFlinch.humanoid(m, e, f, age - e.tickCount, false);
+            return;
+        }
         BodyPlan plan = l.plan();
         long state = l.state();
         float k = weight(l, e, age);
@@ -94,6 +98,14 @@ public final class GoreGait {
             m.hat.copyFrom(m.head);
         }
         arms(m, e, age, l, k, gait, phase, sw, gain);
+        GoreFlinch.humanoid(m, e, l, partial, false);
+    }
+
+    /** A humanoid not wounded but flinching from a blow (impact pass step 3), or null. */
+    private static Limbs flinching(LivingEntity e) {
+        Limbs l = Limbs.get(e);
+        if (l == null || l.plan() == null || !l.plan().id().startsWith("humanoid") || e instanceof com.jams.relicforge.entity.Facsimile) return null;
+        return GoreFlinch.active(e, l) ? l : null;
     }
 
     /**
@@ -108,7 +120,11 @@ public final class GoreGait {
     /** After a subclass has posed the arms its own way (zombies, skeletons, piglins, drowned). */
     public static void arms(HumanoidModel<?> m, LivingEntity e, float age) {
         Limbs l = limbs(e);
-        if (l == null) return;
+        if (l == null) {
+            Limbs f = flinching(e);
+            if (f != null) GoreFlinch.humanoid(m, e, f, age - e.tickCount, true);
+            return;
+        }
         GaitPick gait = GaitPick.of(l.plan(), l.state());
         float k = weight(l, e, age), partial = age - e.tickCount;
         float phase = e.walkAnimation.position(partial) * 0.6662f;
@@ -116,6 +132,7 @@ public final class GoreGait {
         float[] sw = GoreDangle.step(e, age, partial, phase, Math.min(1, e.walkAnimation.speed(partial)));
         // (No stride gain here: after() already scaled the arms' swing, and these arms were posed again from it.)
         arms(m, e, age, l, k, gait, phase, sw, 1);
+        GoreFlinch.humanoid(m, e, l, partial, true);
     }
 
     private static void arms(HumanoidModel<?> m, LivingEntity e, float age, Limbs l, float k, GaitPick gait, float phase, float[] sw, float gain) {
@@ -183,12 +200,15 @@ public final class GoreGait {
         if (model == null || model instanceof HumanoidModel<?> && limbs(e) != null) return;
         if (!(e instanceof net.minecraft.world.entity.Mob) || e instanceof com.jams.relicforge.entity.Facsimile) return;
         Limbs l = Limbs.get(e);
-        if (l == null || l.state() == 0 || l.plan() == null) return;
+        if (l == null || l.plan() == null || (l.state() == 0 && !GoreFlinch.active(e, l))) return;
         poseParts(model, e, l, partial);
         float age = e.tickCount + partial;
-        GaitPick gait = GaitPick.of(l.plan(), l.state());
-        lean(pose, l.plan(), l.state(), gait, weight(l, e, age), e.walkAnimation.position(partial) * 0.6662f,
-                Math.min(1, e.walkAnimation.speed(partial)), age);
+        if (l.state() != 0) {
+            GaitPick gait = GaitPick.of(l.plan(), l.state());
+            lean(pose, l.plan(), l.state(), gait, weight(l, e, age), e.walkAnimation.position(partial) * 0.6662f,
+                    Math.min(1, e.walkAnimation.speed(partial)), age);
+        }
+        GoreFlinch.figure(pose, e, l, partial);
     }
 
     /** Models posed this frame (cleared by GoreBodies at each creature): each is posed once, whichever hook gets there first. */
@@ -200,6 +220,11 @@ public final class GoreGait {
      */
     static void poseParts(EntityModel<?> model, LivingEntity e, Limbs l, float partial) {
         if (!POSED_NOW.add(model)) return;
+        if (l.state() != 0) poseWounds(model, e, l, partial);
+        GoreFlinch.parts(model, e, l, partial);
+    }
+
+    private static void poseWounds(EntityModel<?> model, LivingEntity e, Limbs l, float partial) {
         BodyPlan plan = l.plan();
         long state = l.state();
         ModelAnatomy ma = ModelAnatomy.of(model);
