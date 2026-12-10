@@ -498,4 +498,44 @@ class GoreLimbTest {
         assertTrue(hat.stream().allMatch(x -> x.mat() == null || x.shade() == 1), "only skin and paint on a hat");
         assertTrue(hat.size() > 6);
     }
+
+    @Test
+    void corpsesRestAgainstWhatStandsThere() {
+        double[] flat = new double[12];
+        java.util.Arrays.fill(flat, 0);
+        var lie = com.jams.relicforge.core.gore.CorpseRest.of(flat, 0.25, 1.9, 0.3, true);
+        assertEquals(Math.PI / 2, lie.angle(), 1e-9, "open flat ground: lies flat");
+        assertFalse(lie.sit());
+        double[] wall = new double[12];
+        java.util.Arrays.fill(wall, 3);
+        wall[0] = 0;
+        wall[1] = 0;
+        var slump = com.jams.relicforge.core.gore.CorpseRest.of(wall, 0.25, 1.9, 0.3, true);
+        assertTrue(slump.angle() < Math.toRadians(40), "a wall half a block out holds it up");
+        assertTrue(slump.sit(), "a biped against a wall sits slumped");
+        assertFalse(com.jams.relicforge.core.gore.CorpseRest.of(wall, 0.25, 1.9, 0.3, false).sit(), "a beast only leans");
+        double[] step = new double[12];
+        java.util.Arrays.fill(step, 0.5);
+        var onStep = com.jams.relicforge.core.gore.CorpseRest.of(step, 0.25, 1.9, 0.3, true);
+        assertTrue(onStep.angle() < Math.PI / 2 && onStep.angle() > Math.toRadians(50), "a step props it a little");
+        assertFalse(onStep.sit());
+    }
+
+    @Test
+    void aRoundGoesOnThroughEveryLimbOnItsLine() {
+        // Side to side through a zombie's two reaching arms.
+        var line = LimbLookup.through(ZOMBIE, new double[]{-40, 22, -8}, new double[]{1, 0, 0});
+        assertEquals(2, line.size(), "both arms");
+        assertEquals(L_ARM, (int) line.get(0)[0]);
+        assertEquals(R_ARM, (int) line.get(1)[0]);
+        for (int i = 1; i < line.size(); i++) assertTrue(line.get(i)[1] >= line.get(i - 1)[1], "nearest first");
+        for (double[] r : line) {
+            assertEquals(0, (int) r[3] / 2, "enters on an X face");
+            assertNotEquals((int) r[3], (int) r[7], "leaves by the opposite face");
+        }
+        assertEquals(1, com.jams.relicforge.core.gore.WoundStyle.BULLET.passes(0.3, false));
+        assertEquals(0, com.jams.relicforge.core.gore.WoundStyle.ARROW.passes(0.3, false));
+        assertTrue(com.jams.relicforge.core.gore.WoundStyle.BULLET.passes(0.05, true) > 3);
+        assertEquals(0, com.jams.relicforge.core.gore.WoundStyle.SLASH.passes(1, true));
+    }
 }

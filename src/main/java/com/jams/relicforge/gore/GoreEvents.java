@@ -8,6 +8,7 @@ import com.jams.relicforge.core.gore.LimbLookup;
 import com.jams.relicforge.core.gore.LimbRules;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.core.gore.WoundFamily;
+import com.jams.relicforge.core.gore.WoundStyle;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.network.LimbStatePacket;
 import com.jams.relicforge.network.ModNetwork;
@@ -177,6 +178,8 @@ public final class GoreEvents {
             double[] f = frame.toBody(from.x, from.y, from.z);
             side = LimbLookup.side(f[0], f[2]);
         }
+        int[] angle = new int[1];
+        WoundStyle style = GoreStyles.of(src, e.getRandom(), angle);
         // Every blow carves where it landed (impact pass step 2): the hits, sent below whether or not a stage changed.
         java.util.List<double[]> marks = new java.util.ArrayList<>();
         float[] blastShare = null;
@@ -216,7 +219,25 @@ public final class GoreEvents {
                 Vec3 o = ray[0], d = ray[1];
                 double[] ob = frame.toBody(o.x, o.y, o.z);
                 double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
-                en = LimbLookup.entry(plan, limb, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+                double[] db = {tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]};
+                en = LimbLookup.entry(plan, limb, ob, db);
+                // Over-penetration (Jams playtest 2026-12-10): a blow that passes through leaves its exit on the far
+                // side, and the next limb on its line takes an entry, as many limbs as the blow carries through.
+                int passes = style.passes(amount / Math.max(1e-6, max), GoreStyles.shotThrough);
+                if (passes > 0) {
+                    java.util.List<double[]> line = LimbLookup.through(plan, ob, db);
+                    int at = -1;
+                    for (int k = 0; k < line.size(); k++) if ((int) line.get(k)[0] == limb) at = k;
+                    double share = amount;
+                    for (int k = at, passed = 0; at >= 0 && k < line.size() && passed < passes; k++, passed++) {
+                        double[] cross = line.get(k);
+                        marks.add(new double[]{cross[0], cross[7], cross[8], cross[9], cross[10], share, WoundStyle.EXIT.ordinal()});
+                        if (k + 1 >= line.size()) break;
+                        double[] next = line.get(k + 1);
+                        share *= 0.7;
+                        marks.add(new double[]{next[0], next[3], next[4], next[5], next[6], share, style.ordinal()});
+                    }
+                }
             } else {
                 int face = sideFace(side);
                 en = new double[]{face, 0.5, 0.5, 0.5};
@@ -224,7 +245,7 @@ public final class GoreEvents {
             }
             marks.add(new double[]{limb, en[0], en[1], en[2], en[3], amount});
         }
-        sendHits(e, l, src, family, marks, max);
+        sendHits(e, l, src, family, style, angle[0], marks, max);
         // Overkill (impact pass step 5): a blow that kills with plenty to spare takes the piece it hit with it.
         double left = hitHealth;
         double dealt = killed ? Math.max(amount, left + 1) : amount;
@@ -288,6 +309,8 @@ public final class GoreEvents {
     /** The line a blow came along (origin, direction), or null if it can't tell. */
     @Nullable
     static Vec3[] ray(LivingEntity e, DamageSource src) {
+        // A gun's round: the line it was fired along (gore.GoreStyles.shot).
+        if (GoreStyles.shotFrom != null && GoreStyles.shotDir != null) return new Vec3[]{GoreStyles.shotFrom, GoreStyles.shotDir};
         Entity direct = src.getDirectEntity();
         if (direct instanceof Projectile p && p.getDeltaMovement().lengthSqr() > 1e-4) {
             Vec3 d = p.getDeltaMovement();
@@ -317,10 +340,9 @@ public final class GoreEvents {
     }
 
     /** Sends each blow's mark ({limb, face, fx, fy, fz, amount}) to those watching, with the blow's style. */
-    static void sendHits(LivingEntity e, Limbs l, DamageSource src, WoundFamily family, java.util.List<double[]> marks, double max) {
+    static void sendHits(LivingEntity e, Limbs l, DamageSource src, WoundFamily family, WoundStyle style, int angle,
+                         java.util.List<double[]> marks, double max) {
         if (marks.isEmpty() || !family.wounds()) return;
-        int[] angle = new int[1];
-        com.jams.relicforge.core.gore.WoundStyle style = GoreStyles.of(src, e.getRandom(), angle);
         int element = com.jams.relicforge.cast.ElementStyle.index(com.jams.relicforge.stats.StatEffects.elementOf(src));
         int attacker = GoreFamilies.melee(src) && src.getDirectEntity() instanceof LivingEntity a && !a.getMainHandItem().isEmpty() ? a.getId() : -1;
         for (double[] m : marks) {
@@ -328,8 +350,9 @@ public final class GoreEvents {
             int stage = LimbState.stage(l.state, limb);
             if (stage == LimbState.GONE) continue;
             int share = (int) Math.round(Math.max(0, Math.min(1, m[5] / Math.max(1e-6, max))) * 255);
+            int st = m.length > 6 ? (int) m[6] : style.ordinal();
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new com.jams.relicforge.network.GoreHitPacket(e.getId(), limb,
-                    (int) m[1], b(m[2]), b(m[3]), b(m[4]), share, style.ordinal(), family.ordinal(), element, angle[0], stage, attacker));
+                    (int) m[1], b(m[2]), b(m[3]), b(m[4]), share, st, family.ordinal(), element, angle, stage, attacker));
         }
     }
 

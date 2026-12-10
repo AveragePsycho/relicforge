@@ -2,6 +2,7 @@ package com.jams.relicforge.client.gore;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.CorpseRest;
 import com.jams.relicforge.core.gore.GoreSetting;
 import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.gore.GorePlans;
@@ -50,12 +51,25 @@ public final class GoreCorpses {
     private static final class Corpse {
         final long diedAt;
         final float dx, dz;
+        /** Model-space push (which way its limbs fly as it goes). */
+        final float mx, mz;
+        /** How far over it goes (radians from upright), whether it sits slumped against a wall, its turn to put its back there. */
+        final float rest;
+        final boolean sit;
+        final float turn;
         int pooled;
+        /** A body kept after the server let it go still falls if there's nothing under it. */
+        double vy;
 
-        Corpse(long diedAt, float dx, float dz) {
+        Corpse(long diedAt, float dx, float dz, float mx, float mz, float rest, boolean sit, float turn) {
             this.diedAt = diedAt;
             this.dx = dx;
             this.dz = dz;
+            this.mx = mx;
+            this.mz = mz;
+            this.rest = rest;
+            this.sit = sit;
+            this.turn = turn;
         }
     }
 
@@ -66,6 +80,11 @@ public final class GoreCorpses {
     private static int heldDeath, heldHurt;
 
     /** Whether this creature's body is kept when it dies. */
+    /** A body dying (or kept) that this system poses: its parts are snapshotted and put back like a wounded one's. */
+    public static boolean dying(LivingEntity e) {
+        return e.isDeadOrDying() && keeps(e);
+    }
+
     public static boolean keeps(LivingEntity e) {
         if (!(e instanceof Mob) || ClientGore.setting() == GoreSetting.OFF) return false;
         Limbs l = Limbs.get(e);
@@ -93,7 +112,38 @@ public final class GoreCorpses {
         float c = Mth.cos(th), s = Mth.sin(th);
         float wx = -mx * c + mz * s, wz = mx * s + mz * c;
         float len = Mth.sqrt(wx * wx + wz * wz);
-        return new Corpse(e.level().getGameTime(), wx / len, wz / len);
+        wx /= len;
+        wz /= len;
+        // What stands in its way (Jams playtest 2026-12-10): a wall stops it partway, and a biped slumps down it.
+        double step = 0.25, h = e.getBbHeight();
+        int n = (int) Math.ceil(h / step) + 2;
+        double[] ground = new double[n];
+        for (int i = 0; i < n; i++) ground[i] = groundAt(e, e.getX() + wx * step * (i + 1), e.getZ() + wz * step * (i + 1), h);
+        boolean biped = l != null && l.plan() != null && l.plan().kind() == BodyPlan.Kind.BIPED;
+        CorpseRest.Rest rest = CorpseRest.of(ground, step, h, e.getBbWidth() * 0.35, biped);
+        float turn = 0;
+        if (rest.sit()) {
+            // Back to the wall: turn it so its back faces the way it fell.
+            float bx = s, bz = c;
+            turn = (float) (Math.atan2(wx, wz) - Math.atan2(bx, bz));
+        }
+        return new Corpse(e.level().getGameTime(), wx, wz, push[0], push[2], (float) rest.angle(), rest.sit(), turn);
+    }
+
+    /** How high the world stands at x, z, in blocks above the creature's feet (very low for a drop). */
+    private static double groundAt(LivingEntity e, double x, double z, double h) {
+        net.minecraft.world.level.Level level = e.level();
+        double feet = e.getY();
+        int top = Mth.floor(feet + h), bottom = Mth.floor(feet - 2);
+        for (int y = top; y >= bottom; y--) {
+            net.minecraft.core.BlockPos bp = net.minecraft.core.BlockPos.containing(x, y, z);
+            net.minecraft.world.level.block.state.BlockState st = level.getBlockState(bp);
+            if (st.isAir()) continue;
+            net.minecraft.world.phys.shapes.VoxelShape shape = st.getCollisionShape(level, bp);
+            if (shape.isEmpty()) continue;
+            return y + shape.max(net.minecraft.core.Direction.Axis.Y) - feet;
+        }
+        return -3;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -107,7 +157,7 @@ public final class GoreCorpses {
         heldHurt = e.hurtTime;
         e.deathTime = 0;
         e.hurtTime = 0;
-        collapse(event.getPoseStack(), c, t, e.getBbWidth());
+        collapse(event.getPoseStack(), c, t, e.getBbWidth(), e.getBbHeight());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -118,39 +168,100 @@ public final class GoreCorpses {
         held = null;
     }
 
-    /** Over about its feet the way it fell, a bounce as it lands, then down into the ground. */
-    private static void collapse(PoseStack pose, Corpse c, float t, float width) {
-        float angle;
-        if (t < FALL) {
-            float u = t / FALL;
-            angle = Mth.HALF_PI * u * u;
-        } else {
-            angle = Mth.HALF_PI - 0.12f * Math.max(0, Mth.sin((t - FALL) / 7 * Mth.PI)) * Mth.clamp(1 - (t - FALL) / 7, 0, 1);
-        }
+    /**
+     * Over about its feet the way it fell, as far as the world lets it (a wall stops it leaning), a bounce as it
+     * lands, then down into the ground. A biped against a wall turns its back to it and slides down it to sit.
+     */
+    private static void collapse(PoseStack pose, Corpse c, float t, float width, float height) {
         float sink = t > KEEP - SINK ? (t - (KEEP - SINK)) / SINK * (width * 0.6f + 0.3f) : 0;
+        if (c.sit) {
+            float u = Mth.clamp(t / FALL, 0, 1);
+            u = u * u;
+            // Hips to the ground (a biped's legs are about 3/8 of it), leaning back against the wall a little.
+            pose.translate(0, -height * 0.36f * u - sink, 0);
+            pose.mulPose(new Quaternionf().rotateY(c.turn * Math.min(1, t / 4)));
+            pose.mulPose(new Quaternionf().rotateAxis(0.18f * u, c.dz, 0, -c.dx));
+            return;
+        }
+        float rest = c.rest;
+        float fall = FALL * Mth.sqrt(Math.max(0.15f, rest / Mth.HALF_PI));
+        float angle;
+        if (t < fall) {
+            float u = t / fall;
+            angle = rest * u * u;
+        } else {
+            angle = rest - 0.12f * (rest / Mth.HALF_PI) * Math.max(0, Mth.sin((t - fall) / 7 * Mth.PI)) * Mth.clamp(1 - (t - fall) / 7, 0, 1);
+        }
         pose.translate(0, width * 0.35f * Mth.sin(angle) - sink, 0);
         pose.mulPose(new Quaternionf().rotateAxis(angle, c.dz, 0, -c.dx));
     }
 
-    /** A dead humanoid goes limp: arms flung loose, legs straight, head lolled (after its own animation). */
+    /**
+     * A dead humanoid goes limp. As it goes over its arms fly the other way and swing back (they lag the body), then
+     * flop out loose; a seated one's legs stick out in front, its head drops on its chest.
+     */
     static void limp(HumanoidModel<?> m, LivingEntity e) {
         if (!e.isDeadOrDying() || !keeps(e)) return;
         Corpse c = DYING.get(e);
-        float t = c == null ? 0 : (float) (e.level().getGameTime() - c.diedAt);
+        float t = c == null ? 0 : (float) (e.level().getGameTime() - c.diedAt) + Minecraft.getInstance().getFrameTime();
         float k = Mth.clamp(t / FALL, 0, 1);
         int seed = e.getId();
-        m.rightArm.xRot = Mth.lerp(k, m.rightArm.xRot, -0.3f - 0.3f * ((seed & 1)));
-        m.rightArm.zRot = Mth.lerp(k, m.rightArm.zRot, 0.5f);
-        m.leftArm.xRot = Mth.lerp(k, m.leftArm.xRot, -0.2f - 0.4f * ((seed >> 1) & 1));
-        m.leftArm.zRot = Mth.lerp(k, m.leftArm.zRot, -0.5f);
-        m.rightLeg.xRot = Mth.lerp(k, m.rightLeg.xRot, 0.05f);
-        m.leftLeg.xRot = Mth.lerp(k, m.leftLeg.xRot, -0.05f);
+        // The lag: pushed back, it goes over backwards and its arms fly up in front; swinging, settling by the landing.
+        float fling = c == null ? 0 : Mth.sin(Mth.clamp(t / (FALL + 4), 0, 1) * Mth.PI) * 1.4f;
+        float back = c == null ? 0 : Math.signum(c.mz);
+        float side = c == null ? 0 : c.mx;
+        if (c != null && c.sit) {
+            m.rightLeg.xRot = Mth.lerp(k, m.rightLeg.xRot, -Mth.HALF_PI + 0.1f);
+            m.leftLeg.xRot = Mth.lerp(k, m.leftLeg.xRot, -Mth.HALF_PI - 0.05f);
+            m.rightLeg.yRot = Mth.lerp(k, m.rightLeg.yRot, 0.25f);
+            m.leftLeg.yRot = Mth.lerp(k, m.leftLeg.yRot, -0.2f);
+            m.rightArm.xRot = Mth.lerp(k, m.rightArm.xRot, -0.35f);
+            m.leftArm.xRot = Mth.lerp(k, m.leftArm.xRot, -0.25f);
+            m.rightArm.zRot = Mth.lerp(k, m.rightArm.zRot, 0.12f);
+            m.leftArm.zRot = Mth.lerp(k, m.leftArm.zRot, -0.12f);
+            m.head.xRot = Mth.lerp(k, m.head.xRot, 0.7f);
+            m.head.yRot = Mth.lerp(k, m.head.yRot, ((seed >> 2) & 1) == 0 ? 0.35f : -0.35f);
+            m.hat.copyFrom(m.head);
+            m.attackTime = 0;
+            return;
+        }
+        m.rightArm.xRot = Mth.lerp(k, m.rightArm.xRot, -0.3f - 0.3f * ((seed & 1))) - back * fling;
+        m.rightArm.zRot = Mth.lerp(k, m.rightArm.zRot, 0.5f) + 0.5f * side * fling;
+        m.leftArm.xRot = Mth.lerp(k, m.leftArm.xRot, -0.2f - 0.4f * ((seed >> 1) & 1)) - back * fling * 0.8f;
+        m.leftArm.zRot = Mth.lerp(k, m.leftArm.zRot, -0.5f) + 0.5f * side * fling;
+        // The legs kick up as it lands, then lie.
+        float kick = Mth.clamp(1 - Math.abs(t - FALL) / 4, 0, 1) * 0.35f;
+        m.rightLeg.xRot = Mth.lerp(k, m.rightLeg.xRot, 0.05f) - back * kick;
+        m.leftLeg.xRot = Mth.lerp(k, m.leftLeg.xRot, -0.05f) - back * kick * 0.6f;
         m.rightLeg.zRot = Mth.lerp(k, m.rightLeg.zRot, 0.1f);
         m.leftLeg.zRot = Mth.lerp(k, m.leftLeg.zRot, -0.1f);
         m.head.yRot = Mth.lerp(k, m.head.yRot, ((seed >> 2) & 1) == 0 ? 0.6f : -0.6f);
-        m.head.xRot = Mth.lerp(k, m.head.xRot, 0.2f);
+        m.head.xRot = Mth.lerp(k, m.head.xRot, 0.2f) + back * fling * 0.4f;
         m.hat.copyFrom(m.head);
         m.attackTime = 0;
+    }
+
+    /** Any other dead body: its legs stiffen out and its head drops, a little differently each. */
+    static void limpAny(net.minecraft.client.model.EntityModel<?> model, LivingEntity e, Limbs l) {
+        if (!e.isDeadOrDying() || !keeps(e) || l.plan() == null) return;
+        Corpse c = DYING.get(e);
+        float t = c == null ? 0 : (float) (e.level().getGameTime() - c.diedAt);
+        float k = Mth.clamp(t / FALL, 0, 1);
+        com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(model);
+        int[] match = GoreBodies.match(ma, l.plan());
+        if (match == null) return;
+        int n = 0;
+        for (int i : l.plan().of(BodyPlan.Role.LEG)) {
+            if (match[i] < 0) continue;
+            net.minecraft.client.model.geom.ModelPart p = ma.parts.get(match[i]);
+            float to = p.getInitialPose().xRot + ((n++ & 1) == 0 ? 0.35f : -0.25f) + ((e.getId() >> n) & 1) * 0.2f;
+            p.xRot = Mth.lerp(k, p.xRot, to);
+        }
+        for (int i : l.plan().of(BodyPlan.Role.HEAD)) {
+            if (match[i] < 0) continue;
+            net.minecraft.client.model.geom.ModelPart p = ma.parts.get(match[i]);
+            p.xRot = Mth.lerp(k, p.xRot, p.getInitialPose().xRot + 0.4f);
+        }
     }
 
     /** The server took it away: keep drawing the body until its time is up. */
@@ -204,6 +315,22 @@ public final class GoreCorpses {
             return;
         }
         long now = level.getGameTime();
+        // A body kept after the server let it go still falls if there's nothing under it (knocked off a ledge).
+        for (LivingEntity e : KEPT) {
+            Corpse c = DYING.get(e);
+            if (c == null) continue;
+            net.minecraft.world.phys.AABB below = e.getBoundingBox().move(0, -0.05, 0);
+            if (level.noCollision(below)) {
+                c.vy = Math.min(1.5, c.vy + 0.08);
+                double drop = c.vy;
+                for (; drop > 0.01; drop *= 0.5) if (level.noCollision(e.getBoundingBox().move(0, -drop, 0))) break;
+                e.setOldPosAndRot();
+                e.setPos(e.getX(), e.getY() - drop, e.getZ());
+            } else {
+                e.setOldPosAndRot();
+                c.vy = 0;
+            }
+        }
         for (var it = DYING.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             LivingEntity e = en.getKey();
