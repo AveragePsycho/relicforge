@@ -49,6 +49,9 @@ public final class ClientGore {
     private ClientGore() {}
 
     static final double SPRAY_RANGE = 40, DRIP_RANGE = 16;
+    static final int SPRAYS_PER_TICK = 24;
+    private static long sprayTick;
+    private static int sprays;
     /** A fresh wound drips for this long, then it's clotted. */
     static final int DRIP_TICKS = 600;
     /** Creatures with a wound still dripping: entity id to the game tick it stops. */
@@ -98,6 +101,13 @@ public final class ClientGore {
     private static void spray(ClientLevel level, LivingEntity e, BodyPlan plan, BodyFrame frame, int limb, int stage,
                               WoundFamily family, int side, GoreFluid fluid, double dist) {
         if (!family.wounds()) return;
+        // A crowd torn up at once: past this many limbs a tick, the rest go without (the missing limbs still show).
+        long tick = level.getGameTime();
+        if (tick != sprayTick) {
+            sprayTick = tick;
+            sprays = 0;
+        }
+        if (++sprays > SPRAYS_PER_TICK) return;
         BodyPlan.Limb l = plan.limb(limb);
         double[] c = l.centre();
         double[] w = frame.toWorld(c[0], c[1], c[2]);
@@ -109,6 +119,19 @@ public final class ClientGore {
             default -> frame.toWorld(c[0], c[1], c[2] + 8);
         };
         Vec3 dir = new Vec3(away[0] - w[0], 0, away[2] - w[2]).normalize();
+        Vec3 at = new Vec3(w[0], w[1], w[2]);
+        if (stage == LimbState.GONE && (family.severs() || family == WoundFamily.FREEZE)) {
+            // Frozen limbs shatter, burnt and dissolved ones are gone: only struck-off ones fly as a piece.
+            if (family != WoundFamily.FREEZE && family != WoundFamily.VOID) GoreGibs.spawn(e, l, at, dir, fluid);
+        }
+        boolean wet = !(family == WoundFamily.BURN || family == WoundFamily.FREEZE || family == WoundFamily.SHOCK) && fluid != GoreFluid.DUST;
+        if (wet && dist <= GoreStains.RANGE) {
+            int throwsN = stage == LimbState.GONE ? 4 : stage == LimbState.BROKEN ? 2 : 1;
+            for (int i = 0; i < throwsN; i++) {
+                Vec3 d = dir.add((RANDOM.nextDouble() - 0.5) * 0.8, -0.6 - RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 0.8);
+                GoreStains.throwAt(level, e, at, d, 3, stage == LimbState.GONE ? 0.8 : stage == LimbState.BROKEN ? 0.5 : 0.25, fluid.rgb(), RANDOM.nextLong());
+            }
+        }
         boolean dry = family == WoundFamily.BURN || family == WoundFamily.FREEZE || family == WoundFamily.SHOCK;
         double density = ClientConfig.vfxDensity() * (setting() == GoreSetting.REDUCED ? 0.35 : 1) * (dist > DRIP_RANGE ? 0.5 : 1);
         int n = (int) Math.round((stage == LimbState.GONE ? 18 : stage == LimbState.BROKEN ? 9 : 4) * density * (dry ? 0.4 : 1));
@@ -190,6 +213,8 @@ public final class ClientGore {
             double y = LimbState.stage(state, i) == LimbState.GONE ? limb.max()[1] - 1 : c[1];
             double[] w = frame.toWorld(c[0], y, c[2]);
             level.addParticle(drop, w[0], w[1], w[2], 0, -0.05, 0);
+            // Where it drips, a dot on the ground.
+            if (RANDOM.nextFloat() < 0.35f) GoreStains.throwAt(level, e, new Vec3(w[0], w[1], w[2]), new Vec3(0, -1, 0), 4, 0.05, l.fluid().rgb(), RANDOM.nextLong());
         }
     }
 

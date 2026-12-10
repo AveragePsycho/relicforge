@@ -9,6 +9,7 @@ import com.jams.relicforge.core.gore.LimbState;
 import com.jams.relicforge.core.gore.WoundFamily;
 import com.jams.relicforge.core.gore.WoundMarks;
 import com.jams.relicforge.core.gore.GoreFluid;
+import com.jams.relicforge.core.gore.Splat;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -229,6 +230,20 @@ class GoreLimbTest {
         out.clear();
         WoundMarks.stump(new double[]{-2, -2, -2}, new double[]{2, 10, 2}, 1, true, 3, WoundFamily.BURN, GoreFluid.RED, 1, out);
         assertEquals(WoundMarks.Mat.CHAR, out.get(0).faceMat(), "burnt ends are charred");
+    }
+
+    @Test
+    void splatsGrowWithAmountAndRepeatForASeed() {
+        long[] small = Splat.mask(5, 8, 8, 0.05), big = Splat.mask(5, 8, 8, 1);
+        assertTrue(Splat.get(small, 8, 8) && Splat.get(big, 8, 8), "centred where it landed");
+        assertTrue(Splat.count(big) > Splat.count(small) * 3);
+        assertArrayEquals(big, Splat.mask(5, 8, 8, 1), "same on every client");
+        java.util.List<int[]> runs = new java.util.ArrayList<>();
+        Splat.runs(big, runs);
+        int px = 0;
+        for (int[] r : runs) px += r[2] - r[1];
+        assertEquals(Splat.count(big), px, "runs cover every pixel once");
+        assertTrue(runs.size() < Splat.count(big), "fewer quads than pixels");
     }
 
     static BodyPlan quadruped() {
