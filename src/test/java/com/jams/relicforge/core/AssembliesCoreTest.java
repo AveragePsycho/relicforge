@@ -362,4 +362,31 @@ class AssembliesCoreTest {
             }
         }
     }
+
+    /**
+     * Step 3c: every armour fitting's shapes are painted for every slot, at 64 and 128, and the worn styles whose slot
+     * texture is 128 x 128 are exactly the ones client.armor.FittingArmorLayer.big names (every chest but leather's).
+     */
+    @Test
+    void wornFittingsArePaintedForEverySlotAndSize() throws java.io.IOException {
+        java.nio.file.Path dir = java.nio.file.Path.of("src/main/resources/assets/relicforge/textures/models/armor/fitting");
+        for (String part : List.of("head", "chest", "legs", "feet")) {
+            for (FittingSlot slot : List.of(FittingSlot.PADDING, FittingSlot.STRAPS, FittingSlot.GEM, FittingSlot.INLAY)) {
+                for (FittingShape.Shape sh : FittingShape.of(slot)) {
+                    String n = part + "_" + slot.id() + "_" + sh.id();
+                    assertTrue(java.nio.file.Files.exists(dir.resolve(n + ".png")), n);
+                    assertTrue(java.nio.file.Files.exists(dir.resolve(n + "_128.png")), n + "_128");
+                }
+            }
+        }
+        String mesh = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/com/jams/relicforge/client/armor/ArtifactArmorMesh.java"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("private static LayerDefinition (\\w+?)(Head|Chest|Legs|Feet)\\(\\)[\\s\\S]*?LayerDefinition\\.create\\(mesh, (\\d+)").matcher(mesh);
+        int seen = 0;
+        while (m.find()) {
+            seen++;
+            boolean big = m.group(2).equals("Chest") && !m.group(1).equals("leather");
+            assertEquals(big ? "128" : "64", m.group(3), m.group(1) + m.group(2));
+        }
+        assertEquals(24, seen, "six styles of four slots");
+    }
 }

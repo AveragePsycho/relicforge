@@ -203,13 +203,17 @@ public final class ClientRegistration {
                 // Gore: wounds and stumps on humanoids.
                 com.jams.relicforge.client.gore.GoreLayer.add(r);
                 // The rank glow on worn artifact armour (players, armour stands, mobs wearing it).
-                if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>)
+                if (r.getModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
+                    r.addLayer(new com.jams.relicforge.client.armor.FittingArmorLayer<>(r)); // Assemblies 3c: its fittings
                     r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));
+                }
             }
         }
         for (String skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)
+            if (event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) {
+                r.addLayer(new com.jams.relicforge.client.armor.FittingArmorLayer<>(r));
                 r.addLayer(new com.jams.relicforge.client.armor.ArtifactArmorGlowLayer<>(r));
+            }
         }
     }
 
