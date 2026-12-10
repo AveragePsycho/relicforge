@@ -186,7 +186,7 @@ public final class GunModels {
         Bounds all = new Bounds();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
-        Bounds sight = null, bore = null, under = null;
+        Bounds sight = null, bore = null, under = null, barrel = null;
         List<Family.Slot> slots = a.family().slots();
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
@@ -215,6 +215,7 @@ public final class GunModels {
                 bore.add(own);
             }
             if (slot.equals("under") || slot.equals("tank")) under = own;
+            if (slot.equals("barrel")) barrel = own;
         }
         var profile = AssemblyCompiler.compile(a);
         // held at the grip (a hand's breadth below its anchor); sighted down the sight's line, or the receiver's top
@@ -222,11 +223,31 @@ public final class GunModels {
         double[] grip = LayoutData.ANCHORS.getOrDefault(fam.equals("lockwork") ? "lockwork|" + a.mount().id() + "|grip" : fam + "|grip",
                 new double[]{-5, -1, 0});
         double[] hold = {8 + grip[0], 8 + grip[1] - 1.2, 8};
-        double[] eye;
+        // the eye line (Jams 2026-12-10 ADS shots): through the rear notch to the barrel's front post, the middle of a
+        // reflex lens, or down a scope's tube; with no sight, over the receiver to the post
+        double[] eye, post = null;
+        String optic = "none";
+        boolean postOnBarrel = barrel != null && !barrel.empty() && a.part("barrel") != null && !a.part("barrel").variant().equals("cluster");
+        double[] barrelPost = postOnBarrel ? new double[]{barrel.max[0] - 0.55, barrel.max[1], 8} : null;
         if (sight != null && !sight.empty()) {
-            boolean scope = a.part("sight").variant().startsWith("scope");
-            eye = new double[]{(sight.min[0] + sight.max[0]) / 2, scope ? (sight.min[1] + sight.max[1]) / 2 + 0.2 : sight.max[1] - 0.25, 8};
-        } else eye = new double[]{hold[0], all.max[1] + 0.4, 8};
+            optic = a.part("sight").variant();
+            double cx = (sight.min[0] + sight.max[0]) / 2;
+            switch (optic) {
+                case "irons" -> {
+                    eye = new double[]{cx, sight.min[1] + 0.45, 8}; // the notch's floor
+                    post = barrelPost;
+                }
+                case "bead" -> {
+                    eye = new double[]{sight.min[0] + 0.15, sight.min[1] + 0.2, 8};
+                    post = new double[]{sight.max[0] - 0.12, sight.max[1], 8};
+                }
+                case "reflex" -> eye = new double[]{sight.max[0] - 0.3, sight.min[1] + 0.75, 8}; // the lens's middle
+                default -> eye = new double[]{cx, sight.min[1] + 1.0, 8}; // a scope's tube
+            }
+        } else {
+            eye = new double[]{hold[0], all.max[1] + 0.3, 8};
+            post = barrelPost;
+        }
         // the muzzle: the far end of the bore, on its centre line
         double[] muzzle = bore != null && !bore.empty()
                 ? new double[]{bore.max[0], (bore.min[1] + bore.max[1]) / 2, (bore.min[2] + bore.max[2]) / 2}
@@ -239,7 +260,7 @@ public final class GunModels {
             double x = Math.max(hold[0] + 5, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.3);
             fore = new double[]{Math.min(x, bore.max[0] - 2), bore.min[1] - 0.4, 8};
         } else fore = new double[]{hold[0] + (all.max[0] - hold[0]) * 0.45, hold[1] + 2.5, 8};
-        return new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, profile.hands, a.size());
+        return new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, post, optic, profile.hands, a.size());
     }
 
     // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
@@ -288,7 +309,7 @@ public final class GunModels {
                     .rotateZ((float) Math.toRadians(90)).scale(0.8f).translate(-0.5f, -0.5f, -0.5f);
             add(sides, loose, m, QuadTransformers.applying(new Transformation(mat)), base, rand);
         }
-        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], new double[3], new double[3], Hands.ONE, FrameSize.STANDARD);
+        BakedModel out = first == null ? null : new GunModel(first, sides, loose, new Bounds(), new double[3], new double[3], new double[3], new double[3], null, "none", Hands.ONE, FrameSize.STANDARD);
         if (RIGS.size() > 512) RIGS.clear();
         RIGS.put(key, out);
         return out;
@@ -471,12 +492,19 @@ public final class GunModels {
         public final Bounds bounds;
         /** Model pixels: the hand's grip, the eye's line down the sight, where shots leave, where the off hand holds. */
         public final double[] hold, eye, muzzle, fore;
+        /** The front post the eye lines up on (model pixels), or null where the sight has none (reflex, scope). */
+        @Nullable
+        public final double[] post;
+        /** The sight's variant: irons, bead, reflex, scope4, scope8, or none. */
+        public final String optic;
         public final Hands hands;
         public final FrameSize size;
 
         GunModel(BakedModel frame, Map<Direction, List<BakedQuad>> sides, List<BakedQuad> loose, Bounds bounds, double[] hold, double[] eye,
-                 double[] muzzle, double[] fore, Hands hands, FrameSize size) {
+                 double[] muzzle, double[] fore, @Nullable double[] post, String optic, Hands hands, FrameSize size) {
             super(frame);
+            this.post = post;
+            this.optic = optic;
             this.sides = sides;
             this.loose = List.copyOf(loose);
             this.bounds = bounds;
@@ -488,9 +516,14 @@ public final class GunModels {
             this.size = size;
         }
 
+        /** Whether aiming looks through a scope (the view goes to the scope's picture, the gun out of it). */
+        public boolean scoped() {
+            return optic.startsWith("scope");
+        }
+
         /** Blocks per model pixel in first person: every build is sized to read at its class's length, whatever its parts. */
         public double scale() {
-            double target = size == FrameSize.COMPACT ? 0.8 : size == FrameSize.HEAVY ? 1.6 : 1.35;
+            double target = size == FrameSize.COMPACT ? 0.5 : size == FrameSize.HEAVY ? 1.0 : 0.8; // Jams 2026-12-10: less clutter
             return target / Math.max(8, length());
         }
 
@@ -571,6 +604,9 @@ public final class GunModels {
                 }
                 case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
                     ps.translate(0, hands == Hands.HIP ? -0.02 : 0.02, -0.02);
+                    // pointed along the aim, not the grip arm (the arm pose worked out the turn)
+                    org.joml.Quaternionf held = GunPoses.takeHeld();
+                    if (held != null) ps.mulPose(held);
                     // the muzzle out past the hand (Jams 2026-12-10: -90 held every gun barrel-first at the holder)
                     ps.mulPose(Axis.YP.rotationDegrees(90));
                     at(ps, scaleWorn(), hold);

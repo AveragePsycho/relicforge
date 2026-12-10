@@ -256,6 +256,15 @@ public final class GunClient {
         if (fuel == 1 || fuel == 2) level.addParticle(fuel == 1 ? ParticleTypes.SPLASH : ParticleTypes.SMOKE, to.x, to.y, to.z, 0, 0.05, 0);
     }
 
+    /** Brought to the eye, the sights do the aiming: the crosshair steps aside (not for a heavy frame at the hip). */
+    @SubscribeEvent
+    public static void onOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
+        if (!event.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.CROSSHAIR.id())) return;
+        var player = Minecraft.getInstance().player;
+        GunModels.GunModel g = player == null ? null : GunModels.of(player.getMainHandItem());
+        if (g != null && g.hands != com.jams.relicforge.core.assembly.Hands.HIP && aim(event.getPartialTick()) > 0.5f) event.setCanceled(true);
+    }
+
     // --- recoil --------------------------------------------------------------------------------------------
 
     /** Kick still to be put into the view: it lands over the next few frames, quickly at first, rather than as a jump. */
