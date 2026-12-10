@@ -3,6 +3,7 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyFrame;
+import com.jams.relicforge.core.facsimile.BodyFit;
 import com.jams.relicforge.core.facsimile.BodyGenerator;
 import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.facsimile.BodyLimbs;
@@ -113,6 +114,38 @@ class LimbIKTest {
             for (int i = 0; i < limbs.size(); i++) assertTrue(steps[i] >= 2, "every walking limb steps: " + g.toJson());
         }
         assertTrue(walkers > 60);
+    }
+
+    /** Gore: a body that has lost a leg sags toward it and stands lower, and the lost leg never steps. */
+    @Test
+    void aLostLegLeavesTheBodySaggingTowardIt() throws java.io.IOException {
+        BodyPool pool = FacsimileTest.pool();
+        int checked = 0;
+        for (long seed = 0; seed < 300 && checked < 5; seed++) {
+            BodyGenome g = BodyGenerator.generate(pool, seed);
+            BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+            if (!body.family().equals("biped")) continue;
+            List<BodyLimbs.Limb> limbs = BodyLimbs.walking(body);
+            if (limbs.size() != 2) continue;
+            LimbRig.Ground flat = (x, z, nearY) -> 0;
+            LimbRig whole = new LimbRig(limbs, body.family()), hurt = new LimbRig(limbs, body.family());
+            int lost = limbs.get(0).side() > 0 ? 0 : 1;
+            hurt.wound(lost, true, false);
+            boolean stepped = false;
+            for (int tick = 0; tick < 60; tick++) {
+                BodyFrame f = new BodyFrame(0, 0, tick * 0.08, 0, g.scale());
+                whole.tick(f, 0, 0.08, true, false, g.gait(), flat);
+                hurt.tick(f, 0, 0.08, true, false, g.gait(), flat);
+                stepped |= hurt.stepping(lost);
+            }
+            BodyFrame f = new BodyFrame(0, 0, 60 * 0.08, 0, g.scale());
+            BodyFit.Fit a = whole.fit(1f, f), b = hurt.fit(1f, f);
+            assertFalse(stepped, "a lost leg never steps " + g.toJson());
+            assertTrue(b.dy() < a.dy() - 0.1, "stands lower " + a.dy() + " vs " + b.dy());
+            assertTrue(Math.abs(b.roll()) > Math.abs(a.roll()) + 0.5, "leans toward the gap " + a.roll() + " vs " + b.roll());
+            checked++;
+        }
+        assertTrue(checked > 0);
     }
 
     /** Runs a body over ground for a while and returns the solved pose of its last frame (checks every frame). */

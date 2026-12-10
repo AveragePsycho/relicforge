@@ -75,6 +75,8 @@ public final class LimbRig {
     private final boolean[] stepping;
     /** Limbs held up off the ground (rearing to claw at something): they don't step, and nothing stands on them. */
     private final boolean[] held;
+    /** Gore: limbs that are gone, and limbs dragged (broken). */
+    private final boolean[] lost, dragged;
     private final int[] duration;
     private double weight, prevWeight;
     /** The body's fit to its feet, smoothed: height in world blocks (so a step-up snap of the entity doesn't jolt it), tilt in degrees. */
@@ -136,6 +138,8 @@ public final class LimbRig {
         t = new double[n];
         stepping = new boolean[n];
         held = new boolean[n];
+        lost = new boolean[n];
+        dragged = new boolean[n];
         duration = new int[n];
         waveAt = new double[n];
         arcScale = new double[n];
@@ -147,6 +151,10 @@ public final class LimbRig {
             arcScale[i] = 1;
         }
         pivot = BodyFit.pivot(limbs);
+    }
+
+    public BodyLimbs.Limb limb(int i) {
+        return limbs.get(i);
     }
 
     public int size() {
@@ -175,6 +183,18 @@ public final class LimbRig {
     public void hold(int i, boolean up) {
         held[i] = up;
     }
+
+    /**
+     * Gore: limb {@code i} is gone (it never steps and holds nothing up; the body sags toward the gap) or broken
+     * ({@code dragged}: it shuffles, its foot barely leaving the ground, and slower).
+     */
+    public void wound(int i, boolean gone, boolean dragged) {
+        lost[i] = gone;
+        this.dragged[i] = dragged && !gone;
+    }
+
+    /** How far a gone leg's side sinks, as a share of the leg's length. */
+    static final double SAG = 0.35;
 
     public boolean held(int i) {
         return held[i];
@@ -372,6 +392,13 @@ public final class LimbRig {
                 for (int i = 0; i < n; i++) go[i] = trigger[group[i]] && offs[i] > strides[i] * 0.3;
             }
             for (int i = 0; i < n; i++) {
+                if (lost[i]) {
+                    // Nothing there to step: the stump goes along with the body.
+                    planted[i] = homes[i];
+                    cur[i] = planted[i].clone();
+                    stepping[i] = false;
+                    continue;
+                }
                 if (stepping[i] || held[i]) continue;
                 boolean urgent = offs[i] > strides[i] * 1.5 && (!gait.equals("hive") || count >= 0);
                 if (!urgent && !go[i]) continue;
@@ -382,6 +409,11 @@ public final class LimbRig {
                 // In a wave, a foot is down again well before the wave comes round: most feet stay down.
                 if (wave && speed > 0.01 && duration[i] > 2) duration[i] = Math.max(2, Math.min(duration[i], (int) (0.4 * waveTicks)));
                 arcScale[i] = gait.equals("offbeat") ? 0.5 + 1.1 * unit(Seeds.mix(roll)) : 1;
+                if (dragged[i]) {
+                    // Broken: shuffled along, the foot scraping, taking longer over it.
+                    arcScale[i] = 0.12;
+                    duration[i] = Math.max(duration[i], (int) Math.ceil(duration[i] * 1.6));
+                }
                 from[i] = planted[i];
                 to[i] = lead(homes[i], vx, vy, vz, duration[i], strides[i] * 0.6, g, origin);
                 if (duration[i] <= 1) {
@@ -399,6 +431,7 @@ public final class LimbRig {
             double[] hold = stepping[i] ? to[i] : planted[i];
             ankles[i] = f.toBody(hold[0], hold[1], hold[2]);
             ankles[i][1] += limbs.get(i).drop();
+            if (lost[i]) ankles[i][1] -= limbs.get(i).length() * SAG;
         }
         BodyFit.Fit fit = BodyFit.fit(limbs, ankles, pivot, flex ? bentAway() : null);
         settle(height(origin) + (fit.dy() - hug) * f.scale() / 16.0, fit.pitch(), fit.roll(), f);

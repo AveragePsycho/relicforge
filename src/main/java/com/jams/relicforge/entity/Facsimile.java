@@ -1499,6 +1499,7 @@ public class Facsimile extends Monster {
                 rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,
                         com.jams.relicforge.core.blight.Rot.BEAT, com.jams.relicforge.core.blight.Rot.COUNTS));
             }
+            goreLegs(rig, body);
             rig.tick(frame, new double[]{mx, my, mz}, surface == null ? null : surface.surfaceUp(),
                     grounded, frozen, gait, terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
@@ -2799,6 +2800,27 @@ public class Facsimile extends Monster {
             }
         }
         return hit;
+    }
+
+    /** Gore: which hit piece each bone is in, for the body last asked about (client). */
+    private int[] goreSlots;
+    private BodyAssembly.Assembled goreSlotsBody;
+
+    /** Gore: legs that are gone no longer step and leave its body sagging toward them; broken ones drag (client). */
+    private void goreLegs(LimbRig rig, BodyAssembly.Assembled body) {
+        com.jams.relicforge.gore.Limbs limbs = com.jams.relicforge.gore.Limbs.get(this);
+        long state = limbs == null ? 0 : limbs.state();
+        if (state == 0 && goreSlots == null) return;
+        if (goreSlotsBody != body) {
+            goreSlotsBody = body;
+            goreSlots = HitParts.boneSlots(body);
+        }
+        for (int i = 0; i < rig.size(); i++) {
+            int[] chain = rig.limb(i).chain();
+            int slot = chain.length == 0 || chain[0] >= goreSlots.length ? -1 : goreSlots[chain[0]];
+            int stage = slot < 0 ? 0 : com.jams.relicforge.core.gore.LimbState.stage(state, slot);
+            rig.wound(i, stage == com.jams.relicforge.core.gore.LimbState.GONE, stage == com.jams.relicforge.core.gore.LimbState.BROKEN);
+        }
     }
 
     @Override
