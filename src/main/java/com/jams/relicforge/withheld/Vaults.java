@@ -97,6 +97,18 @@ public final class Vaults {
             return false;
         }
 
+        /**
+         * Which build of its entrance this builder puts up (0 the first). A Vault standing in a world from an older build
+         * is taken down ({@link #takeDown}) and put up again the next time its ground is loaded (the 2026-12-10 entrance
+         * rework).
+         */
+        default int shape() {
+            return 0;
+        }
+
+        /** Takes down what an older build of this Vault put up round {@code door} (its old door), before it's built anew. */
+        default void takeDown(ServerLevel level, BlockPos door, int shape) {}
+
         /** An open door of this Vault used by {@code p}: true if the Vault took them somewhere (else the door swings). */
         default boolean through(ServerPlayer p, BlockPos lower, Suite suite) {
             return false;
@@ -220,11 +232,28 @@ public final class Vaults {
                 BlockPos door = b.build(level, at, s);
                 if (door != null) {
                     Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
+                    Withheld.shaped(server, s, b.shape());
                     VaultRecords.record(level, s, b.box(door));
                 }
                 continue;
             }
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, v.dim()));
+            // Built to an older shape (the entrance rework): the old one comes down and the new one goes up in its place.
+            if (level != null && Withheld.shape(server, s) < b.shape() && level.hasChunkAt(v.pos())) {
+                BlockPos at = b.site(server, s);
+                if (at != null && b.ready(level, at)) {
+                    b.takeDown(level, v.pos(), Withheld.shape(server, s));
+                    VaultRecords.forget(server, s);
+                    BlockPos door = b.build(level, at, s);
+                    if (door != null) {
+                        Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
+                        Withheld.shaped(server, s, b.shape());
+                        Withheld.remark(server, s);
+                        VaultRecords.record(level, s, b.box(door));
+                    }
+                }
+                continue;
+            }
             // Built before Vaults kept records (or before this one did): built again where it stands, then recorded.
             var was = level == null ? null : b.box(v.pos());
             if (was != null && was.volume() <= com.jams.relicforge.core.withheld.Reserves.MOST && !VaultRecords.has(server, s)

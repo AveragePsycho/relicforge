@@ -15233,3 +15233,25 @@ breaks a rule fails the build.
   `MinigameScreen.escape()`, so a run in progress still asks first.
 - The binder no longer pauses the game. The Incident Board's note is a paper slip under the cork, not a vanilla box.
 - Not checked by the test (read by eye only): GUI-scale fit, tooltip length, hover visibility, lang/STYLE.md.
+
+## Vault entrance rework (2026-12-10, Jams picked A; not playtested)
+
+The open-land Vault entrances, rebuilt to the mod's scale and into the ground round them. Every Vault door leads into
+its Stacks wing, so an entrance is only a door, its tells and its recorded box.
+
+- V1 Dome Footing: the fallen rib is gone. `core.withheld.Counterweight` (pure) shapes a fly-system counterweight arbor
+  (Mainsteel stiles, poured premises-concrete weights, brass yoke and shackle) ~60 blocks tall, run 13 into the ground
+  at a 13 degree lean; two lines (polished basalt) go up to the build limit, a third lies snapped across the land; the
+  ground heaves in a rim (`heave`) and is churned/cracked (`churn`), trees in it felled; the door is in a plate hatch
+  at its foot in the pit. Waymarks are now fallen weights bedded in the land (`Waymarks.weight`).
+- V3 Blind Main: a real Main's section (half 5, chamfer 2), 65 long, drawn by `Mains.part` + `MainsBuild.state` (now
+  public), up on its pylons, blind flanges both ends, every gauge pinned red; door in the east manway, a plate stair
+  down. No more flattened basalt field.
+- V4 Unwoven Knot: `core.withheld.KnotPath`, a trefoil in a 3-wide Strand, three quarters tied, the loose end running
+  70 out to a purpur loom frame; the door in a binding collar round the standing part.
+- V5 Bathysphere: sphere 8 radius (was 6); only water round the sphere is cleared (it cleared a 29-block cube).
+- Retrofit: `Vaults.Builder.shape()` / `takeDown()`, `Withheld` saves each Vault's `Shape`. A Vault standing from an
+  older build is taken down (rib + mound + old waymark chains/stubs; Main stub; brick nest + thin strand) and rebuilt at
+  its site the next time its ground loads; its waymarks go up again. V5 isn't retrofitted (new builds only).
+- Previews: `tools/vault_entrances/` (sheet.py, `VANILLA=` unzipped client-extra.jar);
+  `/mnt/project-files/vault-dungeons/entrances-2026-12-10/`. Tests: `EntranceShapesTest`.

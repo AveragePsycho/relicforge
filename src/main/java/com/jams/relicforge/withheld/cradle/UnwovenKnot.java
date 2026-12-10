@@ -4,8 +4,8 @@ import com.jams.relicforge.core.visual.SceneVerb;
 import com.jams.relicforge.core.visual.SceneLook;
 import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.withheld.KnotPath;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.entity.Facsimile;
@@ -15,7 +15,6 @@ import com.jams.relicforge.interstice.StrandBlock;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEffects;
 import com.jams.relicforge.registry.ModEntities;
-import com.jams.relicforge.withheld.IndexCabinetBlock;
 import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
@@ -45,9 +44,10 @@ import java.util.UUID;
 
 /**
  * V4, the Unwoven Knot (Withheld Index): under an outer End island where the way Fact points (a lone island of its own
- * if there's none), a knot of end-stone brick hangs like a wasp's nest. A slack grey Strand joins it to nothing: it runs
- * out over the void and ends in a loom frame of purpur. Walk the strand in to the Riveted Door on the knot's ledge;
- * inside, a round chamber strung with strands, and the Index Cabinet.
+ * if there's none), a trefoil tied in a Strand as thick as the web's own hangs on its standing part, three quarters
+ * tied; the last lobe has come loose and its end runs out over the void, sagging, to a loom frame and nothing
+ * ({@link KnotPath}; 2026-12-10 rework, it was a nest of end-stone brick on a strand a block thick). The riveted door is
+ * in the binding collar round the standing part, a purpur ledge before it; past it is the Cat's Cradle wing.
  *
  * <p>Tells: no traffic pulse ever runs on it, but for one in-game hour a day it thrums by itself (the hour is the
  * world's). The Weaver is a Facsimile that strings strands mid-fight and runs along them, plucks what's near, and ties
@@ -55,30 +55,132 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class UnwovenKnot implements Vaults.Builder {
-    /** The chamber's half-size and height; the knot hangs {@link #HANG} under the island's underside. */
+    /** The first build's chamber: half-size and height; it hung {@link #HANG} under the island's underside. */
     static final int ROOM = 4, TALL = 6, HANG = 3;
-    /** The strand's run out from the ledge, and how far it sags. */
+    /** The first build's strand run out from the ledge, and how far it sagged. */
     static final int RUN = 22, SAG = 5;
-    /** The ledge before the door, cut out through the knot's wall. */
+    /** The ledge before the door. */
     static final int LEDGE = 5;
+    /** Which build this is: 0 the brick nest, 1 the Strand knot. */
+    static final int SHAPE = 1;
+    /** How far the standing part runs up into the island. */
+    static final int ROOTED = 4;
+
+    @Override
+    public int shape() {
+        return SHAPE;
+    }
+
+    /** The knot's middle, from its door. */
+    static BlockPos middle(BlockPos door) {
+        int[] d = KnotPath.door();
+        return door.offset(-d[0], -d[1], -d[2]);
+    }
 
     @Override
     public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
-        int x = door.getX() - ROOM - 1, floor = door.getY(), z = door.getZ();
-        return new com.jams.relicforge.core.withheld.Reserves.Box(x - 12, floor - 6, z - 12, x + ROOM + LEDGE + RUN + 4, floor + TALL + HANG + 1, z + 12);
+        BlockPos m = middle(door);
+        int r = (int) (3 * KnotPath.SCALE) + 4;
+        return new com.jams.relicforge.core.withheld.Reserves.Box(m.getX() - r, m.getY() - (int) KnotPath.RISE - 3, m.getZ() - r, m.getX() + r,
+                m.getY() + KnotPath.HANG + ROOTED, m.getZ() + r);
     }
 
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {
-        int x = at.getX(), z = at.getZ();
-        int bottom = underside(level, x, z);
-        if (bottom < 0) bottom = island(level, x, z);
-        int top = bottom - HANG;                 // the chamber's roof
-        int floor = top - TALL;                  // its floor
-        if (floor - 6 <= level.getMinBuildHeight()) return null;
-        SeededRandom rng = new SeededRandom(Seeds.combine(level.getSeed(), Seeds.ofString("unwoven_knot")));
-        // The knot: an onion of end-stone brick from the underside down past the floor, hollow where the chamber is.
+        int x = at.getX(), z = at.getZ() - KnotPath.COLLAR_Z;     // the standing part comes down where the way Fact points
+        int bottom = underside(level, at.getX(), at.getZ());
+        if (bottom < 0) bottom = island(level, at.getX(), at.getZ());
+        int y = bottom - KnotPath.HANG;
+        if (y - KnotPath.RISE - 6 <= level.getMinBuildHeight()) return null;
+        BlockPos mid = new BlockPos(x, y, z);
+        // The tied part and the loose end, a Strand three wide, bound every so often.
+        java.util.List<double[]> line = new java.util.ArrayList<>(KnotPath.tied());
+        line.addAll(KnotPath.loose());
+        java.util.Set<BlockPos> done = new java.util.HashSet<>();
+        for (int i = 0; i < line.size(); i++) {
+            double[] p = line.get(i), q = line.get(Math.min(line.size() - 1, i + 1));
+            boolean alongX = Math.abs(q[0] - p[0]) >= Math.abs(q[2] - p[2]) || i == line.size() - 1;
+            Direction.Axis axis = alongX ? Direction.Axis.X : Direction.Axis.Z;
+            boolean binding = (i / 40) % 7 == 3;
+            for (int a = 0; a < KnotPath.WIDTH; a++)
+                for (int b = 0; b < KnotPath.WIDTH; b++) {
+                    int o = a - KnotPath.WIDTH / 2;
+                    BlockPos c = mid.offset((int) Math.round(p[0]) + (alongX ? 0 : o), (int) Math.round(p[1]) + b - KnotPath.WIDTH / 2,
+                            (int) Math.round(p[2]) + (alongX ? o : 0));
+                    if (!done.add(c)) continue;
+                    put(level, c, strand(axis, binding, i / 6));
+                }
+        }
+        // The standing part, up from where the knot starts through the collar into the island.
+        double[] first = KnotPath.tied().get(0);
+        BlockPos top = mid.offset((int) Math.round(first[0]), 0, (int) Math.round(first[2]));
+        BlockState up = IntersticeRegistry.STRAND_BUNDLE.get().defaultBlockState().setValue(RoomKind.PROPERTY, RoomKind.PARKADE)
+                .setValue(StrandBlock.AXIS, Direction.Axis.X);
+        for (int dy = 1; dy <= KnotPath.HANG + ROOTED; dy++)
+            for (int a = -1; a <= 1; a++)
+                for (int b = -1; b <= 1; b++) {
+                    BlockPos c = top.offset(a, dy, b);
+                    if (dy > KnotPath.HANG) set(level, c, up);
+                    else put(level, c, up);
+                }
+        // The binding collar round the standing part over the knot, the door in its east face and a ledge before it.
+        BlockPos collar = mid.offset(0, KnotPath.COLLAR_UP, KnotPath.COLLAR_Z);
+        int cr = KnotPath.COLLAR;
+        for (int dx = -cr; dx <= cr; dx++)
+            for (int dz = -cr; dz <= cr; dz++)
+                for (int dy = -cr; dy <= cr; dy++) {
+                    BlockPos c = collar.offset(dx, dy, dz);
+                    boolean shell = Math.max(Math.abs(dx), Math.abs(dz)) == cr || Math.abs(dy) == cr;
+                    boolean core = Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
+                    if (shell) set(level, c, strand(Direction.Axis.X, true, 0));
+                    else if (!core) set(level, c, AIR);
+                }
+        int[] d = KnotPath.door();
+        BlockPos door = mid.offset(d[0], d[1], d[2]);
+        VaultDoorBlock.place(level, door, Direction.EAST, ModBlocks.VAULT_DOOR.get().defaultBlockState());
+        for (int k = 1; k <= LEDGE; k++)
+            for (int b = -1; b <= 1; b++) {
+                set(level, door.offset(k, -1, b), Blocks.PURPUR_BLOCK.defaultBlockState());
+                for (int dy = 0; dy <= 2; dy++) put(level, door.offset(k, dy, b), AIR);
+            }
+        // The loom frame at the loose end: two purpur pillars and a beam across its way, and nowhere to go.
+        java.util.List<double[]> loose = KnotPath.loose();
+        double[] end = loose.get(loose.size() - 1), out = KnotPath.outward();
+        BlockPos e = mid.offset((int) Math.round(end[0] + out[0] * 2), (int) Math.round(end[1]), (int) Math.round(end[2] + out[1] * 2));
+        boolean acrossZ = Math.abs(out[0]) >= Math.abs(out[1]);
+        Direction.Axis beam = acrossZ ? Direction.Axis.Z : Direction.Axis.X;
+        BlockState pillar = Blocks.PURPUR_PILLAR.defaultBlockState();
+        for (int w = -4; w <= 4; w++) {
+            BlockPos lo = acrossZ ? e.offset(0, -3, w) : e.offset(w, -3, 0);
+            set(level, lo, pillar.setValue(RotatedPillarBlock.AXIS, beam));
+            set(level, lo.above(8), pillar.setValue(RotatedPillarBlock.AXIS, beam));
+            if (Math.abs(w) == 4) for (int dy = 1; dy < 8; dy++) set(level, lo.above(dy), pillar);
+        }
+        return door;
+    }
+
+    private static BlockState strand(Direction.Axis axis, boolean binding, int twist) {
+        if (binding) return IntersticeRegistry.STRAND_BINDING.get().defaultBlockState().setValue(RoomKind.PROPERTY, RoomKind.PARKADE)
+                .setValue(StrandBlock.AXIS, axis);
+        return IntersticeRegistry.STRAND_BUNDLE.get().defaultBlockState().setValue(RoomKind.PROPERTY, RoomKind.PARKADE)
+                .setValue(StrandBlock.AXIS, axis).setValue(StrandBlock.Bundle.TWIST, Math.floorMod(twist, 4));
+    }
+
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
+    /** Sets a block only into air or the void (never through an island). */
+    private static void put(ServerLevel level, BlockPos p, BlockState s) {
+        if (!level.isInWorldBounds(p)) return;
+        BlockState was = level.getBlockState(p);
+        if (was.isAir() || was.canBeReplaced() && was.getFluidState().isEmpty()) level.setBlock(p, s, Block.UPDATE_CLIENTS);
+    }
+
+    /** Takes down the first build round its old door: the brick nest, its ledge, its thin strand and loom frame. */
+    @Override
+    public void takeDown(ServerLevel level, BlockPos door, int shape) {
+        if (shape != 0) return;
+        int x = door.getX() - ROOM - 1, z = door.getZ(), floor = door.getY(), top = floor + TALL, bottom = top + HANG;
         for (int y = floor - 4; y < bottom + 1; y++) {
             double f = (y - (floor - 4)) / (double) (bottom + 1 - (floor - 4));
             double r = 2 + (ROOM + 3) * Math.sin(Math.PI * Math.min(1, f * 1.15)) + (y >= bottom - 1 ? 3 : 0);
@@ -87,54 +189,31 @@ public final class UnwovenKnot implements Vaults.Builder {
                 for (int dz = -ri; dz <= ri; dz++) {
                     if (dx * dx + dz * dz > r * r) continue;
                     BlockPos q = new BlockPos(x + dx, y, z + dz);
-                    boolean hollow = Math.abs(dx) <= ROOM && Math.abs(dz) <= ROOM && y >= floor && y < top;
-                    if (hollow) set(level, q, Blocks.AIR.defaultBlockState());
-                    else if (level.getBlockState(q).isAir()) set(level, q, brick(rng));
+                    BlockState st = level.getBlockState(q);
+                    if (st.is(Blocks.END_STONE_BRICKS) || st.is(Blocks.PURPUR_BLOCK) || st.is(Blocks.END_ROD) || st.is(ModBlocks.INDEX_CABINET.get())
+                            || st.is(IntersticeRegistry.STRAND_BUNDLE.get()) || st.is(ModBlocks.VAULT_DOOR.get()))
+                        level.setBlock(q, AIR, Block.UPDATE_CLIENTS);
                 }
         }
-        // The ledge outside the door, on the east, and the door.
-        int lx = x + ROOM + 1;
         for (int dx = 0; dx <= LEDGE; dx++)
-            for (int dz = -1; dz <= 1; dz++) {
-                set(level, new BlockPos(lx + dx, floor - 1, z + dz), Blocks.PURPUR_BLOCK.defaultBlockState());
-                for (int dy = 0; dy <= 2; dy++)
-                    if (dx > 0) set(level, new BlockPos(lx + dx, floor + dy, z + dz), Blocks.AIR.defaultBlockState());
-            }
-        BlockPos door = new BlockPos(lx, floor, z);
-        VaultDoorBlock.place(level, door, Direction.EAST, ModBlocks.VAULT_DOOR.get().defaultBlockState());
-        // The slack strand east from the ledge out over nothing, sagging, to the loom frame.
-        BlockState strand = IntersticeRegistry.STRAND_BUNDLE.get().defaultBlockState().setValue(RoomKind.PROPERTY, RoomKind.PARKADE)
-                .setValue(StrandBlock.AXIS, Direction.Axis.X);
-        int sx = lx + LEDGE + 1, ex = sx + RUN;
+            for (int dz = -1; dz <= 1; dz++) clear(level, new BlockPos(x + ROOM + 1 + dx, floor - 1, z + dz), Blocks.PURPUR_BLOCK);
+        int sx = x + ROOM + 1 + LEDGE + 1, ex = sx + RUN;
         for (int i = 0; i <= RUN; i++) {
             double t = i / (double) RUN;
-            int y = floor - 1 - (int) Math.round(SAG * 4 * t * (1 - t));
-            set(level, new BlockPos(sx + i, y, z), (i % 5 == 4 ? IntersticeRegistry.STRAND_BINDING.get().defaultBlockState()
-                    .setValue(RoomKind.PROPERTY, RoomKind.PARKADE).setValue(StrandBlock.AXIS, Direction.Axis.X) : strand.setValue(StrandBlock.Bundle.TWIST, i % 4)));
+            BlockPos q = new BlockPos(sx + i, floor - 1 - (int) Math.round(SAG * 4 * t * (1 - t)), z);
+            clear(level, q, IntersticeRegistry.STRAND_BUNDLE.get());
+            clear(level, q, IntersticeRegistry.STRAND_BINDING.get());
         }
-        // The loom frame: two purpur pillars and a beam, a few strands warped across it, and nowhere to go.
-        BlockState pillar = Blocks.PURPUR_PILLAR.defaultBlockState();
-        for (int dy = -1; dy <= 5; dy++)
-            for (int dz : new int[]{-3, 3}) set(level, new BlockPos(ex + 1, floor - 1 + dy, z + dz), pillar);
-        for (int dz = -3; dz <= 3; dz++) {
-            set(level, new BlockPos(ex + 1, floor + 5, z + dz), pillar.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
-            set(level, new BlockPos(ex + 1, floor - 2, z + dz), pillar.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
-        }
-        BlockState warp = strand.setValue(StrandBlock.AXIS, Direction.Axis.Z);
-        for (int dy : new int[]{1, 3})
-            for (int dz = -2; dz <= 2; dz++) set(level, new BlockPos(ex + 1, floor - 1 + dy, z + dz), warp);
-        // Inside: strands crossing under the roof, a ring of purpur round the floor, the cabinet on the west wall.
-        for (int d = -ROOM; d <= ROOM; d++) {
-            set(level, new BlockPos(x + d, top - 1, z - 1), strand);
-            set(level, new BlockPos(x + 1, top - 2, z + d), warp);
-        }
-        for (int dx = -ROOM; dx <= ROOM; dx++)
-            for (int dz = -ROOM; dz <= ROOM; dz++)
-                if (Math.abs(dx) == ROOM || Math.abs(dz) == ROOM) set(level, new BlockPos(x + dx, floor - 1, z + dz), Blocks.PURPUR_BLOCK.defaultBlockState());
-        set(level, new BlockPos(x - ROOM, floor, z), ModBlocks.INDEX_CABINET.get().defaultBlockState().setValue(IndexCabinetBlock.FACING, Direction.EAST));
-        set(level, new BlockPos(x + 2, top - 1, z + 2), Blocks.END_ROD.defaultBlockState());
-        set(level, new BlockPos(x - 2, top - 1, z - 3), Blocks.END_ROD.defaultBlockState());
-        return door;
+        for (int dy = -2; dy <= 5; dy++)
+            for (int dz = -3; dz <= 3; dz++) {
+                BlockPos q = new BlockPos(ex + 1, floor - 1 + dy, z + dz);
+                clear(level, q, Blocks.PURPUR_PILLAR);
+                clear(level, q, IntersticeRegistry.STRAND_BUNDLE.get());
+            }
+    }
+
+    private static void clear(ServerLevel level, BlockPos p, Block b) {
+        if (level.getBlockState(p).is(b)) level.setBlock(p, AIR, Block.UPDATE_CLIENTS);
     }
 
     /** The underside of an island over x, z (within a few blocks round it), or -1 if there's only void. */
@@ -162,10 +241,6 @@ public final class UnwovenKnot implements Vaults.Builder {
         return top - 6;
     }
 
-    private static BlockState brick(SeededRandom rng) {
-        return rng.nextInt(7) == 0 ? Blocks.END_STONE.defaultBlockState() : Blocks.END_STONE_BRICKS.defaultBlockState();
-    }
-
     private static void set(ServerLevel level, BlockPos p, BlockState s) {
         if (!level.isInWorldBounds(p) || level.getBlockState(p).getDestroySpeed(level, p) < 0) return;
         level.setBlock(p, s, Block.UPDATE_CLIENTS);
@@ -181,7 +256,7 @@ public final class UnwovenKnot implements Vaults.Builder {
     public Entity guardian(ServerLevel level, BlockPos door, Suite suite) {
         Facsimile f = ModEntities.FACSIMILE.get().create(level);
         if (f == null) return null;
-        BlockPos at = door.offset(-ROOM - 1, 0, 0);
+        BlockPos at = door.offset(1, 0, 0);   // on the ledge (its wing's arena has it now)
         f.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 90, 0);
         f.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
         f.setPersistenceRequired();
@@ -265,20 +340,22 @@ public final class UnwovenKnot implements Vaults.Builder {
         if (day / 1000 != hour(level)) return;
         long beat = level.getGameTime() / 20;
         if (beat % 3 != 0) return;
-        int sx = door.getX() + LEDGE + 1;
-        int i = (int) (beat / 3 % 2 == 0 ? (beat % (RUN + 1)) : RUN - beat % (RUN + 1));
-        // the strand in four runs, plucked where the beat is (was a STRAND packet every two blocks)
+        BlockPos m = middle(door);
+        java.util.List<double[]> loose = KnotPath.loose();
+        int n = loose.size() - 1;
+        int i = (int) (beat / 3 % 2 == 0 ? beat % (n + 1) : n - beat % (n + 1));
+        // the loose end in a few runs, plucked where the beat is
         Vec3 last = null;
-        for (int k = 0; k <= RUN; k += Math.max(1, RUN / 4)) {
-            double tt = k / (double) RUN;
-            double y = door.getY() - 1 - SAG * 4 * tt * (1 - tt) + 0.6;
-            Vec3 p = new Vec3(sx + k + 0.5, y + (Math.abs(k - i) < 3 ? 0.4 : 0), door.getZ() + 0.5);
-            if (last != null) SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, last, p, 0.2f, 1);
-            last = p;
+        for (int k = 0; k <= n; k += Math.max(1, n / 6)) {
+            double[] p = loose.get(k);
+            Vec3 v = new Vec3(m.getX() + p[0] + 0.5, m.getY() + p[1] + 1.6 + (Math.abs(k - i) < 6 ? 0.5 : 0), m.getZ() + p[2] + 0.5);
+            if (last != null) SceneFx.play(level, SceneVerb.TRAIL, SceneLook.THREAD, last, v, 0.2f, 1);
+            last = v;
         }
         if (beat % 6 == 0) {
-            RelicSounds.play(level, sx + RUN / 2.0, door.getY() - 2, door.getZ() + 0.5, IntersticeRegistry.THRUM.get(), SoundSource.AMBIENT, 2.5f, 0.7f);
-            SceneFx.play(level, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(sx + RUN / 2.0, door.getY() - 3, door.getZ() + 0.5), 4.5f, 2); // was REVERSE_PORTAL
+            double[] p = loose.get(n / 2);
+            RelicSounds.play(level, m.getX() + p[0], m.getY() + p[1], m.getZ() + p[2], IntersticeRegistry.THRUM.get(), SoundSource.AMBIENT, 3f, 0.6f);
+            SceneFx.play(level, SceneVerb.SWIRL, SceneLook.THREAD, new Vec3(m.getX() + 0.5, m.getY(), m.getZ() + 0.5), 8f, 2);
         }
     }
 }

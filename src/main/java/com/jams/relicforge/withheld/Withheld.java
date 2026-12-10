@@ -46,6 +46,8 @@ public final class Withheld extends SavedData {
     final Map<Suite, Spot> vaults = new EnumMap<>(Suite.class);
     /** Each Vault's waymarks that are up (or can't be): a bit a mark (Waymarks). */
     final Map<Suite, Integer> marks = new EnumMap<>(Suite.class);
+    /** Which build of each Vault's entrance stands (Vaults.Builder.shape; none recorded = 0, the first). */
+    final Map<Suite, Integer> shapes = new EnumMap<>(Suite.class);
 
     public static Withheld of(MinecraftServer server) {
         Withheld d = server.overworld().getDataStorage().computeIfAbsent(Withheld::load, Withheld::new, NAME);
@@ -58,6 +60,7 @@ public final class Withheld extends SavedData {
             d.drawers.clear();
             d.vaults.clear();
             d.marks.clear();
+            d.shapes.clear();
             d.setDirty();
         }
         return d;
@@ -105,6 +108,23 @@ public final class Withheld extends SavedData {
         Withheld d = of(server);
         d.vaults.put(s, spot);
         d.setDirty();
+    }
+
+    /** Which build of a Vault's entrance stands (0 if none was recorded). */
+    public static int shape(MinecraftServer server, Suite s) {
+        return of(server).shapes.getOrDefault(s, 0);
+    }
+
+    static void shaped(MinecraftServer server, Suite s, int shape) {
+        Withheld d = of(server);
+        d.shapes.put(s, shape);
+        d.setDirty();
+    }
+
+    /** Its waymarks put up again (its entrance was rebuilt, and its marks with it). */
+    static void remark(MinecraftServer server, Suite s) {
+        Withheld d = of(server);
+        if (d.marks.remove(s) != null) d.setDirty();
     }
 
     /** Whether a suite's guardian is up (never fought, or back after its week). */
@@ -201,6 +221,7 @@ public final class Withheld extends SavedData {
                 t.putLong("Pos", v.pos().asLong());
             }
             if (marks.containsKey(s)) t.putInt("Marks", marks.get(s));
+            if (shapes.containsKey(s)) t.putInt("Shape", shapes.get(s));
             list.add(t);
         }
         tag.put("Suites", list);
@@ -225,6 +246,7 @@ public final class Withheld extends SavedData {
                 d.drawers.put(s, ids);
             }
             if (t.contains("Marks")) d.marks.put(s, t.getInt("Marks"));
+            if (t.contains("Shape")) d.shapes.put(s, t.getInt("Shape"));
             if (t.contains("Dim")) d.vaults.put(s, new Spot(new ResourceLocation(t.getString("Dim")), BlockPos.of(t.getLong("Pos"))));
         }
         return d;

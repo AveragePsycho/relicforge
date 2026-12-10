@@ -447,21 +447,21 @@ def knot(w, x, y, z, size=11.0, width=3, loose=0.75):
                 strand(w, q, axis, binding=(i // 40) % 7 == 3, twist=i // 6)
     # the standing part up into the island
     sx, sy, sz = pts[0]
-    for yy in range(int(sy), int(sy) + 26):
+    for yy in range(int(sy) + 1, int(sy) + 18):
         for a in range(width):
             for b in range(width):
                 w.set((int(sx) + a - 1, yy, int(sz) + b - 1), 'relicforge:strand_bundle', axis='x', room='parkade', twist='0')
-    # a binding collar round the middle, with the door
+    # the binding collar round the standing part over the knot (as KnotPath / UnwovenKnot build it), the door in it
+    cx, cy, cz = int(sx), int(sy) + 6, int(sz)
     for dx in range(-3, 4):
         for dz in range(-3, 4):
-            for dy in range(-2, 3):
-                if max(abs(dx), abs(dz)) == 3 or abs(dy) == 2:
-                    strand(w, (x + dx, y + dy, z + dz), 'x', binding=True)
-                else:
-                    w.set((x + dx, y + dy, z + dz), None)
-    door(w, (x + 3, y - 1, z), 'east')
+            for dy in range(-3, 4):
+                if max(abs(dx), abs(dz)) == 3 or abs(dy) == 3:
+                    strand(w, (cx + dx, cy + dy, cz + dz), 'x', binding=True)
+    door(w, (cx + 3, cy - 2, cz), 'east')
     for k in range(1, 6):
-        w.set((x + 3 + k, y - 2, z), 'purpur_block')
+        for b in (-1, 0, 1):
+            w.set((cx + 3 + k, cy - 3, cz + b), 'purpur_block')
 
 
 def island(w, x, y, z, r=22, seed=7):

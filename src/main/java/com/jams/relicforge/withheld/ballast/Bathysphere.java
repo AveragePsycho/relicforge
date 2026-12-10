@@ -56,7 +56,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Bathysphere implements Vaults.Builder {
     /** The sphere's radius; its middle's height; the slab over it; the anchor under it. */
-    static final int R = 6, MID = AbyssLevel.LOW + AbyssLevel.OVERLAP + AbyssLevel.PERIOD / 3, SLAB = 12, ANCHOR = 16;
+    static final int R = 8, MID = AbyssLevel.LOW + AbyssLevel.OVERLAP + AbyssLevel.PERIOD / 3, SLAB = 14, ANCHOR = 20;
 
     @Override
     public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
@@ -71,10 +71,12 @@ public final class Bathysphere implements Vaults.Builder {
         SeededRandom rng = new SeededRandom(Seeds.combine(level.getSeed(), Seeds.ofString("bathysphere")));
         BlockState water = Blocks.WATER.defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         BlockState steel = Blocks.IRON_BLOCK.defaultBlockState(), band = PlenumRegistry.BAND.get().defaultBlockState();
-        // Clear the water round it of whatever the level drew there.
-        for (int dx = -14; dx <= 14; dx++)
-            for (int dz = -14; dz <= 14; dz++)
-                for (int dy = -ANCHOR - 3; dy <= SLAB + 2; dy++) set(level, new BlockPos(x + dx, y + dy, z + dz), water);
+        // Water round the sphere only (2026-12-10: it cleared a 29-block cube, cutting square through whatever the level
+        // drew there); the rest of what's near is left as it stands, and the slab and anchor sit in among it.
+        for (int dx = -R - 3; dx <= R + 3; dx++)
+            for (int dz = -R - 3; dz <= R + 3; dz++)
+                for (int dy = -R - 3; dy <= R + 3; dy++)
+                    if (dx * dx + dy * dy + dz * dz <= (R + 2.5) * (R + 2.5)) set(level, new BlockPos(x + dx, y + dy, z + dz), water);
         // The slab of drowned floor over it, cracked through.
         for (int dx = -12; dx <= 12; dx++)
             for (int dz = -12; dz <= 12; dz++) {

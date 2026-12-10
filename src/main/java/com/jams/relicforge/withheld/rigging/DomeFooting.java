@@ -6,18 +6,22 @@ import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.withheld.Counterweight;
 import com.jams.relicforge.core.withheld.RiggingRules;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.entity.Facsimile;
+import com.jams.relicforge.block.PremisesWallBlock;
+import com.jams.relicforge.dome.WallFace;
+import com.jams.relicforge.plenum.PlenumRegistry;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEntities;
-import com.jams.relicforge.withheld.IndexCabinetBlock;
 import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -29,8 +33,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -43,62 +46,194 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * V1, the Dome Footing (Withheld Index): one rib of the sky dome come down into the ground, a curved beam of stone brick
- * half buried and grassed over where the way Fact points. Its riveted service door is at the bottom of a well under three
- * blocks of dirt, right beside the spot; behind it, a tall plain room under the rib: the Flyman's, and the Index Cabinet.
+ * V1, the Dome Footing (Withheld Index): where the way Fact points, a counterweight the size of a block of flats has
+ * come down out of the sky on its lines and run into the ground at a lean (2026-12-10 rework, {@link Counterweight};
+ * it was a fallen rib of the dome, too small for what it stood for). The ground round its foot heaved up in a rim,
+ * churned and cracked; two of its lines still go up out of sight, a third has snapped and lies out across the land. The
+ * service hatch at its foot, in the pit on its high side, holds the riveted door, which leads into the Fly Loft's wing.
  *
- * <p>Tells: in rain, dark ropes hang out of the clouds over it and creak. The Flyman is a Facsimile that swings on lines
- * from the ceiling, drops sandbags on whoever stands still and hoists whoever comes close.
+ * <p>Tells: in rain, more ropes hang out of the clouds over it and creak; for an hour of a clear morning its shadow
+ * falls the wrong way. The Flyman is a Facsimile that swings on lines from the ceiling, drops sandbags on whoever stands
+ * still and hoists whoever comes close.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class DomeFooting implements Vaults.Builder {
-    /** The room behind the door: half-width, depth past the door, and height. */
+    /** The first build's room behind the door (the rib's): half-width, depth past the door, and height. */
     static final int HALF = 5, DEPTH = 11, TALL = 9;
-    /** How far below the ground the room's floor lies. */
-    static final int DOWN = 12;
-    /** The rib's radius, and the dirt over the well. */
-    static final int RIB = 16, DIRT = 3;
+    /** The first build: how far below the ground the room's floor lay; the rib's radius, and the dirt over the well. */
+    static final int DOWN = 12, RIB = 16, DIRT = 3;
+    /** Which build this is: 0 the rib, 1 the counterweight. */
+    static final int SHAPE = 1;
+    /** Blocks out from the foot's centre the churned ground and its felled trees reach. */
+    static final int CLEAR = (int) Counterweight.CHURN;
 
-    /** Only its buried part is recorded: the ground over it grows and weathers as ground does. */
+    @Override
+    public int shape() {
+        return SHAPE;
+    }
+
+    /** The arbor and its hatch are recorded; the ground round them grows and weathers as ground does. */
     @Override
     public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
-        int x = door.getX(), floor = door.getY(), z = door.getZ() - 1;
-        return new com.jams.relicforge.core.withheld.Reserves.Box(x - HALF - 1, floor - 1, z - 3, x + HALF + 1, floor + TALL, z + DEPTH + 2);
+        int[] b = Counterweight.bounds();
+        int x = door.getX(), z = door.getZ() + Counterweight.HATCH, foot = door.getY() - Counterweight.SUNK + 2;
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x + b[0], foot + b[1] - 1, z - Counterweight.HATCH - 1,
+                x + b[3], foot + b[4], z + b[5]);
+    }
+
+    /** The middle of the counterweight's foot, at the door's height, from the door. */
+    static BlockPos centre(BlockPos door) {
+        return door.offset(0, 0, Counterweight.HATCH);
     }
 
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {
-        int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
-        if (gy <= level.getMinBuildHeight() + DOWN + 4) return null;
         int x = at.getX(), z = at.getZ();
-        int floor = gy - DOWN;
-        SeededRandom rng = new SeededRandom(Seeds.combine(level.getSeed(), Seeds.ofString("dome_footing")));
-        BlockState wall = Blocks.STONE_BRICKS.defaultBlockState();
-        // The room: walls of stone brick (cracked and mossy here and there), hollow inside.
-        for (int dx = -HALF - 1; dx <= HALF + 1; dx++)
-            for (int dz = 0; dz <= DEPTH + 1; dz++)
-                for (int dy = -1; dy <= TALL; dy++) {
-                    BlockPos p = new BlockPos(x + dx, floor + dy, z + 1 + dz);
-                    boolean shell = dx == -HALF - 1 || dx == HALF + 1 || dz == 0 || dz == DEPTH + 1 || dy == -1 || dy == TALL;
-                    set(level, p, shell ? brick(rng) : Blocks.AIR.defaultBlockState());
+        int[] hs = new int[9];
+        int n = 0;
+        for (int a = -8; a <= 8; a += 8)
+            for (int b = -8; b <= 8; b += 8) hs[n++] = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x + a, z + b);
+        java.util.Arrays.sort(hs);
+        int gy = hs[4];
+        if (gy - Counterweight.SUNK - 4 <= level.getMinBuildHeight()) return null;
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        // The trees it came down through are gone.
+        for (int dx = -CLEAR; dx <= CLEAR; dx++)
+            for (int dz = -CLEAR; dz <= CLEAR + 6; dz++) {
+                if (Math.hypot(dx, (dz - 3) / 1.25) > CLEAR) continue;
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz);
+                for (int y = top - 1; y > top - 40; y--) {
+                    BlockPos p = new BlockPos(x + dx, y, z + dz);
+                    BlockState st = level.getBlockState(p);
+                    if (placed.placed(p)) break;
+                    if (st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || st.isAir() || st.canBeReplaced() && st.getFluidState().isEmpty()) {
+                        if (!st.isAir()) set(level, p, AIR);
+                    } else break;
                 }
-        // The well in front of the door: open stone down to the door, a ladder up its far side, dirt and grass over it.
-        int wz = z - 1;
-        for (int dx = -2; dx <= 2; dx++)
-            for (int dz = -2; dz <= 2; dz++)
-                for (int y = floor - 1; y < gy; y++) {
-                    BlockPos p = new BlockPos(x + dx, y, wz + dz);
-                    boolean edge = Math.abs(dx) == 2 || Math.abs(dz) == 2 || y == floor - 1;
-                    if (y >= gy - DIRT) set(level, p, y == gy - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState());
-                    else set(level, p, edge ? brick(rng) : Blocks.AIR.defaultBlockState());
+            }
+        // The ground heaved up in a rim round its foot, a shallow pit inside it, churned and cracked.
+        int reach = (int) Counterweight.REACH;
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach + 6; dz++) {
+                double d = Counterweight.heave(dx, dz);
+                if (Double.isNaN(d)) continue;
+                heave(level, placed, x + dx, z + dz, (int) Math.round(d), Counterweight.churn(dx, dz));
+            }
+        // The arbor, run into the ground at its lean.
+        BlockPos foot = new BlockPos(x, gy - Counterweight.SUNK, z);
+        int[] b = Counterweight.bounds();
+        BlockState plate = PlenumRegistry.PLATE.get().defaultBlockState(), band = PlenumRegistry.BAND.get().defaultBlockState();
+        PremisesWallBlock wall = ModBlocks.PREMISES_WALL.get();
+        for (int dx = b[0]; dx <= b[3]; dx++)
+            for (int dy = b[1]; dy <= b[4]; dy++)
+                for (int dz = b[2]; dz <= b[5]; dz++) {
+                    double[] q = Counterweight.local(dx, dy + 0.5, dz);
+                    Counterweight.Part part = Counterweight.part(q[0], q[1], q[2]);
+                    if (part == null) continue;
+                    set(level, foot.offset(dx, dy, dz), switch (part) {
+                        case STILE, SPREADER -> plate;
+                        case BAND -> band;
+                        case WEIGHT -> wall.part(WallFace.Part.CONCRETE);
+                        case LIP -> wall.part(WallFace.Part.LEDGE);
+                        case EYE -> Blocks.IRON_BLOCK.defaultBlockState();
+                    });
                 }
-        for (int y = floor; y < gy - DIRT; y++)
-            set(level, new BlockPos(x, y, wz - 1), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
-        // The door, in the room's north wall, facing the well.
-        BlockPos door = new BlockPos(x, floor, z + 1);
+        // Its lines: two up from the eye out of sight, and a third snapped and lying out across the land.
+        double[] e = Counterweight.eye();
+        int ex = x + (int) Math.round(e[0]), ey = foot.getY() + (int) Math.round(e[1]), ez = z + (int) Math.round(e[2]);
+        BlockState up = Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        for (int side : new int[] {-3, 1})
+            for (int y = ey; y < level.getMaxBuildHeight() - 1; y++)
+                for (int a = 0; a <= 1; a++) put(level, new BlockPos(ex + side + a, y, ez), up);
+        int steps = 400;
+        int[] ground = new int[steps];
+        for (int i = 0; i < steps; i++) {
+            int[] o = Counterweight.snap(i / (steps - 1.0));
+            ground[i] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ex + o[0], ez + o[1]);
+        }
+        BlockState lying = Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
+        int prev = Integer.MIN_VALUE;
+        for (int i = 0; i < steps; i++) {
+            double t = i / (steps - 1.0);
+            int[] o = Counterweight.snap(t);
+            int py = t > Counterweight.SNAP_FALL ? ground[i]
+                    : (int) Math.round(ey - (ey - ground[i]) * Math.pow(t / Counterweight.SNAP_FALL, 1.6));
+            if (prev != Integer.MIN_VALUE && t <= Counterweight.SNAP_FALL && Math.abs(py - prev) > 1)
+                for (int y = Math.min(py, prev); y < Math.max(py, prev); y++) put(level, new BlockPos(ex + o[0], y, ez + o[1]), up);
+            prev = py;
+            for (int a = 0; a <= 1; a++) put(level, new BlockPos(ex + o[0] + a, py, ez + o[1]), lying);
+        }
+        // The weights that fell out of its top, lying where they landed on the rim.
+        for (int[] w : new int[][] {{14, -9, 0}, {17, -4, 1}, {-15, 12, 0}}) {
+            int wy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + w[0], z + w[1]);
+            for (int a = -2; a <= 2; a++)
+                for (int c = 0; c <= 1; c++) {
+                    BlockPos p = new BlockPos(x + w[0] + (w[2] == 0 ? a : c), wy, z + w[1] + (w[2] == 0 ? c : a));
+                    set(level, p, wall.part(WallFace.Part.CONCRETE));
+                    set(level, p.above(), wall.part(WallFace.Part.LEDGE));
+                }
+        }
+        // The service hatch out of its foot on the -z side, in the pit, the door in its face; a cut in front of it.
+        int dz0 = z - Counterweight.HATCH;
+        int fy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, dz0 - 2);
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dy = -1; dy <= 4; dy++)
+                for (int dz = 0; dz <= Counterweight.HATCH - Counterweight.V + 2; dz++) {
+                    BlockPos p = new BlockPos(x + dx, fy + dy, dz0 + dz);
+                    double[] q = Counterweight.local(dx, p.getY() - foot.getY() + 0.5, p.getZ() - z);
+                    if (dz > 2 && Counterweight.part(q[0], q[1], q[2]) != null) continue;
+                    set(level, p, Math.abs(dx) == 3 || dy == -1 || dy == 4 ? band : plate);
+                }
+        for (int dz = -8; dz <= -1; dz++)
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dy = 0; dy <= 3; dy++) set(level, new BlockPos(x + dx, fy + dy, dz0 + dz), AIR);
+                set(level, new BlockPos(x + dx, fy - 1, dz0 + dz), Math.floorMod(dx + dz, 3) == 0 ? Blocks.COARSE_DIRT.defaultBlockState()
+                        : Blocks.GRAVEL.defaultBlockState());
+            }
+        BlockPos door = new BlockPos(x, fy, dz0);
         VaultDoorBlock.place(level, door, Direction.NORTH, ModBlocks.VAULT_DOOR.get().defaultBlockState());
-        // The rib: a curved beam of stone brick rising south out of the ground over the room, grassed where it's low.
+        return door;
+    }
+
+    /** One column of ground moved by {@code d} blocks (up or down), its top churned to {@code churn} (Counterweight.churn). */
+    static void heave(ServerLevel level, com.jams.relicforge.realm.PlacedBlocks placed, int x, int z, int d, int churn) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos t = new BlockPos(x, top - 1, z);
+        BlockState surface = level.getBlockState(t);
+        if (!surface.getFluidState().isEmpty() || placed.placed(t) || surface.getDestroySpeed(level, t) < 0 || !surface.isSolid()) return;
+        BlockState under = level.getBlockState(t.below());
+        if (!under.isSolid() || under.hasBlockEntity()) under = Blocks.DIRT.defaultBlockState();
+        int now = top + d;
+        if (d > 0) {
+            for (int y = top - 1; y < now - 1; y++) set(level, new BlockPos(x, y, z), under);
+        } else if (d < 0) {
+            for (int y = now; y < top; y++) set(level, new BlockPos(x, y, z), AIR);
+        }
+        BlockState face = surface;
+        if (churn > 0 && (surface.is(BlockTags.DIRT) || surface.is(BlockTags.SAND) || surface.is(Blocks.GRAVEL)))
+            face = switch (churn) {
+                case 1 -> Blocks.COARSE_DIRT.defaultBlockState();
+                case 2 -> Blocks.GRAVEL.defaultBlockState();
+                case 3 -> Blocks.ROOTED_DIRT.defaultBlockState();
+                default -> Blocks.STONE.defaultBlockState();
+            };
+        set(level, new BlockPos(x, now - 1, z), face);
+        if (churn == 4) set(level, new BlockPos(x, now - 2, z), Blocks.COBBLESTONE.defaultBlockState());
+    }
+
+    // --- the first build, taken down ---------------------------------------------------------------------
+
+    /**
+     * Takes down the rib (the first build) round its old door: the rib and its mound off the land, its door sealed, and
+     * its waymarks' chains and stubs. The buried room and well are left shut in the ground.
+     */
+    @Override
+    public void takeDown(ServerLevel level, BlockPos door, int shape) {
+        if (shape != 0) return;
+        int x = door.getX(), floor = door.getY(), z = door.getZ() - 1, gy = floor + DOWN;
+        set(level, door, Blocks.STONE_BRICKS.defaultBlockState());
+        set(level, door.above(), Blocks.STONE_BRICKS.defaultBlockState());
         int zc = z + 4 + RIB, yc = gy - 5;
         for (int step = 0; step <= 80; step++) {
             double th = Math.toRadians(step * 0.9);
@@ -107,42 +242,38 @@ public final class DomeFooting implements Vaults.Builder {
                 for (int dy = -1; dy <= 1; dy++) {
                     BlockPos p = new BlockPos(x + dx, ry + dy, rz);
                     if (p.getY() <= floor + TALL && p.getZ() >= z + 1 && p.getZ() <= z + DEPTH + 2 && p.getY() >= floor - 1) continue;
-                    boolean low = p.getY() < gy + 2;
-                    set(level, p, low && dy == 1 ? Blocks.MOSS_BLOCK.defaultBlockState() : brick(rng));
+                    BlockState st = level.getBlockState(p);
+                    if (!st.is(Blocks.STONE_BRICKS) && !st.is(Blocks.MOSSY_STONE_BRICKS) && !st.is(Blocks.CRACKED_STONE_BRICKS) && !st.is(Blocks.MOSS_BLOCK))
+                        continue;
+                    set(level, p, p.getY() < gy - 1 ? Blocks.DIRT.defaultBlockState() : AIR);
                 }
         }
-        // A mound of earth round the rib's foot, grassed over.
         for (int dx = -4; dx <= 4; dx++)
             for (int dz = 0; dz <= 8; dz++) {
                 int h = 2 - (Math.abs(dx) + Math.abs(dz - 4)) / 3;
-                for (int dy = 0; dy < h; dy++) {
+                for (int dy = h - 1; dy >= 0; dy--) {
                     BlockPos p = new BlockPos(x + dx, gy + dy, z + 2 + dz);
-                    if (level.getBlockState(p).isAir()) set(level, p, dy == h - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState());
+                    BlockState st = level.getBlockState(p);
+                    if (st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.DIRT)) set(level, p, AIR);
                 }
+                BlockPos g = new BlockPos(x + dx, gy - 1, z + 2 + dz);
+                if (level.getBlockState(g).is(Blocks.DIRT) && level.getBlockState(g.above()).isAir()) set(level, g, Blocks.GRASS_BLOCK.defaultBlockState());
             }
-        // Inside: the cabinet against the far wall, ropes (chains) down from the ceiling, sandbags, two lanterns.
-        BlockPos cab = new BlockPos(x, floor, z + DEPTH);
-        set(level, cab, ModBlocks.INDEX_CABINET.get().defaultBlockState().setValue(IndexCabinetBlock.FACING, Direction.NORTH));
-        for (int[] c : new int[][]{{-3, 4}, {3, 4}, {-3, 8}, {3, 8}, {0, 6}}) {
-            int len = 2 + rng.nextInt(4);
-            for (int dy = 1; dy <= len; dy++) set(level, new BlockPos(x + c[0], floor + TALL - dy, z + 1 + c[1]), Blocks.CHAIN.defaultBlockState());
-        }
-        for (int[] c : new int[][]{{-4, 2}, {4, 9}, {-4, 10}, {4, 3}})
-            set(level, new BlockPos(x + c[0], floor, z + 1 + c[1]), Blocks.BROWN_WOOL.defaultBlockState());
-        set(level, new BlockPos(x - 2, floor + TALL - 1, z + 3), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        set(level, new BlockPos(x + 2, floor + TALL - 1, z + DEPTH - 1), Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-        return door;
+        com.jams.relicforge.withheld.Waymarks.takeDownLines(level, door);
     }
 
-    private static BlockState brick(SeededRandom rng) {
-        int r = rng.nextInt(10);
-        return r == 0 ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState() : r == 1 ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState()
-                : Blocks.STONE_BRICKS.defaultBlockState();
-    }
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     private static void set(ServerLevel level, BlockPos p, BlockState s) {
-        if (!level.isInWorldBounds(p) || level.getBlockState(p).getDestroySpeed(level, p) < 0) return;
+        if (!level.isInWorldBounds(p) || level.getBlockState(p).getDestroySpeed(level, p) < 0 || level.getBlockState(p).hasBlockEntity()) return;
         level.setBlock(p, s, Block.UPDATE_CLIENTS);
+    }
+
+    /** Sets a block only into air or something that gives way (a line through grass, never through a wall). */
+    private static void put(ServerLevel level, BlockPos p, BlockState s) {
+        if (!level.isInWorldBounds(p)) return;
+        BlockState was = level.getBlockState(p);
+        if (was.isAir() || was.canBeReplaced() && was.getFluidState().isEmpty() || was.is(BlockTags.LEAVES)) level.setBlock(p, s, Block.UPDATE_CLIENTS);
     }
 
     // --- the guardian ------------------------------------------------------------------------------------
@@ -153,7 +284,7 @@ public final class DomeFooting implements Vaults.Builder {
     @Nullable
     @Override
     public Entity guardian(ServerLevel level, BlockPos door, Suite suite) {
-        return flyman(level, door.offset(0, 0, DEPTH / 2 + 1), TALL);
+        return flyman(level, door.offset(0, 0, -5), TALL);   // in the cut before the hatch (its wing's arena has it now)
     }
 
     /** The Flyman, let down on a line from {@code up} blocks over {@code at} (its Vault room, or its wing's arena). */
@@ -238,41 +369,42 @@ public final class DomeFooting implements Vaults.Builder {
 
     // --- the tells ---------------------------------------------------------------------------------------
 
-    /** The hour of the morning (day time) the rib's shadow falls the wrong way, and how long it lasts. */
+    /** The hour of the morning (day time) its shadow falls the wrong way, and how long it lasts. */
     static final int SHADOW_FROM = 1000, SHADOW_FOR = 1500;
 
-    /** Whether, at this day time, the rib casts its wrong-way shadow. */
+    /** Whether, at this day time, it casts its wrong-way shadow. */
     static boolean wrongShadow(long dayTime) {
         long t = Math.floorMod(dayTime, 24000L);
         return t >= SHADOW_FROM && t < SHADOW_FROM + SHADOW_FOR;
     }
 
     /**
-     * In rain, dark ropes hang out of the clouds over it, swaying, and creak. On a clear morning, for an hour, the rib's
-     * shadow falls east, toward the sun, as if something above were lit from the west.
+     * In rain, dark ropes hang out of the clouds round it, swaying, and its lines creak. On a clear morning, for an hour,
+     * its shadow falls east, toward the sun, as if something above were lit from the west.
      */
     @Override
     public void tell(ServerLevel level, BlockPos door, Suite suite) {
-        int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, door.getX(), door.getZ() + 6);
-        BlockPos sky = new BlockPos(door.getX(), gy, door.getZ() + 6);
+        BlockPos c = centre(door);
+        int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX() + 18, c.getZ());
         if (!level.isRaining() && wrongShadow(level.getDayTime())) {
-            // the wrong shadow: ink seeping out over the ground east of the door (was a dust packet per block of it)
-            for (int dx : new int[] {4, 9}) {
-                int x = door.getX() + dx, z = door.getZ() + 6;
+            // the wrong shadow: ink seeping out over the ground east of it
+            for (int dx : new int[] {16, 22}) {
+                int x = c.getX() + dx, z = c.getZ();
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(x + 0.5, y + 0.05, z + 0.5), dx < 6 ? 2.5f : 1.8f, 5);
+                SceneFx.play(level, SceneVerb.SEEP, SceneLook.HOUSE_INK, new Vec3(x + 0.5, y + 0.05, z + 0.5), dx < 20 ? 2.5f : 1.8f, 5);
             }
             return;
         }
+        BlockPos sky = new BlockPos(c.getX(), gy, c.getZ());
         if (!level.isRaining() || !level.getBiome(sky).value().hasPrecipitation()) return;
         long t = level.getGameTime();
         for (int i = 0; i < 3; i++) {
             double a = (t / 20 + i * 2.1) * 0.7;
-            double x = door.getX() + 0.5 + Math.cos(a + i) * 4, z = door.getZ() + 6 + Math.sin(a * 0.8 + i) * 4;
+            double x = c.getX() + 0.5 + Math.cos(a + i) * 20, z = c.getZ() + Math.sin(a * 0.8 + i) * 20;
             double sway = Math.sin(t * 0.05 + i) * 0.8;
-            RiggingFx.rope(level, new Vec3(x, gy + 48, z), new Vec3(x + sway, gy + 12 + i * 3, z));
+            RiggingFx.rope(level, new Vec3(x, gy + 64, z), new Vec3(x + sway, gy + 16 + i * 3, z));
         }
         if (level.random.nextInt(4) == 0)
-            RelicSounds.play(level, door.getX(), gy + 10, door.getZ() + 6, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.AMBIENT, 1.4f, 0.4f);
+            RelicSounds.play(level, c.getX(), gy + 30, c.getZ(), com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.AMBIENT, 1.6f, 0.4f);
     }
 }

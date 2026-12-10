@@ -4,17 +4,17 @@ import com.jams.relicforge.core.visual.SceneVerb;
 import com.jams.relicforge.core.visual.SceneLook;
 import com.jams.relicforge.cast.SceneFx;
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.random.SeededRandom;
+import com.jams.relicforge.core.plenum.Mains;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.effect.RelicScheduler;
 import com.jams.relicforge.effect.RelicSounds;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.plenum.MainGaugeBlock;
+import com.jams.relicforge.plenum.MainsBuild;
 import com.jams.relicforge.plenum.PlenumRegistry;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEntities;
-import com.jams.relicforge.withheld.IndexCabinetBlock;
 import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
 import net.minecraft.core.BlockPos;
@@ -30,7 +30,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -42,110 +42,139 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * V3, the Blind Main (Withheld Index): a stub of Plenum Main that comes up out of a basalt field where the way Fact points
- * and goes nowhere, capped at both ends, its gauge pinned in the red. The east cap's bolted flange holds the Riveted
- * Door; inside, a shaft goes down past the Main's floor to the plant room under it: outlets on every wall, the Index
- * Cabinet, and the Pipefitter.
+ * V3, the Blind Main (Withheld Index): where the way Fact points, a stretch of Main like any other, the Mains' own
+ * section and fittings up on its pylons over the basalt and the lava, going from nowhere to nowhere: both ends shut with
+ * blind flanges, every gauge on it pinned in the red (2026-12-10 rework; it was a stub a third the size, on ground
+ * flattened for it). The east flange's manway holds the riveted door, a stair of plate up to it; past the door is the
+ * Pipework wing.
  *
  * <p>Tells: someone inside knocks on the pipe in the seal's own knock groups (when its lead is a knock pattern), and
- * the gauge spits steam. The Pipefitter is a Stoker that works until someone's in its plant, then steps out of one outlet
- * and into another, vents steam round itself and tags whoever is nearest out of using anything.
+ * the gauges spit steam. The Pipefitter is a Stoker that works until someone's in its plant, then steps out of one
+ * outlet and into another, vents steam round itself and tags whoever is nearest out of using anything.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class BlindMain implements Vaults.Builder {
-    /** The Main stub's half-length (along x), and how far under its floor the plant room's floor lies. */
-    static final int HALF = 7, DOWN = 14;
-    /** The plant room: half-size and height; its middle is {@link #SHAFT} blocks west of the stub's middle. */
-    static final int ROOM = 5, TALL = 6, SHAFT = 5;
+    /** The stretch's half-length (along x), its section (a Main's half-width and chamfer), and its stair's longest run. */
+    static final int HALF = 32, SECTION = 5, CHAMFER = 2, STAIR = 48;
+    /** How high its middle stands over the highest ground under it, and the bounds the Mains keep to. */
+    static final int CLEAR = SECTION + 3, MIN_Y = 40, MAX_Y = 110;
+    /** The first build (a stub): its half-length, and how far under it its plant room lay. */
+    static final int OLD_HALF = 7, DOWN = 14;
+    /** The plant room: half-size and height (its guardian's moves still count outlets round it). */
+    static final int ROOM = 5, TALL = 6;
     /** Lowest and highest ground the builder looks for. */
     static final int LOW = 36, HIGH = 100;
+    /** Which build this is: 0 the stub, 1 the Main-sized stretch. */
+    static final int SHAPE = 1;
+
+    @Override
+    public int shape() {
+        return SHAPE;
+    }
 
     @Override
     public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
-        int x = door.getX() - HALF, gy = door.getY(), z = door.getZ();
-        return new com.jams.relicforge.core.withheld.Reserves.Box(x - 12, gy - DOWN - 3, z - 9, x + 12, gy + 4, z + 9);
+        int x = door.getX() - HALF - 2, y = door.getY() + SECTION - 1, z = door.getZ();
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - HALF - 3, y - SECTION - 3, z - SECTION - 3, x + HALF + 6, y + SECTION + 2,
+                z + SECTION + 3);
+    }
+
+    /** The stretch's middle (on its axis), from its door. */
+    static BlockPos middle(BlockPos door) {
+        return door.offset(-HALF - 2, SECTION - 1, 0);
     }
 
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {
         int x = at.getX(), z = at.getZ();
-        int gy = ground(level, x, z);
-        boolean plinth = gy < 0;
-        if (plinth) gy = 64;
-        if (gy - DOWN - 2 <= level.getMinBuildHeight() + 6) return null;
-        SeededRandom rng = new SeededRandom(Seeds.combine(level.getSeed(), Seeds.ofString("blind_main")));
-        // The basalt field round it (and, over a lava sea, a plinth for it to stand on).
-        for (int dx = -12; dx <= 12; dx++)
-            for (int dz = -9; dz <= 9; dz++) {
-                if (dx * dx / 144.0 + dz * dz / 81.0 > 1) continue;
-                if (plinth) for (int y = gy - DOWN - 3; y < gy; y++) set(level, new BlockPos(x + dx, y, z + dz), field(rng));
-                BlockPos top = new BlockPos(x + dx, gy - 1, z + dz);
-                if (!level.getBlockState(top).isAir()) set(level, top, field(rng));
-                for (int dy = 0; dy < 5; dy++) {
-                    BlockPos q = new BlockPos(x + dx, gy + dy, z + dz);
-                    if (!level.getBlockState(q).getFluidState().isEmpty() || dy < 4 && Math.abs(dz) <= 3 && Math.abs(dx) <= HALF + 2) set(level, q, AIR);
+        int high = -1;
+        for (int s = -HALF - 2; s <= HALF + 8; s += 2) high = Math.max(high, ground(level, x + s, z));
+        int cy = Math.max(MIN_Y, Math.min(MAX_Y, (high < 0 ? 64 : high) + CLEAR));
+        if (cy - SECTION - 4 <= level.getMinBuildHeight()) return null;
+        long seed = level.getSeed();
+        Mains.Line line = new Mains.Line(0, Integer.MIN_VALUE / 2, z, cy, SECTION, CHAMFER);
+        BlockState pylon = Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        // The stretch, part for part as the Mains draw theirs, every gauge pinned in the red.
+        for (int s = -HALF; s <= HALF; s++)
+            for (int u = -SECTION - 2; u <= SECTION + 2; u++)
+                for (int v = -SECTION - 2; v <= SECTION + 1; v++) {
+                    Mains.Part part = Mains.part(seed, line, s, u, v);
+                    if (part == null) continue;
+                    BlockPos p = new BlockPos(x + s, cy + v, z + u);
+                    Mains.Facing f = part == Mains.Part.GAUGE ? (u > 0 ? Mains.Facing.SOUTH : Mains.Facing.NORTH) : part == Mains.Part.RAIL ? Mains.Facing.EAST : null;
+                    BlockState st = MainsBuild.state(seed, p.getX(), p.getY(), p.getZ(), part, f);
+                    if (part == Mains.Part.GAUGE) st = st.setValue(MainGaugeBlock.LEVEL, 4);
+                    set(level, p, st);
+                    if (part == Mains.Part.PYLON)
+                        for (int y = p.getY() - 1; y > level.getMinBuildHeight() + 1; y--) {
+                            BlockPos q = new BlockPos(p.getX(), y, p.getZ());
+                            BlockState below = level.getBlockState(q);
+                            if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                            set(level, q, pylon);
+                        }
                 }
-            }
-        BlockState plate = PlenumRegistry.PLATE.get().defaultBlockState(), band = PlenumRegistry.BAND.get().defaultBlockState();
-        // The stub: a Main's shell, five across, running east-west, banded every four, hollow inside.
-        for (int dx = -HALF; dx <= HALF; dx++)
-            for (int dz = -2; dz <= 2; dz++)
-                for (int dy = -1; dy <= 3; dy++) {
-                    BlockPos q = new BlockPos(x + dx, gy + dy, z + dz);
-                    boolean shell = Math.abs(dz) == 2 || dy == -1 || dy == 3 || Math.abs(dx) == HALF;
-                    set(level, q, shell ? (dx % 4 == 0 && Math.abs(dx) != HALF ? band : plate) : AIR);
-                }
-        // The blind caps' flanges: a collar a block proud of the shell at either end.
-        for (int end : new int[]{-HALF, HALF})
-            for (int dz = -3; dz <= 3; dz++)
-                for (int dy = -2; dy <= 4; dy++)
-                    if (Math.abs(dz) == 3 || dy == -2 || dy == 4) set(level, new BlockPos(x + end, gy + dy, z + dz), band);
-        // The gauge on its flank, pinned in the red.
-        set(level, new BlockPos(x + 2, gy + 1, z + 3), PlenumRegistry.GAUGE.get().defaultBlockState().setValue(MainGaugeBlock.FACING, Direction.SOUTH)
-                .setValue(MainGaugeBlock.LEVEL, 4));
-        // The Riveted Door in the east cap, with room before it.
-        BlockPos door = new BlockPos(x + HALF, gy, z);
-        for (int dx = 1; dx <= 3; dx++)
-            for (int dy = 0; dy <= 1; dy++) set(level, door.offset(dx, dy, 0), AIR);
-        VaultDoorBlock.place(level, door, Direction.EAST, ModBlocks.VAULT_DOOR.get().defaultBlockState());
-        // The shaft down from the stub's floor, a ladder on its north side.
-        int floor = gy - DOWN;
-        int cx = x - SHAFT;
-        for (int y = floor; y < gy; y++) {
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++)
-                    if (y > floor + TALL - 1 && (dx != 0 || dz != 0)) set(level, new BlockPos(cx + dx, y, z + dz), plate);
-            if (y >= floor + TALL) set(level, new BlockPos(cx, y, z), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
-        }
-        // The plant room.
-        for (int dx = -ROOM - 1; dx <= ROOM + 1; dx++)
-            for (int dz = -ROOM - 1; dz <= ROOM + 1; dz++)
-                for (int dy = -1; dy <= TALL; dy++) {
-                    BlockPos q = new BlockPos(cx + dx, floor + dy, z + dz);
-                    boolean shell = Math.abs(dx) == ROOM + 1 || Math.abs(dz) == ROOM + 1 || dy == -1 || dy == TALL;
-                    if (dx == 0 && dz == 0 && dy == TALL) {
-                        set(level, q, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
-                        continue;
+        // The blind flanges: a collar two proud, shut right across, and the bolted blind plate on it.
+        BlockState flange = Blocks.POLISHED_BLACKSTONE.defaultBlockState(), plate = PlenumRegistry.PLATE.get().defaultBlockState(),
+                band = PlenumRegistry.BAND.get().defaultBlockState();
+        for (int sign : new int[] {-1, 1})
+            for (int u = -SECTION - 2; u <= SECTION + 2; u++)
+                for (int v = -SECTION - 2; v <= SECTION + 2; v++) {
+                    if (octagon(u, v, SECTION + 2)) set(level, new BlockPos(x + sign * (HALF + 1), cy + v, z + u), flange);
+                    if (octagon(u, v, SECTION)) {
+                        boolean bolt = !octagon(u, v, SECTION - 1) && Math.floorMod(u + v, 3) == 0;
+                        set(level, new BlockPos(x + sign * (HALF + 2), cy + v, z + u), bolt ? band : plate);
                     }
-                    set(level, q, shell ? (dy == -1 && dz == 0 ? PlenumRegistry.SEAM.get().defaultBlockState() : plate) : AIR);
                 }
-        // A pillar under the shaft for the ladder to run down.
-        for (int y = floor; y < floor + TALL; y++) {
-            set(level, new BlockPos(cx, y, z - 1), plate);
-            set(level, new BlockPos(cx, y, z), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.SOUTH));
+        // The manway in the east blind, the door in it, a landing before it and a stair of plate down to the ground.
+        BlockPos door = new BlockPos(x + HALF + 2, cy - SECTION + 1, z);
+        set(level, door.west(), AIR);
+        set(level, door.west().above(), AIR);
+        VaultDoorBlock.place(level, door, Direction.EAST, ModBlocks.VAULT_DOOR.get().defaultBlockState());
+        for (int dx = 1; dx <= 3; dx++)
+            for (int u = -1; u <= 1; u++) {
+                set(level, door.offset(dx, -1, u), plate);
+                for (int dy = 0; dy <= 2; dy++) set(level, door.offset(dx, dy, u), AIR);
+            }
+        for (int k = 0; k < STAIR; k++) {
+            BlockPos step = door.offset(4 + k, -2 - k, 0);
+            int g = ground(level, step.getX(), step.getZ());
+            if (g < 0 && step.getY() <= LOW || g >= step.getY() + 1) break;
+            for (int u = -1; u <= 1; u++) {
+                set(level, step.offset(0, 0, u), Math.floorMod(k, 8) == 0 ? band : plate);
+                for (int dy = 1; dy <= 3; dy++) set(level, step.offset(0, dy, u), AIR);
+            }
+            if (k % 6 == 5)
+                for (int y = step.getY() - 1; y > level.getMinBuildHeight() + 1; y--) {
+                    BlockPos q = new BlockPos(step.getX(), y, step.getZ());
+                    BlockState below = level.getBlockState(q);
+                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    set(level, q, pylon);
+                }
         }
-        // Outlets: a banded stub out of the middle of every wall and the corners, a gauge over each.
-        for (int[] o : OUTLETS) {
-            BlockPos q = new BlockPos(cx + o[0], floor + 1, z + o[1]);
-            set(level, q, band);
-            Direction face = o[0] == -ROOM ? Direction.EAST : o[0] == ROOM ? Direction.WEST : o[1] == -ROOM ? Direction.SOUTH : Direction.NORTH;
-            set(level, q.above(), PlenumRegistry.GAUGE.get().defaultBlockState().setValue(MainGaugeBlock.FACING, face)
-                    .setValue(MainGaugeBlock.LEVEL, rng.nextInt(5)));
-        }
-        // The cabinet against the south wall.
-        set(level, new BlockPos(cx, floor, z + ROOM), ModBlocks.INDEX_CABINET.get().defaultBlockState().setValue(IndexCabinetBlock.FACING, Direction.NORTH));
         return door;
+    }
+
+    /** Whether (u, v) is within a Main's octagon of half-width {@code half}. */
+    static boolean octagon(int u, int v, int half) {
+        return Math.abs(u) <= half && Math.abs(v) <= half && Math.abs(u) + Math.abs(v) <= 2 * half - CHAMFER;
+    }
+
+    /** Takes down the first build's stub round its old door: shell, flanges, gauge and door; its shaft shut over. */
+    @Override
+    public void takeDown(ServerLevel level, BlockPos door, int shape) {
+        if (shape != 0) return;
+        int x = door.getX() - OLD_HALF, gy = door.getY(), z = door.getZ();
+        BlockState basalt = Blocks.BASALT.defaultBlockState();
+        for (int dx = -OLD_HALF; dx <= OLD_HALF; dx++)
+            for (int dz = -3; dz <= 3; dz++)
+                for (int dy = -2; dy <= 4; dy++) {
+                    BlockPos p = new BlockPos(x + dx, gy + dy, z + dz);
+                    BlockState st = level.getBlockState(p);
+                    if (!st.is(PlenumRegistry.PLATE.get()) && !st.is(PlenumRegistry.BAND.get()) && !st.is(PlenumRegistry.GAUGE.get())
+                            && !st.is(ModBlocks.VAULT_DOOR.get())) continue;
+                    set(level, p, dy < 0 ? basalt : AIR);
+                }
     }
 
     /** The room's outlets, as (dx, dz) from its middle at its wall. */
@@ -164,19 +193,14 @@ public final class BlindMain implements Vaults.Builder {
         return -1;
     }
 
-    private static BlockState field(SeededRandom rng) {
-        int r = rng.nextInt(6);
-        return r < 3 ? Blocks.BASALT.defaultBlockState() : r < 5 ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.MAGMA_BLOCK.defaultBlockState();
-    }
-
     private static void set(ServerLevel level, BlockPos p, BlockState s) {
-        if (!level.isInWorldBounds(p) || level.getBlockState(p).getDestroySpeed(level, p) < 0) return;
+        if (!level.isInWorldBounds(p) || level.getBlockState(p).getDestroySpeed(level, p) < 0 || level.getBlockState(p).hasBlockEntity()) return;
         level.setBlock(p, s, Block.UPDATE_CLIENTS);
     }
 
-    /** The plant room's middle (its floor), from the door. */
+    /** Where its guardian works (on the floor inside the stretch, west of the door), from the door. */
     static BlockPos room(BlockPos door) {
-        return door.offset(-HALF - SHAFT, -DOWN, 0);
+        return door.offset(-HALF / 2 - 2, 0, 0);
     }
 
     // --- the guardian ------------------------------------------------------------------------------------
@@ -280,20 +304,23 @@ public final class BlindMain implements Vaults.Builder {
 
     /**
      * Every so often someone inside knocks on the pipe: the seal's own knock groups if it has a knock pattern, else a
-     * plain three. The gauge spits steam.
+     * plain three. The gauges spit steam.
      */
     @Override
     public void tell(ServerLevel level, BlockPos door, Suite suite) {
         long beat = level.getGameTime() / 20;
-        Vec3 mid = Vec3.atCenterOf(door.offset(-HALF, 1, 0));
-        if (beat % 3 == 0) SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(door.getX() - HALF + 2.5, door.getY() + 1.5, door.getZ() + 3.6), 0.2f, 1); // was CLOUD
+        BlockPos m = middle(door);
+        Vec3 mid = Vec3.atCenterOf(m);
+        if (beat % 3 == 0)
+            for (int s : new int[] {-12, 12})
+                SceneFx.play(level, SceneVerb.PUFF, SceneLook.PIPE_HEAT, new Vec3(m.getX() + s + 0.5, m.getY() + SECTION - CHAMFER + 0.5, m.getZ() + SECTION + 1.6), 0.2f, 1);
         if (beat % 12 != 0) return;
         int[] groups = Vaults.knocks(level.getServer(), suite);
         int delay = 0;
         for (int g : groups) {
             for (int i = 0; i < g; i++) {
                 RelicScheduler.later(delay, () -> RelicSounds.play(level, mid.x, mid.y, mid.z, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.AMBIENT,
-                        1.6f, 0.55f));
+                        2.2f, 0.5f));
                 delay += 6;
             }
             delay += 16;

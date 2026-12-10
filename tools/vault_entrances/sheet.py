@@ -72,7 +72,7 @@ def main():
     shots.append(w.render(None, yaw=210, pitch=-12, px=6, bg=(16, 12, 26), label='V4 now: the Unwoven Knot'))
     w = vox.World()
     P.island(w, 0, 80, 0)
-    P.knot(w, 0, 46, 0, size=24)
+    P.knot(w, 0, min(p[1] for p in w.b) - 13, 0, size=24)
     shots.append(w.render(None, yaw=210, pitch=-12, px=6, bg=(16, 12, 26), label='V4 proposed: a knot tied in a real Strand'))
     sheet(shots, 2, f'{out}/v4_sheet.png')
 

@@ -207,7 +207,7 @@ public final class MainsBuild {
     }
 
     /** The block for a part of a Main. */
-    static BlockState state(long seed, int x, int y, int z, Mains.Part part, Mains.Facing facing) {
+    public static BlockState state(long seed, int x, int y, int z, Mains.Part part, Mains.Facing facing) {
         return switch (part) {
             case AIR -> Blocks.AIR.defaultBlockState();
             case PLATE -> PlenumRegistry.PLATE.get().defaultBlockState();
