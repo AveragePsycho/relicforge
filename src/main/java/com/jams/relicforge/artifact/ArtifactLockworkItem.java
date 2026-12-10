@@ -65,6 +65,12 @@ public class ArtifactLockworkItem extends Item implements ArtifactItem {
         return n != null ? n : super.getName(stack);
     }
 
+    /** Assemblies step 4c: held as its parts make it (client/gun/GunPoses), drawn from them (client/gun/GunModels). */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(com.jams.relicforge.client.gun.GunPoses.extensions());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         ArtifactTooltip.append(stack, tooltip, flag);

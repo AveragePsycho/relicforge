@@ -48,6 +48,8 @@ public final class GunClient {
     private GunClient() {}
 
     private static boolean trigger, aiming, racking, usingBlock;
+    /** How far the gun has come up to the eye, 0..1, this tick and last (the held model lerps between them). */
+    private static float aimNow, aimLast;
     /** Per shooter: the game time of their last shot, rack and reload, for the held model's flash and motion (step 4c). */
     private static final Map<Integer, long[]> LAST = new HashMap<>();
     private static ItemStack cachedStack = ItemStack.EMPTY;
@@ -68,6 +70,12 @@ public final class GunClient {
 
     public static boolean aiming() {
         return aiming;
+    }
+
+    /** How far up to the eye the held gun is, 0 at the hip to 1 sighted, at {@code pt} through the tick. */
+    public static float aim(float pt) {
+        float a = aimLast + (aimNow - aimLast) * pt;
+        return a * a * (3 - 2 * a);
     }
 
     /** Ticks since shooter {@code id}'s last event of {@code kind} (0 shot, 1 rack, 2 reload), or a large number. */
@@ -91,6 +99,8 @@ public final class GunClient {
         if (!use) usingBlock = false;
         boolean shift = mc.player.isShiftKeyDown();
         boolean aim = use && !shift && !usingBlock;
+        aimLast = aimNow;
+        aimNow = Math.max(0, Math.min(1, aimNow + (aiming ? 0.25f : -0.2f)));
         if (atk != trigger) send(GunInputPacket.TRIGGER, trigger = atk);
         if (aim != aiming) send(GunInputPacket.AIM, aiming = aim);
         boolean rack = use && shift && !usingBlock;
