@@ -16320,6 +16320,8 @@
   "tooltip.relicforge.kit.use.swatch_mall.1": "Eight plain blocks around it in a crafting grid become one of its finishes.",
   "tooltip.relicforge.kit.use.swatch_mall.2": "The book is never used up, so it can be lent or handed on.",
   "relicforge.configgui.client.gore": "Gore",
+  "relicforge.configgui.client.goreSpatter": "Blood on the screen",
+  "relicforge.configgui.client.goreSpatter.tooltip": "A few flecks at the edge of the screen when blood gushes close by.",
   "relicforge.configgui.client.gore.tooltip": "How wounds show. Full sprays, chunks and drips, Reduced keeps a small spray, Off shows no fluid. Missing limbs always show.",
   "screen.relicforge.settings.choice.gore.off": "Off",
   "screen.relicforge.settings.choice.gore.reduced": "Reduced",

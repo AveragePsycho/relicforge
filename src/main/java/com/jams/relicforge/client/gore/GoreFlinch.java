@@ -44,6 +44,7 @@ final class GoreFlinch {
 
     /** The hit-stop: how long a blow holds the struck pose before letting go (none for a light one). */
     static float hold(float share) {
+        if (!com.jams.relicforge.client.ClientConfig.hitStop()) return 0;
         return share >= HEAVY ? Mth.clamp(2 + (share - HEAVY) * 8, 2, 4) : 0;
     }
 

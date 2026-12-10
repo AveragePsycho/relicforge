@@ -44,6 +44,11 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.gore")
             .defineEnum("gore", com.jams.relicforge.core.gore.GoreSetting.FULL);
 
+    public static final ForgeConfigSpec.BooleanValue GORE_SPATTER = BUILDER
+            .comment("Gore impact pass: a few flecks at the edge of the screen when blood gushes within 2 blocks of you. Off by default.")
+            .translation("relicforge.configgui.client.goreSpatter")
+            .define("goreSpatter", false);
+
     public static final ForgeConfigSpec.DoubleValue FORGE_WINDOW = BUILDER
             .comment("Accessibility: widens every forge workshop minigame's timing window and target (1 = as designed, 2 = twice as forgiving).")
             .translation("relicforge.configgui.client.forgeWindow")
@@ -346,6 +351,7 @@ public final class ClientConfig {
                 slider(SCREEN_EFFECTS, fx, times, 0.1),
                 slider(PAIN_FEEDBACK, fx, percent, 0.05),
                 new Option(GORE, fx, times, 1),
+                toggle(GORE_SPATTER, fx),
                 toggle(HIT_FEEDBACK, fx),
                 toggle(HIT_STOP, fx),
                 toggle(DROP_BEAMS, fx),
@@ -686,6 +692,14 @@ public final class ClientConfig {
     public static boolean forgeSkip() {
         try {
             return FORGE_SKIP.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return false;
+        }
+    }
+
+    public static boolean goreSpatter() {
+        try {
+            return GORE_SPATTER.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
         }

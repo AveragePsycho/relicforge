@@ -106,6 +106,7 @@ public final class ClientGore {
         l.lastHitShare[m.limb()] = share;
         l.lastHitFace[m.limb()] = m.face();
         if (!WoundFamily.of(m.family()).wounds()) return;
+        GoreBlood.blow(level, e, l.fluid(), WoundFamily.of(m.family()), share, m.attackerId());
         l.addHit(m.limb(), new Limbs.Hit(m.face(), m.fx() / 255f, m.fy() / 255f, m.fz() / 255f, share, m.style(), m.family(), m.element(),
                 m.angle(), m.stage() >= LimbState.BROKEN, now, RANDOM.nextLong()));
     }
@@ -137,6 +138,7 @@ public final class ClientGore {
                 }
                 // ...cries out lower than its hurt...
                 lowHurt(e);
+                GoreBlood.gush(e, l.fluid());
                 // ...and the stump spurts a while, in time with the piece flying off.
                 if (setting() != GoreSetting.OFF && LimbState.family(state, i).bleeds() && l.fluid().drips()) {
                     SPURTS.add(new long[]{e.getId(), i, e.level().getGameTime() + SPURT_TICKS});

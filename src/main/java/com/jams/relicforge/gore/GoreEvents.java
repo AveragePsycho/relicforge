@@ -322,13 +322,14 @@ public final class GoreEvents {
         int[] angle = new int[1];
         com.jams.relicforge.core.gore.WoundStyle style = GoreStyles.of(src, e.getRandom(), angle);
         int element = com.jams.relicforge.cast.ElementStyle.index(com.jams.relicforge.stats.StatEffects.elementOf(src));
+        int attacker = GoreFamilies.melee(src) && src.getDirectEntity() instanceof LivingEntity a && !a.getMainHandItem().isEmpty() ? a.getId() : -1;
         for (double[] m : marks) {
             int limb = (int) m[0];
             int stage = LimbState.stage(l.state, limb);
             if (stage == LimbState.GONE) continue;
             int share = (int) Math.round(Math.max(0, Math.min(1, m[5] / Math.max(1e-6, max))) * 255);
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new com.jams.relicforge.network.GoreHitPacket(e.getId(), limb,
-                    (int) m[1], b(m[2]), b(m[3]), b(m[4]), share, style.ordinal(), family.ordinal(), element, angle[0], stage));
+                    (int) m[1], b(m[2]), b(m[3]), b(m[4]), share, style.ordinal(), family.ordinal(), element, angle[0], stage, attacker));
         }
     }
 
