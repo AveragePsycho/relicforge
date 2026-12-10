@@ -268,7 +268,8 @@ class GoreLimbTest {
         assertEquals(WoundMarks.Mat.SKIN, stub.mat());
         assertEquals(WoundMarks.Mat.FLESH, stub.faceMat());
         assertEquals(3, stub.face(), "the cut face is the far (+Y) end");
-        assertEquals(1, stub.max()[1], 1e-9);
+        assertEquals(1 + WoundMarks.STUMP_LIFT, stub.max()[1], 1e-9, "cut face lifted off the part's own end");
+        assertEquals(-2 - WoundMarks.STUMP_LIFT, stub.min()[1], 1e-9, "joint end sunk into what it hangs from");
         WoundMarks.Mark bone = out.get(1);
         assertEquals(WoundMarks.Mat.BONE, bone.mat());
         assertTrue(bone.max()[1] > stub.max()[1], "bone pokes past the cut");

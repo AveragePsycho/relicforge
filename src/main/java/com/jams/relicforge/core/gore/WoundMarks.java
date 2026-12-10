@@ -28,7 +28,8 @@ public final class WoundMarks {
     }
 
     /** How far a flat mark sits off the surface (so it never fights the skin for depth). */
-    static final double LIFT = 0.04;
+    // (0.04 px flickered at a distance between stacked patches: Jams playtest 2026-12-10.)
+    static final double LIFT = 0.1;
 
     /**
      * Marks for a limb at {@code stage} (HURT or BROKEN) from {@code family} on face {@code face} of the box
@@ -133,6 +134,9 @@ public final class WoundMarks {
      * its min end if {@code jointAtMin}), the cut face showing flesh round a bone core that pokes out a little, and a
      * ragged bit or two. Burnt ends are charred, frozen ones iced over, skeletons bone throughout (Jams Q18).
      */
+    /** How far (pixels) a drawn surface stays off any other it lies along: less than this flickers at a distance. */
+    public static final double STUMP_LIFT = 0.15;
+
     public static void stump(double[] min, double[] max, int axis, boolean jointAtMin, double length, WoundFamily family,
                              GoreFluid fluid, long seed, List<Mark> out) {
         Random r = new Random(seed * 0x2545F4914F6CDD1DL + axis);
@@ -142,8 +146,18 @@ public final class WoundMarks {
         else a[axis] = max[axis] - len;
         Mat end = family == WoundFamily.BURN || family == WoundFamily.SHOCK ? Mat.CHAR : family == WoundFamily.FREEZE ? Mat.ICE
                 : fluid == GoreFluid.DUST ? Mat.BONE : family == WoundFamily.CORRODE ? Mat.ROT : Mat.FLESH;
-        // The stub itself: skin round it, the cut face raw.
-        out.add(new Mark(a, b, Mat.SKIN, axis * 2 + (jointAtMin ? 1 : 0), end));
+        // The stub itself: skin round it, the cut face raw, lifted STUMP_LIFT off the part's own end so the two never fight
+        // for the same depth (Jams playtest 2026-12-10: flicker on severed limbs).
+        double[] fa = a.clone(), fb = b.clone();
+        // ...and its joint end sunk the same into what it hangs from (a head's stump stood on the trunk's top face).
+        if (jointAtMin) {
+            fb[axis] += STUMP_LIFT;
+            fa[axis] -= STUMP_LIFT;
+        } else {
+            fa[axis] -= STUMP_LIFT;
+            fb[axis] += STUMP_LIFT;
+        }
+        out.add(new Mark(fa, fb, Mat.SKIN, axis * 2 + (jointAtMin ? 1 : 0), end));
         // The bone core, poking past the cut.
         int u = (axis + 1) % 3, v = (axis + 2) % 3;
         double cu = (a[u] + b[u]) / 2, cv = (a[v] + b[v]) / 2;
@@ -155,11 +169,11 @@ public final class WoundMarks {
         c1[v] = cv + hv;
         double poke = fluid == GoreFluid.DUST ? 1.2 : 0.7;
         if (jointAtMin) {
-            c0[axis] = a[axis];
+            c0[axis] = a[axis] + STUMP_LIFT;
             c1[axis] = b[axis] + poke;
         } else {
             c0[axis] = a[axis] - poke;
-            c1[axis] = b[axis];
+            c1[axis] = b[axis] - STUMP_LIFT;
         }
         out.add(new Mark(c0, c1, Mat.BONE));
         // Ragged bits on the rim.
@@ -168,7 +182,8 @@ public final class WoundMarks {
                 double[] g0 = new double[3], g1 = new double[3];
                 boolean onU = r.nextBoolean();
                 int k = onU ? u : v, o = onU ? v : u;
-                double side = r.nextBoolean() ? a[k] : b[k] - 0.6;
+                // (Kept STUMP_LIFT inside the stub's sides: flush with them they flickered against the skin.)
+                double side = r.nextBoolean() ? a[k] + STUMP_LIFT : b[k] - 0.6 - STUMP_LIFT;
                 g0[k] = side;
                 g1[k] = side + 0.6;
                 double at = a[o] + (b[o] - a[o] - 0.8) * r.nextDouble();
