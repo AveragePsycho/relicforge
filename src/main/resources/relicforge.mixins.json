@@ -16,6 +16,10 @@
     "client.HurtTintMixin",
     "client.GoreAnimMixin",
     "client.GoreAnyGaitMixin",
+    "client.GoreHorseArmorMixin",
+    "client.GoreLlamaDecorMixin",
+    "client.GoreSaddleMixin",
+    "client.GoreSheepFurMixin",
     "client.GoreArmsMixin",
     "client.GoreZombieArmsMixin",
     "client.GoreZombieKinMixin"
