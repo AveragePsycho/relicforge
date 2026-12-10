@@ -15315,6 +15315,7 @@
   "guide.relicforge.ui.works.size.governor": "3 or 5 across",
   "guide.relicforge.ui.works.shape.governor": "Mana Governor: a flat disc of frame blocks 3 or 5 across, carved at its hub, with one frame block behind the hub as an axle. A shaft set against the keystone is what it turns.",
   "guide.relicforge.page.runes.governor_rune": "A Mana Governor turns Mana into the turning of a shaft. It pays only for the load on the shaft. Nothing turns a shaft back into Mana.",
+  "guide.relicforge.page.runes.moving_works": "On a moving contraption a Bore digs as it goes, a Reaper reaps, and a Gather fills its chests. A Cistern on board pays.",
   "guide.relicforge.page.runes.governor": "Set a shaft against the keystone and it turns: 16 rpm on Crude frame, 32 on Tempered, 64 on Resonant. A wider disc carries more load.",
   "works.relicforge.problem.governor_axle": "Needs a frame block behind its hub, as an axle",
   "works.relicforge.problem.governor_disc": "Needs a flat disc of frame blocks 3 or 5 across, carved at its hub",

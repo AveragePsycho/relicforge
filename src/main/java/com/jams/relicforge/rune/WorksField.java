@@ -62,7 +62,7 @@ final class WorksField {
             m.depth = 0;
             c.data.setDirty();
         }
-        ItemStack pick = new ItemStack(PICKS[Math.max(0, Math.min(PICKS.length - 1, m.shape.tier()))]);
+        ItemStack pick = pick(m.shape.tier());
         int layers = 0;
         while (m.progress >= 1) {
             int y = top - 1 - m.depth;
@@ -134,6 +134,11 @@ final class WorksField {
             c.lastTarget.put(n.id, at);
             w.status = null;
         }
+    }
+
+    /** A Bore's pick for its frame's tier. */
+    static ItemStack pick(int tier) {
+        return new ItemStack(PICKS[Math.max(0, Math.min(PICKS.length - 1, tier))]);
     }
 
     /** Something a Bore breaks (fluids it leaves be). */

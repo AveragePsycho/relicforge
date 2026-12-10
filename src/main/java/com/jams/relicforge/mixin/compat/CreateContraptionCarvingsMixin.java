@@ -1,6 +1,9 @@
 package com.jams.relicforge.mixin.compat;
 
 import com.jams.relicforge.rune.CarvingMoves;
+import com.jams.relicforge.rune.MovingWorks;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.contraptions.MountedStorageManager;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +12,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -26,6 +31,7 @@ import java.util.Map;
  * Carvings riding Create contraptions (design C4 A, step B; {@link CarvingMoves}). Create has no assembly event on
  * 1.20.1, so: when a contraption takes its blocks out of the world, their carvings are lifted with them; they ride in
  * the contraption's save; when it puts its blocks back, they are set down where each block lands, turned with it.
+ * While it moves, a carried Bore, Reaper or Gather works where it now is, once a second ({@link MovingWorks}, step C).
  * Only applies with Create installed ({@code @Pseudo}); checked against Create 6.0.8 for 1.20.1.
  */
 @Pseudo
@@ -39,6 +45,9 @@ public abstract class CreateContraptionCarvingsMixin {
 
     @Shadow(remap = false)
     protected Map<BlockPos, StructureBlockInfo> blocks;
+
+    @Shadow(remap = false)
+    protected MountedStorageManager storage;
 
     /** Carried faces, by the block's position in the contraption. */
     @Unique
@@ -59,6 +68,30 @@ public abstract class CreateContraptionCarvingsMixin {
         relicforge$carvings.forEach((local, faces) ->
                 CarvingMoves.land(level, transform.apply(local), faces, d -> transform.rotateFacing(transform.mirrorFacing(d))));
         relicforge$carvings.clear();
+    }
+
+    /** Step C: once a cycle, the carried machines that can work while moving do (Create ticks storage every tick, both sides). */
+    @Inject(method = "tickStorage", at = @At("TAIL"), require = 0, remap = false)
+    private void relicforge$work(AbstractContraptionEntity entity, CallbackInfo ci) {
+        if (relicforge$carvings.isEmpty() || !(entity.level() instanceof ServerLevel level)) return;
+        if ((entity.tickCount + entity.getId()) % com.jams.relicforge.core.rune.works.WorksRules.CYCLE_TICKS != 0) return;
+        MountedStorageManager held = storage;
+        MovingWorks.cycle(level, relicforge$carvings, new MovingWorks.Placement() {
+            @Override
+            public Vec3 global(Vec3 local) {
+                return entity.toGlobalVector(local, 1);
+            }
+
+            @Override
+            public Vec3 turn(Vec3 dir) {
+                return entity.applyRotation(dir, 1);
+            }
+
+            @Override
+            public IItemHandler storage() {
+                return held == null ? null : held.getAllItems();
+            }
+        });
     }
 
     @Inject(method = "writeNBT", at = @At("RETURN"), require = 0, remap = false)
