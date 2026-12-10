@@ -39,44 +39,89 @@ public final class GunPoses {
 
     // --- third person ----------------------------------------------------------------------------------
 
-    /** Both arms up along the look, the off hand reaching forward to the gun's foregrip. */
+    /**
+     * Shouldered (Jams's 2026-12-10 third-person shots): the grip arm turned in across the chest as a rifle is held, the gun
+     * turned back to point along the look, and the off arm laid along the line to the foregrip (or as near it as an arm of
+     * fixed length can come).
+     */
     static final HumanoidModel.ArmPose SHOULDER = HumanoidModel.ArmPose.create("RELICFORGE_GUN_SHOULDER", true, (model, entity, arm) -> {
-        boolean right = arm == HumanoidArm.RIGHT;
-        var main = right ? model.rightArm : model.leftArm;
-        var off = right ? model.leftArm : model.rightArm;
-        float side = right ? 1 : -1;
-        main.yRot = -0.1f * side + model.head.yRot;
-        main.xRot = -Mth.HALF_PI + model.head.xRot;
-        // the off hand crosses to the gun's line: farther along the gun, the less it has to turn in
-        float reach = reach(entity);
-        off.yRot = (float) Math.atan2(0.62, 0.62 + reach) * side + model.head.yRot;
-        off.xRot = -Mth.HALF_PI + model.head.xRot - 0.08f;
+        float pitch = model.head.xRot, yaw = model.head.yRot;
+        hold(model, entity, arm, -Mth.HALF_PI + pitch + 0.05f, yaw, 0.35f, pitch, yaw);
     });
 
     /** One arm straight out along the look. */
     static final HumanoidModel.ArmPose OUT = HumanoidModel.ArmPose.create("RELICFORGE_GUN_OUT", false, (model, entity, arm) -> {
         var main = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         main.yRot = model.head.yRot;
-        main.xRot = -Mth.HALF_PI + model.head.xRot;
+        main.xRot = -Mth.HALF_PI + model.head.xRot - (model.crouching ? 0.4f : 0);
+        HELD = null;
     });
 
-    /** Both arms low and forward, the gun at the hip, following the look only a little. */
+    /** Both arms low and forward, the gun at the hip pointing ahead, following the look only a little. */
     static final HumanoidModel.ArmPose HIP = HumanoidModel.ArmPose.create("RELICFORGE_GUN_HIP", true, (model, entity, arm) -> {
+        float pitch = model.head.xRot, yaw = model.head.yRot;
+        hold(model, entity, arm, -0.75f + pitch * 0.35f, yaw * 0.5f, 0.15f, pitch * 0.35f, yaw * 0.6f);
+    });
+
+    /**
+     * The turn (item space) the held gun needs to point along the aim rather than along the grip arm, for the entity the
+     * arm pose was just worked out for; taken once by {@link GunModels.GunModel}'s third-person transform.
+     */
+    @org.jetbrains.annotations.Nullable
+    private static Quaternionf HELD;
+
+    @org.jetbrains.annotations.Nullable
+    static Quaternionf takeHeld() {
+        Quaternionf q = HELD;
+        HELD = null;
+        return q;
+    }
+
+    /** item space to arm space, as ItemInHandLayer turns a held item */
+    private static final Quaternionf IN_HAND = new Quaternionf().rotationX(-Mth.HALF_PI).rotateY(Mth.PI);
+
+    private static void hold(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm, float mainX, float mainY, float inward,
+                             float aimPitch, float aimYaw) {
         boolean right = arm == HumanoidArm.RIGHT;
         var main = right ? model.rightArm : model.leftArm;
         var off = right ? model.leftArm : model.rightArm;
         float side = right ? 1 : -1;
-        main.xRot = -0.75f + model.head.xRot * 0.35f;
-        main.yRot = 0.1f * side + model.head.yRot * 0.5f;
-        float reach = reach(entity);
-        off.xRot = -1.0f - Math.min(0.4f, reach * 0.4f) + model.head.xRot * 0.35f;
-        off.yRot = (float) Math.atan2(0.62, 0.4 + reach) * side + model.head.yRot * 0.5f;
-    });
-
-    /** How far ahead of the grip the off hand holds, in blocks, at the worn size. */
-    private static float reach(LivingEntity entity) {
+        float crouch = model.crouching ? 0.4f : 0; // setupAnim adds this to both arms after the pose
+        main.xRot = mainX - crouch;
+        main.yRot = mainY - inward * side;
+        main.zRot = 0;
+        // where the gun should point (model space: y down, -z ahead)
+        Vector3f aim = new Vector3f(-Mth.cos(aimPitch) * Mth.sin(aimYaw), Mth.sin(aimPitch), -Mth.cos(aimPitch) * Mth.cos(aimYaw));
+        Quaternionf arm3 = new Quaternionf().rotationZYX(0, main.yRot, main.xRot + crouch);
+        Vector3f along = arm3.transform(new Vector3f(0, 1, 0));
+        Quaternionf turn = new Quaternionf().rotationTo(along, aim);
+        Quaternionf rc = new Quaternionf(arm3).mul(IN_HAND);
+        HELD = new Quaternionf(rc).conjugate().mul(turn).mul(rc);
+        // the off hand: along the gun from the grip to the foregrip, as far as the arm reaches
         GunModels.GunModel g = GunModels.of(entity.getMainHandItem());
-        return g == null ? 0.3f : (float) Math.max(0, (g.fore[0] - g.hold[0]) * g.scaleWorn());
+        if (g == null) return;
+        double s = g.scaleWorn() * 16; // model pixels per gun pixel
+        Vector3f grip = arm3.transform(new Vector3f(-side, 10, -2)).add(-5 * side, 2, 0);
+        Vector3f up = new Quaternionf(turn).mul(rc).transform(new Vector3f(0, 1, 0));
+        float u = (float) ((g.fore[1] - g.hold[1]) * s);
+        float tMax = (float) Math.max(2, (g.fore[0] - g.hold[0]) * s);
+        Vector3f shoulder = new Vector3f(5 * side, 2, 0);
+        float reach = 10.5f, t = -1;
+        for (float k = tMax; k >= 2; k -= 0.5f) {
+            Vector3f f = new Vector3f(aim).mul(k).add(grip).add(new Vector3f(up).mul(u));
+            if (f.distance(shoulder) <= reach) {
+                t = k;
+                break;
+            }
+        }
+        if (t < 0) {
+            Vector3f rel = new Vector3f(shoulder).sub(grip).sub(new Vector3f(up).mul(u));
+            t = Mth.clamp(rel.dot(aim), 2, tMax);
+        }
+        Vector3f d = new Vector3f(aim).mul(t).add(grip).add(new Vector3f(up).mul(u)).sub(shoulder).normalize();
+        off.xRot = (float) -Math.acos(Mth.clamp(d.y, -1, 1)) - crouch;
+        off.yRot = (float) Math.atan2(-d.x, -d.z);
+        off.zRot = 0;
     }
 
     public static IClientItemExtensions extensions() {
@@ -106,22 +151,22 @@ public final class GunPoses {
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float a = GunClient.aim(pt);
         double s = g.scale();
-        // at the hip: close and low on the hand's side, as a held gun is
-        double hx = side * (g.hands == Hands.ONE ? 0.30 : g.hands == Hands.HIP ? 0.24 : 0.22);
-        double hy = g.hands == Hands.HIP ? -0.40 : g.hands == Hands.ONE ? -0.28 : -0.26;
-        double hz = g.hands == Hands.HIP ? -0.40 : g.hands == Hands.ONE ? -0.52 : -0.40;
-        // sighted: the eye line at the middle, the sight's rear a short way ahead of the eye
-        double ay = -(g.eye[1] - g.hold[1]) * s;
-        double az = Math.min(-0.12, -0.2 + (g.eye[0] - g.hold[0]) * s);
+        // at the hip: low on the hand's side and out ahead, so the gun reads without walling off the view
+        double hx = side * (g.hands == Hands.ONE ? 0.30 : g.hands == Hands.HIP ? 0.28 : 0.26);
+        double hy = g.hands == Hands.HIP ? -0.36 : g.hands == Hands.ONE ? -0.28 : -0.27;
+        double hz = g.hands == Hands.HIP ? -0.55 : g.hands == Hands.ONE ? -0.62 : -0.55;
+        // sighted: the eye a short way behind the rear sight (a scope closer, a reflex lens farther), the gun turned on
+        // the eye so the front post's top sits on the eye line
+        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.38 : 0.30;
+        float fix = g.post == null ? 0 : (float) -Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]);
         if (g.hands == Hands.HIP) a *= 0.35; // a heavy frame is never brought to the eye, only raised a little
-        double x = Mth.lerp(a, hx, 0), y = Mth.lerp(a, hy, ay) - equip * 0.6, z = Mth.lerp(a, hz, az);
         Minecraft mc = Minecraft.getInstance();
         long now = mc.level == null ? 0 : mc.level.getGameTime();
         // a shot: back and up, settling over a few ticks
         double since = GunClient.since(player.getId(), 0, now) + pt;
         float kick = (float) Math.exp(-since / 2.2) * (since < 12 ? 1 : 0);
         double weight = g.hands == Hands.HIP ? 1.4 : g.hands == Hands.ONE ? 0.8 : 1.0;
-        z += 0.07 * kick * weight * (1 - 0.5 * a);
+        double kickBack = 0.07 * kick * weight * (1 - 0.5 * a);
         // a rack: a quick twist
         double racked = GunClient.since(player.getId(), 1, now) + pt;
         float twist = racked < 10 ? (float) Math.sin(racked / 10 * Math.PI) : 0;
@@ -133,12 +178,19 @@ public final class GunPoses {
             double started = GunClient.since(player.getId(), 2, now) + pt;
             dip = (float) Math.max(0, Math.min(1, Math.min(started / 5, left / 5)));
         }
-        ps.translate(x, y, z);
+        ps.translate(Mth.lerp(a, hx, 0), Mth.lerp(a, hy, 0) - equip * 0.6, Mth.lerp(a, hz, -relief) + kickBack);
+        ps.mulPose(Axis.XP.rotation(fix * a));
+        ps.translate(0, -(g.eye[1] - g.hold[1]) * s * a, (g.eye[0] - g.hold[0]) * s * a);
         // at the hip the muzzle toes in a little toward the crosshair
         ps.mulPose(Axis.YP.rotationDegrees(side * 4 * (1 - a)));
         ps.mulPose(Axis.XP.rotationDegrees(7 * kick * (float) weight - 28 * dip));
         ps.mulPose(Axis.ZP.rotationDegrees(side * (14 * dip + 12 * twist)));
         ps.mulPose(Axis.YP.rotationDegrees(side * 6 * twist));
+    }
+
+    /** Whether the view is down a scope now: a scoped, shoulderable gun brought nearly all the way up. */
+    static boolean looksThrough(GunModels.GunModel g, float pt) {
+        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.85f;
     }
 
     /** Where the muzzle was drawn last frame, in camera space (x right, y up, -z ahead), or null. */
@@ -159,6 +211,11 @@ public final class GunPoses {
         ItemStack stack = event.getItemStack();
         GunModels.GunModel g = GunModels.of(stack);
         if (g == null) return;
+        // looking through a scope: its picture takes the view (SightOverlay), the gun and hands drop out of it
+        if (looksThrough(g, event.getPartialTick())) {
+            event.setCanceled(true);
+            return;
+        }
         HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         PoseStack local = new PoseStack();
@@ -177,7 +234,7 @@ public final class GunPoses {
         int light = event.getPackedLight();
         arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
         if (g.hands != Hands.ONE)
-            arm(ps, buffers, light, player, arm.getOpposite(), fore, new Vector3f(-side * 0.2f, -0.85f, 0.05f), side * Mth.HALF_PI);
+            arm(ps, buffers, light, player, arm.getOpposite(), fore, new Vector3f(-side * 0.05f, -1.0f, 0.1f), side * Mth.HALF_PI);
     }
 
     /** One arm, its hand at {@code hand}, its length along the line from {@code shoulder}, turned {@code roll} about it. */

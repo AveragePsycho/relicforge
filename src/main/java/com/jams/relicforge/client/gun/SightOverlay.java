@@ -1,0 +1,82 @@
+package com.jams.relicforge.client.gun;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.assembly.Hands;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * What an optic shows when a gun is brought to the eye (Jams 2026-12-10, after the first ADS screenshots): down a scope
+ * the view goes black outside the tube's round picture with a fine cross in it (the held gun drops out, GunPoses), and a
+ * reflex sight puts its dot on the middle of the lens. Iron sights need nothing here: the notch and post are on the model.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class SightOverlay {
+    private SightOverlay() {}
+
+    @SubscribeEvent
+    public static void register(RegisterGuiOverlaysEvent event) {
+        event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "gun_sight", SightOverlay::render);
+    }
+
+    private static void render(ForgeGui gui, GuiGraphics g, float pt, int w, int h) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || mc.options.hideGui) return;
+        GunModels.GunModel m = GunModels.of(mc.player.getMainHandItem());
+        if (m == null) return;
+        if (GunPoses.looksThrough(m, pt)) scope(g, w, h, m.optic.equals("scope8"));
+        else if (m.optic.equals("reflex") && m.hands != Hands.HIP && GunClient.aim(pt) > 0.8f) dot(g, w, h, GunClient.aim(pt));
+    }
+
+    /** The scope's picture: black past the tube's rim, a soft darker ring inside it, a cross with a gap at its middle. */
+    private static void scope(GuiGraphics g, int w, int h, boolean fine) {
+        int cx = w / 2, cy = h / 2;
+        int r = (int) (Math.min(w, h) * 0.46f);
+        for (int y = 0; y < h; y++) {
+            int dy = y - cy;
+            if (Math.abs(dy) >= r) {
+                g.fill(0, y, w, y + 1, 0xFF000000);
+                continue;
+            }
+            int half = (int) Math.sqrt((double) r * r - (double) dy * dy);
+            g.fill(0, y, cx - half, y + 1, 0xFF000000);
+            g.fill(cx + half, y, w, y + 1, 0xFF000000);
+            // the rim shades inward a little, as looking down a tube does
+            int rim = Math.max(2, r / 14);
+            int inner = (int) Math.sqrt(Math.max(0, (double) (r - rim) * (r - rim) - (double) dy * dy));
+            if (inner < half) {
+                g.fill(cx - half, y, cx - inner, y + 1, 0x70000000);
+                g.fill(cx + inner, y, cx + half, y + 1, 0x70000000);
+            }
+        }
+        int ink = 0xE0101010;
+        int gap = fine ? 6 : 4;
+        int thick = fine ? 1 : 2;
+        int heavy = 3;
+        // the thick outer posts, then the fine lines in to the gap
+        g.fill(cx - r, cy - heavy / 2, cx - r / 2, cy + heavy - heavy / 2, ink);
+        g.fill(cx + r / 2, cy - heavy / 2, cx + r, cy + heavy - heavy / 2, ink);
+        g.fill(cx - heavy / 2, cy + r / 2, cx + heavy - heavy / 2, cy + r, ink);
+        g.fill(cx - r / 2, cy - thick / 2, cx - gap, cy + thick - thick / 2, ink);
+        g.fill(cx + gap, cy - thick / 2, cx + r / 2, cy + thick - thick / 2, ink);
+        g.fill(cx - thick / 2, cy - r / 2, cx + thick - thick / 2, cy - gap, ink);
+        g.fill(cx - thick / 2, cy + gap, cx + thick - thick / 2, cy + r / 2, ink);
+        g.fill(cx, cy, cx + 1, cy + 1, 0xFFC02020);
+    }
+
+    /** A reflex sight's dot: a hot core and a soft glow, fading in as the gun comes up. */
+    private static void dot(GuiGraphics g, int w, int h, float aim) {
+        int cx = w / 2, cy = h / 2;
+        int a = (int) (Mth.clamp((aim - 0.8f) / 0.2f, 0, 1) * 255);
+        g.fill(cx - 2, cy - 2, cx + 3, cy + 3, (a * 50 / 255) << 24 | 0xFF3020);
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, (a * 140 / 255) << 24 | 0xFF3020);
+        g.fill(cx, cy, cx + 1, cy + 1, a << 24 | 0xFFD0C0);
+    }
+}

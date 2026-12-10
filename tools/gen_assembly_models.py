@@ -251,7 +251,10 @@ def grip(m, v):
 
 def sight(m, v):
     if v == 'irons':
-        return Part([B((-0.3, 0, -0.5), (0.3, 1.0, 0.5), 'dark'), B((-0.3, 0.6, -0.15), (0.3, 1.0, 0.15), 'brass')], (0, 0, 0))
+        # a rear notch: two ears either side of the eye line, the barrel's front post seen between them
+        return Part([B((-0.4, 0, -1.0), (0.4, 0.8, 1.0), 'dark'),
+                     B((-0.4, 0.8, -1.0), (0.4, 1.8, -0.3), 'dark'), B((-0.4, 0.8, 0.3), (0.4, 1.8, 1.0), 'dark'),
+                     B((-0.45, 1.6, -1.05), (0.45, 1.85, -0.3), 'brass'), B((-0.45, 1.6, 0.3), (0.45, 1.85, 1.05), 'brass')], (0, 0, 0))
     if v == 'bead':
         return Part([B((-0.3, 0, -0.3), (0.3, 0.3, 0.3), 'dark'), B((5.5, 0, -0.25), (6, 0.5, 0.25), 'brass')], (0, 0, 0))
     if v == 'reflex':
