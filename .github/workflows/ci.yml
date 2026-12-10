@@ -1,5 +1,5 @@
 # Compiles the mod and runs the core JUnit suite on every push and pull request to master that changes code.
-# The in-game tests (GameTest server) moved to gametest.yml: by hand only, to save Actions minutes.
+# The in-game tests (GameTest server) moved to gametest.yml: nightly and by hand, to save Actions minutes.
 name: CI
 
 # Pushes that only change docs, notes, previews, textures or lang text skip CI; the next code push checks everything.

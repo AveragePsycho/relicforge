@@ -54,7 +54,7 @@ compileTestJava` on Java 17, then `gradlew test` (the core JUnit suite), with th
 caches kept between runs. A failed run uploads the `test-report` artifact. Check the run after you push;
 never skip or disable a test to make it green. To save Actions minutes, pushes touching only docs (`*.md`), notes,
 previews, textures or lang text skip CI, a newer push cancels an older run, and the GameTest server
-(`gametest.yml`) runs only by hand (Actions > GameTests > Run workflow).
+(`gametest.yml`) runs nightly at 03:00 UTC when master changed, or by hand (Actions > GameTests > Run workflow).
 The photo booth skips lang/doc-only pushes.
 
 1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
