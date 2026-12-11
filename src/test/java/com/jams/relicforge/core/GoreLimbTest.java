@@ -561,4 +561,60 @@ class GoreLimbTest {
         assertTrue(com.jams.relicforge.core.gore.WoundStyle.BULLET.passes(0.05, true) > 3);
         assertEquals(0, com.jams.relicforge.core.gore.WoundStyle.SLASH.passes(1, true));
     }
+
+    @Test
+    void aHardBladeBlowCutsTheBodyInTwo() {
+        int level = 0, overhead = 128;
+        assertTrue(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, false, LimbState.WHOLE, 10, 3, level), "250% of what the trunk has left");
+        assertTrue(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.CHOP,
+                true, false, LimbState.BROKEN, 1, 3, level), "or a broken trunk");
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                false, false, LimbState.BROKEN, 10, 3, level), "only a killing blow");
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CRUSH, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, false, LimbState.BROKEN, 10, 3, level), "a blade");
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.STAB,
+                true, false, LimbState.BROKEN, 10, 3, level), "a cut, not a thrust");
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, true, LimbState.BROKEN, 10, 3, level), "never a boss");
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, HEAD, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, false, LimbState.BROKEN, 10, 3, level), "a level blow at the head takes the head");
+        assertTrue(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, HEAD, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.CLEAVE,
+                true, false, LimbState.BROKEN, 10, 3, overhead), "an overhead one splits it from the crown");
+
+        // Across the waist: the legs go, the head's half stays, the arms are cut through.
+        var waist = com.jams.relicforge.core.gore.Bisect.of(SKELETON, false, new double[]{0, 16, -2}, 1);
+        assertEquals(1, waist.axis());
+        assertTrue(waist.keepPositive());
+        assertEquals((1 << R_LEG) | (1 << L_LEG), com.jams.relicforge.core.gore.Bisect.awayMask(SKELETON, waist));
+        assertTrue(com.jams.relicforge.core.gore.Bisect.straddles(SKELETON.limb(R_ARM), waist));
+        assertTrue(com.jams.relicforge.core.gore.Bisect.straddles(SKELETON.limb(TRUNK), waist));
+        // Down the middle: one side's arm and leg go, head and trunk split.
+        var split = com.jams.relicforge.core.gore.Bisect.of(SKELETON, true, null, 0);
+        assertEquals(0, split.axis());
+        int gone = com.jams.relicforge.core.gore.Bisect.awayMask(SKELETON, split);
+        assertEquals(2, Integer.bitCount(gone));
+        assertTrue(com.jams.relicforge.core.gore.Bisect.straddles(SKELETON.limb(HEAD), split));
+        // A beast is cut across its middle and loses its hind half; a creeper its legs.
+        BodyPlan cow = BodyPlan.quadruped("cow", 14.4, 22.4);
+        var mid = com.jams.relicforge.core.gore.Bisect.of(cow, false, null, 0);
+        assertEquals(2, mid.axis());
+        assertFalse(mid.keepPositive(), "the head is out front");
+        assertEquals((1 << 4) | (1 << 5), com.jams.relicforge.core.gore.Bisect.awayMask(cow, mid), "hind legs");
+        BodyPlan creeper = BodyPlan.creeper("creeper");
+        assertEquals(0b111100, com.jams.relicforge.core.gore.Bisect.awayMask(creeper, com.jams.relicforge.core.gore.Bisect.of(creeper, false, null, 0)));
+
+        // The two halves of a cube fit back together: every voxel taken from exactly one of them.
+        int[] n = {8, 12, 4};
+        boolean[] left = new boolean[8 * 12 * 4], right = new boolean[left.length];
+        for (var op : com.jams.relicforge.core.gore.Bisect.ops(n, 1, 0.4, true, 9)) mark(op, n, left);
+        for (var op : com.jams.relicforge.core.gore.Bisect.ops(n, 1, 0.4, false, 9)) mark(op, n, right);
+        for (int i = 0; i < left.length; i++) assertTrue(left[i] ^ right[i], "voxel " + i);
+    }
+
+    private static void mark(com.jams.relicforge.core.gore.Carve.Op op, int[] n, boolean[] out) {
+        for (int x = op.min()[0]; x < op.max()[0]; x++)
+            for (int y = op.min()[1]; y < op.max()[1]; y++)
+                for (int z = op.min()[2]; z < op.max()[2]; z++) out[(x * n[1] + y) * n[2] + z] = true;
+    }
 }

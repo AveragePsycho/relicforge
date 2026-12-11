@@ -3,6 +3,7 @@ package com.jams.relicforge.gore;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.facsimile.BodyFrame;
 import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.Bisect;
 import com.jams.relicforge.core.gore.LimbEffects;
 import com.jams.relicforge.core.gore.LimbLookup;
 import com.jams.relicforge.core.gore.LimbRules;
@@ -171,6 +172,10 @@ public final class GoreEvents {
         double amount = event.getAmount(), max = e.getMaxHealth();
         hitHealth = e.getHealth() + e.getAbsorptionAmount();
         long before = l.state;
+        int[] trunks = plan.of(BodyPlan.Role.TRUNK);
+        int trunk = trunks.length > 0 ? trunks[0] : -1;
+        double trunkLeft = trunk >= 0 && trunk < l.health.length ? l.health[trunk] * Math.max(1, plan.limb(trunk).share() * max) : 0;
+        double[] landed = null;
         boolean killed = false;
         Vec3 from = sourcePoint(src, e);
         int side = LimbState.FRONT;
@@ -243,7 +248,8 @@ public final class GoreEvents {
                 en = new double[]{face, 0.5, 0.5, 0.5};
                 en[1 + face / 2] = (face & 1) == 1 ? 1 : 0;
             }
-            marks.add(new double[]{limb, en[0], en[1], en[2], en[3], amount});
+            landed = new double[]{limb, en[0], en[1], en[2], en[3], amount};
+            marks.add(landed);
         }
         sendHits(e, l, src, family, style, angle[0], marks, max);
         // Overkill (impact pass step 5): a blow that kills with plenty to spare takes the piece it hit with it.
@@ -251,6 +257,23 @@ public final class GoreEvents {
         double dealt = killed ? Math.max(amount, left + 1) : amount;
         if (dealt >= left && (struck >= 0 || blastShare != null)) {
             l.state = LimbRules.overkill(plan, l.state, struck, src.is(DamageTypeTags.IS_EXPLOSION) ? blastShare : null, family, side, dealt - left, max, l.boss);
+        }
+        // Cut in two (Jams 2026-12-11): the half farther from the head comes away whole.
+        if (landed != null && Bisect.cleaves(plan, struck, family, style, dealt >= left, l.boss,
+                trunk >= 0 ? LimbState.stage(before, trunk) : 0, amount, trunkLeft, angle[0])) {
+            BodyPlan.Limb sl = plan.limb(struck);
+            double[] hp = new double[3];
+            for (int a = 0; a < 3; a++) hp[a] = sl.min()[a] + landed[2 + a] * (sl.max()[a] - sl.min()[a]);
+            Bisect.Cut cut = Bisect.of(plan, Bisect.vertical(angle[0]), hp, e.getRandom().nextLong());
+            int mask = Bisect.awayMask(plan, cut);
+            if (mask != 0) {
+                for (int i = 0; i < plan.size(); i++) if ((mask & (1 << i)) != 0) l.state = LimbState.with(l.state, i, LimbState.GONE, family, side);
+                Vec3 away = from != null ? e.position().subtract(from) : e.getLookAngle();
+                away = new Vec3(away.x, 0, away.z);
+                away = away.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : away.normalize();
+                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e),
+                        new com.jams.relicforge.network.BisectPacket(e.getId(), cut.axis(), (float) cut.at(), cut.keepPositive(), (float) away.x, (float) away.z));
+            }
         }
         if (l.state == before) return;
         if (l.boss) {

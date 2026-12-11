@@ -60,6 +60,13 @@ public final class AnatomyMatch {
         return true;
     }
 
+    /** A plan point in a model's space, the plan laid over the model's bounds (a vanilla humanoid's own space if unreadable). */
+    public static double[] planToModel(BodyPlan plan, Anatomy a, double[] p) {
+        double[] mb = a == null ? null : modelBounds(a), pb = planBounds(plan);
+        if (mb == null || pb == null) return new double[]{-p[0], 24 - p[1], p[2]};
+        return toModel(p, pb, mb);
+    }
+
     /** A plan point (Y up from the soles, the creature's right +X) in the model's space (Y down, its right -X). */
     static double[] toModel(double[] p, double[] pb, double[] mb) {
         double fx = (pb[3] - p[0]) / Math.max(1e-6, pb[3] - pb[0]);

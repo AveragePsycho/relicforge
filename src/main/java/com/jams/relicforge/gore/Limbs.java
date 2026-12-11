@@ -122,6 +122,10 @@ public final class Limbs {
 
     /** Client: tickCount it went down (a leg gave way: it trips over 10 ticks), or -1000. */
     public int tripAt = -1000;
+    /** Client: cut in two (core.gore.Bisect), and the limbs that went with the lost half (a bit each); null/0 if whole. */
+    @Nullable
+    public com.jams.relicforge.core.gore.Bisect.Cut cut;
+    public int cutAway;
     /** Client: tickCount an arm broke and which (the other hand clutches it a moment), or -1000. */
     public int clutchAt = -1000;
     public int clutchLimb = -1;

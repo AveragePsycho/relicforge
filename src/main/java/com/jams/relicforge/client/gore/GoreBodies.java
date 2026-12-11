@@ -78,11 +78,11 @@ public final class GoreBodies {
         for (int i = 0; i < plan.size(); i++) if (LimbState.stage(state, i) == LimbState.GONE) any = true;
         if (!any) return;
         if (!(model instanceof HumanoidModel<?> hm) || !plan.id().startsWith("humanoid")) {
-            anyModel(model, plan, state);
+            anyModel(model, plan, state, l.cutAway);
             return;
         }
-        hide(hm, plan, state, true);
-        for (HumanoidModel<?> armour : armour(event.getRenderer())) hide(armour, plan, state, false);
+        hide(hm, plan, state, true, l.cutAway);
+        for (HumanoidModel<?> armour : armour(event.getRenderer())) hide(armour, plan, state, false, l.cutAway);
         // A missing arm holds nothing (the server already took it; this covers the moment before the item update).
         for (int i : plan.of(BodyPlan.Role.ARM)) {
             if (LimbState.stage(state, i) != LimbState.GONE) continue;
@@ -124,7 +124,7 @@ public final class GoreBodies {
         if (model instanceof HumanoidModel<?> hm) {
             // A humanoid's outer skin or clothes: off where a limb is gone, and over a carved wound, so it shows.
             if (!LAYERED.add(model) || !l.plan().id().startsWith("humanoid")) return;
-            hide(hm, l.plan(), l.state(), false);
+            hide(hm, l.plan(), l.state(), false, l.cutAway);
             for (GoreCarve.Job j : GoreCarve.JOBS) {
                 BodyPlan.Limb limb = l.plan().limb(j.limb());
                 ModelPart cover = j.skinOnly() ? hm.hat : GoreLayer.part(hm, limb);
@@ -137,7 +137,7 @@ public final class GoreBodies {
         }
         if (LAYERED.add(model)) {
             snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
-            anyModel(model, l.plan(), l.state());
+            anyModel(model, l.plan(), l.state(), l.cutAway);
         }
         GoreGait.poseParts(model, le, l, age - le.tickCount);
     }
@@ -258,7 +258,7 @@ public final class GoreBodies {
     }
 
     /** Any other model (animals, spiders, villagers...): a gone limb is shortened to a stub along its length, a gone head hidden. */
-    private static void anyModel(EntityModel<?> model, BodyPlan plan, long state) {
+    private static void anyModel(EntityModel<?> model, BodyPlan plan, long state, int away) {
         com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(model);
         int[] m = match(ma, plan);
         if (m == null) return;
@@ -266,7 +266,8 @@ public final class GoreBodies {
             if (LimbState.stage(state, i) != LimbState.GONE || m[i] < 0) continue;
             int p = m[i];
             ModelPart part = ma.parts.get(p);
-            if (plan.limb(i).role() == BodyPlan.Role.HEAD) {
+            if (plan.limb(i).role() == BodyPlan.Role.HEAD || (away & (1 << i)) != 0) {
+                // (A head, or a limb that went with a cut-off half: not a stub, nothing at all.)
                 hide(part);
                 for (int t : ma.anatomy.twins[p]) hide(ma.parts.get(t));
                 continue;
@@ -306,10 +307,12 @@ public final class GoreBodies {
         }
     }
 
-    private static void hide(HumanoidModel<?> m, BodyPlan plan, long state, boolean body) {
+    private static void hide(HumanoidModel<?> m, BodyPlan plan, long state, boolean bodyModel, int away) {
         for (int i = 0; i < plan.size(); i++) {
             if (LimbState.stage(state, i) != LimbState.GONE) continue;
             BodyPlan.Limb limb = plan.limb(i);
+            // A limb that went with a cut-off half leaves no stub.
+            boolean body = bodyModel && (away & (1 << i)) == 0;
             boolean right = limb.side() > 0;
             switch (limb.role()) {
                 case HEAD -> {

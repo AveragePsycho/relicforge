@@ -54,8 +54,11 @@ final class GoreCarve {
         int stage = LimbState.stage(l.state(), i);
         if (stage == LimbState.GONE) return false;
         boolean hits = l.hits[i] != null && !l.hits[i].isEmpty();
+        // A limb the body was cut in two through is drawn cut, wounded or not.
+        boolean cutThrough = l.cut != null && l.plan() != null && i < l.plan().size()
+                && com.jams.relicforge.core.gore.Bisect.straddles(l.plan().limb(i), l.cut);
         // Every blow shows (impact pass V1): a limb still whole carves its blows too.
-        if (!hits && (stage == LimbState.WHOLE || !LimbState.family(l.state(), i).wounds())) return false;
+        if (!hits && !cutThrough && (stage == LimbState.WHOLE || !LimbState.family(l.state(), i).wounds())) return false;
         if (e.isInvisible() || ClientGore.setting() == GoreSetting.OFF) return false;
         return ClientGore.distance(e) <= GoreLayer.MARK_RANGE;
     }
@@ -87,16 +90,21 @@ final class GoreCarve {
             long now = e.level().getGameTime();
             int glowing = 0;
             if (anyHits) for (Limbs.Hit h : hits) if (h.style() == WoundStyle.BORE.ordinal() && now - h.tick() < GLOW_TICKS) glowing++;
+            boolean cutThrough = l.cut != null && l.plan() != null && j.limb < l.plan().size()
+                    && com.jams.relicforge.core.gore.Bisect.straddles(l.plan().limb(j.limb), l.cut);
             for (Object cube : cubes(j.part)) {
                 CubeInfo ci = info(cube);
                 if (ci == null) continue;
                 boolean main = j.mainBox == null || ci.matches(j.mainBox);
+                // Cut in two: this cube keeps only its half.
+                List<Carve.Op> extra = cutThrough ? cutOps(ci, j.rot, l.plan().limb(j.limb), l.cut, true, e.getId() * 7919L + j.limb) : List.of();
+                long ek = cutThrough ? cutKey(l.cut, true) : 0;
                 Built b;
                 if (main && anyHits) {
-                    long key = ((((seed * 31 + l.hitsVersion[j.limb]) * 31 + glowing) * 31 + (j.skinOnly ? 1 : 0)) * 31 + l.fluid().ordinal()) * 31 + stage + 0x5EEDL;
-                    b = builtHits(cube, ci, key, hits, j, stage, l.fluid(), now);
+                    long key = ((((seed * 31 + l.hitsVersion[j.limb]) * 31 + glowing) * 31 + (j.skinOnly ? 1 : 0)) * 31 + l.fluid().ordinal()) * 31 + stage + 0x5EEDL + ek;
+                    b = builtHits(cube, ci, key, hits, j, stage, l.fluid(), now, extra);
                 } else {
-                    b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly);
+                    b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly, extra, ek);
                 }
                 if (insidePass) b.inside(skin, m, n, light, overlay, l.fluid());
                 else b.skin(skin, m, n, light, overlay);
@@ -111,8 +119,10 @@ final class GoreCarve {
     private static int builtCount;
     static final int MAX_BUILT = 512;
 
-    private static Built built(Object cube, CubeInfo ci, int stage, WoundFamily fam, int face, Carve.Role role, GoreFluid fluid, long seed, boolean skinOnly) {
-        long key = stage == 0 ? 0 : ((seed * 31 + stage) * 31 + fam.ordinal()) * 31 + face * 2 + (skinOnly ? 1 : 0) + fluid.ordinal() * 977L;
+    private static Built built(Object cube, CubeInfo ci, int stage, WoundFamily fam, int face, Carve.Role role, GoreFluid fluid, long seed, boolean skinOnly,
+                               List<Carve.Op> extra, long extraKey) {
+        long key = (stage == 0 ? 0 : ((seed * 31 + stage) * 31 + fam.ordinal()) * 31 + face * 2 + (skinOnly ? 1 : 0) + fluid.ordinal() * 977L)
+                + (extra.isEmpty() ? 0 : extraKey * 1000003L + (skinOnly ? 7 : 0) + fluid.ordinal() * 131L);
         Map<Long, Built> per = BUILT.computeIfAbsent(cube, k -> new LinkedHashMap<>());
         Built b = per.get(key);
         if (b != null) return b;
@@ -121,15 +131,17 @@ final class GoreCarve {
             builtCount = 0;
             per = BUILT.computeIfAbsent(cube, k -> new LinkedHashMap<>());
         }
-        List<Carve.Op> ops = stage == 0 ? List.of() : Carve.wound(ci.n, face, stage, fam, role, seed);
-        b = new Built(ci, Carve.mesh(ci.min, ci.max, ci.n, ops, role, fam, fluid, skinOnly));
+        List<Carve.Op> ops = new ArrayList<>(stage == 0 ? List.of() : Carve.wound(ci.n, face, stage, fam, role, seed));
+        ops.addAll(extra);
+        b = new Built(ci, Carve.mesh(ci.min, ci.max, ci.n, ops, role, extra.isEmpty() ? fam : WoundFamily.CUT, fluid, skinOnly));
         per.put(key, b);
         builtCount++;
         return b;
     }
 
     /** A cube carved by each blow that landed on it (impact pass step 2), with what's lodged in it. */
-    private static Built builtHits(Object cube, CubeInfo ci, long key, List<Limbs.Hit> hits, Job j, int stage, GoreFluid fluid, long now) {
+    private static Built builtHits(Object cube, CubeInfo ci, long key, List<Limbs.Hit> hits, Job j, int stage, GoreFluid fluid, long now,
+                                   List<Carve.Op> extra) {
         Map<Long, Built> per = BUILT.computeIfAbsent(cube, k -> new LinkedHashMap<>());
         Built b = per.get(key);
         if (b != null) return b;
@@ -163,6 +175,7 @@ final class GoreCarve {
                 }
             }
         }
+        ops.addAll(extra);
         b = new Built(ci, Carve.mesh(ci.min, ci.max, ci.n, ops, j.role, main, fluid, j.skinOnly), lodged, lodgedRgb);
         per.put(key, b);
         builtCount++;
@@ -187,6 +200,46 @@ final class GoreCarve {
         for (int k = 0; k < 3; k++) out[k] = Math.max(0, Math.min(0.999, (pl[k] + 1) / 2));
         out[3] = axis * 2 + (nl[axis] > 0 ? 1 : 0);
         return out;
+    }
+
+    /**
+     * The carving that leaves one half of a cube the body was cut through (core.gore.Bisect): {@code keep} the half
+     * that stays on the body, else the half that came away. The cut is across a body axis; the cube may be turned.
+     */
+    static List<Carve.Op> cutOps(CubeInfo ci, double[] rot, BodyPlan.Limb limb, com.jams.relicforge.core.gore.Bisect.Cut cut, boolean keep, long seed) {
+        double[] nb = new double[3];
+        nb[cut.axis()] = 1;
+        double[] nl = turn(rot, new double[]{-nb[0], -nb[1], nb[2]});
+        int la = 0;
+        for (int k = 1; k < 3; k++) if (Math.abs(nl[k]) > Math.abs(nl[la])) la = k;
+        boolean along = nl[la] > 0;
+        double f = com.jams.relicforge.core.gore.Bisect.fraction(limb, cut);
+        boolean keepHigh = along == cut.keepPositive();
+        if (!keep) keepHigh = !keepHigh;
+        return com.jams.relicforge.core.gore.Bisect.ops(ci.n, la, along ? f : 1 - f, keepHigh, seed);
+    }
+
+    static long cutKey(com.jams.relicforge.core.gore.Bisect.Cut cut, boolean keep) {
+        return ((cut.axis() * 31L + Math.round(cut.at() * 64)) * 31 + (cut.keepPositive() ? 1 : 0)) * 2 + (keep ? 1 : 0) + 0xC07L;
+    }
+
+    /**
+     * Draws a part's own cubes (the pose already at the part) as the half of it that came away with a cut-off half,
+     * the skin on {@code skin} and the inside on {@code raw}. For the flying half (GoreGibs.half).
+     */
+    static void drawHalf(PoseStack pose, VertexConsumer skin, VertexConsumer raw, ModelPart part, double[] rot, BodyPlan.Limb limb,
+                         com.jams.relicforge.core.gore.Bisect.Cut cut, Carve.Role role, GoreFluid fluid, boolean skinOnly, long seed, int light) {
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        long ek = cutKey(cut, false);
+        for (Object cube : cubes(part)) {
+            CubeInfo ci = info(cube);
+            if (ci == null) continue;
+            List<Carve.Op> ops = cutOps(ci, rot, limb, cut, false, seed);
+            Built b = built(cube, ci, 0, WoundFamily.CUT, 0, role, fluid, seed, skinOnly, ops, ek + seed * 17);
+            if (skin != null) b.skin(skin, m, n, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            if (raw != null) b.inside(raw, m, n, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, fluid);
+        }
     }
 
     /** A model-space vector into a part's own turn at rest (the transpose of its rotation). */
