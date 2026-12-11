@@ -1,0 +1,160 @@
+package com.jams.relicforge.client.gun;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.assembly.Hands;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.Util;
+import net.minecraft.client.GraphicsStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.lang.reflect.Field;
+
+/**
+ * Picture-in-picture scopes (Jams 2026-12-11): while a scoped gun is up, the world is drawn a second time, before the
+ * frame, into a target of its own at the scope's narrower field of view and turned with the gun's sway, so the picture is
+ * where shots go. {@link SightOverlay} lays it into the eyepiece; the world round it stays at the normal field of view and
+ * the gun stays in hand. The pass swaps the game's main target for its own while it draws (vanilla binds the main target
+ * by name mid-frame), then puts it back.
+ *
+ * <p>Where a second pass can't be trusted (a shader pack is on, Fabulous graphics' own targets, or the pass threw once)
+ * the old way stands: the whole view zooms and goes black past the tube ({@link #pip()} false).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class ScopeView {
+    private ScopeView() {}
+
+    /** True while the scope's pass is being drawn: listeners that note the main view's matrices stay out of it. */
+    static boolean drawing;
+    /** Whether the picture was drawn this frame (SightOverlay only lays in a fresh one). */
+    static boolean fresh;
+    private static boolean failed;
+    private static TextureTarget target;
+    private static Field mainField;
+    private static double mag = 4;
+
+    /** Whether scopes draw as picture-in-picture here (else the old full-screen zoom). */
+    public static boolean pip() {
+        Minecraft mc = Minecraft.getInstance();
+        return !failed && mc.options.graphicsMode().get() != GraphicsStatus.FABULOUS && !shaders();
+    }
+
+    /** A gun up to the eye with a scope on it, in first person. */
+    static boolean wanted(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || !mc.options.getCameraType().isFirstPerson()) return false;
+        GunModels.GunModel g = GunModels.of(mc.player.getMainHandItem());
+        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.6f;
+    }
+
+    /** The scope's magnification for the held gun. */
+    static double magnification() {
+        var p = GunClient.held();
+        return p == null ? 4 : Math.max(1.5, p.get("zoom", 4));
+    }
+
+    /** The scope's target, or null when no picture was drawn this frame. */
+    static RenderTarget picture() {
+        return fresh ? target : null;
+    }
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            fresh = false;
+            return;
+        }
+        float pt = event.renderTickTime;
+        if (!wanted(pt) || !pip()) return;
+        try {
+            draw(pt);
+            fresh = true;
+        } catch (Throwable t) {
+            failed = true;
+            RelicForge.LOGGER.warn("Scope picture-in-picture pass failed; scopes fall back to the full-screen view", t);
+        }
+    }
+
+    private static void draw(float pt) throws Exception {
+        Minecraft mc = Minecraft.getInstance();
+        Window win = mc.getWindow();
+        // at most 720 rows: the picture fills a disc a little under half the screen's height, so this is plenty
+        double k = Math.min(1, 720.0 / Math.max(1, win.getHeight()));
+        int w = Math.max(16, (int) (win.getWidth() * k)), h = Math.max(16, (int) (win.getHeight() * k));
+        if (target == null) {
+            target = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+            target.setClearColor(0, 0, 0, 1);
+        } else if (target.width != w || target.height != h) target.resize(w, h, Minecraft.ON_OSX);
+        Field f = mainField();
+        RenderTarget main = mc.getMainRenderTarget();
+        mag = magnification();
+        f.set(mc, target);
+        drawing = true;
+        mc.gameRenderer.setRenderHand(false);
+        try {
+            target.clear(Minecraft.ON_OSX);
+            target.bindWrite(true);
+            mc.gameRenderer.renderLevel(pt, Util.getNanos(), new PoseStack());
+        } finally {
+            mc.gameRenderer.setRenderHand(true);
+            drawing = false;
+            f.set(mc, main);
+            main.bindWrite(true);
+            RenderSystem.viewport(0, 0, main.width, main.height);
+        }
+    }
+
+    /** Minecraft's main render target field, found by its type (it is the only one), so no mapped name is needed. */
+    private static Field mainField() throws NoSuchFieldException {
+        if (mainField != null) return mainField;
+        for (Field f : Minecraft.class.getDeclaredFields()) {
+            if (f.getType() == RenderTarget.class) {
+                f.setAccessible(true);
+                return mainField = f;
+            }
+        }
+        throw new NoSuchFieldException("Minecraft main render target");
+    }
+
+    /** The scope's field of view: the world's, narrowed by the magnification. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        if (!drawing || !event.usedConfiguredFov()) return;
+        double base = Math.max(5, GunClient.fov());
+        event.setFOV(Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(base) / 2) / mag)));
+    }
+
+    /** The scope looks where the gun points: the view turned by the gun's sway. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (!drawing) return;
+        double[] sw = GunClient.sway((float) event.getPartialTick());
+        event.setYaw(event.getYaw() + (float) sw[0]);
+        event.setPitch(event.getPitch() + (float) sw[1]);
+    }
+
+    private static Boolean irisApi;
+
+    /** Whether a shader pack is drawing the world (Oculus/Iris): a second pass there is left alone. */
+    private static boolean shaders() {
+        if (Boolean.FALSE.equals(irisApi)) return false;
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object inst = api.getMethod("getInstance").invoke(null);
+            irisApi = true;
+            return (Boolean) api.getMethod("isShaderPackInUse").invoke(inst);
+        } catch (Throwable t) {
+            irisApi = false;
+            return false;
+        }
+    }
+}

@@ -552,7 +552,7 @@ public final class GunModels {
         public Bounds feed;
         public String feedKind = "";
         public boolean magazine;
-        /** The sight's variant: irons, bead, reflex, scope4, scope8, or none. */
+        /** The sight's variant: irons, bead, reflex, scope2, scope4, scope8, or none. */
         public final String optic;
         public final Hands hands;
         public final FrameSize size;

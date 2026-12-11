@@ -166,6 +166,8 @@ public final class GunClient {
         Profile p = held();
         if (p == null || !aiming) return;
         double zoom = Math.max(1.15, p.get("zoom", 1));
+        // a picture-in-picture scope magnifies only its own picture: the world round it barely closes in
+        if (zoom > 1.5 && ScopeView.pip()) zoom = 1.15;
         event.setNewFovModifier((float) (event.getNewFovModifier() / zoom));
     }
 
@@ -433,7 +435,7 @@ public final class GunClient {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onViewFov(net.minecraftforge.client.event.ViewportEvent.ComputeFov event) {
-        if (event.usedConfiguredFov()) worldFov = event.getFOV();
+        if (event.usedConfiguredFov() && !ScopeView.drawing) worldFov = event.getFOV();
     }
 
     /**
@@ -449,7 +451,7 @@ public final class GunClient {
 
     @SubscribeEvent
     public static void onLevelStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
-        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY || ScopeView.drawing) return;
         VIEW_INV.set(event.getPoseStack().last().pose()).invert();
         viewCam = event.getCamera().getPosition();
     }
@@ -461,7 +463,7 @@ public final class GunClient {
     static void noteWornMuzzle(org.joml.Matrix4f pose, double[] muzzle) {
         Minecraft mc = Minecraft.getInstance();
         int id = GunPoses.drawing;
-        if (id < 0 || mc.level == null) return;
+        if (id < 0 || mc.level == null || ScopeView.drawing) return;
         org.joml.Vector4f v = new org.joml.Vector4f((float) (muzzle[0] / 16 - 0.5), (float) (muzzle[1] / 16 - 0.5), (float) (muzzle[2] / 16 - 0.5), 1);
         pose.transform(v);
         VIEW_INV.transform(v);

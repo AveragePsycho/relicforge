@@ -281,6 +281,13 @@ def sight(m, v):
                      B((0.5, 1.5, zo), (0.9, 1.75, zo + 0.15), 'metal'), B((0.5, 1.5, -zo - 0.15), (0.9, 1.75, -zo), 'metal'),
                      B((2.3, yt - 0.06, -zi), (2.4, yt, zi), 'gem'), B((2.3, yb, -zi), (2.4, yb + 0.06, zi), 'gem')],
                     (0, 0, 0), [(1.6, 0.8, 0.55)])
+    if v == 'scope2':
+        # a low-power prism: a short squared body on its own mount, a wide ocular and a hooded objective
+        return Part([B((0.6, 0, -0.9), (4.4, 0.6, 0.9), 'dark'), B((0.2, 0.6, -1.1), (4.8, 3.2, 1.1), 'dark'),
+                     B((-0.5, 0.9, -1.2), (0.2, 3.1, 1.2), 'brass'), B((4.8, 0.9, -1.2), (5.6, 3.3, 1.2), 'dark'),
+                     B((5.4, 1.2, -0.9), (5.5, 2.9, 0.9), 'gem'), B((1.8, 3.2, -0.5), (3.2, 3.6, 0.5), 'metal'),
+                     B((2.1, 3.6, -0.25), (2.9, 3.75, 0.25), 'gem')], (0, 0, 0),
+                    [(2.5, 3.2, 0), (2.5, 1.9, 1.1)])
     ln = 7 if v == 'scope4' else 10
     return Part([B((0, 1.2, -0.9), (ln, 2.8, 0.9), 'dark'), B((-0.6, 1.0, -1.2), (1.4, 3.1, 1.2), 'brass'),
                  B((ln - 1.4, 0.9, -1.3), (ln + 0.6, 3.2, 1.3), 'brass'), B((ln + 0.6, 1.2, -0.9), (ln + 0.7, 2.9, 0.9), 'gem'),
@@ -377,7 +384,7 @@ PARTS = {
     'under': [('foregrip', ALL, under), ('handguard', ALL, under), ('bipod', NOT_LIGHT, under), ('bayonet', ALL, under)],
     'stock': [('full', NOT_HEAVY, stock), ('brace', ALL, stock), ('folding', NOT_HEAVY, stock), ('spade', HEAVY, stock)],
     'grip': [('plain', ALL, grip), ('wrapped', ALL, grip)],
-    'sight': [('irons', ALL, sight), ('bead', ALL, sight), ('reflex', ALL, sight), ('scope4', ALL, sight), ('scope8', ALL, sight)],
+    'sight': [('irons', ALL, sight), ('bead', ALL, sight), ('reflex', ALL, sight), ('scope2', ALL, sight), ('scope4', ALL, sight), ('scope8', ALL, sight)],
     'tank': [('standard', ALL, tank), ('small', ALL, tank), ('large', NOT_LIGHT, tank)],
     'pump': [('hand', ALL, pump), ('bellows', ALL, pump)],
     'hose': [('short', ALL, hose), ('long', ALL, hose)],

@@ -155,6 +155,7 @@ public final class ForgedSamples {
         put(out, gun("dot_sidearm", FrameSize.COMPACT, "semi", "short", "grip", null, "reflex", "hush", null));
         put(out, gun("dot_carbine", FrameSize.STANDARD, "auto", "short", "stick", "folding", "reflex", "brake", "foregrip"));
         put(out, gun("dot_rifle", FrameSize.STANDARD, "burst", "standard", "box", "full", "reflex", "hider", "handguard"));
+        put(out, gun("prism_rifle", FrameSize.STANDARD, "semi", "standard", "box", "full", "scope2", "hider", "handguard"));
         put(out, gun("assault_drum", FrameSize.STANDARD, "auto", "standard", "drum", "full", "reflex", "hider", "foregrip"));
         put(out, gun("dot_shotgun", FrameSize.STANDARD, "pump", "wide", "tube", "full", "reflex", "choke", "handguard"));
         put(out, gun("bead_marksman", FrameSize.STANDARD, "semi", "long", "box", "brace", "bead", "hider", "bipod"));

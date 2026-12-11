@@ -239,7 +239,7 @@ public final class GunPoses {
 
     /** Whether the view is down a scope now: a scoped, shoulderable gun brought nearly all the way up. */
     static boolean looksThrough(GunModels.GunModel g, float pt) {
-        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.85f;
+        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.85f && !ScopeView.pip();
     }
 
     /** Where the muzzle was drawn last frame, in camera space (x right, y up, -z ahead), or null. */

@@ -152,6 +152,7 @@ public enum PartKind {
                 v("irons", ANY, GUN_SPRAY, "zoom", 1.1),
                 v("bead", ANY, GUN_SPRAY, "zoom", 1.05),
                 v("reflex", ANY, GUN_SPRAY, "zoom", 1.25, "sway", 0.9),
+                v("scope2", ANY, GUN, "zoom", 2, "sway", 0.95),
                 v("scope4", ANY, GUN, "zoom", 4),
                 v("scope8", ANY, GUN, "zoom", 8)));
         // Bellows: tank capacity in millibuckets, pump pressure (reach), hose length (reach), nozzle cone and range.

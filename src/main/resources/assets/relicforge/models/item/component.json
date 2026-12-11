@@ -575,143 +575,161 @@
    "predicate": {
     "relicforge:part": 0.096
    },
-   "model": "relicforge:item/assembly/sight_scope4_light"
+   "model": "relicforge:item/assembly/sight_scope2_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.097
    },
-   "model": "relicforge:item/assembly/sight_scope4_standard"
+   "model": "relicforge:item/assembly/sight_scope2_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.098
    },
-   "model": "relicforge:item/assembly/sight_scope4_heavy"
+   "model": "relicforge:item/assembly/sight_scope2_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.099
    },
-   "model": "relicforge:item/assembly/sight_scope8_light"
+   "model": "relicforge:item/assembly/sight_scope4_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.1
    },
-   "model": "relicforge:item/assembly/sight_scope8_standard"
+   "model": "relicforge:item/assembly/sight_scope4_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.101
    },
-   "model": "relicforge:item/assembly/sight_scope8_heavy"
+   "model": "relicforge:item/assembly/sight_scope4_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.102
    },
-   "model": "relicforge:item/assembly/tank_standard_standard"
+   "model": "relicforge:item/assembly/sight_scope8_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.103
    },
-   "model": "relicforge:item/assembly/tank_small_standard"
+   "model": "relicforge:item/assembly/sight_scope8_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.104
    },
-   "model": "relicforge:item/assembly/tank_large_standard"
+   "model": "relicforge:item/assembly/sight_scope8_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.105
    },
-   "model": "relicforge:item/assembly/pump_hand_standard"
+   "model": "relicforge:item/assembly/tank_standard_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.106
    },
-   "model": "relicforge:item/assembly/pump_bellows_standard"
+   "model": "relicforge:item/assembly/tank_small_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.107
    },
-   "model": "relicforge:item/assembly/hose_short_standard"
+   "model": "relicforge:item/assembly/tank_large_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.108
    },
-   "model": "relicforge:item/assembly/hose_long_standard"
+   "model": "relicforge:item/assembly/pump_hand_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.109
    },
-   "model": "relicforge:item/assembly/nozzle_cone_standard"
+   "model": "relicforge:item/assembly/pump_bellows_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.11
    },
-   "model": "relicforge:item/assembly/nozzle_jet_standard"
+   "model": "relicforge:item/assembly/hose_short_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.111
    },
-   "model": "relicforge:item/assembly/nozzle_mist_standard"
+   "model": "relicforge:item/assembly/hose_long_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.112
    },
-   "model": "relicforge:item/assembly/nozzle_glob_standard"
+   "model": "relicforge:item/assembly/nozzle_cone_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.113
    },
-   "model": "relicforge:item/assembly/drive_chain_standard"
+   "model": "relicforge:item/assembly/nozzle_jet_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.114
    },
-   "model": "relicforge:item/assembly/drive_piston_standard"
+   "model": "relicforge:item/assembly/nozzle_mist_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.115
    },
-   "model": "relicforge:item/assembly/drive_flywheel_standard"
+   "model": "relicforge:item/assembly/nozzle_glob_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.116
    },
-   "model": "relicforge:item/assembly/drive_arc_coil_standard"
+   "model": "relicforge:item/assembly/drive_chain_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.117
    },
-   "model": "relicforge:item/assembly/reservoir_vial_standard"
+   "model": "relicforge:item/assembly/drive_piston_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.118
    },
-   "model": "relicforge:item/assembly/reservoir_coil_standard"
+   "model": "relicforge:item/assembly/drive_flywheel_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.119
+   },
+   "model": "relicforge:item/assembly/drive_arc_coil_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.12
+   },
+   "model": "relicforge:item/assembly/reservoir_vial_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.121
+   },
+   "model": "relicforge:item/assembly/reservoir_coil_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.122
    },
    "model": "relicforge:item/assembly/seat_enchant_standard"
   }

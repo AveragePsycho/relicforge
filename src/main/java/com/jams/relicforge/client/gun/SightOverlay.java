@@ -3,7 +3,15 @@ package com.jams.relicforge.client.gun;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.assembly.Hands;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -37,6 +45,8 @@ public final class SightOverlay {
         int dx = (int) Math.round(f * Math.tan(Math.toRadians(sw[0])));
         int dy = (int) Math.round(f * Math.tan(Math.toRadians(sw[1])));
         if (GunPoses.looksThrough(m, pt)) scope(g, w, h, dx, dy, m.optic.equals("scope8"));
+        else if (m.scoped() && m.hands != Hands.HIP && ScopeView.pip() && GunClient.aim(pt) > 0.9f)
+            eyepiece(g, w, h, dx, dy, GunClient.aim(pt), ScopeView.magnification());
         else if (m.optic.equals("reflex") && m.hands != Hands.HIP && GunClient.aim(pt) > 0.8f) dot(g, w, h, dx, dy, GunClient.aim(pt));
     }
 
@@ -94,6 +104,132 @@ public final class SightOverlay {
             if (ry * ry > r * r) continue;
             int half = (int) Math.floor(Math.sqrt(r * r - ry * ry));
             g.fill(cx - half, cy + y, cx + half + 1, cy + y + 1, argb);
+        }
+    }
+
+    // --- picture-in-picture (ScopeView) ------------------------------------------------------------------------------
+
+    /**
+     * The scope's eyepiece over the gun: a disc holding the scope's own picture (drawn this frame at its narrower field of
+     * view, turned with the sway, so its middle is where shots go), shaded at its edge, a dark rim with a brass lip round
+     * it, and the reticle for its power. It sits where the gun's eyepiece is, which moves with the sway as the gun does.
+     */
+    private static void eyepiece(GuiGraphics g, int w, int h, int dx, int dy, float aim, double mag) {
+        var pic = ScopeView.picture();
+        float cx = w / 2f + dx, cy = h / 2f + dy;
+        float r = h * 0.21f;
+        float in = Mth.clamp((aim - 0.9f) / 0.1f, 0, 1); // the picture comes up out of the dark as the eye settles
+        g.flush();
+        Matrix4f m = g.pose().last().pose();
+        int seg = 64;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        // black behind, then the picture
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        ring(b, m, cx, cy, 0, r, seg, 0xFF000000, 0xFF000000);
+        BufferUploader.drawWithShader(b.end());
+        if (pic != null && in > 0) {
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderTexture(0, pic.getColorTextureId());
+            b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+            int a = (int) (in * 255);
+            for (int i = 0; i < seg; i++) {
+                double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
+                tex(b, m, cx, cy, cx, cy, w, h, a);
+                tex(b, m, cx + r * (float) Math.cos(a1), cy + r * (float) Math.sin(a1), cx, cy, w, h, a);
+                tex(b, m, cx + r * (float) Math.cos(a0), cy + r * (float) Math.sin(a0), cx, cy, w, h, a);
+            }
+            BufferUploader.drawWithShader(b.end());
+        }
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        b.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        // the eye box: the picture darkens toward its edge, as a real eyepiece does
+        ring(b, m, cx, cy, r * 0.72f, r, seg, 0x00000000, 0xE0000000);
+        // the eyepiece: a dark rubber rim with a brass lip on its outer edge
+        float rim = r * 0.13f;
+        ring(b, m, cx, cy, r, r + rim, seg, 0xFF15130F, 0xFF221E18);
+        ring(b, m, cx, cy, r + rim, r + rim * 1.25f, seg, 0xFF9A7A3A, 0xFF5A4520);
+        reticle(b, m, cx, cy, r, mag, (float) Minecraft.getInstance().getWindow().getGuiScale(), in);
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
+    }
+
+    private static void tex(BufferBuilder b, Matrix4f m, float x, float y, float cx, float cy, int w, int h, int a) {
+        // the picture was drawn with the same aspect as the screen: one screen pixel off the middle is one there
+        float u = 0.5f + (x - cx) / w, v = 0.5f - (y - cy) / h;
+        b.vertex(m, x, y, 0).uv(u, v).color(255, 255, 255, a).endVertex();
+    }
+
+    /** A ring between radii r0 and r1 (r0 = 0 for a disc), inner and outer colours blended across it. */
+    private static void ring(BufferBuilder b, Matrix4f m, float cx, float cy, float r0, float r1, int seg, int c0, int c1) {
+        for (int i = 0; i < seg; i++) {
+            double a0 = i * Math.PI * 2 / seg, a1 = (i + 1) * Math.PI * 2 / seg;
+            float x00 = cx + r0 * (float) Math.cos(a0), y00 = cy + r0 * (float) Math.sin(a0);
+            float x01 = cx + r0 * (float) Math.cos(a1), y01 = cy + r0 * (float) Math.sin(a1);
+            float x10 = cx + r1 * (float) Math.cos(a0), y10 = cy + r1 * (float) Math.sin(a0);
+            float x11 = cx + r1 * (float) Math.cos(a1), y11 = cy + r1 * (float) Math.sin(a1);
+            col(b, m, x00, y00, c0); col(b, m, x11, y11, c1); col(b, m, x10, y10, c1);
+            col(b, m, x00, y00, c0); col(b, m, x01, y01, c0); col(b, m, x11, y11, c1);
+        }
+    }
+
+    private static void col(BufferBuilder b, Matrix4f m, float x, float y, int c) {
+        b.vertex(m, x, y, 0).color(c >> 16 & 255, c >> 8 & 255, c & 255, c >>> 24).endVertex();
+    }
+
+    private static void rect(BufferBuilder b, Matrix4f m, float x0, float y0, float x1, float y1, int c) {
+        col(b, m, x0, y0, c); col(b, m, x0, y1, c); col(b, m, x1, y1, c);
+        col(b, m, x0, y0, c); col(b, m, x1, y1, c); col(b, m, x1, y0, c);
+    }
+
+    /**
+     * A reticle for each power: a low-power prism (under 3x) a lit chevron over a drop post; a 4x a duplex (heavy outer
+     * posts, fine lines in to a gap); 8x and up a fine cross right across with mil dots. Line widths are in real pixels.
+     */
+    private static void reticle(BufferBuilder b, Matrix4f m, float cx, float cy, float r, double mag, float gui, float in) {
+        float px = 1f / Math.max(1, gui);
+        int ink = (int) (0xE0 * Math.max(0.3f, in)) << 24 | 0x0A0A0A;
+        if (mag < 3) {
+            int red = (int) (255 * in) << 24 | 0xFF3424, glow = (int) (70 * in) << 24 | 0xFF3424;
+            float s = r * 0.07f, t = Math.max(2 * px, r * 0.012f);
+            for (int side = -1; side <= 1; side += 2) { // the chevron: two short strokes meeting at the aim point
+                for (int k = 0; k < 6; k++) {
+                    float u = k / 6f;
+                    float x = cx + side * s * u, y = cy + s * u;
+                    rect(b, m, x - t * 1.8f, y - t * 1.8f, x + t * 1.8f, y + t * 1.8f, glow);
+                    rect(b, m, x - t, y - t, x + t, y + t, red);
+                }
+            }
+            rect(b, m, cx - t * 0.6f, cy + s * 1.6f, cx + t * 0.6f, cy + r * 0.55f, ink); // drop post
+            for (int k = 1; k <= 3; k++) rect(b, m, cx - r * 0.05f / k, cy + s * 1.6f + r * 0.12f * k, cx + r * 0.05f / k, cy + s * 1.6f + r * 0.12f * k + 2 * px, ink);
+            return;
+        }
+        if (mag < 6) {
+            float heavy = Math.max(3 * px, r * 0.03f), fine = Math.max(px, r * 0.006f), gap = r * 0.04f, mid = r * 0.45f;
+            rect(b, m, cx - r, cy - heavy / 2, cx - mid, cy + heavy / 2, ink);
+            rect(b, m, cx + mid, cy - heavy / 2, cx + r, cy + heavy / 2, ink);
+            rect(b, m, cx - heavy / 2, cy + mid, cx + heavy / 2, cy + r, ink);
+            rect(b, m, cx - heavy / 2, cy - r, cx + heavy / 2, cy - mid, ink);
+            rect(b, m, cx - mid, cy - fine / 2, cx - gap, cy + fine / 2, ink);
+            rect(b, m, cx + gap, cy - fine / 2, cx + mid, cy + fine / 2, ink);
+            rect(b, m, cx - fine / 2, cy - mid, cx + fine / 2, cy - gap, ink);
+            rect(b, m, cx - fine / 2, cy + gap, cx + fine / 2, cy + mid, ink);
+            rect(b, m, cx - fine, cy - fine, cx + fine, cy + fine, ink);
+            return;
+        }
+        float fine = Math.max(px, r * 0.004f), dot = Math.max(1.5f * px, r * 0.012f);
+        rect(b, m, cx - r, cy - fine / 2, cx + r, cy + fine / 2, ink);
+        rect(b, m, cx - fine / 2, cy - r, cx + fine / 2, cy + r, ink);
+        for (int k = 1; k <= 5; k++) {
+            float o = r * 0.16f * k;
+            rect(b, m, cx + o - dot, cy - dot, cx + o + dot, cy + dot, ink);
+            rect(b, m, cx - o - dot, cy - dot, cx - o + dot, cy + dot, ink);
+            rect(b, m, cx - dot, cy + o - dot, cx + dot, cy + o + dot, ink);
+            rect(b, m, cx - dot, cy - o - dot, cx + dot, cy - o + dot, ink);
         }
     }
 }
