@@ -20,8 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Field;
 
 /**
- * Picture-in-picture scopes (Jams 2026-12-11): while a scoped gun is up, the world is drawn a second time, before the
- * frame, into a target of its own at the scope's narrower field of view and turned with the gun's sway, so the picture is
+ * Picture-in-picture scopes (Jams 2026-12-11): while a scoped gun is up, the world is drawn a second time, after the
+ * frame's own and before the HUD, into a target of its own at the scope's narrower field of view and turned with the gun's sway, so the picture is
  * where shots go. {@link SightOverlay} lays it into the eyepiece; the world round it stays at the normal field of view and
  * the gun stays in hand. The pass swaps the game's main target for its own while it draws (vanilla binds the main target
  * by name mid-frame), then puts it back.
@@ -71,18 +71,30 @@ public final class ScopeView {
 
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            fresh = false;
-            return;
-        }
-        float pt = event.renderTickTime;
+        if (event.phase == TickEvent.Phase.END) fresh = false;
+    }
+
+    /**
+     * The scope's pass runs once the frame's own world and hand are drawn and before the HUD (Jams 2026-12-11: drawn
+     * before the frame, water and mobs in the scope fell out of step with the main view). The HUD's flat projection,
+     * model view and item lighting are put back afterwards.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
+        float pt = event.getPartialTick();
         if (!wanted(pt) || !pip()) return;
+        RenderSystem.backupProjectionMatrix();
         try {
             draw(pt);
             fresh = true;
         } catch (Throwable t) {
             failed = true;
             RelicForge.LOGGER.warn("Scope picture-in-picture pass failed; scopes fall back to the full-screen view", t);
+        } finally {
+            RenderSystem.restoreProjectionMatrix();
+            RenderSystem.applyModelViewMatrix();
+            com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+            RenderSystem.clear(256, Minecraft.ON_OSX);
         }
     }
 
