@@ -118,6 +118,8 @@ final class GunFx {
     static void casing(ClientLevel level, Vec3 at, Vec3 dir, Vec3 right) {
         Vec3 v = right.scale(0.12 + R.nextDouble() * 0.05).add(0, 0.14 + R.nextDouble() * 0.05, 0).add(dir.scale(-0.03));
         level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.GOLD_NUGGET)), at.x, at.y, at.z, v.x, v.y, v.z);
+        // and its clink on the ground a moment later, about where it lands
+        GunClient.soundLater(at.add(right.scale(0.6)).add(0, -1.3, 0), "casing", 0.35f, 9 + R.nextInt(5));
     }
 
     /**
@@ -190,6 +192,8 @@ final class GunFx {
                     .time(0.03f, 0.12f + R.nextFloat() * 0.1f).drift(v);
         }
         if (block) {
+            level.playLocalSound(end.x, end.y, end.z, com.jams.relicforge.registry.ModSounds.gun("impact"), net.minecraft.sounds.SoundSource.PLAYERS,
+                    heavy ? 0.9f : 0.6f, 0.9f + R.nextFloat() * 0.2f, false);
             BlockParticleOption chips = new BlockParticleOption(ParticleTypes.BLOCK, state);
             for (int i = 0; i < (heavy ? 8 : 5); i++) {
                 Vec3 v = jitter(back, 0.8).scale(0.08 + R.nextDouble() * 0.15);

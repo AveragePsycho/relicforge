@@ -16939,5 +16939,21 @@
   "item.relicforge.sample.drive.arc_coil": "Test Arc Coil Greatsword",
   "item.relicforge.sample.wide_pick": "Test Wide Pick",
   "item.relicforge.sample.lucky_pick": "Test Smelting Fortune Pick",
-  "item.relicforge.sample.vein_hatchet": "Test Vein Hatchet"
+  "item.relicforge.sample.vein_hatchet": "Test Vein Hatchet",
+  "subtitles.relicforge.gun.shot_compact": "Sidearm fires",
+  "subtitles.relicforge.gun.shot_rifle": "Gun fires",
+  "subtitles.relicforge.gun.shot_shotgun": "Shotgun booms",
+  "subtitles.relicforge.gun.shot_heavy": "Heavy gun roars",
+  "subtitles.relicforge.gun.shot_suppressed": "Suppressed shot",
+  "subtitles.relicforge.gun.shot_coil": "Coil gun snaps",
+  "subtitles.relicforge.gun.mag_out": "Magazine drawn",
+  "subtitles.relicforge.gun.mag_in": "Magazine seated",
+  "subtitles.relicforge.gun.rack": "Action racked",
+  "subtitles.relicforge.gun.pump": "Pump worked",
+  "subtitles.relicforge.gun.shell_in": "Shell loaded",
+  "subtitles.relicforge.gun.select": "Fire selector clicks",
+  "subtitles.relicforge.gun.dry": "Gun clicks empty",
+  "subtitles.relicforge.gun.jam": "Gun jams",
+  "subtitles.relicforge.gun.casing": "Case clinks",
+  "subtitles.relicforge.gun.impact": "Round strikes"
 }

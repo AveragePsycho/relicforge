@@ -94,6 +94,8 @@ public final class GunClient {
             LAST.clear();
             return;
         }
+        reloadBeats(mc);
+        later(mc);
         boolean gun = held() != null && mc.screen == null;
         boolean atk = gun && mc.options.keyAttack.isDown();
         boolean use = gun && mc.options.keyUse.isDown();
@@ -203,10 +205,10 @@ public final class GunClient {
                 }
             }
             case ShotFxPacket.CLICK -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.5f, 1.6f, false);
+                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), com.jams.relicforge.registry.ModSounds.gun("dry"), SoundSource.PLAYERS, 0.7f, 1f, false);
             }
             case ShotFxPacket.JAM -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.6f, 0.6f, false);
+                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), com.jams.relicforge.registry.ModSounds.gun("jam"), SoundSource.PLAYERS, 0.8f, 1f, false);
                 GunFx.puff(level, from, 2, 0.2f);
             }
             case ShotFxPacket.CRACK -> GunFx.puff(level, from, 7, 0.45f);
@@ -292,6 +294,69 @@ public final class GunClient {
         player.setYRot(player.getYRot() + y);
         player.xRotO = player.getXRot();
         player.yRotO = player.getYRot();
+    }
+
+    // --- sounds on the hands' beats ------------------------------------------------------------------------
+
+    private static final java.util.Map<Integer, Float> BEAT = new java.util.HashMap<>();
+
+    /**
+     * The hands' sounds through a reload, for every player near enough to hear, on the beats the animation shows them
+     * (GunModels.MAG_OUT, MAG_IN, the rack): read from the gun on their hand, which carries its reload in its state.
+     */
+    private static void reloadBeats(Minecraft mc) {
+        if (mc.level == null) return;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (var pl : mc.level.players()) {
+            if (pl.distanceToSqr(mc.player) > 40 * 40) continue;
+            ItemStack stack = pl.getMainHandItem();
+            Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
+            if (p == null || p.family != com.jams.relicforge.core.assembly.Family.LOCKWORK
+                    || com.jams.relicforge.core.assembly.GunRules.singles(p)) continue;
+            float r = GunModels.reloadProgress(stack, 0);
+            if (r < 0) continue;
+            seen.add(pl.getId());
+            float was = BEAT.getOrDefault(pl.getId(), -1f);
+            if (was > r) was = -1;
+            BEAT.put(pl.getId(), r);
+            float out = GunModels.MAG_OUT, in = GunModels.MAG_IN;
+            if (crossed(was, r, out)) beat(mc, pl, "mag_out");
+            if (crossed(was, r, in)) beat(mc, pl, "mag_in");
+            if (crossed(was, r, 0.84f)) beat(mc, pl, "rack");
+        }
+        BEAT.keySet().retainAll(seen);
+    }
+
+    private static boolean crossed(float was, float now, float at) {
+        return was < at && now >= at;
+    }
+
+    private static void beat(Minecraft mc, Entity who, String name) {
+        mc.level.playLocalSound(who.getX(), who.getY() + 1.2, who.getZ(), com.jams.relicforge.registry.ModSounds.gun(name),
+                SoundSource.PLAYERS, 0.8f, 0.97f + mc.level.random.nextFloat() * 0.06f, false);
+    }
+
+    /** Sounds set to play a moment later: a spent case reaching the ground. */
+    private record Later(long at, Vec3 pos, String name, float volume) {}
+
+    private static final java.util.List<Later> LATER = new java.util.ArrayList<>();
+
+    static void soundLater(Vec3 pos, String name, float volume, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || LATER.size() > 64) return;
+        LATER.add(new Later(mc.level.getGameTime() + ticks, pos, name, volume));
+    }
+
+    private static void later(Minecraft mc) {
+        if (mc.level == null || LATER.isEmpty()) return;
+        long now = mc.level.getGameTime();
+        for (var it = LATER.iterator(); it.hasNext(); ) {
+            Later l = it.next();
+            if (l.at > now) continue;
+            it.remove();
+            mc.level.playLocalSound(l.pos.x, l.pos.y, l.pos.z, com.jams.relicforge.registry.ModSounds.gun(l.name), SoundSource.PLAYERS,
+                    l.volume, 0.95f + mc.level.random.nextFloat() * 0.1f, false);
+        }
     }
 
     /** The player's step bob as the tick left it, put back after the frame so the game's own easing is untouched. */

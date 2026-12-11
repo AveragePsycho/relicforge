@@ -1710,5 +1710,69 @@
   "block.glassware.fall": {
     "subtitle": "subtitles.relicforge.block.glassware.fall",
     "sounds": ["relicforge:block/glassware/fall1", "relicforge:block/glassware/fall2"]
+  },
+  "gun.shot_compact": {
+    "subtitle": "subtitles.relicforge.gun.shot_compact",
+    "sounds": [{"name": "relicforge:gun/shot_compact_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_4", "attenuation_distance": 96}]
+  },
+  "gun.shot_rifle": {
+    "subtitle": "subtitles.relicforge.gun.shot_rifle",
+    "sounds": [{"name": "relicforge:gun/shot_rifle_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_4", "attenuation_distance": 96}]
+  },
+  "gun.shot_shotgun": {
+    "subtitle": "subtitles.relicforge.gun.shot_shotgun",
+    "sounds": [{"name": "relicforge:gun/shot_shotgun_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_shotgun_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_shotgun_3", "attenuation_distance": 96}]
+  },
+  "gun.shot_heavy": {
+    "subtitle": "subtitles.relicforge.gun.shot_heavy",
+    "sounds": [{"name": "relicforge:gun/shot_heavy_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_4", "attenuation_distance": 96}]
+  },
+  "gun.shot_suppressed": {
+    "subtitle": "subtitles.relicforge.gun.shot_suppressed",
+    "sounds": [{"name": "relicforge:gun/shot_suppressed_1", "attenuation_distance": 48}, {"name": "relicforge:gun/shot_suppressed_2", "attenuation_distance": 48}, {"name": "relicforge:gun/shot_suppressed_3", "attenuation_distance": 48}]
+  },
+  "gun.shot_coil": {
+    "subtitle": "subtitles.relicforge.gun.shot_coil",
+    "sounds": [{"name": "relicforge:gun/shot_coil_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_coil_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_coil_3", "attenuation_distance": 96}]
+  },
+  "gun.mag_out": {
+    "subtitle": "subtitles.relicforge.gun.mag_out",
+    "sounds": ["relicforge:gun/mag_out_1", "relicforge:gun/mag_out_2"]
+  },
+  "gun.mag_in": {
+    "subtitle": "subtitles.relicforge.gun.mag_in",
+    "sounds": ["relicforge:gun/mag_in_1", "relicforge:gun/mag_in_2"]
+  },
+  "gun.rack": {
+    "subtitle": "subtitles.relicforge.gun.rack",
+    "sounds": ["relicforge:gun/rack_1", "relicforge:gun/rack_2"]
+  },
+  "gun.pump": {
+    "subtitle": "subtitles.relicforge.gun.pump",
+    "sounds": ["relicforge:gun/pump_1", "relicforge:gun/pump_2"]
+  },
+  "gun.shell_in": {
+    "subtitle": "subtitles.relicforge.gun.shell_in",
+    "sounds": ["relicforge:gun/shell_in_1", "relicforge:gun/shell_in_2", "relicforge:gun/shell_in_3"]
+  },
+  "gun.select": {
+    "subtitle": "subtitles.relicforge.gun.select",
+    "sounds": ["relicforge:gun/select_1"]
+  },
+  "gun.dry": {
+    "subtitle": "subtitles.relicforge.gun.dry",
+    "sounds": ["relicforge:gun/dry_1", "relicforge:gun/dry_2"]
+  },
+  "gun.jam": {
+    "subtitle": "subtitles.relicforge.gun.jam",
+    "sounds": ["relicforge:gun/jam_1"]
+  },
+  "gun.casing": {
+    "subtitle": "subtitles.relicforge.gun.casing",
+    "sounds": ["relicforge:gun/casing_1", "relicforge:gun/casing_2", "relicforge:gun/casing_3", "relicforge:gun/casing_4"]
+  },
+  "gun.impact": {
+    "subtitle": "subtitles.relicforge.gun.impact",
+    "sounds": ["relicforge:gun/impact_1", "relicforge:gun/impact_2", "relicforge:gun/impact_3"]
   }
 }

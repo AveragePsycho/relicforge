@@ -371,18 +371,22 @@ public final class GunService {
         return metal.contains("netherite") ? 1.1 : metal.contains("diamond") ? 1.05 : fallback;
     }
 
+    /**
+     * The report (tools/gen_gun_sounds.py, Jams 2026-12-10): one take per class, several takes each so a burst doesn't
+     * repeat; heard far (its volume sets the range: 16 blocks a unit), a suppressor's only nearby.
+     */
     private static void sound(ServerLevel level, ServerPlayer player, Profile p) {
-        boolean muffled = p.is("muffle");
-        boolean heavy = p.hands == Hands.HIP;
-        float pitch = (heavy ? 0.7f : p.hands == Hands.ONE ? 1.35f : 1.0f) + (player.getRandom().nextFloat() - 0.5f) * 0.1f;
-        if (muffled) {
-            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.DISPENSER_LAUNCH, SoundSource.PLAYERS, 0.4f, pitch * 1.4f);
-            return;
-        }
-        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS,
-                heavy ? 2.2f : 1.6f, pitch);
-        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.DISPENSER_LAUNCH, SoundSource.PLAYERS, 0.5f, pitch * 1.2f);
-        if (heavy) level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.25f, 1.9f);
+        String name;
+        float range;
+        if (p.is("muffle")) { name = "shot_suppressed"; range = 1.6f; }
+        else if (p.is("coil")) { name = "shot_coil"; range = 3f; }
+        else if (p.hands == Hands.HIP) { name = "shot_heavy"; range = 6f; }
+        else if (p.getInt("pellets") > 1) { name = "shot_shotgun"; range = 5f; }
+        else if (p.hands == Hands.ONE) { name = "shot_compact"; range = 3.5f; }
+        else { name = "shot_rifle"; range = 5f; }
+        float pitch = 1 + (player.getRandom().nextFloat() - 0.5f) * 0.08f;
+        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), com.jams.relicforge.registry.ModSounds.gun(name),
+                SoundSource.PLAYERS, range, pitch);
     }
 
     // --- the hands' other work ---------------------------------------------------------------------------
@@ -420,8 +424,7 @@ public final class GunService {
             return;
         }
         if (!GunRules.startReload(p, s, now)) return;
-        fx(player, ShotFxPacket.RELOAD, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_START, SoundSource.PLAYERS, 0.8f, 0.9f);
+        fx(player, ShotFxPacket.RELOAD, p, List.of()); // the hands' sounds come on the reload's beats (GunClient.reloadBeats)
         save(stack, s, before);
     }
 
@@ -469,7 +472,6 @@ public final class GunService {
         }
         GunRules.loaded(s, s.rounds + got, metal);
         fx(player, ShotFxPacket.LOADED, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8f, 1.1f);
     }
 
     /** One round of a singly loaded feed: taken from the pack, and the next begun while there's room and rounds. */
@@ -495,8 +497,8 @@ public final class GunService {
         }
         boolean more = player.getAbilities().instabuild || shot(player) >= 0;
         boolean next = GunRules.loadedOne(p, s, metal, more, now);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7f,
-                1.0f + 0.05f * s.rounds);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("shell_in"),
+                SoundSource.PLAYERS, 0.8f, 0.97f + 0.02f * s.rounds);
         fx(player, next ? ShotFxPacket.RELOAD : ShotFxPacket.LOADED, p, List.of());
     }
 
@@ -757,8 +759,8 @@ public final class GunService {
         String before = s.encode();
         if (!GunRules.select(p, s)) return;
         fx(player, ShotFxPacket.SELECT, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.4f,
-                GunRules.mode(p, s) == FireMode.SEMI ? 1.6f : GunRules.mode(p, s) == FireMode.BURST ? 1.3f : 1.0f);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("select"), SoundSource.PLAYERS, 0.6f,
+                GunRules.mode(p, s) == FireMode.SEMI ? 1.15f : GunRules.mode(p, s) == FireMode.BURST ? 1.0f : 0.9f);
         save(stack, s, before);
     }
 
@@ -769,8 +771,10 @@ public final class GunService {
         String before = s.encode();
         if (!GunRules.rack(p, s, player.level().getGameTime())) return;
         fx(player, ShotFxPacket.RACK, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.35f, 1.7f);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.6f, 1.2f);
+        var lock = Frames.assembly(stack) == null ? null : Frames.assembly(stack).part("lock");
+        boolean pump = lock != null && lock.variant().equals("pump");
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun(pump ? "pump" : "rack"),
+                SoundSource.PLAYERS, 0.9f, 0.96f + player.getRandom().nextFloat() * 0.08f);
         save(stack, s, before);
     }
 
@@ -778,7 +782,7 @@ public final class GunService {
     private static void crack(ServerPlayer player, ItemStack stack) {
         if (!player.getAbilities().instabuild)
             stack.hurtAndBreak(Math.max(1, stack.getMaxDamage() / 4), player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 0.5f);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("jam"), SoundSource.PLAYERS, 0.9f, 0.8f);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.5f, 0.7f);
         fx(player, ShotFxPacket.CRACK, Frames.profile(stack), List.of());
     }
