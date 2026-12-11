@@ -96,6 +96,7 @@ public final class AssemblyCompiler {
             p.mul("range", muzzle.num("range", 1));
             p.mul("spread", muzzle.num("spread", 1));
             if (muzzle.num("muffle", 0) > 0) p.flags.add("muffle");
+            if (muzzle.num("hider", 0) > 0) p.flags.add("hider");
         }
         if (under != null) {
             p.mul("recoil", under.num("recoil", 1));

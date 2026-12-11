@@ -19,6 +19,8 @@ public record ShotFxPacket(int shooter, int kind, int flags, Vec3 from, List<Vec
     /** flags: a muffled muzzle; a heavy frame; a burst on landing (cluster shot); a held beam; a one-handed build; and
      *  (Bellows) the fuel sprayed, as SprayRules.Fuel ordinal + 1 in bits 5-7. */
     public static final int MUFFLED = 1, HEAVY = 2, CLUSTER = 4, BEAM = 8, COMPACT = 16;
+    /** flags: a flash hider on the muzzle (bit 8, above the fuel bits). */
+    public static final int HIDER = 256;
 
     public static void encode(ShotFxPacket p, FriendlyByteBuf buf) {
         buf.writeVarInt(p.shooter);

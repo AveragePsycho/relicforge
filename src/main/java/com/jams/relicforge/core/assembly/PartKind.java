@@ -133,7 +133,8 @@ public enum PartKind {
         VARIANTS.put(MUZZLE, List.of(
                 v("brake", ANY, GUN, "recoil", 0.75),
                 v("hush", ANY, GUN, "range", 0.9, "muffle", 1),
-                v("choke", ANY, GUN, "spread", 0.6)));
+                v("choke", ANY, GUN, "spread", 0.6),
+                v("hider", ANY, GUN, "recoil", 0.92, "hider", 1)));
         VARIANTS.put(UNDER, List.of(
                 v("foregrip", ANY, GUN, "recoil", 0.85, "sway", 0.85, "hold", 1),
                 v("handguard", ANY, GUN, "sway", 0.9, "cool", 0.2, "hold", 1),

@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import team.lodestar.lodestone.registry.common.particle.LodestoneParticleRegistry;
 import team.lodestar.lodestone.systems.easing.Easing;
 import team.lodestar.lodestone.systems.particle.SimpleParticleOptions;
@@ -23,55 +24,89 @@ import team.lodestar.lodestone.systems.particle.render_types.LodestoneWorldParti
 import team.lodestar.lodestone.systems.particle.world.behaviors.components.SparkBehaviorComponent;
 
 /**
- * A Lockwork shot drawn with Lodestone: a hot star at the muzzle that's gone in two frames, a cone of sparks thrown
- * forward, a breath of smoke, a brass case kicked out the side, a tracer that runs the length of the shot in a couple of
- * ticks, and a strike where it lands (sparks, a dust puff, chips of the block it hit). Heavy pieces throw more of
- * everything; muffled ones keep the flash small and the smoke low.
+ * A Lockwork shot, stylized (Jams 2026-12-10, mockups in assemblies/mockups/fx): a blocky cross star at the muzzle that's
+ * gone in a blink ({@link GunShapes}), a breath of smoke, a brass case kicked out the side, a streak tracer that runs the
+ * length of the shot in a couple of ticks, and a square strike flat on what it hit with a cross of sparks, chips of the
+ * block and a dust puff. Heavy pieces throw more of everything; a flash hider splits the flash, a suppressor hides it.
  */
 final class GunFx {
     private GunFx() {}
 
     private static final RandomSource R = RandomSource.create();
     /** Hot core of every flash: white-yellow fading to orange. */
-    private static final int FLASH_HOT = 0xFFF4C8, FLASH_EDGE = 0xFF8A2A;
+    private static final int FLASH_HOT = 0xFFF4C8, FLASH_MID = 0xFFD25A, FLASH_EDGE = 0xFF8A2A;
 
-    static void muzzleFlash(ClientLevel level, Vec3 at, Vec3 dir, int tint, boolean heavy, boolean compact, boolean muffled, boolean self) {
-        float big = heavy ? 1.5f : compact ? 0.75f : 1f;
-        if (muffled) big *= 0.35f;
+    /**
+     * The cross star (Jams's pick, 2026-12-10): a forward spike, a flat cross of four arms and a hot core, bright for a
+     * moment and gone, small enough not to blind. Every shot rolls its own cross angle, arm lengths, spike and a few
+     * thrown sparks so a burst never repeats (Jams: "enough deviance ... that it feels satisfying and not cheap"). A
+     * flash hider splits it into four short slivers out of its slots; a suppressor shows none, only a breath of smoke.
+     */
+    static void muzzleFlash(ClientLevel level, Vec3 at, Vec3 dir, int tint, boolean heavy, boolean compact, boolean muffled,
+                            boolean hider, boolean self) {
+        float big = (heavy ? 1.4f : compact ? 0.75f : 1f) * (self ? 0.8f : 1f);
         int edge = ColorMath.mix(FLASH_EDGE, tint, 0.35f);
-        // the star: a bright core that's gone almost at once
-        WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
-                .setColorData(color(FLASH_HOT, edge))
-                .setScaleData(GenericParticleData.create(0.55f * big, 0f).setEasing(Easing.EXPO_OUT).build())
-                .setTransparencyData(GenericParticleData.create(1f, 0f).setEasing(Easing.QUAD_IN).build())
-                .setSpinData(SpinParticleData.create(0f).randomSpinOffset(R).build())
-                .setLifetime(3)
-                .enableNoClip()
-                .spawn(level, at.x, at.y, at.z);
-        // a lick of flame thrown forward along the bore
-        for (int i = 0; i < (muffled ? 1 : 3); i++) {
-            double k = 0.08 + i * 0.12 * big;
-            WorldParticleBuilder.create(LodestoneParticleRegistry.WISP_PARTICLE)
-                    .setColorData(color(FLASH_HOT, edge))
-                    .setScaleData(GenericParticleData.create((0.35f - i * 0.08f) * big, 0f).setEasing(Easing.QUAD_OUT).build())
-                    .setTransparencyData(GenericParticleData.create(0.9f, 0f).setEasing(Easing.QUAD_IN).build())
-                    .setLifetime(2 + i)
-                    .enableNoClip()
-                    .setMotion(dir.x * 0.05, dir.y * 0.05, dir.z * 0.05)
-                    .spawn(level, at.x + dir.x * k, at.y + dir.y * k, at.z + dir.z * k);
+        int mid = ColorMath.mix(FLASH_MID, tint, 0.2f);
+        if (muffled) {
+            Vector3f[] f = GunShapes.frame(dir, 0);
+            GunShapes.box(at, f, 0, -0.012f, -0.012f, 0.025f, 0.012f, 0.012f, edge, 0.6f).time(0.02f, 0.06f);
+            for (int i = 0; i < 2; i++) {
+                double k = 0.1 + R.nextDouble() * 0.25;
+                smoke(0xB8B2A8, 0.22f, 0.22f, 14 + R.nextInt(10))
+                        .setMotion(dir.x * 0.02, 0.01, dir.z * 0.02)
+                        .spawn(level, at.x + dir.x * k, at.y + dir.y * k, at.z + dir.z * k);
+            }
+            return;
         }
-        // sparks in a forward cone
-        int sparks = muffled ? 2 : heavy ? 9 : 5;
-        for (int i = 0; i < sparks; i++) {
-            Vec3 v = jitter(dir, 0.35).scale(0.25 + R.nextDouble() * 0.35);
-            spark(edge, FLASH_EDGE, 0.06f, 0.3f + R.nextFloat() * 0.3f, 3 + R.nextInt(3))
-                    .setMotion(v.x, v.y, v.z)
-                    .spawn(level, at.x, at.y, at.z);
+        if (hider) {
+            double spin0 = R.nextDouble() * 0.3;
+            for (int i = 0; i < 4; i++) {
+                Vector3f[] f = GunShapes.frame(dir, spin0 + Math.PI / 4 + i * Math.PI / 2);
+                float l = big * (0.07f + R.nextFloat() * 0.05f);
+                GunShapes.box(at, f, -0.02f * big, 0.03f * big, -0.006f * big, l, 0.03f * big + l * 0.9f, 0.006f * big, edge, 0.5f)
+                        .time(0.025f, 0.07f);
+                GunShapes.box(at, f, -0.01f * big, 0.03f * big, -0.003f * big, l * 0.6f, 0.03f * big + l * 0.5f, 0.003f * big, mid, 0.65f)
+                        .time(0.025f, 0.06f);
+            }
+            GunShapes.box(at, GunShapes.frame(dir, 0), 0, -0.015f * big, -0.015f * big, 0.04f * big, 0.015f * big, 0.015f * big, FLASH_HOT, 0.6f)
+                    .time(0.02f, 0.05f);
+        } else {
+            double spin = R.nextDouble() * Math.PI / 2;
+            float spike = big * (0.26f + R.nextFloat() * 0.16f);
+            Vector3f[] f = GunShapes.frame(dir, spin);
+            float hold = 0.025f + R.nextFloat() * 0.015f, life = 0.075f + R.nextFloat() * 0.03f;
+            // the spike: an outer glow and a white line down the middle
+            GunShapes.box(at, f, 0, -0.028f * big, -0.028f * big, spike, 0.028f * big, 0.028f * big, edge, 0.45f).time(hold, life).grow(0.7f);
+            GunShapes.box(at, f, 0, -0.013f * big, -0.013f * big, spike * 0.8f, 0.013f * big, 0.013f * big, FLASH_HOT, 0.85f).time(hold, life).grow(0.7f);
+            // the cross: four arms, each its own length, a little forward of the muzzle, sometimes a short fifth between
+            float x0 = 0.024f * big, x1 = 0.048f * big;
+            for (int i = 0; i < 4; i++) {
+                Vector3f[] a = GunShapes.frame(dir, spin + i * Math.PI / 2 + (R.nextFloat() - 0.5f) * 0.25f);
+                float l = big * (0.07f + R.nextFloat() * 0.07f);
+                GunShapes.box(at, a, x0, 0.01f * big, -0.012f * big, x1, l, 0.012f * big, mid, 0.7f).time(hold, life).grow(1.25f);
+            }
+            if (R.nextFloat() < 0.6f) {
+                Vector3f[] a = GunShapes.frame(dir, spin + Math.PI / 4 + R.nextInt(4) * Math.PI / 2);
+                float l = big * (0.04f + R.nextFloat() * 0.04f);
+                GunShapes.box(at, a, x0, 0.01f * big, -0.008f * big, x1, l, 0.008f * big, edge, 0.55f).time(hold * 0.7f, life * 0.8f).grow(1.3f);
+            }
+            // the core: a hot square, turned against the cross
+            Vector3f[] c = GunShapes.frame(dir, spin + Math.PI / 4);
+            float cs = big * (0.032f + R.nextFloat() * 0.012f);
+            GunShapes.box(at, c, 0, -cs, -cs, cs * 1.6f, cs, cs, FLASH_HOT, 0.8f).time(hold, life * 0.8f).grow(0.6f);
+            // a few square sparks thrown forward and out
+            int sparks = 2 + R.nextInt(heavy ? 4 : 3);
+            for (int i = 0; i < sparks; i++) {
+                Vec3 v = jitter(dir, 0.9).scale(1.5 + R.nextDouble() * 2.5);
+                float r = big * (0.006f + R.nextFloat() * 0.006f);
+                GunShapes.box(at.add(dir.scale(0.04)), GunShapes.frame(dir, R.nextDouble() * 3), -r, -r, -r, r, r, r, R.nextBoolean() ? mid : edge, 0.9f)
+                        .time(0.02f, 0.09f + R.nextFloat() * 0.08f).drift(v);
+            }
         }
         // smoke that hangs in front and drifts up
-        for (int i = 0; i < (heavy ? 4 : 2); i++) {
+        for (int i = 0; i < (heavy ? 3 : 1); i++) {
             double k = R.nextDouble() * 0.4;
-            smoke(0xB8B2A8, (heavy ? 0.45f : 0.3f) * (muffled ? 1.3f : 1f), muffled ? 0.25f : 0.4f, 18 + R.nextInt(14))
+            smoke(0xB8B2A8, heavy ? 0.4f : 0.26f, hider ? 0.3f : 0.35f, 16 + R.nextInt(12))
                     .setMotion(dir.x * 0.03 + (R.nextDouble() - 0.5) * 0.01, 0.012 + R.nextDouble() * 0.01, dir.z * 0.03 + (R.nextDouble() - 0.5) * 0.01)
                     .spawn(level, at.x + dir.x * k, at.y + dir.y * k, at.z + dir.z * k);
         }
@@ -108,22 +143,13 @@ final class GunFx {
             }
             return;
         }
-        double speed = Math.max(6, len / 2.2);
-        int life = (int) Math.max(1, Math.ceil(len / speed));
-        // start a little out so the streak doesn't cover the muzzle flash
+        // the streak (Jams's pick): a hot square head running out with a thin tail, pulled in after it lands
+        double speed = Math.max(6, len / 2.2) * 20;
         Vec3 s = from.add(dir.scale(0.6));
-        spark(hot, tint, heavy ? 0.09f : 0.06f, (float) Math.min(4.5, speed * 0.6), life)
-                .setMotion(dir.x * speed, dir.y * speed, dir.z * speed)
-                .spawn(level, s.x, s.y, s.z);
-        // a fainter, longer wake that lingers a moment after
-        int n = (int) Math.min(10, len / 3);
-        for (int i = 1; i <= n; i++) {
-            Vec3 p = from.add(d.scale(i / (double) (n + 1)));
-            spark(tint, tint, 0.025f, 1.2f, 4 + R.nextInt(3))
-                    .setTransparencyData(GenericParticleData.create(0.35f, 0f).setEasing(Easing.QUAD_IN).build())
-                    .setMotion(dir.x * 0.3, dir.y * 0.3, dir.z * 0.3)
-                    .spawn(level, p.x, p.y, p.z);
-        }
+        double run = len - 0.6;
+        if (run < 0.3) return;
+        GunShapes.streak(s, dir, run, speed, Math.min(4.0, run * 0.6), heavy ? 0.022f : 0.016f, 0xFFF8E8, hot,
+                ColorMath.mix(FLASH_EDGE, tint, 0.4f));
     }
 
     /** Where a round stopped: sparks back off the face, chips of the block, and a puff of its dust. */
@@ -136,21 +162,32 @@ final class GunFx {
         BlockState state = level.getBlockState(pos);
         boolean block = !state.isAir();
         Vec3 back = dir.scale(-1);
-        int sparks = heavy ? 7 : 4;
-        for (int i = 0; i < sparks; i++) {
-            Vec3 v = jitter(back, 0.9).scale(0.12 + R.nextDouble() * 0.2);
-            spark(0xFFE8A0, ColorMath.mix(0xFF7A20, tint, 0.3f), 0.04f, 0.25f, 3 + R.nextInt(4))
-                    .setMotion(v.x, v.y, v.z)
-                    .spawn(level, end.x, end.y, end.z);
+        // the face it struck: a square flash flat on it, turned 45, and a cross of sparks running out along the face
+        Vec3 normal = back;
+        if (block) {
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(end.subtract(dir.scale(0.4)), end.add(dir.scale(0.4)),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, null));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)
+                normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
         }
-        WorldParticleBuilder.create(LodestoneParticleRegistry.STAR_PARTICLE)
-                .setColorData(color(0xFFF0C0, 0xFF9A40))
-                .setScaleData(GenericParticleData.create(heavy ? 0.4f : 0.25f, 0f).setEasing(Easing.EXPO_OUT).build())
-                .setTransparencyData(GenericParticleData.create(0.9f, 0f).build())
-                .setSpinData(SpinParticleData.create(0f).randomSpinOffset(R).build())
-                .setLifetime(2)
-                .enableNoClip()
-                .spawn(level, end.x, end.y, end.z);
+        float k = heavy ? 1.4f : 1f;
+        double spin = Math.PI / 4 + (R.nextDouble() - 0.5) * 0.4;
+        Vec3 face = end.add(normal.scale(0.01));
+        Vector3f[] f = GunShapes.frame(normal, spin);
+        GunShapes.box(face, f, 0, -0.1f * k, -0.1f * k, 0.008f, 0.1f * k, 0.1f * k, ColorMath.mix(FLASH_EDGE, tint, 0.3f), 0.55f).time(0.03f, 0.12f).grow(1.4f);
+        GunShapes.box(face, f, 0.004f, -0.05f * k, -0.05f * k, 0.012f, 0.05f * k, 0.05f * k, FLASH_HOT, 0.85f).time(0.03f, 0.09f).grow(1.2f);
+        for (int i = 0; i < 4; i++) {
+            Vector3f[] a = GunShapes.frame(normal, spin + Math.PI / 4 + i * Math.PI / 2 + (R.nextFloat() - 0.5f) * 0.5f);
+            float l = k * (0.1f + R.nextFloat() * 0.1f);
+            GunShapes.box(face, a, 0.004f, 0.06f * k, -0.008f, 0.014f, 0.06f * k + l, 0.008f, FLASH_MID, 0.8f).time(0.02f, 0.1f).grow(1.5f);
+        }
+        int sparks = heavy ? 5 : 3;
+        for (int i = 0; i < sparks; i++) {
+            Vec3 v = jitter(normal, 1.2).scale(1.2 + R.nextDouble() * 1.8).add(0, 0.6, 0);
+            float r = 0.008f + R.nextFloat() * 0.006f;
+            GunShapes.box(face, GunShapes.frame(normal, R.nextDouble() * 3), -r, -r, -r, r, r, r, FLASH_MID, 0.9f)
+                    .time(0.03f, 0.12f + R.nextFloat() * 0.1f).drift(v);
+        }
         if (block) {
             BlockParticleOption chips = new BlockParticleOption(ParticleTypes.BLOCK, state);
             for (int i = 0; i < (heavy ? 8 : 5); i++) {

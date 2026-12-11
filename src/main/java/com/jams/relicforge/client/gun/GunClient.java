@@ -185,7 +185,8 @@ public final class GunClient {
                 boolean muffled = (msg.flags() & ShotFxPacket.MUFFLED) != 0, compact = (msg.flags() & ShotFxPacket.COMPACT) != 0;
                 if (!beam) t[0] = now;
                 Vec3 aim = msg.ends().isEmpty() ? look : msg.ends().get(0).subtract(from).normalize();
-                if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, self);
+                boolean hider = (msg.flags() & ShotFxPacket.HIDER) != 0;
+                if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, hider, self);
                 for (Vec3 end : msg.ends()) {
                     GunFx.tracer(level, from, end, msg.colour(), heavy, beam);
                     GunFx.impact(level, from, end, msg.colour(), heavy);

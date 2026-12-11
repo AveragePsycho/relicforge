@@ -182,6 +182,12 @@ def muzzle(m, v):
     if v == 'hush':
         return Part([B((0, -1.5, -1.5), (6, 1.5, 1.5), 'dark'), B((0, -1.7, -1.7), (0.8, 1.7, 1.7), 'brass'),
                      B((5.2, -1.7, -1.7), (6, 1.7, 1.7), 'brass')], (0, 0, 0), [(3, 1.5, 0), (3, 0, 1.5)])
+    if v == 'hider':  # a birdcage: a collar, then four prongs with slots between them that split the flash
+        b = [B((0, -1.3, -1.3), (1.4, 1.3, 1.3), 'dark'), B((0.2, -1.45, -1.45), (0.8, 1.45, 1.45), 'brass')]
+        for (y0, y1, z0, z1) in [(0.9, 1.3, -1.3, -0.35), (0.9, 1.3, 0.35, 1.3), (-1.3, -0.9, -1.3, -0.35), (-1.3, -0.9, 0.35, 1.3)]:
+            b.append(B((1.4, y0, z0), (4.4, y1, z1), 'metal'))
+        b.append(B((1.4, -0.9, 0.9), (4.4, 0.9, 1.3), 'metal')); b.append(B((1.4, -0.9, -1.3), (4.4, 0.9, -0.9), 'metal'))
+        return Part(b, (0, 0, 0), [(0.7, 1.3, 0)])
     return Part([B((0, -1.0, -1.0), (2.2, 1.0, 1.0), 'metal'), B((2.2, -1.4, -1.4), (3.0, 1.4, 1.4), 'dark')],
                 (0, 0, 0), [(1.1, 1.0, 0)])  # choke
 
@@ -352,7 +358,7 @@ PARTS = {
                ('bull', NOT_LIGHT, barrel), ('wide', NOT_LIGHT, barrel), ('cluster', HEAVY, barrel)],
     'feed': [('box', ALL, feed), ('grip', LIGHT, feed), ('clip', NOT_HEAVY, feed), ('stick', NOT_HEAVY, feed),
              ('drum', ALL, feed), ('tube', NOT_HEAVY, feed), ('belt', HEAVY, feed), ('coil', ALL, feed)],
-    'muzzle': [('brake', ALL, muzzle), ('hush', ALL, muzzle), ('choke', ALL, muzzle)],
+    'muzzle': [('brake', ALL, muzzle), ('hush', ALL, muzzle), ('choke', ALL, muzzle), ('hider', ALL, muzzle)],
     'under': [('foregrip', ALL, under), ('handguard', ALL, under), ('bipod', NOT_LIGHT, under), ('bayonet', ALL, under)],
     'stock': [('full', NOT_HEAVY, stock), ('brace', ALL, stock), ('folding', NOT_HEAVY, stock), ('spade', HEAVY, stock)],
     'grip': [('plain', ALL, grip), ('wrapped', ALL, grip)],

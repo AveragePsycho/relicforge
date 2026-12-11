@@ -793,6 +793,7 @@ public final class GunService {
         int flags = extra;
         if (p != null) {
             if (p.is("muffle")) flags |= ShotFxPacket.MUFFLED;
+            if (p.is("hider")) flags |= ShotFxPacket.HIDER;
             if (p.hands == Hands.HIP) flags |= ShotFxPacket.HEAVY;
             if (p.hands == Hands.ONE) flags |= ShotFxPacket.COMPACT;
             if (p.delivery.equals("cluster_shot")) flags |= ShotFxPacket.CLUSTER;
