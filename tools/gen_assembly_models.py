@@ -268,18 +268,19 @@ def sight(m, v):
         return Part([B((-0.4, 0, -0.5), (6.2, 1.0, 0.5), 'dark'), B((-0.3, 1.0, -0.3), (0.3, 1.3, 0.3), 'brass'),
                      B((5.6, 1.0, -0.3), (6.1, 1.5, 0.3), 'brass')], (0, 0, 0))
     if v == 'reflex':
-        # a modern tube dot (Jams 2026-12-11): rail clamp, riser lifting the tube clear of the receiver and stock, an open
-        # square tube with a sunshade, top and side turrets; the dot itself is drawn on screen
-        yc, ri, ro, x0, x1 = 2.55, 1.0, 1.4, 0.2, 3.4
-        return Part([B((0, 0, -1.0), (3.6, 0.35, 1.0), 'dark'), B((1.2, 0.0, 1.0), (2.2, 0.6, 1.35), 'metal'),
-                     B((0.5, 0.35, -0.75), (3.1, yc - ro, 0.75), 'dark'),
-                     B((x0, yc - ro, -ro), (x1, yc - ri, ro), 'dark'), B((x0, yc + ri, -ro), (x1, yc + ro, ro), 'dark'),
-                     B((x0, yc - ri, -ro), (x1, yc + ri, -ri), 'dark'), B((x0, yc - ri, ri), (x1, yc + ri, ro), 'dark'),
-                     B((x1, yc + ri + 0.1, -ro), (x1 + 0.6, yc + ro, ro), 'dark'),
-                     B((1.4, yc + ro, -0.4), (2.2, yc + ro + 0.45, 0.4), 'metal'), B((1.35, yc + ro + 0.45, -0.45), (2.25, yc + ro + 0.6, 0.45), 'brass'),
-                     B((1.4, yc - 0.4, ro), (2.2, yc + 0.4, ro + 0.45), 'metal'), B((1.35, yc - 0.45, ro + 0.45), (2.25, yc + 0.45, ro + 0.6), 'brass'),
-                     B((x1 - 0.15, yc - ri, -ri), (x1 - 0.05, yc - ri + 0.08, ri), 'gem'), B((x1 - 0.15, yc + ri - 0.08, -ri), (x1 - 0.05, yc + ri, ri), 'gem')],
-                    (0, 0, 0), [(1.8, 0.9, 0.75)])
+        # a mini reflex (Jams 2026-12-11, "thinner, like an MRS"): slim riser, a low body whose side walls step up to a thin
+        # open front frame (two posts and a top bar round a coated lens edge); the dot itself is drawn on screen
+        yb, yt, zi, zo = 1.5, 3.25, 1.0, 1.2
+        return Part([B((0, 0, -0.8), (3.2, 0.35, 0.8), 'dark'), B((1.0, 0.0, 0.8), (1.9, 0.5, 1.1), 'metal'),
+                     B((0.4, 0.35, -0.55), (2.8, 1.1, 0.55), 'dark'),
+                     B((0.1, 1.1, -zo), (2.9, yb, zo), 'dark'),
+                     B((0.1, yb, -zo), (1.1, 1.95, -zi), 'dark'), B((0.1, yb, zi), (1.1, 1.95, zo), 'dark'),
+                     B((1.1, yb, -zo), (2.1, 2.7, -zi), 'dark'), B((1.1, yb, zi), (2.1, 2.7, zo), 'dark'),
+                     B((2.1, yb, -zo), (2.5, yt + 0.25, -zi), 'dark'), B((2.1, yb, zi), (2.5, yt + 0.25, zo), 'dark'),
+                     B((2.1, yt, -zi), (2.5, yt + 0.25, zi), 'dark'),
+                     B((0.5, 1.5, zo), (0.9, 1.75, zo + 0.15), 'metal'), B((0.5, 1.5, -zo - 0.15), (0.9, 1.75, -zo), 'metal'),
+                     B((2.3, yt - 0.06, -zi), (2.4, yt, zi), 'gem'), B((2.3, yb, -zi), (2.4, yb + 0.06, zi), 'gem')],
+                    (0, 0, 0), [(1.6, 0.8, 0.55)])
     ln = 7 if v == 'scope4' else 10
     return Part([B((0, 1.2, -0.9), (ln, 2.8, 0.9), 'dark'), B((-0.6, 1.0, -1.2), (1.4, 3.1, 1.2), 'brass'),
                  B((ln - 1.4, 0.9, -1.3), (ln + 0.6, 3.2, 1.3), 'brass'), B((ln + 0.6, 1.2, -0.9), (ln + 0.7, 2.9, 0.9), 'gem'),
