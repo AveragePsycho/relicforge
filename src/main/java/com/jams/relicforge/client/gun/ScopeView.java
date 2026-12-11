@@ -27,7 +27,9 @@ import java.lang.reflect.Field;
  * by name mid-frame), then puts it back.
  *
  * <p>Where a second pass can't be trusted (a shader pack is on, Fabulous graphics' own targets, or the pass threw once)
- * the old way stands: the whole view zooms and goes black past the tube ({@link #pip()} false).
+ * the whole view zooms instead, turned with the sway, the gun drops out and the same eyepiece and reticle sit in the
+ * middle with dark round it ({@link #pip()} false). Iris/Oculus draws the world through its own pipeline, which a second
+ * level pass from outside can't re-enter.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ScopeView {
@@ -136,10 +138,13 @@ public final class ScopeView {
     /** The scope looks where the gun points: the view turned by the gun's sway. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (!drawing) return;
-        double[] sw = GunClient.sway((float) event.getPartialTick());
-        event.setYaw(event.getYaw() + (float) sw[0]);
-        event.setPitch(event.getPitch() + (float) sw[1]);
+        float pt = (float) event.getPartialTick();
+        // the pass turns fully; without one (shader packs) the whole view turns as the eye settles onto the scope
+        float k = drawing ? 1 : !pip() && wanted(pt) ? net.minecraft.util.Mth.clamp((GunClient.aim(pt) - 0.85f) / 0.1f, 0, 1) : 0;
+        if (k <= 0) return;
+        double[] sw = GunClient.sway(pt);
+        event.setYaw(event.getYaw() + (float) (sw[0] * k));
+        event.setPitch(event.getPitch() + (float) (sw[1] * k));
     }
 
     private static Boolean irisApi;

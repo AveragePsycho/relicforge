@@ -284,18 +284,51 @@ public final class GunClient {
         float dt = kickLast == 0 ? 0 : Math.min(0.1f, (t - kickLast) / 1e9f);
         kickLast = t;
         var player = Minecraft.getInstance().player;
-        if (player == null || (Math.abs(kickPitch) < 1e-3f && Math.abs(kickYaw) < 1e-3f)) {
+        if (player == null) {
             kickPitch = kickYaw = 0;
+            turnSeen = false;
             return;
         }
-        float f = 1 - (float) Math.exp(-dt * 30);
-        float p = kickPitch * f, y = kickYaw * f;
-        kickPitch -= p;
-        kickYaw -= y;
-        player.setXRot(Mth.clamp(player.getXRot() - p, -90, 90));
-        player.setYRot(player.getYRot() + y);
-        player.xRotO = player.getXRot();
-        player.yRotO = player.getYRot();
+        slowTurn(player, event.renderTickTime);
+        if (Math.abs(kickPitch) < 1e-3f && Math.abs(kickYaw) < 1e-3f) kickPitch = kickYaw = 0;
+        else {
+            float f = 1 - (float) Math.exp(-dt * 30);
+            float p = kickPitch * f, y = kickYaw * f;
+            kickPitch -= p;
+            kickYaw -= y;
+            player.setXRot(Mth.clamp(player.getXRot() - p, -90, 90));
+            player.setYRot(player.getYRot() + y);
+            player.xRotO = player.getXRot();
+            player.yRotO = player.getYRot();
+        }
+        turnYaw = player.getYRot();
+        turnPitch = player.getXRot();
+        turnSeen = true;
+    }
+
+    private static float turnYaw, turnPitch;
+    private static boolean turnSeen;
+
+    /**
+     * ADS sensitivity (Jams 2026-12-11): while aimed, the mouse's turn since the last frame is scaled down, by more the
+     * stronger the sight (sights and dots to 0.75, a scope about 1.1 / its power: 2x 0.55, 4x 0.28, 8x 0.14), eased in
+     * with the aim. Done on the player's turn after the fact (vanilla has no hook for it), so a large jump (a teleport,
+     * a mount) is left alone; the previous-frame angles move with it so nothing jumps between frames.
+     */
+    private static void slowTurn(net.minecraft.client.player.LocalPlayer player, float pt) {
+        Profile p = held();
+        float a = p == null ? 0 : aim(pt);
+        if (!turnSeen || a <= 0.01f || Minecraft.getInstance().screen != null) return;
+        double zoom = Math.max(1, p.get("zoom", 1));
+        double target = zoom > 1.5 ? Math.min(0.75, 1.1 / zoom) : 0.75;
+        float k = (float) (1 - a * (1 - target));
+        float dy = Mth.wrapDegrees(player.getYRot() - turnYaw), dp = player.getXRot() - turnPitch;
+        if (Math.abs(dy) > 45 || Math.abs(dp) > 45) return;
+        float yaw = turnYaw + dy * k, pitch = Mth.clamp(turnPitch + dp * k, -90, 90);
+        player.yRotO += yaw - player.getYRot();
+        player.xRotO += pitch - player.getXRot();
+        player.setYRot(yaw);
+        player.setXRot(pitch);
     }
 
     // --- sounds on the hands' beats ------------------------------------------------------------------------
