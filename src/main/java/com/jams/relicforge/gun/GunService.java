@@ -237,7 +237,7 @@ public final class GunService {
         if (player.getRandom().nextFloat() < 0.25f && !player.getAbilities().instabuild)
             stack.hurtAndBreak(1, player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         fx(player, ShotFxPacket.SHOT, p, ends);
-        sound(level, player, p);
+        sound(level, player, p, stack);
     }
 
     /** The relic machinery a shot borrows: its elements colour it and name its damage; plain shot is kinetic. */
@@ -372,21 +372,39 @@ public final class GunService {
     }
 
     /**
-     * The report (tools/gen_gun_sounds.py, Jams 2026-12-10): one take per class, several takes each so a burst doesn't
-     * repeat; heard far (its volume sets the range: 16 blocks a unit), a suppressor's only nearby.
+     * The report: Vunsunta's recorded shots per class (tools/import_gun_pack.py, Jams 2026-12-11), several takes each so a
+     * burst doesn't repeat. Sent to each player by distance: the close report within about 48 blocks, the distant one
+     * (a duller crack rolling in) from 24 out to 192, a suppressor's only near. A coil shot is its own synthesised snap.
      */
-    private static void sound(ServerLevel level, ServerPlayer player, Profile p) {
-        String name;
-        float range;
-        if (p.is("muffle")) { name = "shot_suppressed"; range = 1.6f; }
-        else if (p.is("coil")) { name = "shot_coil"; range = 3f; }
-        else if (p.hands == Hands.HIP) { name = "shot_heavy"; range = 6f; }
-        else if (p.getInt("pellets") > 1) { name = "shot_shotgun"; range = 5f; }
-        else if (p.hands == Hands.ONE) { name = "shot_compact"; range = 3.5f; }
-        else { name = "shot_rifle"; range = 5f; }
-        float pitch = 1 + (player.getRandom().nextFloat() - 0.5f) * 0.08f;
-        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), com.jams.relicforge.registry.ModSounds.gun(name),
-                SoundSource.PLAYERS, range, pitch);
+    private static void sound(ServerLevel level, ServerPlayer player, Profile p, ItemStack stack) {
+        String cls;
+        if (p.is("coil")) cls = "coil";
+        else if (p.hands == Hands.HIP) cls = "heavy";
+        else if (p.getInt("pellets") > 1) cls = "shotgun";
+        else if (p.hands == Hands.ONE) cls = "compact";
+        else {
+            var a = Frames.assembly(stack);
+            String lock = a == null || a.part("lock") == null ? "" : a.part("lock").variant();
+            String barrel = a == null || a.part("barrel") == null ? "" : a.part("barrel").variant();
+            cls = lock.equals("bolt") || (lock.equals("semi") && (barrel.equals("long") || barrel.equals("bull"))) ? "marksman" : "rifle";
+        }
+        boolean hush = p.is("muffle");
+        String near = hush ? "shot_suppressed" : "shot_" + cls;
+        String far = hush || cls.equals("coil") ? null : "far_" + cls;
+        float pitch = 1 + (player.getRandom().nextFloat() - 0.5f) * 0.06f;
+        long seed = player.getRandom().nextLong();
+        double x = player.getX(), y = player.getEyeY(), z = player.getZ();
+        var nearEv = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(near));
+        var farEv = far == null ? null : net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(far));
+        for (ServerPlayer to : level.players()) {
+            double d = Math.sqrt(to.distanceToSqr(x, y, z));
+            if (d < (hush ? 24 : 48))
+                to.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(nearEv, SoundSource.PLAYERS, x, y, z,
+                        hush ? 1f : 1.5f, pitch, seed));
+            if (farEv != null && d > 24 && d < 192)
+                to.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(farEv, SoundSource.PLAYERS, x, y, z,
+                        (float) Math.min(1, (d - 24) / 24), pitch, seed));
+        }
     }
 
     // --- the hands' other work ---------------------------------------------------------------------------

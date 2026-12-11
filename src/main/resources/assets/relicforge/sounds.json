@@ -1713,27 +1713,27 @@
   },
   "gun.shot_compact": {
     "subtitle": "subtitles.relicforge.gun.shot_compact",
-    "sounds": [{"name": "relicforge:gun/shot_compact_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_compact_4", "attenuation_distance": 96}]
+    "sounds": [{"name": "relicforge:gun/shot_compact_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_compact_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_compact_3", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_compact_4", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_compact_5", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_compact_6", "attenuation_distance": 32}]
   },
   "gun.shot_rifle": {
     "subtitle": "subtitles.relicforge.gun.shot_rifle",
-    "sounds": [{"name": "relicforge:gun/shot_rifle_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_rifle_4", "attenuation_distance": 96}]
+    "sounds": [{"name": "relicforge:gun/shot_rifle_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_rifle_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_rifle_3", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_rifle_4", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_rifle_5", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_rifle_6", "attenuation_distance": 32}]
   },
   "gun.shot_shotgun": {
     "subtitle": "subtitles.relicforge.gun.shot_shotgun",
-    "sounds": [{"name": "relicforge:gun/shot_shotgun_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_shotgun_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_shotgun_3", "attenuation_distance": 96}]
+    "sounds": [{"name": "relicforge:gun/shot_shotgun_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_shotgun_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_shotgun_3", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_shotgun_4", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_shotgun_5", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_shotgun_6", "attenuation_distance": 32}]
   },
   "gun.shot_heavy": {
     "subtitle": "subtitles.relicforge.gun.shot_heavy",
-    "sounds": [{"name": "relicforge:gun/shot_heavy_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_3", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_heavy_4", "attenuation_distance": 96}]
+    "sounds": [{"name": "relicforge:gun/shot_heavy_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_heavy_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_heavy_3", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_heavy_4", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_heavy_5", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_heavy_6", "attenuation_distance": 32}]
   },
   "gun.shot_suppressed": {
     "subtitle": "subtitles.relicforge.gun.shot_suppressed",
-    "sounds": [{"name": "relicforge:gun/shot_suppressed_1", "attenuation_distance": 48}, {"name": "relicforge:gun/shot_suppressed_2", "attenuation_distance": 48}, {"name": "relicforge:gun/shot_suppressed_3", "attenuation_distance": 48}]
+    "sounds": [{"name": "relicforge:gun/shot_suppressed_1", "attenuation_distance": 24}, {"name": "relicforge:gun/shot_suppressed_2", "attenuation_distance": 24}, {"name": "relicforge:gun/shot_suppressed_3", "attenuation_distance": 24}, {"name": "relicforge:gun/shot_suppressed_4", "attenuation_distance": 24}, {"name": "relicforge:gun/shot_suppressed_5", "attenuation_distance": 24}, {"name": "relicforge:gun/shot_suppressed_6", "attenuation_distance": 24}]
   },
   "gun.shot_coil": {
     "subtitle": "subtitles.relicforge.gun.shot_coil",
-    "sounds": [{"name": "relicforge:gun/shot_coil_1", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_coil_2", "attenuation_distance": 96}, {"name": "relicforge:gun/shot_coil_3", "attenuation_distance": 96}]
+    "sounds": [{"name": "relicforge:gun/shot_coil_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_coil_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_coil_3", "attenuation_distance": 32}]
   },
   "gun.mag_out": {
     "subtitle": "subtitles.relicforge.gun.mag_out",
@@ -1774,5 +1774,29 @@
   "gun.impact": {
     "subtitle": "subtitles.relicforge.gun.impact",
     "sounds": ["relicforge:gun/impact_1", "relicforge:gun/impact_2", "relicforge:gun/impact_3"]
+  },
+  "gun.shot_marksman": {
+    "subtitle": "subtitles.relicforge.gun.shot_marksman",
+    "sounds": [{"name": "relicforge:gun/shot_marksman_1", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_marksman_2", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_marksman_3", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_marksman_4", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_marksman_5", "attenuation_distance": 32}, {"name": "relicforge:gun/shot_marksman_6", "attenuation_distance": 32}]
+  },
+  "gun.far_compact": {
+    "subtitle": "subtitles.relicforge.gun.far_compact",
+    "sounds": [{"name": "relicforge:gun/far_compact_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_compact_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_compact_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_compact_4", "attenuation_distance": 200}]
+  },
+  "gun.far_rifle": {
+    "subtitle": "subtitles.relicforge.gun.far_rifle",
+    "sounds": [{"name": "relicforge:gun/far_rifle_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_rifle_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_rifle_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_rifle_4", "attenuation_distance": 200}]
+  },
+  "gun.far_shotgun": {
+    "subtitle": "subtitles.relicforge.gun.far_shotgun",
+    "sounds": [{"name": "relicforge:gun/far_shotgun_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_shotgun_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_shotgun_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_shotgun_4", "attenuation_distance": 200}]
+  },
+  "gun.far_heavy": {
+    "subtitle": "subtitles.relicforge.gun.far_heavy",
+    "sounds": [{"name": "relicforge:gun/far_heavy_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_heavy_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_heavy_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_heavy_4", "attenuation_distance": 200}]
+  },
+  "gun.far_marksman": {
+    "subtitle": "subtitles.relicforge.gun.far_marksman",
+    "sounds": [{"name": "relicforge:gun/far_marksman_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_4", "attenuation_distance": 200}]
   }
 }

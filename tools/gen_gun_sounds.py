@@ -224,8 +224,9 @@ def impact(rng):
     return drive(filt(x, 60, 12000), 1.8)
 
 
-TAKES = {"shot_compact": (shot_compact, 4), "shot_rifle": (shot_rifle, 4), "shot_shotgun": (shot_shotgun, 3),
-         "shot_heavy": (shot_heavy, 4), "shot_suppressed": (shot_suppressed, 3), "shot_coil": (shot_coil, 3),
+# The firearm shots come from Vunsunta's pack now (tools/import_gun_pack.py, Jams 2026-12-11: the synthesised ones
+# weren't good enough); only the coil shot and the hands' work are made here.
+TAKES = {"shot_coil": (shot_coil, 3),
          "mag_out": (mag_out, 2), "mag_in": (mag_in, 2), "rack": (rack, 2), "pump": (pump, 2), "shell_in": (shell_in, 3),
          "select": (select, 1), "dry": (dry, 2), "jam": (jam, 1), "casing": (casing, 4), "impact": (impact, 3)}
 
