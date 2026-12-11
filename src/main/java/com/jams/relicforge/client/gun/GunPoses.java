@@ -196,6 +196,8 @@ public final class GunPoses {
             seat = (float) Math.exp(-d * d);
             if (r > 0.8f && r < 0.95f) rack = (float) Math.sin((r - 0.8f) / 0.15f * Math.PI);
         }
+        // how far up the sight really is once reloads have taken it off the eye (SightOverlay keeps the dot to it)
+        aimShown = g.hands == Hands.HIP ? 0 : a * (1 - Math.min(1, tilt * 3));
         // sway (Insurgency-style drift, GunRules.sway): the whole gun turned about the eye. Shots go where it points, so
         // its turn on screen is matched to the world's field of view (the hand is drawn at 70).
         double[] sw = GunClient.sway(pt);
@@ -211,6 +213,21 @@ public final class GunPoses {
         ps.mulPose(Axis.XP.rotationDegrees(7 * kick * (float) weight + 12 * tilt - 4 * seat));
         ps.mulPose(Axis.ZP.rotationDegrees(-side * 22 * tilt + side * 12 * twist + side * 8 * rack));
         ps.mulPose(Axis.YP.rotationDegrees(side * 6 * twist));
+    }
+
+    /** The sight's aim as drawn this frame (aim less any reload pose), for overlays that must sit on the sight. */
+    static float aimShown;
+
+    /**
+     * Vanilla's hand lag (ItemInHandRenderer turns the held item by a tenth of how far the view has run ahead of the
+     * player's bob angles), as the screen offset of the sight's middle in GUI pixels for a screen {@code h} high, so an
+     * overlay on the sight moves with the gun while the mouse turns (Jams's clip: the dot stayed put).
+     */
+    static double[] handLag(LocalPlayer player, float pt, int h) {
+        float tx = (player.getViewXRot(pt) - Mth.lerp(pt, player.xBobO, player.xBob)) * 0.1f;
+        float ty = (player.getViewYRot(pt) - Mth.lerp(pt, player.yBobO, player.yBob)) * 0.1f;
+        double f = (h / 2.0) / Math.tan(Math.toRadians(35));
+        return new double[]{-f * Math.tan(Math.toRadians(ty)), -f * Math.tan(Math.toRadians(tx))};
     }
 
     /** How far a singly loaded gun is rolled over for loading, eased each frame so rounds run on without a bob. */

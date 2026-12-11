@@ -142,6 +142,8 @@ final class GunShapes {
             float fade = t < b.hold ? 1 : 1 - (t - b.hold) / Math.max(1e-3f, b.life - b.hold);
             float k = 1 + (b.grow - 1) * (t / b.life);
             Vec3 at = b.at.add(b.drift.scale(t));
+            // down a scope the shooter's own flash a step ahead of the eye would fill the lens: left to the main view
+            if (ScopeView.drawing && at.distanceToSqr(cam) < 9) continue;
             draw(vc, m, cam, at, b.f, b.x0 * k, b.y0 * k, b.z0 * k, b.x1 * k, b.y1 * k, b.z1 * k, b.rgb, b.alpha * fade);
         }
         for (Iterator<Streak> it = STREAKS.iterator(); it.hasNext(); ) {

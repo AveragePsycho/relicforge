@@ -42,16 +42,17 @@ public final class SightOverlay {
         // the gun drifts (sway) and shots go where it points, so the picture drifts with it across a still world
         double[] sw = GunClient.sway(pt);
         double f = (h / 2.0) / Math.tan(Math.toRadians(Math.max(5, GunClient.fov()) / 2));
-        int dx = (int) Math.round(f * Math.tan(Math.toRadians(sw[0])));
-        int dy = (int) Math.round(f * Math.tan(Math.toRadians(sw[1])));
+        double[] lag = GunPoses.handLag(mc.player, pt, h);
+        int dx = (int) Math.round(f * Math.tan(Math.toRadians(sw[0])) + lag[0]);
+        int dy = (int) Math.round(f * Math.tan(Math.toRadians(sw[1])) + lag[1]);
         if (m.scoped() && m.hands != Hands.HIP) {
             boolean pip = ScopeView.pip();
             // without a second pass (shader packs) the whole view is the scope's, turned with the sway (ScopeView), so
             // the eyepiece sits still in the middle and the dark round it hides the gun
-            if (pip ? GunClient.aim(pt) > 0.9f : GunPoses.looksThrough(m, pt))
-                eyepiece(g, w, h, pip ? dx : 0, pip ? dy : 0, GunClient.aim(pt), ScopeView.magnification(), pip);
+            if (pip ? GunPoses.aimShown > 0.9f : GunPoses.looksThrough(m, pt))
+                eyepiece(g, w, h, pip ? dx : 0, pip ? dy : 0, pip ? GunPoses.aimShown : GunClient.aim(pt), ScopeView.magnification(), pip);
         }
-        else if (m.optic.equals("reflex") && m.hands != Hands.HIP && GunClient.aim(pt) > 0.8f) dot(g, w, h, dx, dy, GunClient.aim(pt));
+        else if (m.optic.equals("reflex") && m.hands != Hands.HIP && GunPoses.aimShown > 0.8f) dot(g, w, h, dx, dy, GunPoses.aimShown);
     }
 
     /** A red dot's dot: a small round red point, a hot centre and a faint halo, fading in as the gun comes up. */

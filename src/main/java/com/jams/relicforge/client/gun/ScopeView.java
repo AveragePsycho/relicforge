@@ -100,6 +100,7 @@ public final class ScopeView {
         RenderTarget main = mc.getMainRenderTarget();
         mag = magnification();
         f.set(mc, target);
+        refreshTerrain(mc);
         drawing = true;
         mc.gameRenderer.setRenderHand(false);
         try {
@@ -110,8 +111,48 @@ public final class ScopeView {
             mc.gameRenderer.setRenderHand(true);
             drawing = false;
             f.set(mc, main);
+            refreshTerrain(mc); // and again for the main pass, which comes straight after with the wide view
             main.bindWrite(true);
             RenderSystem.viewport(0, 0, main.width, main.height);
+        }
+    }
+
+    private static Field frustumFlag;
+    private static java.lang.reflect.Method sodiumInstance, sodiumUpdate;
+    private static boolean sodiumLooked;
+
+    /**
+     * The terrain's visible list is kept from one draw to the next and only rebuilt when the camera moves or turns, not
+     * when the field of view changes, so each pass would draw with the other's list (Jams's clip: wedges of missing
+     * terrain and water in the scope). Ask for a rebuild before each pass: vanilla's frustum flag (found by type, the
+     * only AtomicBoolean on LevelRenderer), and Embeddium/Sodium's terrain update where it's present.
+     */
+    private static void refreshTerrain(Minecraft mc) {
+        try {
+            if (frustumFlag == null) {
+                for (Field f : net.minecraft.client.renderer.LevelRenderer.class.getDeclaredFields())
+                    if (f.getType() == java.util.concurrent.atomic.AtomicBoolean.class) {
+                        f.setAccessible(true);
+                        frustumFlag = f;
+                        break;
+                    }
+            }
+            if (frustumFlag != null) ((java.util.concurrent.atomic.AtomicBoolean) frustumFlag.get(mc.levelRenderer)).set(true);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (!sodiumLooked) {
+                sodiumLooked = true;
+                Class<?> c = Class.forName("me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer");
+                sodiumInstance = c.getMethod("instanceNullable");
+                sodiumUpdate = c.getMethod("scheduleTerrainUpdate");
+            }
+            if (sodiumInstance != null) {
+                Object r = sodiumInstance.invoke(null);
+                if (r != null) sodiumUpdate.invoke(r);
+            }
+        } catch (Throwable ignored) {
+            sodiumInstance = null;
         }
     }
 
