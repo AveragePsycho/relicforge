@@ -284,7 +284,7 @@ public final class GunModels {
                     eye = new double[]{sight.min[0] + 0.3, sight.max[1] - 0.15, 8};
                     post = new double[]{sight.max[0] - 0.25, sight.max[1], 8};
                 }
-                case "reflex" -> eye = new double[]{cx, sight.min[1] + 2.4, 8}; // the middle of the mini reflex's window
+                case "reflex" -> eye = new double[]{cx, sight.min[1] + 1.2, 8}; // the middle of the mini reflex's window (2.4 gun units = 1.2 model px)
                 default -> eye = new double[]{cx, sight.min[1] + 1.0, 8}; // a scope's tube
             }
         } else {
