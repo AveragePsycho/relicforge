@@ -274,6 +274,7 @@ public final class GunClient {
 
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        calmBob(event.phase == TickEvent.Phase.START, event.renderTickTime);
         if (event.phase != TickEvent.Phase.START) return;
         long t = System.nanoTime();
         float dt = kickLast == 0 ? 0 : Math.min(0.1f, (t - kickLast) / 1e9f);
@@ -291,6 +292,34 @@ public final class GunClient {
         player.setYRot(player.getYRot() + y);
         player.xRotO = player.getXRot();
         player.yRotO = player.getYRot();
+    }
+
+    /** The player's step bob as the tick left it, put back after the frame so the game's own easing is untouched. */
+    private static float bobKept, oBobKept;
+    private static boolean bobCalmed;
+
+    /**
+     * Vanilla's walking view bob, cut down while a gun is held (Jams 2026-12-10: it, not the gun's sway, was the walking
+     * wobble): to a third at the hip and none at all aimed, for this frame only (both the view and the hand read it).
+     */
+    private static void calmBob(boolean start, float pt) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (!start) {
+            if (bobCalmed) {
+                player.bob = bobKept;
+                player.oBob = oBobKept;
+                bobCalmed = false;
+            }
+            return;
+        }
+        if (held() == null) return;
+        float k = 0.35f * (1 - aim(pt));
+        bobKept = player.bob;
+        oBobKept = player.oBob;
+        player.bob *= k;
+        player.oBob *= k;
+        bobCalmed = true;
     }
 
     // --- sway ---------------------------------------------------------------------------------------------

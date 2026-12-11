@@ -269,10 +269,11 @@ public final class GunModels {
                     post = barrelPost;
                 }
                 case "bead" -> {
-                    eye = new double[]{sight.min[0] + 0.15, sight.min[1] + 0.2, 8};
-                    post = new double[]{sight.max[0] - 0.12, sight.max[1], 8};
+                    // along the rib: the rear bead's top to the front bead's (Jams 2026-12-10: was looking into the receiver)
+                    eye = new double[]{sight.min[0] + 0.3, sight.max[1] - 0.15, 8};
+                    post = new double[]{sight.max[0] - 0.25, sight.max[1], 8};
                 }
-                case "reflex" -> eye = new double[]{sight.max[0] - 0.3, sight.min[1] + 0.75, 8}; // the lens's middle
+                case "reflex" -> eye = new double[]{sight.max[0] - 0.3, sight.min[1] + 0.72, 8}; // the open window's middle
                 default -> eye = new double[]{cx, sight.min[1] + 1.0, 8}; // a scope's tube
             }
         } else {

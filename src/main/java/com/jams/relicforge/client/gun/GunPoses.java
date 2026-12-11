@@ -167,7 +167,8 @@ public final class GunPoses {
         // sighted (Jams 2026-12-10, second ADS shots): the eye on the rear sight's top edge and far enough behind it that
         // the receiver and stock fall below the view; the gun turned on the eye only enough to put the post on the line
         double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.45 : 0.42;
-        if (g.hands == Hands.ONE) relief += 0.18; // a sidearm is held out at arm's length, not at the cheek
+        if (g.hands == Hands.ONE) relief += 0.18;
+        if (g.optic.equals("bead")) relief += 0.1; // a sidearm is held out at arm's length, not at the cheek
         float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.09, 0.09);
         if (g.hands == Hands.HIP) a *= 0.35; // a heavy frame is never brought to the eye, only raised a little
         Minecraft mc = Minecraft.getInstance();
