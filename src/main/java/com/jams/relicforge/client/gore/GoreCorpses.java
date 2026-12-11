@@ -158,6 +158,14 @@ public final class GoreCorpses {
         e.deathTime = 0;
         e.hurtTime = 0;
         collapse(event.getPoseStack(), c, t, e.getBbWidth(), e.getBbHeight());
+        // Cut across the waist (Jams 2026-12-11): what's left slides down its own length onto its stump, so the upper
+        // half lands where the legs stood instead of hanging in the air where they were.
+        com.jams.relicforge.gore.Limbs l = com.jams.relicforge.gore.Limbs.get(e);
+        if (l != null && l.cut != null && l.cut.axis() == 1 && l.cut.keepPositive() && l.plan() != null && !c.sit) {
+            float drop = (float) (l.cut.at() / Math.max(1, l.plan().height())) * e.getBbHeight();
+            float u = Mth.clamp(t / 4, 0, 1);
+            event.getPoseStack().translate(0, -drop * u, 0);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

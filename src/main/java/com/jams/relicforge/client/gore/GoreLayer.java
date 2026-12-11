@@ -70,7 +70,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
         List<WoundMarks.Mark> marks = new ArrayList<>();
         for (int i = 0; i < plan.size(); i++) {
             int stage = LimbState.stage(state, i);
-            if (stage == LimbState.WHOLE || (stage != LimbState.GONE && !near)) continue;
+            if (stage == LimbState.WHOLE || (stage != LimbState.GONE && !near) || (l.cutAway & (1 << i)) != 0) continue;
             BodyPlan.Limb limb = plan.limb(i);
             ModelPart part = part(m, limb);
             double[][] box = bounds(part);
@@ -122,7 +122,7 @@ public class GoreLayer<T extends LivingEntity, M extends EntityModel<T>> extends
         com.jams.relicforge.core.blight.Anatomy an = ma.anatomy;
         for (int i = 0; i < plan.size(); i++) {
             int stage = LimbState.stage(state, i), p = match[i];
-            if (p < 0 || stage == LimbState.WHOLE || (stage != LimbState.GONE && !near)) continue;
+            if (p < 0 || stage == LimbState.WHOLE || (stage != LimbState.GONE && !near) || (l.cutAway & (1 << i)) != 0) continue;
             double[] mb = an.mainBox(p);
             if (mb == null) continue;
             double[] lo = {mb[0], mb[1], mb[2]}, hi = {mb[3], mb[4], mb[5]};

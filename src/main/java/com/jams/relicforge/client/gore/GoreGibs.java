@@ -61,6 +61,12 @@ public final class GoreGibs {
         int age;
         boolean landed;
 
+        /** A cut-off half (Jams 2026-12-11): its pieces, drawn about {@code centre} (model pixels); null for a single limb. */
+        java.util.List<Piece> pieces;
+        double[] centre;
+        com.jams.relicforge.core.gore.Bisect.Cut cut;
+        long seed;
+
         Gib(ModelPart part, ModelPart extra, ResourceLocation texture, double[][] box, boolean jointAtMax, GoreFluid fluid, Vec3 pos, Vec3 vel, Quaternionf start, Quaternionf spin) {
             this.part = part;
             this.extra = extra;
@@ -77,6 +83,98 @@ public final class GoreGibs {
     }
 
     private static final ArrayDeque<Gib> GIBS = new ArrayDeque<>();
+
+    /**
+     * One piece of a cut-off half: a model part at rest down its chain ({@code rest}, root first), drawn whole, or
+     * {@code carved} as the half of it the cut took ({@code limb}, {@code rot} its turn at rest, for GoreCarve).
+     */
+    record Piece(ModelPart part, java.util.List<net.minecraft.client.model.geom.PartPose> rest, boolean carved, BodyPlan.Limb limb, int index,
+                 double[] rot, com.jams.relicforge.core.gore.Carve.Role role, boolean skinOnly) {}
+
+    /**
+     * Cut in two (Jams 2026-12-11): the half that came away flies off as one piece, thrown along {@code dir}: the limbs
+     * wholly in it whole, the ones the cut went through (the trunk, a split head, forearms) as their cut-off halves.
+     */
+    static void half(LivingEntity e, com.jams.relicforge.gore.Limbs l, com.jams.relicforge.core.gore.Bisect.Cut cut, Vec3 dir) {
+        if (ClientGore.distance(e) > RANGE || l.plan() == null) return;
+        EntityRenderer<? super LivingEntity> r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+        if (!(r instanceof LivingEntityRenderer<?, ?> lr)) return;
+        BodyPlan plan = l.plan();
+        com.jams.relicforge.client.blight.ModelAnatomy ma = com.jams.relicforge.client.blight.ModelAnatomy.of(lr.getModel());
+        boolean humanoid = lr.getModel() instanceof HumanoidModel<?> && plan.id().startsWith("humanoid");
+        int[] match = humanoid || ma == null ? null : GoreBodies.match(ma, plan);
+        if (!humanoid && match == null) return;
+        java.util.List<Piece> pieces = new java.util.ArrayList<>();
+        double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+        for (int i = 0; i < plan.size(); i++) {
+            BodyPlan.Limb limb = plan.limb(i);
+            boolean away = com.jams.relicforge.core.gore.Bisect.away(limb, cut), through = com.jams.relicforge.core.gore.Bisect.straddles(limb, cut);
+            if (!away && !through) continue;
+            // (Its share of the half, for where the half's middle is.)
+            for (int a = 0; a < 3; a++) {
+                double mn = limb.min()[a], mx = limb.max()[a];
+                if (through && a == cut.axis()) {
+                    if (cut.keepPositive()) mx = cut.at();
+                    else mn = cut.at();
+                }
+                lo[a] = Math.min(lo[a], mn);
+                hi[a] = Math.max(hi[a], mx);
+            }
+            com.jams.relicforge.core.gore.Carve.Role role = GoreCarve.role(limb.role());
+            if (humanoid) {
+                HumanoidModel<?> m = (HumanoidModel<?>) lr.getModel();
+                ModelPart part = GoreLayer.part(m, limb);
+                if (part == null) continue;
+                pieces.add(new Piece(part, java.util.List.of(part.getInitialPose()), through, limb, i, null, role, false));
+                if (limb.role() == BodyPlan.Role.HEAD) pieces.add(new Piece(m.hat, java.util.List.of(m.hat.getInitialPose()), through, limb, i, null, role, true));
+            } else {
+                int p = match[i];
+                if (p < 0) continue;
+                java.util.List<net.minecraft.client.model.geom.PartPose> chain = new java.util.ArrayList<>();
+                for (int q = p; q >= 0 && chain.size() < 64; q = ma.anatomy.parts.get(q).parent()) chain.add(0, ma.parts.get(q).getInitialPose());
+                pieces.add(new Piece(ma.parts.get(p), chain, through, limb, i, ma.anatomy.frames[p].rotation(), role, false));
+            }
+        }
+        if (pieces.isEmpty()) return;
+        double[] mid = {(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2};
+        double[] c = com.jams.relicforge.core.gore.AnatomyMatch.planToModel(plan, ma == null ? null : ma.anatomy, mid);
+        Quaternionf start = new Quaternionf().rotationY((float) Math.toRadians(-e.yBodyRot + 180));
+        org.joml.Vector3f off = new org.joml.Vector3f((float) (-c[0] / 16), (float) (1.501 - c[1] / 16), (float) (c[2] / 16));
+        start.transform(off);
+        Vec3 at = e.position().add(off.x, off.y, off.z);
+        while (GIBS.size() >= CAP) GIBS.pollFirst();
+        Vec3 vel = dir.scale(0.12 + RANDOM.nextDouble() * 0.08).add(0, 0.12 + RANDOM.nextDouble() * 0.08, 0);
+        // A lower half topples rather than spins: a slow turn about its own sideways axis.
+        Quaternionf spin = new Quaternionf().rotationXYZ((RANDOM.nextFloat() - 0.5f) * 0.25f, (RANDOM.nextFloat() - 0.5f) * 0.1f, (RANDOM.nextFloat() - 0.5f) * 0.25f);
+        Gib g = new Gib(pieces.get(0).part(), null, lr.getTextureLocation(cast(e)), new double[][]{{0, 0, 0}, {1, 1, 1}}, false, l.fluid(), at, vel, start, spin);
+        g.pieces = pieces;
+        g.centre = c;
+        g.cut = cut;
+        g.seed = e.getId() * 7919L;
+        GIBS.addLast(g);
+    }
+
+    /** A cut-off half drawn at the gib's pose (GoreGibs.render). */
+    private static void drawHalf(Gib g, PoseStack pose, MultiBufferSource buffers, java.util.Set<RenderType> used, int light) {
+        RenderType skinType = RenderType.entityCutoutNoCull(g.texture);
+        used.add(skinType);
+        used.add(RAW);
+        pose.translate(-g.centre[0] / 16, -g.centre[1] / 16, -g.centre[2] / 16);
+        for (Piece p : g.pieces) {
+            pose.pushPose();
+            for (net.minecraft.client.model.geom.PartPose rp : p.rest()) {
+                pose.translate(rp.x / 16, rp.y / 16, rp.z / 16);
+                if (rp.xRot != 0 || rp.yRot != 0 || rp.zRot != 0) pose.mulPose(new Quaternionf().rotationZYX(rp.zRot, rp.yRot, rp.xRot));
+            }
+            if (p.carved()) {
+                GoreCarve.drawHalf(pose, buffers.getBuffer(skinType), null, p.part(), p.rot(), p.limb(), g.cut, p.role(), g.fluid, p.skinOnly(), g.seed + p.index(), light);
+                if (!p.skinOnly()) GoreCarve.drawHalf(pose, null, buffers.getBuffer(RAW), p.part(), p.rot(), p.limb(), g.cut, p.role(), g.fluid, false, g.seed + p.index(), light);
+            } else {
+                draw(p.part(), pose, buffers.getBuffer(skinType), light);
+            }
+            pose.popPose();
+        }
+    }
 
     /** Limb {@code limb} of {@code e} just came off at {@code at}, thrown along {@code dir}. */
     static void spawn(LivingEntity e, BodyPlan.Limb limb, Vec3 at, Vec3 dir, GoreFluid fluid) {
@@ -195,6 +293,11 @@ public final class GoreGibs {
             pose.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
             pose.mulPose(new Quaternionf(g.prevRot).slerp(g.rot, partial));
             pose.scale(-1, -1, 1);
+            if (g.pieces != null) {
+                drawHalf(g, pose, buffers, used, light);
+                pose.popPose();
+                continue;
+            }
             double[] lo = g.box[0], hi = g.box[1];
             pose.translate(-(lo[0] + hi[0]) / 32, -(lo[1] + hi[1]) / 32, -(lo[2] + hi[2]) / 32);
             RenderType skin = RenderType.entityCutoutNoCull(g.texture);

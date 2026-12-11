@@ -94,6 +94,40 @@ public final class ClientGore {
         if (bleeding && fluid.drips() && setting() == GoreSetting.FULL) DRIPPING.put(entityId, level.getGameTime() + DRIP_TICKS);
     }
 
+    /** From the server: cut in two (Jams 2026-12-11). The lost half flies off whole; what stays is drawn cut. */
+    public static void bisect(com.jams.relicforge.network.BisectPacket m) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(m.entityId()) instanceof LivingEntity e)) return;
+        Limbs r = GorePlans.resolve(e);
+        if (r == null || r.plan() == null || m.axis() > 2) return;
+        com.jams.relicforge.core.gore.Bisect.Cut cut = new com.jams.relicforge.core.gore.Bisect.Cut(m.axis(), m.at(), m.keepPositive());
+        r.cut = cut;
+        r.cutAway = com.jams.relicforge.core.gore.Bisect.awayMask(r.plan(), cut);
+        if (setting() == GoreSetting.OFF) return;
+        Vec3 dir = new Vec3(m.dx(), 0, m.dz());
+        GoreGibs.half(e, r, cut, dir);
+        // A great wet tear, and the cut sprays.
+        Vec3 at = e.position().add(0, e.getBbHeight() * 0.5, 0);
+        level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.HONEY_BLOCK_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.5f, false);
+        level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, net.minecraft.sounds.SoundSource.HOSTILE, 1f, 0.6f, false);
+        GoreFluid fluid = r.fluid();
+        if (fluid == GoreFluid.NONE || distance(e) > SPRAY_RANGE) return;
+        int rgb = fluid.rgb();
+        DustParticleOptions dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), 1.6f);
+        int n = (int) Math.round(30 * ClientConfig.vfxDensity() * (setting() == GoreSetting.REDUCED ? 0.35 : 1));
+        for (int i = 0; i < n; i++) {
+            level.addParticle(dust, at.x + (RANDOM.nextDouble() - 0.5) * e.getBbWidth(), at.y + (RANDOM.nextDouble() - 0.5) * 0.4,
+                    at.z + (RANDOM.nextDouble() - 0.5) * e.getBbWidth(), dir.x * 0.2 + (RANDOM.nextDouble() - 0.5) * 0.2, 0.1 + RANDOM.nextDouble() * 0.15,
+                    dir.z * 0.2 + (RANDOM.nextDouble() - 0.5) * 0.2);
+        }
+        if (fluid != GoreFluid.DUST && distance(e) <= GoreStains.RANGE) {
+            for (int i = 0; i < 6; i++) {
+                Vec3 d = dir.add((RANDOM.nextDouble() - 0.5) * 1.2, -0.5 - RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 1.2);
+                GoreStains.throwAt(level, e, at, d, 3, 0.9, rgb, RANDOM.nextLong());
+            }
+        }
+    }
+
     /** From the server: one blow on one limb (impact pass step 2): kept for its carving and its flinch. */
     public static void hit(com.jams.relicforge.network.GoreHitPacket m) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -287,7 +321,10 @@ public final class ClientGore {
         sound(level, at, stage, family, fluid);
         if (stage == LimbState.GONE && (family.severs() || family == WoundFamily.FREEZE)) {
             // Frozen limbs shatter, burnt and dissolved ones are gone: only struck-off ones fly as a piece.
-            if (family != WoundFamily.FREEZE && family != WoundFamily.VOID) GoreGibs.spawn(e, l, at, dir, fluid);
+            // (A limb that went with a cut-off half flies with it, not on its own.)
+            Limbs whole = Limbs.get(e);
+            boolean withHalf = whole != null && (whole.cutAway & (1 << limb)) != 0;
+            if (family != WoundFamily.FREEZE && family != WoundFamily.VOID && !withHalf) GoreGibs.spawn(e, l, at, dir, fluid);
         }
         boolean wet = !(family == WoundFamily.BURN || family == WoundFamily.FREEZE || family == WoundFamily.SHOCK) && fluid != GoreFluid.DUST;
         if (wet && dist <= GoreStains.RANGE) {
