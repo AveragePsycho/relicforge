@@ -44,7 +44,8 @@ final class GunFx {
      */
     static void muzzleFlash(ClientLevel level, Vec3 at, Vec3 dir, int tint, boolean heavy, boolean compact, boolean muffled,
                             boolean hider, boolean self) {
-        float big = (heavy ? 1.4f : compact ? 0.75f : 1f) * (self ? 0.8f : 1f);
+        // Jams 2026-12-10: the heavy frame's flash is right; the rest read thin, so they're brought up toward it
+        float big = heavy ? 1.4f * (self ? 0.8f : 1f) : (compact ? 1.05f : 1.3f) * (self ? 0.92f : 1f);
         int edge = ColorMath.mix(FLASH_EDGE, tint, 0.35f);
         int mid = ColorMath.mix(FLASH_MID, tint, 0.2f);
         if (muffled) {

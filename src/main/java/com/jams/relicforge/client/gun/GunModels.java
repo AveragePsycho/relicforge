@@ -205,7 +205,7 @@ public final class GunModels {
         Bounds all = new Bounds();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
-        Bounds sight = null, bore = null, under = null, barrel = null, feedB = null;
+        Bounds sight = null, bore = null, under = null, barrel = null, feedB = null, rear = new Bounds();
         List<BakedQuad> feedQuads = List.of();
         List<Family.Slot> slots = a.family().slots();
         for (int i = 0; i < slots.size(); i++) {
@@ -234,9 +234,11 @@ public final class GunModels {
                 feedQuads = mine;
                 feedB = own;
             }
+            // the whole gun's size counts the feed even while it's out, so the gun doesn't grow mid-reload (Jams's clip)
+            all.add(own);
             if (held) continue;
             loose.addAll(q);
-            all.add(own);
+            if (slot.equals("stock") || slot.equals("grip")) rear.add(own);
             if (slot.equals("sight")) sight = own;
             // the bore: where a shot or a stream leaves (barrel and muzzle device, or a sprayer's nozzle)
             if (slot.equals("barrel") || slot.equals("muzzle") || slot.equals("nozzle")) {
@@ -277,6 +279,8 @@ public final class GunModels {
             eye = new double[]{hold[0], all.max[1] + 0.3, 8};
             post = barrelPost;
         }
+        // the cheek rides the stock's comb: the eye never sits below the stock's top, or the stock fills the view
+        if (!rear.empty() && !optic.startsWith("scope") && eye[1] < rear.max[1] + 0.5) eye[1] = rear.max[1] + 0.5;
         // the muzzle: the far end of the bore, on its centre line
         double[] muzzle = bore != null && !bore.empty()
                 ? new double[]{bore.max[0], (bore.min[1] + bore.max[1]) / 2, (bore.min[2] + bore.max[2]) / 2}

@@ -311,8 +311,21 @@ public final class GunClient {
         double[] hip = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, false, moving, crouched, heat);
         double[] aim = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, true, moving, crouched, heat);
         float a = aim(pt);
-        return new double[]{hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
+        double[] want = {hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
+        // eased toward, so a step in its size (starting to walk, crouching, a shot's heat) glides instead of jumping
+        long now = System.nanoTime();
+        if (now - swayAt > 250_000_000L) System.arraycopy(want, 0, swaySeen, 0, 2);
+        else if (now != swayAt) {
+            double k = 1 - Math.exp(-(now - swayAt) / 1e9 * 10);
+            swaySeen[0] += (want[0] - swaySeen[0]) * k;
+            swaySeen[1] += (want[1] - swaySeen[1]) * k;
+        }
+        swayAt = now;
+        return swaySeen.clone();
     }
+
+    private static final double[] swaySeen = new double[2];
+    private static long swayAt;
 
     /** The world's field of view this frame, degrees. */
     public static double fov() {

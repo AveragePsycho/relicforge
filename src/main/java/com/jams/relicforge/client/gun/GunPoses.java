@@ -163,7 +163,8 @@ public final class GunPoses {
         // sighted (Jams 2026-12-10, second ADS shots): the eye on the rear sight's top edge and far enough behind it that
         // the receiver and stock fall below the view; the gun turned on the eye only enough to put the post on the line
         double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.45 : 0.42;
-        float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.035, 0.035);
+        if (g.hands == Hands.ONE) relief += 0.18; // a sidearm is held out at arm's length, not at the cheek
+        float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.09, 0.09);
         if (g.hands == Hands.HIP) a *= 0.35; // a heavy frame is never brought to the eye, only raised a little
         Minecraft mc = Minecraft.getInstance();
         long now = mc.level == null ? 0 : mc.level.getGameTime();
@@ -209,6 +210,7 @@ public final class GunPoses {
 
     /** How far a singly loaded gun is rolled over for loading, eased each frame so rounds run on without a bob. */
     private static float singlesEase;
+    private static long lastLoading;
     private static long easedAt;
 
     static boolean singles(ItemStack stack) {
@@ -262,7 +264,13 @@ public final class GunPoses {
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float r = GunModels.reloadProgress(stack, event.getPartialTick());
         boolean singles = singles(stack);
-        if (singles) ease(r >= 0);
+        if (singles) {
+            // between rounds the server starts the next a tick late: hold the hand low through the gap, not a hop
+            long t = System.nanoTime();
+            if (r >= 0) lastLoading = t;
+            else if (t - lastLoading < 300_000_000L) r = 0.999f;
+            ease(r >= 0);
+        }
         PoseStack local = new PoseStack();
         place(local, player, arm, stack, g, event.getPartialTick(), event.getEquipProgress());
         Matrix4f m = local.last().pose();

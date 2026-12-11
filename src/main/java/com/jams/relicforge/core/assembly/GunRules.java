@@ -239,10 +239,11 @@ public final class GunRules {
         if (crouched) a *= 0.6;
         double ph = (seed % 1000) * 0.0137;
         double t = ticks / 20.0 + ph;
-        // sustained fire also quickens the loop, as tired arms shake
-        double q = 1 + 0.6 * Math.max(0, Math.min(1, heat));
-        double yaw = a * (0.7 * Math.sin(t * 0.9 * q) + 0.3 * Math.sin(t * 2.3 * q + 1.0));
-        double pitch = a * 0.75 * (0.7 * Math.sin(t * 1.3 * q + 2.0) + 0.3 * Math.sin(t * 3.1 * q + ph));
+        // sustained fire adds a quicker shake on top (a fixed frequency: scaling the loop's own frequency by heat made the
+        // phase leap whenever heat changed, the jerk Jams saw at high sway)
+        double h = Math.max(0, Math.min(1, heat));
+        double yaw = a * (0.7 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 2.3 + 1.0) + 0.12 * h * Math.sin(t * 6.1 + ph));
+        double pitch = a * 0.75 * (0.7 * Math.sin(t * 1.3 + 2.0) + 0.3 * Math.sin(t * 3.1 + ph) + 0.12 * h * Math.sin(t * 5.3 + 2.4));
         if (moving) pitch += a * 0.08 * Math.sin(t * 9.0); // the step's bob, slight
         return new double[]{yaw, pitch};
     }
