@@ -166,7 +166,7 @@ public final class GunPoses {
         double hz = g.hands == Hands.HIP ? -0.55 : g.hands == Hands.ONE ? -0.62 : -0.55;
         // sighted (Jams 2026-12-10, second ADS shots): the eye on the rear sight's top edge and far enough behind it that
         // the receiver and stock fall below the view; the gun turned on the eye only enough to put the post on the line
-        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.45 : 0.42;
+        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.3 : 0.42; // the dot close in, its tube a ring round the view
         if (g.hands == Hands.ONE) relief += 0.18;
         if (g.optic.equals("bead")) relief += 0.1; // a sidearm is held out at arm's length, not at the cheek
         float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.09, 0.09);

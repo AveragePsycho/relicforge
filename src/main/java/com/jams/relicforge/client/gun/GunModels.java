@@ -86,6 +86,7 @@ public final class GunModels {
     /** ModelEvent.RegisterAdditional: every part and frame model, baked on their own to be put together. */
     public static void register(ModelEvent.RegisterAdditional event) {
         for (String name : LayoutData.MODELS) event.register(model(name));
+        for (String name : LayoutData.BARE) event.register(model(name));
         for (String f : FRAMES) event.register(model(f));
         for (String r : RIG_MODELS) event.register(rigModel(r));
     }
@@ -116,6 +117,7 @@ public final class GunModels {
         Map<ResourceLocation, BakedModel> models = event.getModels();
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
+        for (String name : LayoutData.BARE) keep(models, missing, model(name));
         for (String f : FRAMES) keep(models, missing, model(f));
         for (String r : RIG_MODELS) keep(models, missing, rigModel(r));
         for (ArtifactKind kind : KINDS) {
@@ -208,12 +210,21 @@ public final class GunModels {
         Bounds sight = null, bore = null, under = null, barrel = null, feedB = null, rear = new Bounds();
         List<BakedQuad> feedQuads = List.of();
         List<Family.Slot> slots = a.family().slots();
+        // a fitted sight takes the frame's own sights off (Jams 2026-12-11): the raised rear always, the barrel's front
+        // post unless the irons look down onto it
+        Part sightPart = a.family() == Family.LOCKWORK ? a.part("sight") : null;
+        boolean bareLock = sightPart != null;
+        boolean bareBarrel = sightPart != null && !sightPart.variant().equals("irons");
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
             Part p = a.part(slot);
             if (p == null) continue;
             boolean held = feedOut && slot.equals("feed"); // out of the gun: kept aside for the hand to carry
-            BakedModel m = PARTS.get(model(ComponentItem.model(p)));
+            String name = ComponentItem.model(p);
+            if ((slot.equals("lock") && bareLock) || (slot.equals("barrel") && bareBarrel)) {
+                if (LayoutData.BARE.contains(name + "_bare")) name = name + "_bare";
+            }
+            BakedModel m = PARTS.get(model(name));
             double[] at = anchor(a, slot, p);
             if (m == null || at == null) continue;
             Transformation t = new Transformation(new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f));
@@ -273,7 +284,7 @@ public final class GunModels {
                     eye = new double[]{sight.min[0] + 0.3, sight.max[1] - 0.15, 8};
                     post = new double[]{sight.max[0] - 0.25, sight.max[1], 8};
                 }
-                case "reflex" -> eye = new double[]{sight.max[0] - 0.3, sight.min[1] + 0.72, 8}; // the open window's middle
+                case "reflex" -> eye = new double[]{cx, sight.min[1] + 2.55, 8}; // down the middle of the dot's tube
                 default -> eye = new double[]{cx, sight.min[1] + 1.0, 8}; // a scope's tube
             }
         } else {

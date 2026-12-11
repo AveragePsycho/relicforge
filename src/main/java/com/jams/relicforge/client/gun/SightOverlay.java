@@ -76,12 +76,24 @@ public final class SightOverlay {
         g.fill(cx, cy, cx + 1, cy + 1, 0xFFC02020);
     }
 
-    /** A reflex sight's dot: a hot core and a soft glow, fading in as the gun comes up. */
+    /** A red dot's dot: a small round red point, a hot centre and a faint halo, fading in as the gun comes up. */
     private static void dot(GuiGraphics g, int w, int h, int dx, int dy, float aim) {
         int cx = w / 2 + dx, cy = h / 2 + dy;
         int a = (int) (Mth.clamp((aim - 0.8f) / 0.2f, 0, 1) * 255);
-        g.fill(cx - 2, cy - 2, cx + 3, cy + 3, (a * 50 / 255) << 24 | 0xFF3020);
-        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, (a * 140 / 255) << 24 | 0xFF3020);
-        g.fill(cx, cy, cx + 1, cy + 1, a << 24 | 0xFFD0C0);
+        disc(g, cx, cy, 3.4f, (a * 28 / 255) << 24 | 0xFF2A1A);
+        disc(g, cx, cy, 2.2f, (a * 90 / 255) << 24 | 0xFF2A1A);
+        disc(g, cx, cy, 1.3f, a << 24 | 0xFF3424);
+        g.fill(cx, cy, cx + 1, cy + 1, a << 24 | 0xFFC8B8);
+    }
+
+    /** A filled round spot of radius r (GUI pixels) centred on the pixel at (cx, cy), row by row. */
+    private static void disc(GuiGraphics g, int cx, int cy, float r, int argb) {
+        int n = (int) Math.ceil(r);
+        for (int y = -n; y <= n; y++) {
+            float ry = y;
+            if (ry * ry > r * r) continue;
+            int half = (int) Math.floor(Math.sqrt(r * r - ry * ry));
+            g.fill(cx - half, cy + y, cx + half + 1, cy + y + 1, argb);
+        }
     }
 }
