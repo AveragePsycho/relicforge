@@ -657,6 +657,8 @@ public final class GunModels {
                     // the muzzle out past the hand (Jams 2026-12-10: -90 held every gun barrel-first at the holder)
                     ps.mulPose(Axis.YP.rotationDegrees(90));
                     at(ps, scaleWorn(), hold);
+                    // where this gun's muzzle is in the world, so others' shots leave the barrel that's drawn
+                    GunClient.noteWornMuzzle(ps.last().pose(), muzzle);
                 }
                 case GUI -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(30)).rotateY((float) Math.toRadians(-20)), 0.95);
                 case FIXED -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(0)), 0.9);

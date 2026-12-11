@@ -60,6 +60,7 @@ public final class GunPoses {
         main.yRot = model.head.yRot;
         main.xRot = -Mth.HALF_PI + model.head.xRot - (model.crouching ? 0.4f : 0);
         HELD = null;
+        drawing = entity.getId();
     });
 
     /** Both arms low and forward, the gun at the hip pointing ahead, following the look only a little. */
@@ -74,6 +75,8 @@ public final class GunPoses {
      */
     @org.jetbrains.annotations.Nullable
     private static Quaternionf HELD;
+    /** The entity whose arms were last posed for a gun, so the gun drawn next knows whose it is. */
+    static int drawing = -1;
 
     @org.jetbrains.annotations.Nullable
     static Quaternionf takeHeld() {
@@ -87,6 +90,7 @@ public final class GunPoses {
 
     private static void hold(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm, float mainX, float mainY, float inward,
                              float aimPitch, float aimYaw) {
+        drawing = entity.getId(); // the gun about to be drawn is this one's (GunModel's third-person transform reads it)
         boolean right = arm == HumanoidArm.RIGHT;
         var main = right ? model.rightArm : model.leftArm;
         var off = right ? model.leftArm : model.rightArm;

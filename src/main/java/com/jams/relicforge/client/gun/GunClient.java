@@ -177,7 +177,7 @@ public final class GunClient {
         boolean self = shooter == mc.player;
         long now = level.getGameTime();
         long[] t = LAST.computeIfAbsent(msg.shooter(), k -> new long[3]);
-        Vec3 from = self ? muzzleWorld(msg.from()) : msg.from();
+        Vec3 from = self && mc.options.getCameraType().isFirstPerson() ? muzzleWorld(msg.from()) : wornMuzzle(shooter, msg.from());
         Vec3 look = shooter == null ? new Vec3(0, 0, 1) : shooter.getLookAngle();
         switch (msg.kind()) {
             case ShotFxPacket.SHOT -> {
@@ -347,6 +347,45 @@ public final class GunClient {
      * the world's field of view, laid along the camera's axes. Elsewhere, or before the hand has been drawn, the server's
      * guess.
      */
+    /** The level view matrix's inverse and the camera this frame, to take a drawn point back into the world. */
+    private static final org.joml.Matrix4f VIEW_INV = new org.joml.Matrix4f();
+    private static Vec3 viewCam = Vec3.ZERO;
+    private static final java.util.Map<Integer, Vec3> WORN = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> WORN_AT = new java.util.HashMap<>();
+
+    @SubscribeEvent
+    public static void onLevelStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        VIEW_INV.set(event.getPoseStack().last().pose()).invert();
+        viewCam = event.getCamera().getPosition();
+    }
+
+    /**
+     * A third-person gun's muzzle as drawn (GunModel's transform, model pixels {@code muzzle}), noted for the entity whose
+     * arms were just posed. A gun drawn anywhere else (the inventory's player) lands far from that entity and is ignored.
+     */
+    static void noteWornMuzzle(org.joml.Matrix4f pose, double[] muzzle) {
+        Minecraft mc = Minecraft.getInstance();
+        int id = GunPoses.drawing;
+        if (id < 0 || mc.level == null) return;
+        org.joml.Vector4f v = new org.joml.Vector4f((float) (muzzle[0] / 16 - 0.5), (float) (muzzle[1] / 16 - 0.5), (float) (muzzle[2] / 16 - 0.5), 1);
+        pose.transform(v);
+        VIEW_INV.transform(v);
+        Vec3 w = new Vec3(viewCam.x + v.x, viewCam.y + v.y, viewCam.z + v.z);
+        var e = mc.level.getEntity(id);
+        if (e == null || e.position().distanceToSqr(w) > 9) return;
+        WORN.put(id, w.subtract(e.position()));
+        WORN_AT.put(id, System.nanoTime());
+    }
+
+    /** Where {@code shooter}'s drawn muzzle is now, if it was drawn in the last few frames; else {@code fallback}. */
+    static Vec3 wornMuzzle(net.minecraft.world.entity.Entity shooter, Vec3 fallback) {
+        if (shooter == null) return fallback;
+        Long at = WORN_AT.get(shooter.getId());
+        if (at == null || System.nanoTime() - at > 250_000_000L) return fallback;
+        return shooter.position().add(WORN.get(shooter.getId()));
+    }
+
     static Vec3 muzzleWorld(Vec3 fallback) {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.options.getCameraType().isFirstPerson() || mc.level == null) return fallback;
