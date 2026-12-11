@@ -191,6 +191,7 @@ public final class GunClient {
                 Vec3 aim = msg.ends().isEmpty() ? look : msg.ends().get(0).subtract(from).normalize();
                 boolean hider = (msg.flags() & ShotFxPacket.HIDER) != 0;
                 if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, hider, self);
+                if (self && (msg.flags() & ShotFxPacket.SOUND) != 0) ownReport(mc);
                 for (Vec3 end : msg.ends()) {
                     GunFx.tracer(level, from, end, msg.colour(), heavy, beam);
                     GunFx.impact(level, from, end, msg.colour(), heavy);
@@ -207,10 +208,10 @@ public final class GunClient {
                 }
             }
             case ShotFxPacket.CLICK -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), com.jams.relicforge.registry.ModSounds.gun("dry"), SoundSource.PLAYERS, 0.7f, 1f, false);
+                if (shooter != null) handSound(mc, shooter, "dry", 0.7f, 1f);
             }
             case ShotFxPacket.JAM -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), com.jams.relicforge.registry.ModSounds.gun("jam"), SoundSource.PLAYERS, 0.8f, 1f, false);
+                if (shooter != null) handSound(mc, shooter, "jam", 0.8f, 1f);
                 GunFx.puff(level, from, 2, 0.2f);
             }
             case ShotFxPacket.CRACK -> GunFx.puff(level, from, 7, 0.45f);
@@ -331,6 +332,22 @@ public final class GunClient {
         player.setXRot(pitch);
     }
 
+    /**
+     * The shooter's own report (Jams 2026-12-11: turning or walking while firing swung the shot round the head): played
+     * in the head, not placed in the world, so it sounds the same whichever way you turn or step.
+     */
+    private static void ownReport(Minecraft mc) {
+        var stack = mc.player.getMainHandItem();
+        Profile p = com.jams.relicforge.workshop.Frames.profile(stack);
+        if (p == null) return;
+        String name = com.jams.relicforge.gun.GunService.nearSound(p, stack);
+        float pitch = 1 + (mc.player.getRandom().nextFloat() - 0.5f) * 0.06f;
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                com.jams.relicforge.registry.ModSounds.gun(name).getLocation(), SoundSource.PLAYERS, 1f, pitch,
+                net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                0, 0, 0, true));
+    }
+
     // --- sounds on the hands' beats ------------------------------------------------------------------------
 
     private static final java.util.Map<Integer, Float> BEAT = new java.util.HashMap<>();
@@ -367,8 +384,17 @@ public final class GunClient {
     }
 
     private static void beat(Minecraft mc, Entity who, String name) {
-        mc.level.playLocalSound(who.getX(), who.getY() + 1.2, who.getZ(), com.jams.relicforge.registry.ModSounds.gun(name),
-                SoundSource.PLAYERS, 0.8f, 0.97f + mc.level.random.nextFloat() * 0.06f, false);
+        handSound(mc, who, name, 0.8f, 0.97f + mc.level.random.nextFloat() * 0.06f);
+    }
+
+    /** A sound of the hands on a gun: in the head for your own, placed at the holder for anyone else's. */
+    static void handSound(Minecraft mc, Entity who, String name, float volume, float pitch) {
+        var ev = com.jams.relicforge.registry.ModSounds.gun(name);
+        if (who == mc.player) {
+            mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(ev.getLocation(),
+                    SoundSource.PLAYERS, volume, pitch, net.minecraft.util.RandomSource.create(), false, 0,
+                    net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+        } else mc.level.playLocalSound(who.getX(), who.getY() + 1.2, who.getZ(), ev, SoundSource.PLAYERS, volume, pitch, false);
     }
 
     /** Sounds set to play a moment later: a spent case reaching the ground. */

@@ -236,7 +236,7 @@ public final class GunService {
         }
         if (player.getRandom().nextFloat() < 0.25f && !player.getAbilities().instabuild)
             stack.hurtAndBreak(1, player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
-        fx(player, ShotFxPacket.SHOT, p, ends);
+        fx(player, ShotFxPacket.SHOT, p, muzzle(player), ends, (float) GunRules.kick(p, player.isCrouching()), ShotFxPacket.SOUND);
         sound(level, player, p, stack);
     }
 
@@ -376,7 +376,8 @@ public final class GunService {
      * burst doesn't repeat. Sent to each player by distance: the close report within about 48 blocks, the distant one
      * (a duller crack rolling in) from 24 out to 192, a suppressor's only near. A coil shot is its own synthesised snap.
      */
-    private static void sound(ServerLevel level, ServerPlayer player, Profile p, ItemStack stack) {
+    /** The report a gun makes: coil, heavy, shotgun, compact, marksman or rifle (the sound files' classes). */
+    public static String soundClass(Profile p, ItemStack stack) {
         String cls;
         if (p.is("coil")) cls = "coil";
         else if (p.hands == Hands.HIP) cls = "heavy";
@@ -388,6 +389,20 @@ public final class GunService {
             String barrel = a == null || a.part("barrel") == null ? "" : a.part("barrel").variant();
             cls = lock.equals("bolt") || (lock.equals("semi") && (barrel.equals("long") || barrel.equals("bull"))) ? "marksman" : "rifle";
         }
+        return cls;
+    }
+
+    /** The near report's sound name for a gun. */
+    public static String nearSound(Profile p, ItemStack stack) {
+        return p.is("muffle") ? "shot_suppressed" : "shot_" + soundClass(p, stack);
+    }
+
+    /**
+     * A shot heard by everyone else in range (the shooter hears their own in their head, GunClient): the near report
+     * placed at the gun, and past 24 blocks the distant one fading in.
+     */
+    private static void sound(ServerLevel level, ServerPlayer player, Profile p, ItemStack stack) {
+        String cls = soundClass(p, stack);
         boolean hush = p.is("muffle");
         String near = hush ? "shot_suppressed" : "shot_" + cls;
         String far = hush || cls.equals("coil") ? null : "far_" + cls;
@@ -397,6 +412,7 @@ public final class GunService {
         var nearEv = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(near));
         var farEv = far == null ? null : net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(far));
         for (ServerPlayer to : level.players()) {
+            if (to == player) continue;
             double d = Math.sqrt(to.distanceToSqr(x, y, z));
             if (d < (hush ? 24 : 48))
                 to.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(nearEv, SoundSource.PLAYERS, x, y, z,

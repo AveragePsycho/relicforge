@@ -21,6 +21,8 @@ public record ShotFxPacket(int shooter, int kind, int flags, Vec3 from, List<Vec
     public static final int MUFFLED = 1, HEAVY = 2, CLUSTER = 4, BEAM = 8, COMPACT = 16;
     /** flags: a flash hider on the muzzle (bit 8, above the fuel bits). */
     public static final int HIDER = 256;
+    /** The shot's own report: the shooter plays it on their own client, as a sound in their head (not placed). */
+    public static final int SOUND = 512;
 
     public static void encode(ShotFxPacket p, FriendlyByteBuf buf) {
         buf.writeVarInt(p.shooter);
