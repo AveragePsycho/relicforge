@@ -127,7 +127,7 @@ public enum PartKind {
                 v("clip", NOT_HEAVY, GUN, "capacity", 5, "reload", 40),
                 v("stick", NOT_HEAVY, GUN, "capacity", 30, "reload", 45),
                 v("drum", ANY, GUN, "capacity", 60, "reload", 70),
-                v("tube", NOT_HEAVY, GUN, "capacity", 6, "reload", 60),
+                v("tube", NOT_HEAVY, GUN, "capacity", 6, "reload", 60, "singles", 1),
                 v("belt", HEAVY_ONLY, GUN, "capacity", 100, "reload", 100),
                 v("coil", ANY, GUN, "capacity", 40, "reload", 30, "coil", 1)));
         VARIANTS.put(MUZZLE, List.of(

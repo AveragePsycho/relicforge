@@ -305,8 +305,10 @@ public final class GunClient {
         double t = mc.level.getGameTime() + pt;
         boolean moving = mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.003;
         boolean crouched = mc.player.isCrouching();
-        double[] hip = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, false, moving, crouched);
-        double[] aim = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, true, moving, crouched);
+        double heat = com.jams.relicforge.core.assembly.GunRules.swayHeat(p,
+                com.jams.relicforge.gun.GunService.state(mc.player.getMainHandItem()), mc.level.getGameTime());
+        double[] hip = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, false, moving, crouched, heat);
+        double[] aim = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, true, moving, crouched, heat);
         float a = aim(pt);
         return new double[]{hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
     }

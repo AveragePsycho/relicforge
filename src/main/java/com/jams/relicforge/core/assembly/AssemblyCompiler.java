@@ -81,6 +81,7 @@ public final class AssemblyCompiler {
         p.set("capacity", feed == null ? 0 : feed.num("capacity", 20));
         p.set("reload", feed == null ? 40 : feed.num("reload", 40));
         if (feed != null && feed.num("coil", 0) > 0) p.flags.add("coil");
+        if (feed != null && feed.num("singles", 0) > 0) p.flags.add("singles");
         p.set("recoil", stock == null ? 1 : stock.num("recoil", 1));
         p.set("sway", stock == null ? 1 : stock.num("sway", 1));
         if (stock != null) p.add("handling", stock.num("handling", 0));

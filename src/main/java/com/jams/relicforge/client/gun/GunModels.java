@@ -189,7 +189,7 @@ public final class GunModels {
         long now = level.getGameTime();
         if (!s.reloading(now)) return -1;
         var p = Frames.profile(stack);
-        int total = p == null ? 40 : Math.max(1, p.getInt("reload"));
+        int total = p == null ? 40 : com.jams.relicforge.core.assembly.GunRules.reloadTicks(p);
         return Mth.clamp(1 - (float) (s.reloadAt - (now + pt)) / total, 0, 1);
     }
 

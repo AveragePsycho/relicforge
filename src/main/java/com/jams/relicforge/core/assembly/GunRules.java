@@ -146,9 +146,43 @@ public final class GunRules {
     /** Starts a reload if there's room in the feed; false if full or already reloading. */
     public static boolean startReload(Profile p, GunState s, long now) {
         if (s.reloading(now) || s.rounds >= capacity(p)) return false;
-        s.reloadAt = now + Math.max(1, p.getInt("reload"));
+        s.reloadAt = now + reloadTicks(p);
         s.burst = 0;
         return true;
+    }
+
+    /**
+     * Whether the feed is loaded a round at a time (a tube now; bolt actions and revolvers later, Jams 2026-12-10): each
+     * round is its own short reload, and the trigger or reload key stops it between rounds.
+     */
+    public static boolean singles(Profile p) {
+        return p.is("singles");
+    }
+
+    /** Ticks one reload takes: the whole feed, or for a feed loaded singly, one round of it. */
+    public static int reloadTicks(Profile p) {
+        int whole = Math.max(1, p.getInt("reload"));
+        return singles(p) ? Math.max(6, whole / capacity(p)) : whole;
+    }
+
+    /** A reload stopped partway (Jams 2026-12-10): nothing more goes in, what's already in stays. */
+    public static boolean cancelReload(GunState s, long now) {
+        if (!s.reloading(now)) return false;
+        s.reloadAt = 0;
+        return true;
+    }
+
+    /** One round of a singly loaded feed is in; true if another follows (room left and a round to hand). */
+    public static boolean loadedOne(Profile p, GunState s, String metal, boolean more, long now) {
+        s.rounds = Math.min(capacity(p), s.rounds + 1);
+        if (metal != null && !metal.isEmpty()) s.metal = metal;
+        s.chambered = true;
+        if (more && s.rounds < capacity(p)) {
+            s.reloadAt = now + reloadTicks(p);
+            return true;
+        }
+        s.reloadAt = 0;
+        return false;
     }
 
     /** Whether a reload in hand has just finished (the caller fills the feed, then calls {@link #loaded}). */
@@ -189,17 +223,33 @@ public final class GunRules {
      * shooters out of step.
      */
     public static double[] sway(Profile p, long seed, double ticks, boolean aiming, boolean moving, boolean crouched) {
-        double a = p.get("sway", 1) * (aiming ? 0.45 : 1.6);
+        return sway(p, seed, ticks, aiming, moving, crouched, 0);
+    }
+
+    /**
+     * As above with {@code heat} (0..1, the barrel's heat from sustained fire): Jams 2026-12-10 wanted more drift at rest
+     * and growing the longer a gun is fired, and less of it from walking.
+     */
+    public static double[] sway(Profile p, long seed, double ticks, boolean aiming, boolean moving, boolean crouched, double heat) {
+        double a = p.get("sway", 1) * (aiming ? 0.75 : 1.9);
         if (p.hands == Hands.ONE) a *= 1.3;
-        if (p.hands == Hands.HIP) a *= aiming ? 2.2 : 1.3;
-        if (moving) a *= 2.0;
+        if (p.hands == Hands.HIP) a *= aiming ? 2.0 : 1.2;
+        a *= 1 + 1.6 * Math.max(0, Math.min(1, heat));
+        if (moving) a *= 1.3;
         if (crouched) a *= 0.6;
         double ph = (seed % 1000) * 0.0137;
         double t = ticks / 20.0 + ph;
-        double yaw = a * (0.7 * Math.sin(t * 0.9) + 0.3 * Math.sin(t * 2.3 + 1.0));
-        double pitch = a * 0.75 * (0.7 * Math.sin(t * 1.3 + 2.0) + 0.3 * Math.sin(t * 3.1 + ph));
-        if (moving) pitch += a * 0.25 * Math.sin(t * 9.0); // the step's bob
+        // sustained fire also quickens the loop, as tired arms shake
+        double q = 1 + 0.6 * Math.max(0, Math.min(1, heat));
+        double yaw = a * (0.7 * Math.sin(t * 0.9 * q) + 0.3 * Math.sin(t * 2.3 * q + 1.0));
+        double pitch = a * 0.75 * (0.7 * Math.sin(t * 1.3 * q + 2.0) + 0.3 * Math.sin(t * 3.1 * q + ph));
+        if (moving) pitch += a * 0.08 * Math.sin(t * 9.0); // the step's bob, slight
         return new double[]{yaw, pitch};
+    }
+
+    /** The barrel's heat as sway reads it, 0..1. */
+    public static double swayHeat(Profile p, GunState s, long now) {
+        return Math.max(0, Math.min(1, s.heat(now, p.get("cool", AssemblyCompiler.COOL))));
     }
 
     /**

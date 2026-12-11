@@ -77,7 +77,10 @@ public final class GunService {
         ItemStack stack = player.getMainHandItem();
         switch (msg.op()) {
             case GunInputPacket.TRIGGER -> {
-                if (msg.down() && !h.trigger) h.pressed = true;
+                if (msg.down() && !h.trigger) {
+                    h.pressed = true;
+                    stopSingles(player, stack); // a round at a time: the trigger stops loading to fire what's in
+                }
                 h.trigger = msg.down();
             }
             case GunInputPacket.AIM -> h.aiming = msg.down();
@@ -205,7 +208,7 @@ public final class GunService {
         CastContext ctx = context(player, p);
         Vec3 eye = player.getEyePosition();
         // the barrel's drift (GunRules.sway): the same loop the shooter sees their sights wander on
-        double[] sway = GunRules.sway(p, player.getId(), now, h.aiming, moving, crouched);
+        double[] sway = GunRules.sway(p, player.getId(), now, h.aiming, moving, crouched, GunRules.swayHeat(p, s, now));
         Vec3 look = Vec3.directionFromRotation((float) (player.getXRot() + sway[1]), (float) (player.getYRot() + sway[0]));
         if (p.is("homing")) look = home(ctx, eye, look, range);
         int pierce = Math.max(0, p.getInt("pierce")) + (s.metal.contains("netherite") ? 1 : 0);
@@ -391,13 +394,24 @@ public final class GunService {
         String before = s.encode();
         long now = player.level().getGameTime();
         if (p.family == Family.BELLOWS) {
-            if (s.reloading(now) || s.rounds >= (int) p.get("tank") || !player.getAbilities().instabuild && fuel(player, s) < 0) {
+            if (GunRules.cancelReload(s, now)) {
+                save(stack, s, before);
+                return;
+            }
+            if (s.rounds >= (int) p.get("tank") || !player.getAbilities().instabuild && fuel(player, s) < 0) {
                 fx(player, ShotFxPacket.CLICK, p, List.of());
                 return;
             }
             s.reloadAt = now + 30;
             fx(player, ShotFxPacket.RELOAD, p, List.of());
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.6f, 0.9f);
+            save(stack, s, before);
+            return;
+        }
+        if (s.reloading(now)) {
+            // pressed again mid-reload: stopped, what's in stays in (Jams 2026-12-10)
+            GunRules.cancelReload(s, now);
+            fx(player, ShotFxPacket.LOADED, p, List.of());
             save(stack, s, before);
             return;
         }
@@ -411,8 +425,23 @@ public final class GunService {
         save(stack, s, before);
     }
 
+    /** A feed loaded a round at a time stops between rounds when the trigger is pressed. */
+    private static void stopSingles(ServerPlayer player, ItemStack stack) {
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
+        if (p == null || !GunRules.singles(p)) return;
+        GunState s = state(stack);
+        String before = s.encode();
+        if (!GunRules.cancelReload(s, player.level().getGameTime())) return;
+        fx(player, ShotFxPacket.LOADED, p, List.of());
+        save(stack, s, before);
+    }
+
     /** The reload's end: the feed takes what the pack has, or what Mana pays for on a coil feed. */
     private static void finishReload(ServerPlayer player, ItemStack stack, Profile p, GunState s) {
+        if (GunRules.singles(p)) {
+            finishOne(player, p, s);
+            return;
+        }
         int cap = GunRules.capacity(p);
         int want = cap - s.rounds;
         String metal = s.metal;
@@ -441,6 +470,34 @@ public final class GunService {
         GunRules.loaded(s, s.rounds + got, metal);
         fx(player, ShotFxPacket.LOADED, p, List.of());
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8f, 1.1f);
+    }
+
+    /** One round of a singly loaded feed: taken from the pack, and the next begun while there's room and rounds. */
+    private static void finishOne(ServerPlayer player, Profile p, GunState s) {
+        long now = player.level().getGameTime();
+        String metal = s.metal;
+        boolean got = player.getAbilities().instabuild;
+        if (got && metal.isEmpty()) metal = "iron";
+        if (!got) {
+            int i = shot(player);
+            if (i >= 0) {
+                ItemStack it = player.getInventory().getItem(i);
+                metal = CastShotItem.metal(it);
+                it.shrink(1);
+                got = true;
+            }
+        }
+        if (!got) {
+            GunRules.cancelReload(s, now);
+            s.reloadAt = 0;
+            fx(player, ShotFxPacket.LOADED, p, List.of());
+            return;
+        }
+        boolean more = player.getAbilities().instabuild || shot(player) >= 0;
+        boolean next = GunRules.loadedOne(p, s, metal, more, now);
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7f,
+                1.0f + 0.05f * s.rounds);
+        fx(player, next ? ShotFxPacket.RELOAD : ShotFxPacket.LOADED, p, List.of());
     }
 
     // --- a Bellows piece ------------------------------------------------------------------------------------

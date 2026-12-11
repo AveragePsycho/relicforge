@@ -138,6 +138,50 @@ class GunRulesTest {
     }
 
     @Test
+    void sustainedFireWidensSway() {
+        Profile p = build("auto", "box");
+        double cold = 0, hot = 0;
+        for (int t = 0; t < 2000; t += 7) {
+            cold = Math.max(cold, Math.abs(GunRules.sway(p, 42, t, true, false, false, 0)[0]));
+            hot = Math.max(hot, Math.abs(GunRules.sway(p, 42, t, true, false, false, 1)[0]));
+        }
+        assertTrue(hot > cold * 2, "a hot barrel drifts much more: " + cold + " -> " + hot);
+    }
+
+    @Test
+    void aTubeLoadsARoundAtATimeAndStops() {
+        Profile tube = build("pump", "tube");
+        Profile box = build("semi", "box");
+        assertTrue(GunRules.singles(tube));
+        assertFalse(GunRules.singles(box));
+        assertTrue(GunRules.reloadTicks(tube) < tube.getInt("reload"), "one round, not the whole tube");
+        GunState s = new GunState();
+        s.rounds = 0;
+        assertTrue(GunRules.startReload(tube, s, 0));
+        long at = s.reloadAt;
+        assertTrue(GunRules.loadedOne(tube, s, "iron", true, at), "room left: the next round follows");
+        assertEquals(1, s.rounds);
+        assertTrue(GunRules.cancelReload(s, at + 1), "the trigger stops it between rounds");
+        assertEquals(1, s.rounds, "what's in stays in");
+        assertFalse(s.reloading(at + 2));
+        GunState full = new GunState();
+        full.rounds = GunRules.capacity(tube) - 1;
+        assertFalse(GunRules.loadedOne(tube, full, "iron", true, 5), "full: done");
+        assertFalse(full.reloading(5));
+    }
+
+    @Test
+    void aReloadCanBeCancelled() {
+        Profile p = build("semi", "box");
+        GunState s = new GunState();
+        s.rounds = 3;
+        assertTrue(GunRules.startReload(p, s, 0));
+        assertTrue(GunRules.cancelReload(s, 10));
+        assertEquals(3, s.rounds);
+        assertFalse(GunRules.cancelReload(s, 11), "nothing to cancel");
+    }
+
+    @Test
     void theStateTravelsOnTheStack() {
         GunState s = new GunState();
         s.rounds = 7;

@@ -179,7 +179,11 @@ public final class GunPoses {
         // bumps as the new feed seats, and a rack at the end
         float r = GunModels.reloadProgress(stack, pt);
         float tilt = 0, seat = 0, rack = 0;
-        if (r >= 0) {
+        if (singles(stack)) {
+            // a round at a time: held rolled over for as long as rounds go in, eased in and out (onRenderHand keeps it)
+            a *= 1 - singlesEase;
+            tilt = singlesEase;
+        } else if (r >= 0) {
             a *= 1 - smooth(Math.min(r / 0.1f, (1 - r) / 0.1f));
             tilt = smooth(Math.min(r / 0.15f, (1 - r) / 0.12f));
             float d = (r - GunModels.MAG_IN) / 0.025f;
@@ -201,6 +205,24 @@ public final class GunPoses {
         ps.mulPose(Axis.XP.rotationDegrees(7 * kick * (float) weight + 12 * tilt - 4 * seat));
         ps.mulPose(Axis.ZP.rotationDegrees(-side * 22 * tilt + side * 12 * twist + side * 8 * rack));
         ps.mulPose(Axis.YP.rotationDegrees(side * 6 * twist));
+    }
+
+    /** How far a singly loaded gun is rolled over for loading, eased each frame so rounds run on without a bob. */
+    private static float singlesEase;
+    private static long easedAt;
+
+    static boolean singles(ItemStack stack) {
+        var p = com.jams.relicforge.workshop.Frames.profile(stack);
+        return p != null && com.jams.relicforge.core.assembly.GunRules.singles(p);
+    }
+
+    private static void ease(boolean loading) {
+        long t = System.nanoTime();
+        float dt = easedAt == 0 ? 0 : Math.min(0.1f, (t - easedAt) / 1e9f);
+        easedAt = t;
+        float target = loading ? 1 : 0;
+        singlesEase += (target - singlesEase) * (1 - (float) Math.exp(-dt * 9));
+        if (Math.abs(target - singlesEase) < 0.002f) singlesEase = target;
     }
 
     private static float smooth(float u) {
@@ -238,6 +260,9 @@ public final class GunPoses {
         }
         HumanoidArm arm = player.getMainArm();
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
+        float r = GunModels.reloadProgress(stack, event.getPartialTick());
+        boolean singles = singles(stack);
+        if (singles) ease(r >= 0);
         PoseStack local = new PoseStack();
         place(local, player, arm, stack, g, event.getPartialTick(), event.getEquipProgress());
         Matrix4f m = local.last().pose();
@@ -252,12 +277,18 @@ public final class GunPoses {
         if (player.isInvisible()) return;
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
-        float r = GunModels.reloadProgress(stack, event.getPartialTick());
+        boolean working = singles ? singlesEase > 0.01f : r >= 0;
         Vector3f off = fore;
-        if (r >= 0) off = reloadHand(ps, buffers, light, stack, g, m, fore, r);
+        if (singles && working) off = singlesHand(ps, buffers, light, g, m, fore, r);
+        else if (working) off = reloadHand(ps, buffers, light, stack, g, m, fore, r);
+        // the palm under the handguard, not through it (Jams 2026-12-10 shots): the hand's middle set below the gun's
+        // underside by half the arm's breadth, along the gun's own down
+        Vector3f down = g.firstPerson(m, new double[]{g.fore[0], g.fore[1] - 1, g.fore[2]}).sub(fore);
+        if (down.lengthSquared() > 1e-8f) off = new Vector3f(off).add(down.normalize().mul(0.075f));
         arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
-        if (g.hands != Hands.ONE || r >= 0)
-            arm(ps, buffers, light, player, arm.getOpposite(), off, new Vector3f(-side * 0.05f, -1.0f, 0.1f), side * Mth.HALF_PI);
+        // the off arm comes up from the lower corner on its own side, so it never crosses the receiver
+        if (g.hands != Hands.ONE || working)
+            arm(ps, buffers, light, player, arm.getOpposite(), off, new Vector3f(-side * 0.42f, -0.95f, 0.2f), side * Mth.HALF_PI);
     }
 
     /**
@@ -297,21 +328,29 @@ public final class GunPoses {
             if (lift != null) magazine(ps, buffers, light, stack, g, m, lift);
             return hand;
         }
-        if (g.feedKind.equals("tube")) {
-            // three rounds pushed up into the tube from below, the hand dropping away for each
-            if (r < 0.12f) return new Vector3f(fore).lerp(well, smooth(r / 0.12f));
-            if (r >= 0.82f) return new Vector3f(well).lerp(fore, smooth((r - 0.82f) / 0.13f));
-            float c = (r - 0.12f) / 0.7f * 3;
-            float u = c - (float) Math.floor(c);
-            float down = -0.22f * (float) (Math.cos(u * Math.PI * 2) + 1) / 2;
-            Vector3f hand = new Vector3f(well).add(0, down, 0.02f);
-            if (u > 0.85f || u < 0.5f) shell(ps, buffers, light, hand);
-            return hand;
-        }
         // a belt, hopper or coil: the hand goes to the feed and works it
         float in = smooth(Math.min(r / 0.12f, (1 - r) / 0.12f));
         float jig = 0.02f * (float) Math.sin(r * 40);
         return new Vector3f(fore).lerp(new Vector3f(well).add(0, jig, 0), in);
+    }
+
+    /**
+     * A feed loaded a round at a time: the hand drops below the feed for a round and pushes it up in, once per round, for
+     * as long as rounds go in; it eases in and back out with the gun's roll.
+     */
+    private static Vector3f singlesHand(PoseStack ps, MultiBufferSource buffers, int light, GunModels.GunModel g, Matrix4f m,
+                                        Vector3f fore, float r) {
+        GunModels.Bounds f = g.feed;
+        Vector3f well = f == null
+                ? g.firstPerson(m, new double[]{g.hold[0] + 3, g.hold[1] - 1, g.hold[2]})
+                : g.firstPerson(m, new double[]{Math.min(f.max[0], g.hold[0] + 4), f.min[1], (f.min[2] + f.max[2]) / 2});
+        Vector3f hand = new Vector3f(well);
+        if (r >= 0) {
+            float down = -0.2f * (float) (Math.cos(r * Math.PI * 2) + 1) / 2;
+            hand.add(0, down, 0.02f);
+            if (r < 0.55f) shell(ps, buffers, light, hand);
+        }
+        return new Vector3f(fore).lerp(hand, smooth(singlesEase));
     }
 
     /** The magazine out of the gun, drawn from its own quads where the gun would have it, moved by {@code lift}. */
