@@ -97,6 +97,21 @@ public final class ModSounds {
     }
 
     /** A workshop sound by name ({@code forge.<name>} in sounds.json). */
+    /** The guns' own sounds (tools/gen_gun_sounds.py): {@code relicforge:gun.<name>}, every one sounds.json declares. */
+    public static final Map<String, RegistryObject<SoundEvent>> GUN = new LinkedHashMap<>();
+
+    static {
+        for (String n : com.jams.relicforge.entity.MobVoice.declared("gun.")) {
+            GUN.put(n.substring("gun.".length()), SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(n))));
+        }
+    }
+
+    /** A gun sound by name (shot_rifle, mag_in, ...). */
+    public static SoundEvent gun(String name) {
+        RegistryObject<SoundEvent> r = GUN.get(name);
+        return r != null && r.isPresent() ? r.get() : SoundEvent.createVariableRangeEvent(RelicForge.id("gun." + name));
+    }
+
     public static SoundEvent forge(String name) {
         RegistryObject<SoundEvent> r = FORGE.get(name);
         return r != null && r.isPresent() ? r.get() : SoundEvent.createVariableRangeEvent(RelicForge.id("forge." + name));

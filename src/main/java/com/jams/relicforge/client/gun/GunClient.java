@@ -94,6 +94,8 @@ public final class GunClient {
             LAST.clear();
             return;
         }
+        reloadBeats(mc);
+        later(mc);
         boolean gun = held() != null && mc.screen == null;
         boolean atk = gun && mc.options.keyAttack.isDown();
         boolean use = gun && mc.options.keyUse.isDown();
@@ -164,6 +166,8 @@ public final class GunClient {
         Profile p = held();
         if (p == null || !aiming) return;
         double zoom = Math.max(1.15, p.get("zoom", 1));
+        // a picture-in-picture scope magnifies only its own picture: the world round it barely closes in
+        if (zoom > 1.5 && ScopeView.pip()) zoom = 1.15;
         event.setNewFovModifier((float) (event.getNewFovModifier() / zoom));
     }
 
@@ -177,7 +181,7 @@ public final class GunClient {
         boolean self = shooter == mc.player;
         long now = level.getGameTime();
         long[] t = LAST.computeIfAbsent(msg.shooter(), k -> new long[3]);
-        Vec3 from = self ? muzzleWorld(msg.from()) : msg.from();
+        Vec3 from = self && mc.options.getCameraType().isFirstPerson() ? muzzleWorld(msg.from()) : wornMuzzle(shooter, msg.from());
         Vec3 look = shooter == null ? new Vec3(0, 0, 1) : shooter.getLookAngle();
         switch (msg.kind()) {
             case ShotFxPacket.SHOT -> {
@@ -185,7 +189,9 @@ public final class GunClient {
                 boolean muffled = (msg.flags() & ShotFxPacket.MUFFLED) != 0, compact = (msg.flags() & ShotFxPacket.COMPACT) != 0;
                 if (!beam) t[0] = now;
                 Vec3 aim = msg.ends().isEmpty() ? look : msg.ends().get(0).subtract(from).normalize();
-                if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, self);
+                boolean hider = (msg.flags() & ShotFxPacket.HIDER) != 0;
+                if (!beam) GunFx.muzzleFlash(level, from, aim, msg.colour(), heavy, compact, muffled, hider, self);
+                if (self && (msg.flags() & ShotFxPacket.SOUND) != 0) ownReport(mc);
                 for (Vec3 end : msg.ends()) {
                     GunFx.tracer(level, from, end, msg.colour(), heavy, beam);
                     GunFx.impact(level, from, end, msg.colour(), heavy);
@@ -202,10 +208,10 @@ public final class GunClient {
                 }
             }
             case ShotFxPacket.CLICK -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.5f, 1.6f, false);
+                if (shooter != null) handSound(mc, shooter, "dry", 0.7f, 1f);
             }
             case ShotFxPacket.JAM -> {
-                if (shooter != null) level.playLocalSound(shooter.getX(), shooter.getEyeY(), shooter.getZ(), SoundEvents.CHAIN_HIT, SoundSource.PLAYERS, 0.6f, 0.6f, false);
+                if (shooter != null) handSound(mc, shooter, "jam", 0.8f, 1f);
                 GunFx.puff(level, from, 2, 0.2f);
             }
             case ShotFxPacket.CRACK -> GunFx.puff(level, from, 7, 0.45f);
@@ -273,23 +279,173 @@ public final class GunClient {
 
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        calmBob(event.phase == TickEvent.Phase.START, event.renderTickTime);
         if (event.phase != TickEvent.Phase.START) return;
         long t = System.nanoTime();
         float dt = kickLast == 0 ? 0 : Math.min(0.1f, (t - kickLast) / 1e9f);
         kickLast = t;
         var player = Minecraft.getInstance().player;
-        if (player == null || (Math.abs(kickPitch) < 1e-3f && Math.abs(kickYaw) < 1e-3f)) {
+        if (player == null) {
             kickPitch = kickYaw = 0;
+            turnSeen = false;
             return;
         }
-        float f = 1 - (float) Math.exp(-dt * 30);
-        float p = kickPitch * f, y = kickYaw * f;
-        kickPitch -= p;
-        kickYaw -= y;
-        player.setXRot(Mth.clamp(player.getXRot() - p, -90, 90));
-        player.setYRot(player.getYRot() + y);
-        player.xRotO = player.getXRot();
-        player.yRotO = player.getYRot();
+        slowTurn(player, event.renderTickTime);
+        if (Math.abs(kickPitch) < 1e-3f && Math.abs(kickYaw) < 1e-3f) kickPitch = kickYaw = 0;
+        else {
+            float f = 1 - (float) Math.exp(-dt * 30);
+            float p = kickPitch * f, y = kickYaw * f;
+            kickPitch -= p;
+            kickYaw -= y;
+            player.setXRot(Mth.clamp(player.getXRot() - p, -90, 90));
+            player.setYRot(player.getYRot() + y);
+            player.xRotO = player.getXRot();
+            player.yRotO = player.getYRot();
+        }
+        turnYaw = player.getYRot();
+        turnPitch = player.getXRot();
+        turnSeen = true;
+    }
+
+    private static float turnYaw, turnPitch;
+    private static boolean turnSeen;
+
+    /**
+     * ADS sensitivity (Jams 2026-12-11): while aimed, the mouse's turn since the last frame is scaled down, by more the
+     * stronger the sight (sights and dots to 0.75, a scope about 1.1 / its power: 2x 0.55, 4x 0.28, 8x 0.14), eased in
+     * with the aim. Done on the player's turn after the fact (vanilla has no hook for it), so a large jump (a teleport,
+     * a mount) is left alone; the previous-frame angles move with it so nothing jumps between frames.
+     */
+    private static void slowTurn(net.minecraft.client.player.LocalPlayer player, float pt) {
+        Profile p = held();
+        float a = p == null ? 0 : aim(pt);
+        if (!turnSeen || a <= 0.01f || Minecraft.getInstance().screen != null) return;
+        double zoom = Math.max(1, p.get("zoom", 1));
+        double target = zoom > 1.5 ? Math.min(0.75, 1.1 / zoom) : 0.75;
+        float k = (float) (1 - a * (1 - target));
+        float dy = Mth.wrapDegrees(player.getYRot() - turnYaw), dp = player.getXRot() - turnPitch;
+        if (Math.abs(dy) > 45 || Math.abs(dp) > 45) return;
+        float yaw = turnYaw + dy * k, pitch = Mth.clamp(turnPitch + dp * k, -90, 90);
+        player.yRotO += yaw - player.getYRot();
+        player.xRotO += pitch - player.getXRot();
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+    }
+
+    /**
+     * The shooter's own report (Jams 2026-12-11: turning or walking while firing swung the shot round the head): played
+     * in the head, not placed in the world, so it sounds the same whichever way you turn or step.
+     */
+    private static void ownReport(Minecraft mc) {
+        var stack = mc.player.getMainHandItem();
+        Profile p = com.jams.relicforge.workshop.Frames.profile(stack);
+        if (p == null) return;
+        String name = com.jams.relicforge.gun.GunService.nearSound(p, stack);
+        float pitch = 1 + (mc.player.getRandom().nextFloat() - 0.5f) * 0.06f;
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+                com.jams.relicforge.registry.ModSounds.gun(name).getLocation(), SoundSource.PLAYERS, 1f, pitch,
+                net.minecraft.util.RandomSource.create(), false, 0, net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE,
+                0, 0, 0, true));
+    }
+
+    // --- sounds on the hands' beats ------------------------------------------------------------------------
+
+    private static final java.util.Map<Integer, Float> BEAT = new java.util.HashMap<>();
+
+    /**
+     * The hands' sounds through a reload, for every player near enough to hear, on the beats the animation shows them
+     * (GunModels.MAG_OUT, MAG_IN, the rack): read from the gun on their hand, which carries its reload in its state.
+     */
+    private static void reloadBeats(Minecraft mc) {
+        if (mc.level == null) return;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (var pl : mc.level.players()) {
+            if (pl.distanceToSqr(mc.player) > 40 * 40) continue;
+            ItemStack stack = pl.getMainHandItem();
+            Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
+            if (p == null || p.family != com.jams.relicforge.core.assembly.Family.LOCKWORK
+                    || com.jams.relicforge.core.assembly.GunRules.singles(p)) continue;
+            float r = GunModels.reloadProgress(stack, 0);
+            if (r < 0) continue;
+            seen.add(pl.getId());
+            float was = BEAT.getOrDefault(pl.getId(), -1f);
+            if (was > r) was = -1;
+            BEAT.put(pl.getId(), r);
+            float out = GunModels.MAG_OUT, in = GunModels.MAG_IN;
+            if (crossed(was, r, out)) beat(mc, pl, "mag_out");
+            if (crossed(was, r, in)) beat(mc, pl, "mag_in");
+            if (crossed(was, r, 0.84f)) beat(mc, pl, "rack");
+        }
+        BEAT.keySet().retainAll(seen);
+    }
+
+    private static boolean crossed(float was, float now, float at) {
+        return was < at && now >= at;
+    }
+
+    private static void beat(Minecraft mc, Entity who, String name) {
+        handSound(mc, who, name, 0.8f, 0.97f + mc.level.random.nextFloat() * 0.06f);
+    }
+
+    /** A sound of the hands on a gun: in the head for your own, placed at the holder for anyone else's. */
+    static void handSound(Minecraft mc, Entity who, String name, float volume, float pitch) {
+        var ev = com.jams.relicforge.registry.ModSounds.gun(name);
+        if (who == mc.player) {
+            mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(ev.getLocation(),
+                    SoundSource.PLAYERS, volume, pitch, net.minecraft.util.RandomSource.create(), false, 0,
+                    net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+        } else mc.level.playLocalSound(who.getX(), who.getY() + 1.2, who.getZ(), ev, SoundSource.PLAYERS, volume, pitch, false);
+    }
+
+    /** Sounds set to play a moment later: a spent case reaching the ground. */
+    private record Later(long at, Vec3 pos, String name, float volume) {}
+
+    private static final java.util.List<Later> LATER = new java.util.ArrayList<>();
+
+    static void soundLater(Vec3 pos, String name, float volume, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || LATER.size() > 64) return;
+        LATER.add(new Later(mc.level.getGameTime() + ticks, pos, name, volume));
+    }
+
+    private static void later(Minecraft mc) {
+        if (mc.level == null || LATER.isEmpty()) return;
+        long now = mc.level.getGameTime();
+        for (var it = LATER.iterator(); it.hasNext(); ) {
+            Later l = it.next();
+            if (l.at > now) continue;
+            it.remove();
+            mc.level.playLocalSound(l.pos.x, l.pos.y, l.pos.z, com.jams.relicforge.registry.ModSounds.gun(l.name), SoundSource.PLAYERS,
+                    l.volume, 0.95f + mc.level.random.nextFloat() * 0.1f, false);
+        }
+    }
+
+    /** The player's step bob as the tick left it, put back after the frame so the game's own easing is untouched. */
+    private static float bobKept, oBobKept;
+    private static boolean bobCalmed;
+
+    /**
+     * Vanilla's walking view bob, cut down while a gun is held (Jams 2026-12-10: it, not the gun's sway, was the walking
+     * wobble): to a third at the hip and none at all aimed, for this frame only (both the view and the hand read it).
+     */
+    private static void calmBob(boolean start, float pt) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (!start) {
+            if (bobCalmed) {
+                player.bob = bobKept;
+                player.oBob = oBobKept;
+                bobCalmed = false;
+            }
+            return;
+        }
+        if (held() == null) return;
+        float k = 0.35f * (1 - aim(pt));
+        bobKept = player.bob;
+        oBobKept = player.oBob;
+        player.bob *= k;
+        player.oBob *= k;
+        bobCalmed = true;
     }
 
     // --- sway ---------------------------------------------------------------------------------------------
@@ -310,8 +466,21 @@ public final class GunClient {
         double[] hip = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, false, moving, crouched, heat);
         double[] aim = com.jams.relicforge.core.assembly.GunRules.sway(p, mc.player.getId(), t, true, moving, crouched, heat);
         float a = aim(pt);
-        return new double[]{hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
+        double[] want = {hip[0] + (aim[0] - hip[0]) * a, hip[1] + (aim[1] - hip[1]) * a};
+        // eased toward, so a step in its size (starting to walk, crouching, a shot's heat) glides instead of jumping
+        long now = System.nanoTime();
+        if (now - swayAt > 250_000_000L) System.arraycopy(want, 0, swaySeen, 0, 2);
+        else if (now != swayAt) {
+            double k = 1 - Math.exp(-(now - swayAt) / 1e9 * 10);
+            swaySeen[0] += (want[0] - swaySeen[0]) * k;
+            swaySeen[1] += (want[1] - swaySeen[1]) * k;
+        }
+        swayAt = now;
+        return swaySeen.clone();
     }
+
+    private static final double[] swaySeen = new double[2];
+    private static long swayAt;
 
     /** The world's field of view this frame, degrees. */
     public static double fov() {
@@ -325,7 +494,7 @@ public final class GunClient {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onViewFov(net.minecraftforge.client.event.ViewportEvent.ComputeFov event) {
-        if (event.usedConfiguredFov()) worldFov = event.getFOV();
+        if (event.usedConfiguredFov() && !ScopeView.drawing) worldFov = event.getFOV();
     }
 
     /**
@@ -333,6 +502,45 @@ public final class GunClient {
      * the world's field of view, laid along the camera's axes. Elsewhere, or before the hand has been drawn, the server's
      * guess.
      */
+    /** The level view matrix's inverse and the camera this frame, to take a drawn point back into the world. */
+    private static final org.joml.Matrix4f VIEW_INV = new org.joml.Matrix4f();
+    private static Vec3 viewCam = Vec3.ZERO;
+    private static final java.util.Map<Integer, Vec3> WORN = new java.util.HashMap<>();
+    private static final java.util.Map<Integer, Long> WORN_AT = new java.util.HashMap<>();
+
+    @SubscribeEvent
+    public static void onLevelStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY || ScopeView.drawing) return;
+        VIEW_INV.set(event.getPoseStack().last().pose()).invert();
+        viewCam = event.getCamera().getPosition();
+    }
+
+    /**
+     * A third-person gun's muzzle as drawn (GunModel's transform, model pixels {@code muzzle}), noted for the entity whose
+     * arms were just posed. A gun drawn anywhere else (the inventory's player) lands far from that entity and is ignored.
+     */
+    static void noteWornMuzzle(org.joml.Matrix4f pose, double[] muzzle) {
+        Minecraft mc = Minecraft.getInstance();
+        int id = GunPoses.drawing;
+        if (id < 0 || mc.level == null || ScopeView.drawing) return;
+        org.joml.Vector4f v = new org.joml.Vector4f((float) (muzzle[0] / 16 - 0.5), (float) (muzzle[1] / 16 - 0.5), (float) (muzzle[2] / 16 - 0.5), 1);
+        pose.transform(v);
+        VIEW_INV.transform(v);
+        Vec3 w = new Vec3(viewCam.x + v.x, viewCam.y + v.y, viewCam.z + v.z);
+        var e = mc.level.getEntity(id);
+        if (e == null || e.position().distanceToSqr(w) > 9) return;
+        WORN.put(id, w.subtract(e.position()));
+        WORN_AT.put(id, System.nanoTime());
+    }
+
+    /** Where {@code shooter}'s drawn muzzle is now, if it was drawn in the last few frames; else {@code fallback}. */
+    static Vec3 wornMuzzle(net.minecraft.world.entity.Entity shooter, Vec3 fallback) {
+        if (shooter == null) return fallback;
+        Long at = WORN_AT.get(shooter.getId());
+        if (at == null || System.nanoTime() - at > 250_000_000L) return fallback;
+        return shooter.position().add(WORN.get(shooter.getId()));
+    }
+
     static Vec3 muzzleWorld(Vec3 fallback) {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.options.getCameraType().isFirstPerson() || mc.level == null) return fallback;

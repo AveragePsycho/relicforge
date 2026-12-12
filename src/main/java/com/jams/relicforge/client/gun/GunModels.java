@@ -86,6 +86,7 @@ public final class GunModels {
     /** ModelEvent.RegisterAdditional: every part and frame model, baked on their own to be put together. */
     public static void register(ModelEvent.RegisterAdditional event) {
         for (String name : LayoutData.MODELS) event.register(model(name));
+        for (String name : LayoutData.BARE) event.register(model(name));
         for (String f : FRAMES) event.register(model(f));
         for (String r : RIG_MODELS) event.register(rigModel(r));
     }
@@ -116,6 +117,7 @@ public final class GunModels {
         Map<ResourceLocation, BakedModel> models = event.getModels();
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
+        for (String name : LayoutData.BARE) keep(models, missing, model(name));
         for (String f : FRAMES) keep(models, missing, model(f));
         for (String r : RIG_MODELS) keep(models, missing, rigModel(r));
         for (ArtifactKind kind : KINDS) {
@@ -205,15 +207,24 @@ public final class GunModels {
         Bounds all = new Bounds();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
-        Bounds sight = null, bore = null, under = null, barrel = null, feedB = null;
+        Bounds sight = null, bore = null, under = null, barrel = null, feedB = null, rear = new Bounds();
         List<BakedQuad> feedQuads = List.of();
         List<Family.Slot> slots = a.family().slots();
+        // a fitted sight takes the frame's own sights off (Jams 2026-12-11): the raised rear always, the barrel's front
+        // post unless the irons look down onto it
+        Part sightPart = a.family() == Family.LOCKWORK ? a.part("sight") : null;
+        boolean bareLock = sightPart != null;
+        boolean bareBarrel = sightPart != null && !sightPart.variant().equals("irons");
         for (int i = 0; i < slots.size(); i++) {
             String slot = slots.get(i).id();
             Part p = a.part(slot);
             if (p == null) continue;
             boolean held = feedOut && slot.equals("feed"); // out of the gun: kept aside for the hand to carry
-            BakedModel m = PARTS.get(model(ComponentItem.model(p)));
+            String name = ComponentItem.model(p);
+            if ((slot.equals("lock") && bareLock) || (slot.equals("barrel") && bareBarrel)) {
+                if (LayoutData.BARE.contains(name + "_bare")) name = name + "_bare";
+            }
+            BakedModel m = PARTS.get(model(name));
             double[] at = anchor(a, slot, p);
             if (m == null || at == null) continue;
             Transformation t = new Transformation(new Matrix4f().translation((float) at[0] / 16f, (float) at[1] / 16f, (float) at[2] / 16f));
@@ -234,9 +245,11 @@ public final class GunModels {
                 feedQuads = mine;
                 feedB = own;
             }
+            // the whole gun's size counts the feed even while it's out, so the gun doesn't grow mid-reload (Jams's clip)
+            all.add(own);
             if (held) continue;
             loose.addAll(q);
-            all.add(own);
+            if (slot.equals("stock") || slot.equals("grip")) rear.add(own);
             if (slot.equals("sight")) sight = own;
             // the bore: where a shot or a stream leaves (barrel and muzzle device, or a sprayer's nozzle)
             if (slot.equals("barrel") || slot.equals("muzzle") || slot.equals("nozzle")) {
@@ -267,16 +280,19 @@ public final class GunModels {
                     post = barrelPost;
                 }
                 case "bead" -> {
-                    eye = new double[]{sight.min[0] + 0.15, sight.min[1] + 0.2, 8};
-                    post = new double[]{sight.max[0] - 0.12, sight.max[1], 8};
+                    // along the rib: the rear bead's top to the front bead's (Jams 2026-12-10: was looking into the receiver)
+                    eye = new double[]{sight.min[0] + 0.3, sight.max[1] - 0.15, 8};
+                    post = new double[]{sight.max[0] - 0.25, sight.max[1], 8};
                 }
-                case "reflex" -> eye = new double[]{sight.max[0] - 0.3, sight.min[1] + 0.75, 8}; // the lens's middle
+                case "reflex" -> eye = new double[]{cx, sight.min[1] + 1.2, 8}; // the middle of the mini reflex's window (2.4 gun units = 1.2 model px)
                 default -> eye = new double[]{cx, sight.min[1] + 1.0, 8}; // a scope's tube
             }
         } else {
             eye = new double[]{hold[0], all.max[1] + 0.3, 8};
             post = barrelPost;
         }
+        // the cheek rides the stock's comb: the eye never sits below the stock's top, or the stock fills the view
+        if (!rear.empty() && !optic.startsWith("scope") && eye[1] < rear.max[1] + 0.5) eye[1] = rear.max[1] + 0.5;
         // the muzzle: the far end of the bore, on its centre line
         double[] muzzle = bore != null && !bore.empty()
                 ? new double[]{bore.max[0], (bore.min[1] + bore.max[1]) / 2, (bore.min[2] + bore.max[2]) / 2}
@@ -536,7 +552,7 @@ public final class GunModels {
         public Bounds feed;
         public String feedKind = "";
         public boolean magazine;
-        /** The sight's variant: irons, bead, reflex, scope4, scope8, or none. */
+        /** The sight's variant: irons, bead, reflex, scope2, scope4, scope8, or none. */
         public final String optic;
         public final Hands hands;
         public final FrameSize size;
@@ -653,6 +669,8 @@ public final class GunModels {
                     // the muzzle out past the hand (Jams 2026-12-10: -90 held every gun barrel-first at the holder)
                     ps.mulPose(Axis.YP.rotationDegrees(90));
                     at(ps, scaleWorn(), hold);
+                    // where this gun's muzzle is in the world, so others' shots leave the barrel that's drawn
+                    GunClient.noteWornMuzzle(ps.last().pose(), muzzle);
                 }
                 case GUI -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(30)).rotateY((float) Math.toRadians(-20)), 0.95);
                 case FIXED -> fit(ps, new Matrix4f().rotateZ((float) Math.toRadians(0)), 0.9);

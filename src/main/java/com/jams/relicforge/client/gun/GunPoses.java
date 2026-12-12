@@ -60,6 +60,7 @@ public final class GunPoses {
         main.yRot = model.head.yRot;
         main.xRot = -Mth.HALF_PI + model.head.xRot - (model.crouching ? 0.4f : 0);
         HELD = null;
+        drawing = entity.getId();
     });
 
     /** Both arms low and forward, the gun at the hip pointing ahead, following the look only a little. */
@@ -74,6 +75,8 @@ public final class GunPoses {
      */
     @org.jetbrains.annotations.Nullable
     private static Quaternionf HELD;
+    /** The entity whose arms were last posed for a gun, so the gun drawn next knows whose it is. */
+    static int drawing = -1;
 
     @org.jetbrains.annotations.Nullable
     static Quaternionf takeHeld() {
@@ -87,6 +90,7 @@ public final class GunPoses {
 
     private static void hold(HumanoidModel<?> model, LivingEntity entity, HumanoidArm arm, float mainX, float mainY, float inward,
                              float aimPitch, float aimYaw) {
+        drawing = entity.getId(); // the gun about to be drawn is this one's (GunModel's third-person transform reads it)
         boolean right = arm == HumanoidArm.RIGHT;
         var main = right ? model.rightArm : model.leftArm;
         var off = right ? model.leftArm : model.rightArm;
@@ -162,8 +166,10 @@ public final class GunPoses {
         double hz = g.hands == Hands.HIP ? -0.55 : g.hands == Hands.ONE ? -0.62 : -0.55;
         // sighted (Jams 2026-12-10, second ADS shots): the eye on the rear sight's top edge and far enough behind it that
         // the receiver and stock fall below the view; the gun turned on the eye only enough to put the post on the line
-        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.45 : 0.42;
-        float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.035, 0.035);
+        double relief = g.scoped() ? 0.22 : g.optic.equals("reflex") ? 0.24 : 0.42; // the mini reflex close in, its thin frame round the dot
+        if (g.hands == Hands.ONE) relief += 0.18;
+        if (g.optic.equals("bead")) relief += 0.1; // a sidearm is held out at arm's length, not at the cheek
+        float fix = g.post == null ? 0 : (float) Mth.clamp(-Math.atan2(g.post[1] - g.eye[1], g.post[0] - g.eye[0]), -0.09, 0.09);
         if (g.hands == Hands.HIP) a *= 0.35; // a heavy frame is never brought to the eye, only raised a little
         Minecraft mc = Minecraft.getInstance();
         long now = mc.level == null ? 0 : mc.level.getGameTime();
@@ -190,6 +196,8 @@ public final class GunPoses {
             seat = (float) Math.exp(-d * d);
             if (r > 0.8f && r < 0.95f) rack = (float) Math.sin((r - 0.8f) / 0.15f * Math.PI);
         }
+        // how far up the sight really is once reloads have taken it off the eye (SightOverlay keeps the dot to it)
+        aimShown = g.hands == Hands.HIP ? 0 : a * (1 - Math.min(1, tilt * 3));
         // sway (Insurgency-style drift, GunRules.sway): the whole gun turned about the eye. Shots go where it points, so
         // its turn on screen is matched to the world's field of view (the hand is drawn at 70).
         double[] sw = GunClient.sway(pt);
@@ -207,8 +215,24 @@ public final class GunPoses {
         ps.mulPose(Axis.YP.rotationDegrees(side * 6 * twist));
     }
 
+    /** The sight's aim as drawn this frame (aim less any reload pose), for overlays that must sit on the sight. */
+    static float aimShown;
+
+    /**
+     * Vanilla's hand lag (ItemInHandRenderer turns the held item by a tenth of how far the view has run ahead of the
+     * player's bob angles), as the screen offset of the sight's middle in GUI pixels for a screen {@code h} high, so an
+     * overlay on the sight moves with the gun while the mouse turns (Jams's clip: the dot stayed put).
+     */
+    static double[] handLag(LocalPlayer player, float pt, int h) {
+        float tx = (player.getViewXRot(pt) - Mth.lerp(pt, player.xBobO, player.xBob)) * 0.1f;
+        float ty = (player.getViewYRot(pt) - Mth.lerp(pt, player.yBobO, player.yBob)) * 0.1f;
+        double f = (h / 2.0) / Math.tan(Math.toRadians(35));
+        return new double[]{-f * Math.tan(Math.toRadians(ty)), -f * Math.tan(Math.toRadians(tx))};
+    }
+
     /** How far a singly loaded gun is rolled over for loading, eased each frame so rounds run on without a bob. */
     private static float singlesEase;
+    private static long lastLoading;
     private static long easedAt;
 
     static boolean singles(ItemStack stack) {
@@ -232,7 +256,7 @@ public final class GunPoses {
 
     /** Whether the view is down a scope now: a scoped, shoulderable gun brought nearly all the way up. */
     static boolean looksThrough(GunModels.GunModel g, float pt) {
-        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.85f;
+        return g != null && g.scoped() && g.hands != Hands.HIP && GunClient.aim(pt) > 0.85f && !ScopeView.pip();
     }
 
     /** Where the muzzle was drawn last frame, in camera space (x right, y up, -z ahead), or null. */
@@ -262,7 +286,13 @@ public final class GunPoses {
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float r = GunModels.reloadProgress(stack, event.getPartialTick());
         boolean singles = singles(stack);
-        if (singles) ease(r >= 0);
+        if (singles) {
+            // between rounds the server starts the next a tick late: hold the hand low through the gap, not a hop
+            long t = System.nanoTime();
+            if (r >= 0) lastLoading = t;
+            else if (t - lastLoading < 300_000_000L) r = 0.999f;
+            ease(r >= 0);
+        }
         PoseStack local = new PoseStack();
         place(local, player, arm, stack, g, event.getPartialTick(), event.getEquipProgress());
         Matrix4f m = local.last().pose();

@@ -353,347 +353,383 @@
    "predicate": {
     "relicforge:part": 0.059
    },
-   "model": "relicforge:item/assembly/under_foregrip_light"
+   "model": "relicforge:item/assembly/muzzle_hider_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.06
    },
-   "model": "relicforge:item/assembly/under_foregrip_standard"
+   "model": "relicforge:item/assembly/muzzle_hider_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.061
    },
-   "model": "relicforge:item/assembly/under_foregrip_heavy"
+   "model": "relicforge:item/assembly/muzzle_hider_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.062
    },
-   "model": "relicforge:item/assembly/under_handguard_light"
+   "model": "relicforge:item/assembly/under_foregrip_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.063
    },
-   "model": "relicforge:item/assembly/under_handguard_standard"
+   "model": "relicforge:item/assembly/under_foregrip_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.064
    },
-   "model": "relicforge:item/assembly/under_handguard_heavy"
+   "model": "relicforge:item/assembly/under_foregrip_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.065
    },
-   "model": "relicforge:item/assembly/under_bipod_standard"
+   "model": "relicforge:item/assembly/under_handguard_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.066
    },
-   "model": "relicforge:item/assembly/under_bipod_heavy"
+   "model": "relicforge:item/assembly/under_handguard_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.067
    },
-   "model": "relicforge:item/assembly/under_bayonet_light"
+   "model": "relicforge:item/assembly/under_handguard_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.068
    },
-   "model": "relicforge:item/assembly/under_bayonet_standard"
+   "model": "relicforge:item/assembly/under_bipod_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.069
    },
-   "model": "relicforge:item/assembly/under_bayonet_heavy"
+   "model": "relicforge:item/assembly/under_bipod_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.07
    },
-   "model": "relicforge:item/assembly/stock_full_light"
+   "model": "relicforge:item/assembly/under_bayonet_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.071
    },
-   "model": "relicforge:item/assembly/stock_full_standard"
+   "model": "relicforge:item/assembly/under_bayonet_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.072
    },
-   "model": "relicforge:item/assembly/stock_brace_light"
+   "model": "relicforge:item/assembly/under_bayonet_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.073
    },
-   "model": "relicforge:item/assembly/stock_brace_standard"
+   "model": "relicforge:item/assembly/stock_full_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.074
    },
-   "model": "relicforge:item/assembly/stock_brace_heavy"
+   "model": "relicforge:item/assembly/stock_full_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.075
    },
-   "model": "relicforge:item/assembly/stock_folding_light"
+   "model": "relicforge:item/assembly/stock_brace_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.076
    },
-   "model": "relicforge:item/assembly/stock_folding_standard"
+   "model": "relicforge:item/assembly/stock_brace_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.077
    },
-   "model": "relicforge:item/assembly/stock_spade_heavy"
+   "model": "relicforge:item/assembly/stock_brace_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.078
    },
-   "model": "relicforge:item/assembly/grip_plain_light"
+   "model": "relicforge:item/assembly/stock_folding_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.079
    },
-   "model": "relicforge:item/assembly/grip_plain_standard"
+   "model": "relicforge:item/assembly/stock_folding_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.08
    },
-   "model": "relicforge:item/assembly/grip_plain_heavy"
+   "model": "relicforge:item/assembly/stock_spade_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.081
    },
-   "model": "relicforge:item/assembly/grip_wrapped_light"
+   "model": "relicforge:item/assembly/grip_plain_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.082
    },
-   "model": "relicforge:item/assembly/grip_wrapped_standard"
+   "model": "relicforge:item/assembly/grip_plain_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.083
    },
-   "model": "relicforge:item/assembly/grip_wrapped_heavy"
+   "model": "relicforge:item/assembly/grip_plain_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.084
    },
-   "model": "relicforge:item/assembly/sight_irons_light"
+   "model": "relicforge:item/assembly/grip_wrapped_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.085
    },
-   "model": "relicforge:item/assembly/sight_irons_standard"
+   "model": "relicforge:item/assembly/grip_wrapped_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.086
    },
-   "model": "relicforge:item/assembly/sight_irons_heavy"
+   "model": "relicforge:item/assembly/grip_wrapped_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.087
    },
-   "model": "relicforge:item/assembly/sight_bead_light"
+   "model": "relicforge:item/assembly/sight_irons_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.088
    },
-   "model": "relicforge:item/assembly/sight_bead_standard"
+   "model": "relicforge:item/assembly/sight_irons_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.089
    },
-   "model": "relicforge:item/assembly/sight_bead_heavy"
+   "model": "relicforge:item/assembly/sight_irons_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.09
    },
-   "model": "relicforge:item/assembly/sight_reflex_light"
+   "model": "relicforge:item/assembly/sight_bead_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.091
    },
-   "model": "relicforge:item/assembly/sight_reflex_standard"
+   "model": "relicforge:item/assembly/sight_bead_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.092
    },
-   "model": "relicforge:item/assembly/sight_reflex_heavy"
+   "model": "relicforge:item/assembly/sight_bead_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.093
    },
-   "model": "relicforge:item/assembly/sight_scope4_light"
+   "model": "relicforge:item/assembly/sight_reflex_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.094
    },
-   "model": "relicforge:item/assembly/sight_scope4_standard"
+   "model": "relicforge:item/assembly/sight_reflex_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.095
    },
-   "model": "relicforge:item/assembly/sight_scope4_heavy"
+   "model": "relicforge:item/assembly/sight_reflex_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.096
    },
-   "model": "relicforge:item/assembly/sight_scope8_light"
+   "model": "relicforge:item/assembly/sight_scope2_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.097
    },
-   "model": "relicforge:item/assembly/sight_scope8_standard"
+   "model": "relicforge:item/assembly/sight_scope2_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.098
    },
-   "model": "relicforge:item/assembly/sight_scope8_heavy"
+   "model": "relicforge:item/assembly/sight_scope2_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.099
    },
-   "model": "relicforge:item/assembly/tank_standard_standard"
+   "model": "relicforge:item/assembly/sight_scope4_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.1
    },
-   "model": "relicforge:item/assembly/tank_small_standard"
+   "model": "relicforge:item/assembly/sight_scope4_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.101
    },
-   "model": "relicforge:item/assembly/tank_large_standard"
+   "model": "relicforge:item/assembly/sight_scope4_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.102
    },
-   "model": "relicforge:item/assembly/pump_hand_standard"
+   "model": "relicforge:item/assembly/sight_scope8_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.103
    },
-   "model": "relicforge:item/assembly/pump_bellows_standard"
+   "model": "relicforge:item/assembly/sight_scope8_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.104
    },
-   "model": "relicforge:item/assembly/hose_short_standard"
+   "model": "relicforge:item/assembly/sight_scope8_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.105
    },
-   "model": "relicforge:item/assembly/hose_long_standard"
+   "model": "relicforge:item/assembly/tank_standard_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.106
    },
-   "model": "relicforge:item/assembly/nozzle_cone_standard"
+   "model": "relicforge:item/assembly/tank_small_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.107
    },
-   "model": "relicforge:item/assembly/nozzle_jet_standard"
+   "model": "relicforge:item/assembly/tank_large_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.108
    },
-   "model": "relicforge:item/assembly/nozzle_mist_standard"
+   "model": "relicforge:item/assembly/pump_hand_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.109
    },
-   "model": "relicforge:item/assembly/nozzle_glob_standard"
+   "model": "relicforge:item/assembly/pump_bellows_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.11
    },
-   "model": "relicforge:item/assembly/drive_chain_standard"
+   "model": "relicforge:item/assembly/hose_short_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.111
    },
-   "model": "relicforge:item/assembly/drive_piston_standard"
+   "model": "relicforge:item/assembly/hose_long_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.112
    },
-   "model": "relicforge:item/assembly/drive_flywheel_standard"
+   "model": "relicforge:item/assembly/nozzle_cone_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.113
    },
-   "model": "relicforge:item/assembly/drive_arc_coil_standard"
+   "model": "relicforge:item/assembly/nozzle_jet_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.114
    },
-   "model": "relicforge:item/assembly/reservoir_vial_standard"
+   "model": "relicforge:item/assembly/nozzle_mist_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.115
    },
-   "model": "relicforge:item/assembly/reservoir_coil_standard"
+   "model": "relicforge:item/assembly/nozzle_glob_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.116
+   },
+   "model": "relicforge:item/assembly/drive_chain_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.117
+   },
+   "model": "relicforge:item/assembly/drive_piston_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.118
+   },
+   "model": "relicforge:item/assembly/drive_flywheel_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.119
+   },
+   "model": "relicforge:item/assembly/drive_arc_coil_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.12
+   },
+   "model": "relicforge:item/assembly/reservoir_vial_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.121
+   },
+   "model": "relicforge:item/assembly/reservoir_coil_standard"
+  },
+  {
+   "predicate": {
+    "relicforge:part": 0.122
    },
    "model": "relicforge:item/assembly/seat_enchant_standard"
   }

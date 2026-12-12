@@ -236,8 +236,8 @@ public final class GunService {
         }
         if (player.getRandom().nextFloat() < 0.25f && !player.getAbilities().instabuild)
             stack.hurtAndBreak(1, player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
-        fx(player, ShotFxPacket.SHOT, p, ends);
-        sound(level, player, p);
+        fx(player, ShotFxPacket.SHOT, p, muzzle(player), ends, (float) GunRules.kick(p, player.isCrouching()), ShotFxPacket.SOUND);
+        sound(level, player, p, stack);
     }
 
     /** The relic machinery a shot borrows: its elements colour it and name its damage; plain shot is kinetic. */
@@ -371,18 +371,56 @@ public final class GunService {
         return metal.contains("netherite") ? 1.1 : metal.contains("diamond") ? 1.05 : fallback;
     }
 
-    private static void sound(ServerLevel level, ServerPlayer player, Profile p) {
-        boolean muffled = p.is("muffle");
-        boolean heavy = p.hands == Hands.HIP;
-        float pitch = (heavy ? 0.7f : p.hands == Hands.ONE ? 1.35f : 1.0f) + (player.getRandom().nextFloat() - 0.5f) * 0.1f;
-        if (muffled) {
-            level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.DISPENSER_LAUNCH, SoundSource.PLAYERS, 0.4f, pitch * 1.4f);
-            return;
+    /**
+     * The report: Vunsunta's recorded shots per class (tools/import_gun_pack.py, Jams 2026-12-11), several takes each so a
+     * burst doesn't repeat. Sent to each player by distance: the close report within about 48 blocks, the distant one
+     * (a duller crack rolling in) from 24 out to 192, a suppressor's only near. A coil shot is its own synthesised snap.
+     */
+    /** The report a gun makes: coil, heavy, shotgun, compact, marksman or rifle (the sound files' classes). */
+    public static String soundClass(Profile p, ItemStack stack) {
+        String cls;
+        if (p.is("coil")) cls = "coil";
+        else if (p.hands == Hands.HIP) cls = "heavy";
+        else if (p.getInt("pellets") > 1) cls = "shotgun";
+        else if (p.hands == Hands.ONE) cls = "compact";
+        else {
+            var a = Frames.assembly(stack);
+            String lock = a == null || a.part("lock") == null ? "" : a.part("lock").variant();
+            String barrel = a == null || a.part("barrel") == null ? "" : a.part("barrel").variant();
+            cls = lock.equals("bolt") || (lock.equals("semi") && (barrel.equals("long") || barrel.equals("bull"))) ? "marksman" : "rifle";
         }
-        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS,
-                heavy ? 2.2f : 1.6f, pitch);
-        level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.DISPENSER_LAUNCH, SoundSource.PLAYERS, 0.5f, pitch * 1.2f);
-        if (heavy) level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.25f, 1.9f);
+        return cls;
+    }
+
+    /** The near report's sound name for a gun. */
+    public static String nearSound(Profile p, ItemStack stack) {
+        return p.is("muffle") ? "shot_suppressed" : "shot_" + soundClass(p, stack);
+    }
+
+    /**
+     * A shot heard by everyone else in range (the shooter hears their own in their head, GunClient): the near report
+     * placed at the gun, and past 24 blocks the distant one fading in.
+     */
+    private static void sound(ServerLevel level, ServerPlayer player, Profile p, ItemStack stack) {
+        String cls = soundClass(p, stack);
+        boolean hush = p.is("muffle");
+        String near = hush ? "shot_suppressed" : "shot_" + cls;
+        String far = hush || cls.equals("coil") ? null : "far_" + cls;
+        float pitch = 1 + (player.getRandom().nextFloat() - 0.5f) * 0.06f;
+        long seed = player.getRandom().nextLong();
+        double x = player.getX(), y = player.getEyeY(), z = player.getZ();
+        var nearEv = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(near));
+        var farEv = far == null ? null : net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.jams.relicforge.registry.ModSounds.gun(far));
+        for (ServerPlayer to : level.players()) {
+            if (to == player) continue;
+            double d = Math.sqrt(to.distanceToSqr(x, y, z));
+            if (d < (hush ? 24 : 48))
+                to.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(nearEv, SoundSource.PLAYERS, x, y, z,
+                        hush ? 1f : 1.5f, pitch, seed));
+            if (farEv != null && d > 24 && d < 192)
+                to.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(farEv, SoundSource.PLAYERS, x, y, z,
+                        (float) Math.min(1, (d - 24) / 24), pitch, seed));
+        }
     }
 
     // --- the hands' other work ---------------------------------------------------------------------------
@@ -420,8 +458,7 @@ public final class GunService {
             return;
         }
         if (!GunRules.startReload(p, s, now)) return;
-        fx(player, ShotFxPacket.RELOAD, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_START, SoundSource.PLAYERS, 0.8f, 0.9f);
+        fx(player, ShotFxPacket.RELOAD, p, List.of()); // the hands' sounds come on the reload's beats (GunClient.reloadBeats)
         save(stack, s, before);
     }
 
@@ -469,7 +506,6 @@ public final class GunService {
         }
         GunRules.loaded(s, s.rounds + got, metal);
         fx(player, ShotFxPacket.LOADED, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 0.8f, 1.1f);
     }
 
     /** One round of a singly loaded feed: taken from the pack, and the next begun while there's room and rounds. */
@@ -495,8 +531,8 @@ public final class GunService {
         }
         boolean more = player.getAbilities().instabuild || shot(player) >= 0;
         boolean next = GunRules.loadedOne(p, s, metal, more, now);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.7f,
-                1.0f + 0.05f * s.rounds);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("shell_in"),
+                SoundSource.PLAYERS, 0.8f, 0.97f + 0.02f * s.rounds);
         fx(player, next ? ShotFxPacket.RELOAD : ShotFxPacket.LOADED, p, List.of());
     }
 
@@ -757,8 +793,8 @@ public final class GunService {
         String before = s.encode();
         if (!GunRules.select(p, s)) return;
         fx(player, ShotFxPacket.SELECT, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.4f,
-                GunRules.mode(p, s) == FireMode.SEMI ? 1.6f : GunRules.mode(p, s) == FireMode.BURST ? 1.3f : 1.0f);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("select"), SoundSource.PLAYERS, 0.6f,
+                GunRules.mode(p, s) == FireMode.SEMI ? 1.15f : GunRules.mode(p, s) == FireMode.BURST ? 1.0f : 0.9f);
         save(stack, s, before);
     }
 
@@ -769,8 +805,10 @@ public final class GunService {
         String before = s.encode();
         if (!GunRules.rack(p, s, player.level().getGameTime())) return;
         fx(player, ShotFxPacket.RACK, p, List.of());
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.35f, 1.7f);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.6f, 1.2f);
+        var lock = Frames.assembly(stack) == null ? null : Frames.assembly(stack).part("lock");
+        boolean pump = lock != null && lock.variant().equals("pump");
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun(pump ? "pump" : "rack"),
+                SoundSource.PLAYERS, 0.9f, 0.96f + player.getRandom().nextFloat() * 0.08f);
         save(stack, s, before);
     }
 
@@ -778,7 +816,7 @@ public final class GunService {
     private static void crack(ServerPlayer player, ItemStack stack) {
         if (!player.getAbilities().instabuild)
             stack.hurtAndBreak(Math.max(1, stack.getMaxDamage() / 4), player, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 0.5f);
+        player.serverLevel().playSound(null, player.blockPosition(), com.jams.relicforge.registry.ModSounds.gun("jam"), SoundSource.PLAYERS, 0.9f, 0.8f);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.5f, 0.7f);
         fx(player, ShotFxPacket.CRACK, Frames.profile(stack), List.of());
     }
@@ -793,6 +831,7 @@ public final class GunService {
         int flags = extra;
         if (p != null) {
             if (p.is("muffle")) flags |= ShotFxPacket.MUFFLED;
+            if (p.is("hider")) flags |= ShotFxPacket.HIDER;
             if (p.hands == Hands.HIP) flags |= ShotFxPacket.HEAVY;
             if (p.hands == Hands.ONE) flags |= ShotFxPacket.COMPACT;
             if (p.delivery.equals("cluster_shot")) flags |= ShotFxPacket.CLUSTER;

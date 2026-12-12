@@ -64,6 +64,11 @@ public final class ForgedSamples {
     }
 
     private static ItemStack gun(String name, FrameSize size, String lock, String barrel, String feed, String stock, String sight) {
+        return gun(name, size, lock, barrel, feed, stock, sight, null, null);
+    }
+
+    private static ItemStack gun(String name, FrameSize size, String lock, String barrel, String feed, String stock, String sight,
+                                 String muzzle, String under) {
         ItemStack s = forged(ArtifactKind.LOCKWORK, "lockwork_" + size.id());
         Assembly a = Frames.assembly(s);
         if (a == null) return ItemStack.EMPTY;
@@ -75,6 +80,8 @@ public final class ForgedSamples {
         a = with(a, "barrel", part(PartKind.BARREL, barrel, m));
         if (stock != null) a = with(a, "stock", part(PartKind.STOCK, stock, m));
         if (sight != null) a = with(a, "sight", part(PartKind.SIGHT, sight, Mount.STANDARD));
+        if (muzzle != null) a = with(a, "muzzle", part(PartKind.MUZZLE, muzzle, m));
+        if (under != null) a = with(a, "under", part(PartKind.UNDER, under, m));
         Frames.write(s, a);
         var p = Frames.profile(s);
         load(s, p == null ? 0 : com.jams.relicforge.core.assembly.GunRules.capacity(p), "iron");
@@ -144,6 +151,16 @@ public final class ForgedSamples {
         put(out, gun("shotgun", FrameSize.STANDARD, "pump", "wide", "tube", "full", null));
         put(out, gun("marksman", FrameSize.STANDARD, "bolt", "long", "box", "full", "scope4"));
         put(out, gun("heavy", FrameSize.HEAVY, "rotary", "standard", "belt", "spade", null));
+        // red dots and fuller builds (Jams 2026-12-10): every optic, muzzle device and under-mount on something
+        put(out, gun("dot_sidearm", FrameSize.COMPACT, "semi", "short", "grip", null, "reflex", "hush", null));
+        put(out, gun("dot_carbine", FrameSize.STANDARD, "auto", "short", "stick", "folding", "reflex", "brake", "foregrip"));
+        put(out, gun("dot_rifle", FrameSize.STANDARD, "burst", "standard", "box", "full", "reflex", "hider", "handguard"));
+        put(out, gun("prism_rifle", FrameSize.STANDARD, "semi", "standard", "box", "full", "scope2", "hider", "handguard"));
+        put(out, gun("assault_drum", FrameSize.STANDARD, "auto", "standard", "drum", "full", "reflex", "hider", "foregrip"));
+        put(out, gun("dot_shotgun", FrameSize.STANDARD, "pump", "wide", "tube", "full", "reflex", "choke", "handguard"));
+        put(out, gun("bead_marksman", FrameSize.STANDARD, "semi", "long", "box", "brace", "bead", "hider", "bipod"));
+        put(out, gun("long_scope", FrameSize.STANDARD, "bolt", "bull", "clip", "full", "scope8", "hush", "bipod"));
+        put(out, gun("dot_heavy", FrameSize.HEAVY, "auto", "standard", "belt", "spade", "reflex", "brake", "bipod"));
         put(out, sprayer());
         for (String d : List.of("chain", "piston", "flywheel", "arc_coil")) put(out, driven(ArtifactKind.GREATSWORD, d));
         put(out, tool(ArtifactKind.PICKAXE, "minecraft:efficiency", 5, "wide_pick", "widen"));

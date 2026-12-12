@@ -127,11 +127,11 @@ def chamber(m, v):
                  B((-0.5, cy - 1.9, -W - 0.4), (0.1, cy + 1.9, W + 0.4), 'brass')], (0, 0, 0),
                 [(-1.2, cy, W + 0.3), (-1.2, cy + 1.7, 0), (-1.2, cy, -W - 0.3)])
 
-def lock(m, v):
+def lock(m, v, bare=False):
     L, H, W, top, bot, cy = dims(m)
     x0 = -L
     b = [B((-L * 0.45, top, -W * 0.8), (-2.6, top + 0.8, W * 0.8), 'metal'),
-         B((x0 + 1.5, top - 0.2, -0.5), (x0 + 3, top + 1.6, 0.5), 'dark')]  # hammer / rear
+         B((x0 + 1.5, top - 0.2, -0.5), (x0 + 3, top + (0.5 if bare else 1.6), 0.5), 'dark')]  # hammer / rear (low under an optic)
     if v == 'bolt':
         b += [B((-L * 0.6, top - 0.6, W), (-L * 0.6 + 1, top + 0.2, W + 2.2), 'metal'),
               B((-L * 0.6 - 0.3, top - 0.9, W + 2.0), (-L * 0.6 + 1.3, top + 0.5, W + 2.8), 'brass')]
@@ -150,7 +150,7 @@ def lock(m, v):
         b = [B((-4, 1.2, -1), (-1, 2.4, 1), 'brass'), B((-3, 2.4, -0.3), (-2, 3.6, 0.3), 'dark'), B((-4, 3.6, -1.2), (-1, 4.0, 1.2), 'dark')]
     return Part(b, (0, 0, 0))
 
-def barrel(m, v):
+def barrel(m, v, bare=False):
     L, H, W, top, bot, cy = dims(m)
     bl = BARREL_LEN[v]
     r = BARREL_R.get(v, 0.8)
@@ -170,7 +170,7 @@ def barrel(m, v):
         b.append(B((0, -r, -r), (bl, r, r), 'metal'))
         b.append(B((0, -r - 0.3, -r - 0.3), (1.2, r + 0.3, r + 0.3), 'brass'))
         if bl > 10: b.append(B((bl * 0.55, -r - 0.2, -r - 0.2), (bl * 0.55 + 0.8, r + 0.2, r + 0.2), 'brass'))
-        b.append(B((bl - 1.4, r, -0.25), (bl - 0.8, r + 0.9, 0.25), 'dark'))  # front sight post
+        if not bare: b.append(B((bl - 1.4, r, -0.25), (bl - 0.8, r + 0.9, 0.25), 'dark'))  # front sight post
         if bl > 6: b.append(B((2, -r - 0.4, -0.4), (bl - 2, -r, 0.4), 'dark'))  # under rib
         g = [(bl * 0.3, r, 0), (bl * 0.5, 0, r), (bl * 0.7, r, 0)]
     return Part(b, (0, 0, 0), g)
@@ -182,6 +182,12 @@ def muzzle(m, v):
     if v == 'hush':
         return Part([B((0, -1.5, -1.5), (6, 1.5, 1.5), 'dark'), B((0, -1.7, -1.7), (0.8, 1.7, 1.7), 'brass'),
                      B((5.2, -1.7, -1.7), (6, 1.7, 1.7), 'brass')], (0, 0, 0), [(3, 1.5, 0), (3, 0, 1.5)])
+    if v == 'hider':  # a birdcage: a collar, then four prongs with slots between them that split the flash
+        b = [B((0, -1.3, -1.3), (1.4, 1.3, 1.3), 'dark'), B((0.2, -1.45, -1.45), (0.8, 1.45, 1.45), 'brass')]
+        for (y0, y1, z0, z1) in [(0.9, 1.3, -1.3, -0.35), (0.9, 1.3, 0.35, 1.3), (-1.3, -0.9, -1.3, -0.35), (-1.3, -0.9, 0.35, 1.3)]:
+            b.append(B((1.4, y0, z0), (4.4, y1, z1), 'metal'))
+        b.append(B((1.4, -0.9, 0.9), (4.4, 0.9, 1.3), 'metal')); b.append(B((1.4, -0.9, -1.3), (4.4, 0.9, -0.9), 'metal'))
+        return Part(b, (0, 0, 0), [(0.7, 1.3, 0)])
     return Part([B((0, -1.0, -1.0), (2.2, 1.0, 1.0), 'metal'), B((2.2, -1.4, -1.4), (3.0, 1.4, 1.4), 'dark')],
                 (0, 0, 0), [(1.1, 1.0, 0)])  # choke
 
@@ -192,8 +198,10 @@ def under(m, v):
         return Part([B((0, -0.6, -1.5), (10, 2.0, 1.5), 'wood'), B((0, -0.8, -1.6), (0.6, 2.1, 1.6), 'brass'),
                      B((9.4, -0.8, -1.6), (10, 2.1, 1.6), 'brass')], (0, 0, 0))
     if v == 'bipod':
-        return Part([B((-0.6, -0.6, -1), (0.6, 0, 1), 'dark'), B((-0.3, -6, -2.4), (0.3, -0.4, -1.8), 'metal'),
-                     B((-0.3, -6, 1.8), (0.3, -0.4, 2.4), 'metal')], (0, 0, 0))
+        # a clamp under the barrel and two legs folded forward along it, feet at their tips
+        return Part([B((-0.8, -0.7, -1.0), (0.8, 0, 1.0), 'dark'), B((-0.5, -1.2, -1.1), (0.5, -0.7, 1.1), 'brass'),
+                     B((0.2, -1.4, -1.0), (5.2, -0.9, -0.45), 'metal'), B((0.2, -1.4, 0.45), (5.2, -0.9, 1.0), 'metal'),
+                     B((4.6, -1.6, -1.1), (5.6, -0.8, -0.35), 'dark'), B((4.6, -1.6, 0.35), (5.6, -0.8, 1.1), 'dark')], (0, 0, 0))
     return Part([B((-1.5, -0.8, -0.4), (0, 0, 0.4), 'dark'), B((0, -0.6, -0.15), (5, -0.1, 0.15), 'metal'),
                  B((4, -0.5, -0.12), (6, -0.2, 0.12), 'metal')], (0, 0, 0))  # bayonet
 
@@ -256,10 +264,30 @@ def sight(m, v):
                      B((-0.4, 0.8, -1.4), (0.4, 1.8, -0.55), 'dark'), B((-0.4, 0.8, 0.55), (0.4, 1.8, 1.4), 'dark'),
                      B((-0.45, 1.6, -1.45), (0.45, 1.85, -0.55), 'brass'), B((-0.45, 1.6, 0.55), (0.45, 1.85, 1.45), 'brass')], (0, 0, 0))
     if v == 'bead':
-        return Part([B((-0.3, 0, -0.3), (0.3, 0.3, 0.3), 'dark'), B((5.5, 0, -0.25), (6, 0.5, 0.25), 'brass')], (0, 0, 0))
+        # a raised rib with a bead at each end, both tops level, so the eye looks along it clear of the receiver
+        return Part([B((-0.4, 0, -0.5), (6.2, 1.0, 0.5), 'dark'), B((-0.3, 1.0, -0.3), (0.3, 1.3, 0.3), 'brass'),
+                     B((5.6, 1.0, -0.3), (6.1, 1.5, 0.3), 'brass')], (0, 0, 0))
     if v == 'reflex':
-        return Part([B((0, 0, -1.1), (3, 0.4, 1.1), 'dark'), B((2.4, 0.4, -1.1), (3, 2.6, 1.1), 'brass'),
-                     B((2.55, 0.6, -0.8), (2.85, 2.4, 0.8), 'gem')], (0, 0, 0), [(1.5, 0.4, 1.1)])
+        # a mini reflex (Jams 2026-12-11, "thinner, like an MRS"): slim riser, a low body whose side walls step up to a thin
+        # open front frame (two posts and a top bar round a coated lens edge); the dot itself is drawn on screen
+        yb, yt, zi, zo = 1.5, 3.25, 1.0, 1.2
+        return Part([B((0, 0, -0.8), (3.2, 0.35, 0.8), 'dark'), B((1.0, 0.0, 0.8), (1.9, 0.5, 1.1), 'metal'),
+                     B((0.4, 0.35, -0.55), (2.8, 1.1, 0.55), 'dark'),
+                     B((0.1, 1.1, -zo), (2.9, yb, zo), 'dark'),
+                     B((0.1, yb, -zo), (1.1, 1.95, -zi), 'dark'), B((0.1, yb, zi), (1.1, 1.95, zo), 'dark'),
+                     B((1.1, yb, -zo), (2.1, 2.7, -zi), 'dark'), B((1.1, yb, zi), (2.1, 2.7, zo), 'dark'),
+                     B((2.1, yb, -zo), (2.5, yt + 0.25, -zi), 'dark'), B((2.1, yb, zi), (2.5, yt + 0.25, zo), 'dark'),
+                     B((2.1, yt, -zi), (2.5, yt + 0.25, zi), 'dark'),
+                     B((0.5, 1.5, zo), (0.9, 1.75, zo + 0.15), 'metal'), B((0.5, 1.5, -zo - 0.15), (0.9, 1.75, -zo), 'metal'),
+                     B((2.3, yt - 0.06, -zi), (2.4, yt, zi), 'gem'), B((2.3, yb, -zi), (2.4, yb + 0.06, zi), 'gem')],
+                    (0, 0, 0), [(1.6, 0.8, 0.55)])
+    if v == 'scope2':
+        # a low-power prism: a short squared body on its own mount, a wide ocular and a hooded objective
+        return Part([B((0.6, 0, -0.9), (4.4, 0.6, 0.9), 'dark'), B((0.2, 0.6, -1.1), (4.8, 3.2, 1.1), 'dark'),
+                     B((-0.5, 0.9, -1.2), (0.2, 3.1, 1.2), 'brass'), B((4.8, 0.9, -1.2), (5.6, 3.3, 1.2), 'dark'),
+                     B((5.4, 1.2, -0.9), (5.5, 2.9, 0.9), 'gem'), B((1.8, 3.2, -0.5), (3.2, 3.6, 0.5), 'metal'),
+                     B((2.1, 3.6, -0.25), (2.9, 3.75, 0.25), 'gem')], (0, 0, 0),
+                    [(2.5, 3.2, 0), (2.5, 1.9, 1.1)])
     ln = 7 if v == 'scope4' else 10
     return Part([B((0, 1.2, -0.9), (ln, 2.8, 0.9), 'dark'), B((-0.6, 1.0, -1.2), (1.4, 3.1, 1.2), 'brass'),
                  B((ln - 1.4, 0.9, -1.3), (ln + 0.6, 3.2, 1.3), 'brass'), B((ln + 0.6, 1.2, -0.9), (ln + 0.7, 2.9, 0.9), 'gem'),
@@ -352,11 +380,11 @@ PARTS = {
                ('bull', NOT_LIGHT, barrel), ('wide', NOT_LIGHT, barrel), ('cluster', HEAVY, barrel)],
     'feed': [('box', ALL, feed), ('grip', LIGHT, feed), ('clip', NOT_HEAVY, feed), ('stick', NOT_HEAVY, feed),
              ('drum', ALL, feed), ('tube', NOT_HEAVY, feed), ('belt', HEAVY, feed), ('coil', ALL, feed)],
-    'muzzle': [('brake', ALL, muzzle), ('hush', ALL, muzzle), ('choke', ALL, muzzle)],
+    'muzzle': [('brake', ALL, muzzle), ('hush', ALL, muzzle), ('choke', ALL, muzzle), ('hider', ALL, muzzle)],
     'under': [('foregrip', ALL, under), ('handguard', ALL, under), ('bipod', NOT_LIGHT, under), ('bayonet', ALL, under)],
     'stock': [('full', NOT_HEAVY, stock), ('brace', ALL, stock), ('folding', NOT_HEAVY, stock), ('spade', HEAVY, stock)],
     'grip': [('plain', ALL, grip), ('wrapped', ALL, grip)],
-    'sight': [('irons', ALL, sight), ('bead', ALL, sight), ('reflex', ALL, sight), ('scope4', ALL, sight), ('scope8', ALL, sight)],
+    'sight': [('irons', ALL, sight), ('bead', ALL, sight), ('reflex', ALL, sight), ('scope2', ALL, sight), ('scope4', ALL, sight), ('scope8', ALL, sight)],
     'tank': [('standard', ALL, tank), ('small', ALL, tank), ('large', NOT_LIGHT, tank)],
     'pump': [('hand', ALL, pump), ('bellows', ALL, pump)],
     'hose': [('short', ALL, hose), ('long', ALL, hose)],
@@ -432,6 +460,15 @@ def main():
                 if p.grooves:
                     rx, ry, rz = p.ref
                     grooves[name] = [tuple(round((g[i] - p.ref[i]) * K, 3) for i in range(3)) for g in p.grooves]
+    # bare twins, drawn when a sight is fitted (Jams 2026-12-11): the barrel's front post and the raised rear come off
+    bare = []
+    for kind, fn in (('barrel', barrel), ('lock', lock)):
+        for (v, ms, _) in PARTS[kind]:
+            if (kind, v) in (('barrel', 'cluster'), ('lock', 'valve')): continue
+            for m in ms:
+                name = f'{kind}_{v}_{m}_bare'
+                write(name, fn(m, v, True).model())
+                bare.append(name)
     frames = {}
     for m in ALL:
         frames[f'frame_lockwork_{SIZE_OF[m]}'] = frame_lockwork(m)
@@ -473,6 +510,11 @@ def main():
     lines.append('    public static final List<String> MODELS = List.of(')
     for i, n in enumerate(index):
         lines.append(f'            "{n}"{"," if i < len(index) - 1 else ");"}')
+    lines.append('')
+    lines.append('    /** Barrel and lock models without their sights, drawn when a sight part is fitted. */')
+    lines.append('    public static final List<String> BARE = List.of(')
+    for i, n in enumerate(bare):
+        lines.append(f'            "{n}"{"," if i < len(bare) - 1 else ");"}')
     lines.append('}')
     with open(JAVA, 'w') as f:
         f.write('\n'.join(lines) + '\n')
