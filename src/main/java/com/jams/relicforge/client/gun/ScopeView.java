@@ -116,6 +116,9 @@ public final class ScopeView {
         if (target == null) {
             target = new TextureTarget(w, h, true, Minecraft.ON_OSX);
             target.setClearColor(0, 0, 0, 1);
+            // a plain target's depth is GL_DEPTH_COMPONENT, which drivers may give 16 bits: at range, water and its bed or a
+            // cow and the leaves in front of it fight (Jams's clips). Forge's stencil option makes it 32-bit float depth.
+            target.enableStencil();
         } else if (target.width != w || target.height != h) target.resize(w, h, Minecraft.ON_OSX);
         Field f = mainField();
         RenderTarget main = mc.getMainRenderTarget();
