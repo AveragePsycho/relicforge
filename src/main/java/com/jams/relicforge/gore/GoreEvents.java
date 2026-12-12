@@ -299,7 +299,7 @@ public final class GoreEvents {
     }
 
     /** The body at rest where the creature stands, in its body pixels. */
-    static BodyFrame frame(LivingEntity e, BodyPlan plan) {
+    public static BodyFrame frame(LivingEntity e, BodyPlan plan) {
         double scale;
         if (e instanceof Facsimile f && f.body() != null) scale = f.body().scale();
         else scale = standingHeight(e) * 16 / Math.max(1, plan.height());
@@ -329,6 +329,12 @@ public final class GoreEvents {
     /** The limb a single blow finds, or -1 if it can't tell. */
     static int limb(LivingEntity e, BodyPlan plan, BodyFrame frame, DamageSource src) {
         if (e instanceof Facsimile f && f.goreSlot >= 0 && f.goreSlot < plan.size()) return f.goreSlot;
+        // A player's own blow: the limb under their crosshair, as their client drew it, if the server's line agrees.
+        if (GoreStyles.shotFrom == null && src.getDirectEntity() instanceof net.minecraft.server.level.ServerPlayer sp && src.getEntity() == sp) {
+            Limbs cl = Limbs.get(e);
+            int c = cl == null ? -1 : LimbAim.claimed(sp, e, cl);
+            if (c >= 0) return c;
+        }
         Vec3[] r = ray(e, src);
         if (r == null) return -1;
         Limbs l = Limbs.get(e);

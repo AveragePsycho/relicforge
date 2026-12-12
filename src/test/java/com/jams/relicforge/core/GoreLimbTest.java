@@ -640,4 +640,19 @@ class GoreLimbTest {
         // A standing body isn't turned at all.
         assertTrue(com.jams.relicforge.core.gore.PosedPlan.of(ZOMBIE, 0, true).none());
     }
+
+    @Test
+    void aimingFindsOnlyTheLimbsNotTheAirBetween() {
+        // Level with the zombie's waist, just past its side: inside its box's corner, but no limb there.
+        assertNull(LimbLookup.first(ZOMBIE, new double[]{-40, 6, -4}, new double[]{1, 0, 0}, 0), "between the legs, in front");
+        // Its arm reaching out in front, past the end of its box, is struck.
+        double[] f = LimbLookup.first(ZOMBIE, new double[]{6, 40, -12}, new double[]{0, -1, 0}, 0);
+        assertNotNull(f);
+        assertEquals(R_ARM, (int) f[0]);
+        assertEquals(40 - 24 - 0.5, f[1], 1e-9, "how far along it met the arm's top (padded half a pixel)");
+        // A gone arm isn't there to hit; a claim near a limb is believed, one far off isn't.
+        assertNull(LimbLookup.first(ZOMBIE, new double[]{6, 40, -12}, new double[]{0, -1, 0}, 1 << R_ARM));
+        assertTrue(LimbLookup.near(ZOMBIE, HEAD, new double[]{12, 28, -40}, new double[]{0, 0, 1}, 12));
+        assertFalse(LimbLookup.near(ZOMBIE, HEAD, new double[]{30, 28, -40}, new double[]{0, 0, 1}, 12));
+    }
 }

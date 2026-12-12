@@ -219,6 +219,8 @@ public final class GunService {
             Vec3 end = Targeting.blockEnd(ctx, eye, dir, range);
             List<LivingEntity> hits = Targeting.alongRay(ctx, eye, end, 0.05);
             hits.removeIf(t -> !wanted(p, t));
+            // Gore (Jams 2026-12-11): a round passes between the limbs of a creature with a body plan, as it's drawn.
+            hits.removeIf(t -> com.jams.relicforge.gore.LimbAim.hit(t, eye, dir.normalize(), null) == -1);
             int left = rail ? hits.size() : Math.min(hits.size(), 1 + pierce);
             for (int k = 0; k < left; k++) {
                 LivingEntity t = hits.get(k);

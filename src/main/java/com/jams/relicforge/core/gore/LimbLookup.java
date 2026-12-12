@@ -219,11 +219,34 @@ public final class LimbLookup {
         return dx > 0 ? LimbState.RIGHT : LimbState.LEFT;
     }
 
+    /**
+     * The limb a ray meets first and how far along it ({limb, t}, t in lengths of {@code d}), skipping the limbs in
+     * {@code skip}; null if it meets none. No nearest-limb fallback: for aiming, a miss is a miss.
+     */
+    public static double[] first(BodyPlan plan, double[] o, double[] d, int skip) {
+        double[] best = null;
+        for (int i = 0; i < plan.size(); i++) {
+            if ((skip & (1 << i)) != 0) continue;
+            double t = slab(plan.limb(i).min(), plan.limb(i).max(), o, d);
+            if (t >= 0 && (best == null || t < best[1])) best = new double[]{i, t};
+        }
+        return best;
+    }
+
+    /** Whether a ray passes within {@code pad} body pixels of limb {@code limb}'s box (a claimed hit, checked). */
+    public static boolean near(BodyPlan plan, int limb, double[] o, double[] d, double pad) {
+        return slab(plan.limb(limb).min(), plan.limb(limb).max(), o, d, pad) >= 0;
+    }
+
     /** Entry distance along the ray into the padded box, 0 if it starts inside, -1 on a miss. */
     static double slab(double[] min, double[] max, double[] o, double[] d) {
+        return slab(min, max, o, d, PAD);
+    }
+
+    static double slab(double[] min, double[] max, double[] o, double[] d, double pad) {
         double tMin = 0, tMax = Double.MAX_VALUE;
         for (int a = 0; a < 3; a++) {
-            double lo = min[a] - PAD, hi = max[a] + PAD;
+            double lo = min[a] - pad, hi = max[a] + pad;
             if (Math.abs(d[a]) < 1e-12) {
                 if (o[a] < lo || o[a] > hi) return -1;
             } else {
