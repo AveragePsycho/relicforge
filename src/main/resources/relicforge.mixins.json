@@ -23,6 +23,7 @@
     "client.GoreLlamaDecorMixin",
     "client.GoreSaddleMixin",
     "client.GoreEnergySwirlMixin",
+    "client.GoreAimMixin",
     "client.GoreSheepFurMixin",
     "client.GoreArmsMixin",
     "client.GoreZombieArmsMixin",

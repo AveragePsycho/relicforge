@@ -292,7 +292,7 @@ public final class ClientGore {
     }
 
     static BodyFrame frame(LivingEntity e, BodyPlan plan) {
-        double scale = e instanceof Facsimile f && f.body() != null ? f.body().scale() : e.getBbHeight() * 16 / Math.max(1, plan.height());
+        double scale = e instanceof Facsimile f && f.body() != null ? f.body().scale() : com.jams.relicforge.gore.GoreEvents.standingHeight(e) * 16 / Math.max(1, plan.height());
         return new BodyFrame(e.getX(), e.getY(), e.getZ(), e.yBodyRot, scale);
     }
 
