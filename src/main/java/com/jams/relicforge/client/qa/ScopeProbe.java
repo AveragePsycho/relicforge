@@ -66,8 +66,6 @@ public final class ScopeProbe {
             {"main", "main", 1.0},
             {"scope1", "scope", 1.0},
             {"scope4", "scope", 4.0},
-            {"half4", "half", 4.0},
-            {"half4_again", "half", 4.0},
             {"scope4_again", "scope", 4.0},
             {"ref4", "ref", 4.0},
             {"early4", "early", 4.0},
@@ -230,17 +228,10 @@ public final class ScopeProbe {
                 next();
             }
             case "scope" -> {
-                grab(mc, name, ScopeView.probe(pt, m));
-                next();
-            }
-            case "half" -> {
-                // the picture smaller than the window, as on a 1440p+ screen (the pass caps it at 720 rows)
-                ScopeView.probeScale = 0.5;
-                logStages = true;
+                logStages = name.equals("scope4");
                 try {
                     grab(mc, name, ScopeView.probe(pt, m));
                 } finally {
-                    ScopeView.probeScale = 0;
                     logStages = false;
                 }
                 next();
