@@ -23,85 +23,85 @@
    "predicate": {
     "relicforge:part": 0.004
    },
-   "model": "relicforge:item/assembly/lock_semi_light"
+   "model": "relicforge:item/assembly/icon_lock_semi_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.005
    },
-   "model": "relicforge:item/assembly/lock_semi_standard"
+   "model": "relicforge:item/assembly/icon_lock_semi_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.006
    },
-   "model": "relicforge:item/assembly/lock_semi_heavy"
+   "model": "relicforge:item/assembly/icon_lock_semi_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.007
    },
-   "model": "relicforge:item/assembly/lock_bolt_light"
+   "model": "relicforge:item/assembly/icon_lock_bolt_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.008
    },
-   "model": "relicforge:item/assembly/lock_bolt_standard"
+   "model": "relicforge:item/assembly/icon_lock_bolt_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.009
    },
-   "model": "relicforge:item/assembly/lock_pump_light"
+   "model": "relicforge:item/assembly/icon_lock_pump_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.01
    },
-   "model": "relicforge:item/assembly/lock_pump_standard"
+   "model": "relicforge:item/assembly/icon_lock_pump_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.011
    },
-   "model": "relicforge:item/assembly/lock_burst_light"
+   "model": "relicforge:item/assembly/icon_lock_burst_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.012
    },
-   "model": "relicforge:item/assembly/lock_burst_standard"
+   "model": "relicforge:item/assembly/icon_lock_burst_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.013
    },
-   "model": "relicforge:item/assembly/lock_burst_heavy"
+   "model": "relicforge:item/assembly/icon_lock_burst_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.014
    },
-   "model": "relicforge:item/assembly/lock_auto_light"
+   "model": "relicforge:item/assembly/icon_lock_auto_light"
   },
   {
    "predicate": {
     "relicforge:part": 0.015
    },
-   "model": "relicforge:item/assembly/lock_auto_standard"
+   "model": "relicforge:item/assembly/icon_lock_auto_standard"
   },
   {
    "predicate": {
     "relicforge:part": 0.016
    },
-   "model": "relicforge:item/assembly/lock_auto_heavy"
+   "model": "relicforge:item/assembly/icon_lock_auto_heavy"
   },
   {
    "predicate": {
     "relicforge:part": 0.017
    },
-   "model": "relicforge:item/assembly/lock_rotary_heavy"
+   "model": "relicforge:item/assembly/icon_lock_rotary_heavy"
   },
   {
    "predicate": {
