@@ -4,7 +4,7 @@
   "brick": "relicforge:block/kiln/brick",
   "top": "relicforge:block/kiln/brick_top",
   "iron": "relicforge:block/kiln/iron",
-  "mouth": "relicforge:block/kiln/mouth",
+  "plate": "relicforge:block/kiln/iron_plate",
   "brass": "relicforge:block/kiln/brass",
   "particle": "relicforge:block/kiln/brick"
  },
@@ -23,6 +23,29 @@
    "faces": {
     "north": {
      "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    4.5,
+    4.5
+   ],
+   "to": [
+    11.5,
+    11.5,
+    4.5
+   ],
+   "faces": {
+    "south": {
+     "texture": "#plate",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
     }
    }
   }

@@ -4,7 +4,7 @@
   "brick": "relicforge:block/kiln/brick",
   "top": "relicforge:block/kiln/brick_top",
   "iron": "relicforge:block/kiln/iron",
-  "mouth": "relicforge:block/kiln/mouth",
+  "plate": "relicforge:block/kiln/iron_plate",
   "brass": "relicforge:block/kiln/brass",
   "particle": "relicforge:block/kiln/brick"
  },

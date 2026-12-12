@@ -232,23 +232,38 @@ def tank_item(lid, floor, glass, post, post_top, post_bottom):
 
 
 def duct_parts():
-    """The Kiln Duct as multipart pieces: the casing, and for each side, either a plain brick face or a bore."""
-    t = {k: T[k] for k in ('brick', 'top', 'iron', 'mouth', 'brass')}
+    """The Kiln Duct as multipart pieces: the iron edges, and for each side either a plain brick face or a port.
+
+    Jams 2026-12-12: everything stays inside the block's own cell (the old collar stood 0.75 out with brass bolts past it,
+    and the zfight pass stretched the old bores' crossing walls out of the block as dark slabs), and the inside is one
+    closed passage of 7 x 7 px. A port is a recessed brick ring, an iron collar flush with the frame (bolts on its face),
+    and a tunnel running in to the middle chamber (4.5-11.5 each way); every side not joined closes that chamber with a
+    riveted iron plate, so a straight run is a tube, a corner an elbow, a tee a tee. No two pieces' faces share a plane over any
+    area, so tools/zfight.py leaves them alone."""
+    t = {k: T[k] for k in ('brick', 'top', 'iron', 'plate', 'brass')}
+    a, b, mid = 4.5, 11.5, 4.5           # tunnel bore and where the chamber starts
     core = edges()
     plain = {}
     port = {}
     for side in FACES:
+        cap = [box((a, a, mid), (b, b, mid), 'plate', faces=('south',), uv=(0, 0, 16, 16))]
         plain[side] = [box((0.25, 0.25, 0.25), (15.75, 15.75, 0.25), 'brick' if side not in ('up', 'down') else 'top',
-                           faces=('north',))]
-        face = [box((0.25, 0.25, 0.25), (15.75, 3, 0.25), 'brick', faces=('north',)),
-                box((0.25, 13, 0.25), (15.75, 15.75, 0.25), 'brick', faces=('north',)),
-                box((0.25, 3, 0.25), (3, 13, 0.25), 'brick', faces=('north',)),
-                box((13, 3, 0.25), (15.75, 13, 0.25), 'brick', faces=('north',))]
-        face += bore(0, 5, r=(4, 12))  # 5 deep: bores on two sides never cross
-        # brass bolts on the collar's corners
-        face += [box((x, y, -1.0), (x + 1, y + 1, -0.75), 'brass') for x in (3.25, 11.75) for y in (3.25, 11.75)]
+                           faces=('north',))] + cap
+        z = 1.0                               # the port's brick sits back inside the frame
+        face = [box((0.25, 0.25, z), (15.75, 3, z), 'brick', faces=('north',)),
+                box((0.25, 13, z), (15.75, 15.75, z), 'brick', faces=('north',)),
+                box((0.25, 3, z), (3, 13, z), 'brick', faces=('north',)),
+                box((13, 3, z), (15.75, 13, z), 'brick', faces=('north',))]
+        face += ring_z(3, 3, 13, 13, 0.25, 1.75, 'iron', t=1.5)                         # the collar
+        face += [box((x, y, 0), (x + 1, y + 1, 0.25), 'brass') for x in (3.25, 11.75) for y in (3.25, 11.75)]  # bolts
+        # The tunnel in to the chamber: four walls of riveted iron plate facing inward, each its own facet (the
+        # face shading tells floor, walls and roof apart; the old soot was one flat black).
+        w = (0, 10, 16, 16)                  # the plate's lower band, rivets along its foot
+        face += [box((a, a, 1.75), (b, a, mid), 'plate', faces=('up',), uv=w),
+                 box((a, b, 1.75), (b, b, mid), 'plate', faces=('down',), uv=w),
+                 box((a, a, 1.75), (a, b, mid), 'plate', faces=('east',), uv=w),
+                 box((b, a, 1.75), (b, b, mid), 'plate', faces=('west',), uv=w)]
         port[side] = face
-    # The bores meet in the middle: a dark core box seen down any bore.
     return t, core, plain, port
 
 
