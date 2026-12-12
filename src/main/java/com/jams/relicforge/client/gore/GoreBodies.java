@@ -58,6 +58,7 @@ public final class GoreBodies {
         main = null;
         GoreGait.POSED_NOW.clear();
         LAYERED.clear();
+        COVERS.clear();
         if (e instanceof Facsimile || !(e instanceof Mob)) return;
         Limbs l = Limbs.get(e);
         // (A creature with no stage yet still carves its blows and flinches: impact pass steps 2 and 3.)
@@ -138,8 +139,46 @@ public final class GoreBodies {
         if (LAYERED.add(model)) {
             snapshot(com.jams.relicforge.client.blight.ModelAnatomy.of(model));
             anyModel(model, l.plan(), l.state(), l.cutAway);
+            covers(model);
         }
         GoreGait.poseParts(model, le, l, age - le.tickCount);
+    }
+
+    /** Carved jobs owed to each layer copy drawn for the creature now (its own parts hidden, drawn holed by {@link #cover}). */
+    private static final Map<EntityModel<?>, List<GoreCarve.Job>> COVERS = new IdentityHashMap<>();
+
+    /**
+     * A layer's copy over a carved part (Jams playtest 2026-12-12: horse armour z-fought over a carved horse, the
+     * wound showing through it in streaks): the copy's part is taken off and drawn with the same holes, in the
+     * layer's own texture, so the wound shows through a hole in the armour or wool and nothing lies on top of it.
+     */
+    private static void covers(EntityModel<?> copy) {
+        if (main == null || GoreCarve.JOBS.isEmpty()) return;
+        com.jams.relicforge.client.blight.ModelAnatomy mm = com.jams.relicforge.client.blight.ModelAnatomy.of(main);
+        com.jams.relicforge.client.blight.ModelAnatomy cm = com.jams.relicforge.client.blight.ModelAnatomy.of(copy);
+        if (mm == null || cm == null || mm.parts.size() != cm.parts.size()) return;
+        List<GoreCarve.Job> out = new ArrayList<>();
+        for (GoreCarve.Job j : GoreCarve.JOBS) {
+            if (j.mainBox() == null) continue;
+            int p = mm.parts.indexOf(j.part());
+            if (p < 0 || !java.util.Objects.equals(mm.anatomy.parts.get(p).name(), cm.anatomy.parts.get(p).name())) continue;
+            ModelPart cp = cm.parts.get(p);
+            if (GoreCarve.cubes(cp).isEmpty() || !hideOwn(cp)) continue;
+            List<ModelPart> chain = new ArrayList<>();
+            for (int q = p; q >= 0 && chain.size() < 64; q = cm.anatomy.parts.get(q).parent()) chain.add(0, cm.parts.get(q));
+            out.add(new GoreCarve.Job(cp, chain, j.limb(), j.role(), j.face(), true, j.mainBox(), j.rot()));
+        }
+        if (!out.isEmpty()) COVERS.put(copy, out);
+    }
+
+    /** Draws a layer copy's holed parts, right after the layer drew the copy (its renderToBuffer, hooked per layer). */
+    public static void cover(EntityModel<?> copy, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc,
+                             int light, int overlay, float r, float g, float b) {
+        List<GoreCarve.Job> jobs = COVERS.get(copy);
+        if (jobs == null || current == null) return;
+        Limbs l = Limbs.get(current);
+        if (l == null || l.plan() == null) return;
+        GoreCarve.drawCover(jobs, pose, vc, copy, current, l, light, overlay, r, g, b);
     }
 
     /** Parts' poses as they were before a gore pose took them: part, then x, y, z, xRot, yRot, zRot. */
@@ -250,6 +289,38 @@ public final class GoreBodies {
                 .computeIfAbsent(plan.id() + "/" + plan.size(), k -> com.jams.relicforge.core.gore.AnatomyMatch.match(plan, ma.anatomy));
     }
 
+    /**
+     * The part a head turns by (Jams playtest 2026-12-12: a horse's skull lolled off its neck, its muzzle left
+     * behind): where the head hangs in a holder named for it (a horse's head_parts, with the neck, mane and mouth),
+     * the holder; else the head itself.
+     */
+    static ModelPart headPivot(com.jams.relicforge.client.blight.ModelAnatomy ma, int head) {
+        com.jams.relicforge.core.blight.Anatomy a = ma.anatomy;
+        int up = a.parts.get(head).parent();
+        String n = up < 0 ? null : a.parts.get(up).name();
+        if (up >= 0 && up != a.body && n != null && n.toLowerCase(java.util.Locale.ROOT).contains("head")) return ma.parts.get(up);
+        return ma.parts.get(head);
+    }
+
+    /** Parts beside a head that belong to it (a horse's muzzle and bridle), gone with it. */
+    static int[] headKin(com.jams.relicforge.client.blight.ModelAnatomy ma, int head) {
+        com.jams.relicforge.core.blight.Anatomy a = ma.anatomy;
+        int up = a.parts.get(head).parent();
+        if (up < 0 || up == a.body) return new int[0];
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < a.parts.size(); i++) {
+            if (i == head || a.parts.get(i).parent() != up || a.parts.get(i).name() == null) continue;
+            String n = a.parts.get(i).name().toLowerCase(java.util.Locale.ROOT);
+            for (String w : new String[]{"mouth", "jaw", "muzzle", "snout", "nose", "beak", "bill", "ear", "horn", "tooth", "teeth", "eye", "head"}) {
+                if (n.contains(w)) {
+                    out.add(i);
+                    break;
+                }
+            }
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
     /** The longest axis of a part's main box, in its own frame (0 x, 1 y, 2 z). */
     static int longAxis(double[] box) {
         int a = 0;
@@ -270,6 +341,7 @@ public final class GoreBodies {
                 // (A head, or a limb that went with a cut-off half: not a stub, nothing at all.)
                 hide(part);
                 for (int t : ma.anatomy.twins[p]) hide(ma.parts.get(t));
+                if (plan.limb(i).role() == BodyPlan.Role.HEAD) for (int t : headKin(ma, p)) hide(ma.parts.get(t));
                 continue;
             }
             double[] box = ma.anatomy.mainBox(p);

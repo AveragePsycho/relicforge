@@ -344,7 +344,7 @@ public final class GoreGait {
         }
         for (int i : plan.of(BodyPlan.Role.HEAD)) {
             if (match[i] < 0 || LimbState.stage(state, i) != LimbState.BROKEN) continue;
-            ModelPart head = ma.parts.get(match[i]);
+            ModelPart head = GoreBodies.headPivot(ma, match[i]);
             // Lolling: set, never added to (a model's animation may not reset its roll); it swings with the body.
             head.zRot = k * (0.2f * Mth.sin(age * 0.05f) + 0.6f * sw[i * 4 + 2]);
             head.xRot += k * (0.35f + 0.4f * sw[i * 4]);

@@ -157,7 +157,7 @@ final class GoreFlinch {
             float a = k * amp(l, i);
             float[] p = push(l.lastHitFace[i]);
             float shake = holding(l, i, now) ? 0.04f * Mth.sin((float) now * 9.1f) : 0;
-            ModelPart part = ma.parts.get(match[i]);
+            ModelPart part = plan.limb(i).role() == BodyPlan.Role.HEAD ? GoreBodies.headPivot(ma, match[i]) : ma.parts.get(match[i]);
             switch (plan.limb(i).role()) {
                 case HEAD -> {
                     part.xRot += -0.5f * a * p[2] + shake;

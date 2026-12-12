@@ -76,7 +76,21 @@ final class GoreCarve {
 
     /** Draws every job: the skin pass on the creature's texture, then the inside on white. */
     static void draw(PoseStack pose, VertexConsumer skin, net.minecraft.client.model.EntityModel<?> model, LivingEntity e, Limbs l, int light, int overlay, boolean insidePass) {
-        for (Job j : JOBS) {
+        draw(JOBS, pose, skin, model, e, l, light, overlay, insidePass, 1, 1, 1);
+    }
+
+    /**
+     * Jobs drawn on a layer's own copy of the body (horse armour, a sheep's wool, a saddle: Jams playtest 2026-12-12,
+     * armour z-fought over a carved horse): the copy takes the same holes, in its own texture and tint.
+     */
+    static void drawCover(List<Job> jobs, PoseStack pose, VertexConsumer vc, net.minecraft.client.model.EntityModel<?> model, LivingEntity e, Limbs l,
+                          int light, int overlay, float r, float g, float b) {
+        draw(jobs, pose, vc, model, e, l, light, overlay, false, r, g, b);
+    }
+
+    private static void draw(List<Job> jobs, PoseStack pose, VertexConsumer skin, net.minecraft.client.model.EntityModel<?> model, LivingEntity e, Limbs l,
+                             int light, int overlay, boolean insidePass, float tr, float tg, float tb) {
+        for (Job j : jobs) {
             WoundFamily fam = LimbState.family(l.state(), j.limb);
             int stage = LimbState.stage(l.state(), j.limb);
             long seed = e.getId() * 341873128712L + j.limb * 132897987541L;
@@ -121,7 +135,7 @@ final class GoreCarve {
                     b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly, extra, ek);
                 }
                 if (insidePass) b.inside(skin, m, n, light, overlay, l.fluid(), hot, cool, heat);
-                else b.skin(skin, m, n, light, overlay);
+                else b.skin(skin, m, n, light, overlay, tr, tg, tb);
             }
             pose.popPose();
         }
@@ -251,7 +265,7 @@ final class GoreCarve {
             if (ci == null) continue;
             List<Carve.Op> ops = cutOps(ci, rot, limb, cut, false, seed);
             Built b = built(cube, ci, 0, WoundFamily.CUT, 0, role, fluid, seed, skinOnly, ops, ek + seed * 17);
-            if (skin != null) b.skin(skin, m, n, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            if (skin != null) b.skin(skin, m, n, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1);
             if (raw != null) b.inside(raw, m, n, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, fluid);
         }
     }
@@ -306,11 +320,11 @@ final class GoreCarve {
             return new Carve.Quad(face, pos, WoundMarks.Mat.SHAFT, a == 1 ? 1f : a == 0 ? 0.8f : 0.9f);
         }
 
-        void skin(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay) {
+        void skin(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay, float r, float g, float b) {
             for (int i = 0; i < quads.size(); i++) {
                 Carve.Quad q = quads.get(i);
                 if ((q.mat() != null && q.mat() != WoundMarks.Mat.SKIN) || uv[i] == null) continue;
-                quad(vc, m, n, q, 1, 1, 1, uv[i], light, overlay);
+                quad(vc, m, n, q, r, g, b, uv[i], light, overlay);
             }
         }
 

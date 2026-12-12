@@ -30,4 +30,22 @@ public abstract class GoreLayerCopyMixin {
                                            float age, float yaw, float pitch) {
         relicforge$gore(model, e, swing, amount, age, yaw, pitch);
     }
+
+    /** Then the copy's carved parts, holed like the body's, in this layer's own texture ({@link GoreBodies#cover}). */
+    @Redirect(method = {"renderColoredCutoutModel", "m_117376_"}, at = @At(value = "INVOKE", remap = false,
+            target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V"), require = 0, remap = false)
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void relicforge$cover(net.minecraft.client.model.EntityModel model, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc,
+                                    int light, int overlay, float r, float g, float b, float a) {
+        model.renderToBuffer(pose, vc, light, overlay, r, g, b, a);
+        GoreBodies.cover(model, pose, vc, light, overlay, r, g, b);
+    }
+
+    @Redirect(method = {"renderColoredCutoutModel", "m_117376_"}, at = @At(value = "INVOKE", remap = false,
+            target = "Lnet/minecraft/client/model/EntityModel;m_7695_(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V"), require = 0, remap = false)
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void relicforge$coverSrg(net.minecraft.client.model.EntityModel model, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc,
+                                       int light, int overlay, float r, float g, float b, float a) {
+        relicforge$cover(model, pose, vc, light, overlay, r, g, b, a);
+    }
 }

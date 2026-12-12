@@ -267,7 +267,7 @@ public final class GoreCorpses {
         }
         for (int i : l.plan().of(BodyPlan.Role.HEAD)) {
             if (match[i] < 0) continue;
-            net.minecraft.client.model.geom.ModelPart p = ma.parts.get(match[i]);
+            net.minecraft.client.model.geom.ModelPart p = GoreBodies.headPivot(ma, match[i]);
             p.xRot = Mth.lerp(k, p.xRot, p.getInitialPose().xRot + 0.4f);
         }
     }
