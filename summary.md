@@ -1,0 +1,87 @@
+# Photo booth
+459 blocks, 169 walls, 500 items, 39 mobs, 227 scenes, 5 screens photographed.
+
+## Hard faults (0)
+- none
+
+## Warnings (3)
+- relicforge:flare_light photographs as nothing
+- relicforge:region_plaque photographs as nothing
+- relicforge:rune_field photographs as nothing
+
+## Changed since the last master run (75, new 0, gone 0)
+- mobs/leviathan.png: 70.0% of pixels
+- blocks/relic_spike.png: 27.9% of pixels
+- scenes/withheld.cradle.key_strongbox.png: 21.4% of pixels
+- blocks/resonance_altar.png: 20.8% of pixels
+- mobs/bargainer.png: 19.8% of pixels
+- mobs/doppelganger.png: 18.8% of pixels
+- mobs/winged_facsimile.png: 18.2% of pixels
+- blocks/relic_wall.png: 17.7% of pixels
+- mobs/sunken_facsimile.png: 17.1% of pixels
+- mobs/echo.png: 16.6% of pixels
+- mobs/cell_marker.png: 16.4% of pixels
+- mobs/facsimile.png: 15.3% of pixels
+- mobs/blight_copy.png: 14.4% of pixels
+- blocks/blight_rotor.png: 13.6% of pixels
+- mobs/blight_construct.png: 12.2% of pixels
+- mobs/ward_knot.png: 11.4% of pixels
+- blocks/blight_shield.png: 11.3% of pixels
+- walls/sandbag.png: 11.2% of pixels
+- mobs/cell_scribe.png: 11.1% of pixels
+- walls/school_door.png: 10.1% of pixels
+- mobs/hegemon_bud.png: 8.2% of pixels
+- mobs/manifest_spirit.png: 8.0% of pixels
+- mobs/cell_mender.png: 7.7% of pixels
+- mobs/redactor.png: 7.3% of pixels
+- blocks/blight_sleeper.png: 7.3% of pixels
+- blocks/rivet_set.png: 7.0% of pixels
+- mobs/blight_echo.png: 6.6% of pixels
+- blocks/blight_seal.png: 6.4% of pixels
+- mobs/archivist_part.png: 6.3% of pixels
+- mobs/archivist_heart_tendril.png: 6.1% of pixels
+- mobs/censor.png: 5.9% of pixels
+- mobs/department_head.png: 5.8% of pixels
+- walls/school_wall.png: 5.8% of pixels
+- mobs/thread_tender.png: 5.4% of pixels
+- mobs/mutant_facsimile.png: 5.2% of pixels
+- mobs/quill.png: 5.1% of pixels
+- scenes/withheld.cradle.arena_hall.png: 5.0% of pixels
+- mobs/mimic_facsimile.png: 4.6% of pixels
+- mobs/witness_eye.png: 4.2% of pixels
+- mobs/cell_lancer.png: 4.1% of pixels
+- blocks/blight_resin.png: 3.3% of pixels
+- walls/service_lift.png: 2.8% of pixels
+- blocks/rune_book_stand.png: 2.8% of pixels
+- walls/archivist_battery_core.png: 2.8% of pixels
+- blocks/blight_heart_seed.png: 2.4% of pixels
+- mobs/cell_engulfer.png: 2.2% of pixels
+- walls/staff_lift.png: 2.1% of pixels
+- blocks/pressure_seal.png: 2.1% of pixels
+- walls/strand_binding.png: 2.1% of pixels
+- walls/steam_vent.png: 2.1% of pixels
+- blocks/blight_turret.png: 2.0% of pixels
+- walls/stairwell_door.png: 2.0% of pixels
+- blocks/blight_lattice.png: 2.0% of pixels
+- mobs/blight_hegemon.png: 2.0% of pixels
+- walls/strand_bundle.png: 1.9% of pixels
+- blocks/quicksand.png: 1.8% of pixels
+- mobs/archivist_scrivener.png: 1.7% of pixels
+- walls/thin_wall.png: 1.7% of pixels
+- walls/sodium_lamp.png: 1.7% of pixels
+- blocks/rune_field.png: 1.7% of pixels
+- walls/wet_tile.png: 1.5% of pixels
+- mobs/blight_sovereign.png: 1.1% of pixels
+- blocks/rune_lamp.png: 1.1% of pixels
+- blocks/pressure_tank.png: 1.0% of pixels
+- mobs/archivist_heart.png: 0.6% of pixels
+- walls/blight_window.png: 0.6% of pixels
+- walls/blight_pillar.png: 0.5% of pixels
+- blocks/blight_knot.png: 0.5% of pixels
+- walls/blight_plating.png: 0.5% of pixels
+- mobs/blight_sentry.png: 0.5% of pixels
+- blocks/rune_lathe.png: 0.3% of pixels
+- walls/blight_knot.png: 0.3% of pixels
+- blocks/preserved_ghost.png: 0.3% of pixels
+- blocks/press.png: 0.2% of pixels
+- walls/blight_ward.png: 0.2% of pixels
