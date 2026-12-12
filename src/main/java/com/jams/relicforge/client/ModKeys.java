@@ -82,10 +82,10 @@ public final class ModKeys {
 
     /**
      * Assemblies step 4: the fire selector (single, burst, auto) of a held gun. The doc's B is Sophisticated Backpacks' and
-     * JourneyMap's, so it sits on Shift + R.
+     * JourneyMap's, so it sits on Alt + R (Jams 2026-12-12: Shift is crouching, which must not change what a gun key does).
      */
     public static final KeyMapping FIRE_MODE = new KeyMapping("key.relicforge.fire_mode",
-            KeyConflictContext.IN_GAME, net.minecraftforge.client.settings.KeyModifier.SHIFT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+            KeyConflictContext.IN_GAME, net.minecraftforge.client.settings.KeyModifier.ALT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
 
     /** Whether the local player holds a gun (a Lockwork frame) in the main hand: its keys are live and the radial's R yields. */
     public static boolean gunHeld() {

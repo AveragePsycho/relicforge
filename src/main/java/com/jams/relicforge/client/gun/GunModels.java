@@ -298,15 +298,23 @@ public final class GunModels {
                 ? new double[]{bore.max[0], (bore.min[1] + bore.max[1]) / 2, (bore.min[2] + bore.max[2]) / 2}
                 : new double[]{all.max[0], (all.min[1] + all.max[1]) / 2, 8};
         // the off hand: on a foregrip or tank if there is one, else under the barrel a third of the way along
-        double[] fore;
-        if (under != null && !under.empty() && a.part("under") != null && !a.part("under").variant().equals("bayonet"))
+        double[] fore, foreMid;
+        if (under != null && !under.empty() && a.part("under") != null && !a.part("under").variant().equals("bayonet")) {
             fore = new double[]{(under.min[0] + under.max[0]) / 2, under.min[1] + 0.5, 8};
-        else if (bore != null && !bore.empty() && a.family() == Family.LOCKWORK) {
+            foreMid = new double[]{fore[0], (under.min[1] + under.max[1]) / 2, 8};
+        } else if (bore != null && !bore.empty() && a.family() == Family.LOCKWORK) {
             // the handguard: a hand's width ahead of the receiver, a third of the way along the barrel, just under it
             double x = Math.max(hold[0] + 4, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.35);
             fore = new double[]{Math.min(x, bore.max[0] - 2), bore.min[1] - 0.2, 8};
-        } else fore = new double[]{hold[0] + (all.max[0] - hold[0]) * 0.45, hold[1] + 2.5, 8};
+            // what the hand closes round there: the barrel's own height at that point, not the muzzle device's
+            Bounds b = barrel != null && !barrel.empty() ? barrel : bore;
+            foreMid = new double[]{fore[0], (b.min[1] + b.max[1]) / 2, 8};
+        } else {
+            fore = new double[]{hold[0] + (all.max[0] - hold[0]) * 0.45, hold[1] + 2.5, 8};
+            foreMid = fore;
+        }
         GunModel out = new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, post, optic, profile.hands, a.size());
+        out.foreMid = foreMid;
         out.feedQuads = List.copyOf(feedQuads);
         out.feed = feedB == null || feedB.empty() ? null : feedB;
         out.feedKind = a.part("feed") == null ? "" : a.part("feed").variant();
@@ -543,6 +551,8 @@ public final class GunModels {
         public final Bounds bounds;
         /** Model pixels: the hand's grip, the eye's line down the sight, where shots leave, where the off hand holds. */
         public final double[] hold, eye, muzzle, fore;
+        /** The middle of what the off hand holds (barrel or handguard), straight above {@link #fore}. */
+        public double[] foreMid;
         /** The front post the eye lines up on (model pixels), or null where the sight has none (reflex, scope). */
         @Nullable
         public final double[] post;

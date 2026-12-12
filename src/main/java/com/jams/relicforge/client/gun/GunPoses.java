@@ -313,8 +313,17 @@ public final class GunPoses {
         else if (working) off = reloadHand(ps, buffers, light, stack, g, m, fore, r);
         // the palm under the handguard, not through it (Jams 2026-12-10 shots): the hand's middle set below the gun's
         // underside by half the arm's breadth, along the gun's own down
+        // Jams 2026-12-12: on a thin barrel the hand closes round it (its middle just under the barrel's centre line,
+        // the fingers up its sides) instead of hanging a gap below; a thick handguard keeps the palm under it
         Vector3f down = g.firstPerson(m, new double[]{g.fore[0], g.fore[1] - 1, g.fore[2]}).sub(fore);
-        if (down.lengthSquared() > 1e-8f) off = new Vector3f(off).add(down.normalize().mul(0.075f));
+        if (down.lengthSquared() > 1e-8f) {
+            down.normalize();
+            double[] mid = g.foreMid == null ? g.fore : g.foreMid;
+            Vector3f centre = g.firstPerson(m, mid);
+            float half = Math.max(0, new Vector3f(fore).sub(centre).dot(down)); // centre to the gripped underside
+            float drop = half < 0.06f ? Math.max(0.03f, half + 0.075f - 0.06f) : half + 0.075f - 0.015f;
+            off = new Vector3f(off).add(new Vector3f(centre).sub(fore)).add(down.mul(drop));
+        }
         arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
         // the off arm comes up from the lower corner on its own side, so it never crosses the receiver
         if (g.hands != Hands.ONE || working)

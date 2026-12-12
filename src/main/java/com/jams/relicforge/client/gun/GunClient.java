@@ -40,15 +40,21 @@ import java.util.Map;
 
 /**
  * Assemblies step 4 (Q24 A): a held Lockwork piece takes over the mouse. Right mouse aims (the sight's zoom), left mouse
- * fires (held for automatic and rotary locks), R reloads, Shift + R steps the selector, Shift + right mouse racks a bolt
- * or clears a jam. Vanilla's attack and block breaking stay off while it's held; right mouse still opens a door or a
+ * fires (held for automatic and rotary locks), R reloads, Alt + R steps the selector, R also clears a jam or
+ * works the bolt or pump when the chamber is empty (Jams 2026-12-12: Shift + right mouse stays free for crouched aiming). Vanilla's attack and block breaking stay off while it's held; right mouse still opens a door or a
  * station you're looking at. The server decides every shot; this sends the buttons and draws what comes back.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class GunClient {
     private GunClient() {}
 
-    private static boolean trigger, aiming, racking, usingBlock;
+    private static boolean trigger, aiming, usingBlock;
+
+    /** Whether the held gun has a jam to clear or an empty chamber to rack. */
+    static boolean needsRack(ItemStack stack) {
+        var st = com.jams.relicforge.gun.GunService.state(stack);
+        return st.jammed || !st.chambered && st.rounds > 0;
+    }
     /** How far the gun has come up to the eye, 0..1, this tick and last (the held model lerps between them). */
     private static float aimNow, aimLast;
     /** Per shooter: the game time of their last shot, rack and reload, for the held model's flash and motion (step 4c). */
@@ -90,7 +96,7 @@ public final class GunClient {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
-            trigger = aiming = racking = usingBlock = driving = false;
+            trigger = aiming = usingBlock = driving = false;
             LAST.clear();
             return;
         }
@@ -100,17 +106,16 @@ public final class GunClient {
         boolean atk = gun && mc.options.keyAttack.isDown();
         boolean use = gun && mc.options.keyUse.isDown();
         if (!use) usingBlock = false;
-        boolean shift = mc.player.isShiftKeyDown();
-        boolean aim = use && !shift && !usingBlock;
+        // Jams 2026-12-12: Shift + right mouse is free for crouching while aiming and firing; R clears a jam or works
+        // an empty chamber's bolt or pump when one needs it, and reloads otherwise
+        boolean aim = use && !usingBlock;
         aimLast = aimNow;
         aimNow = Math.max(0, Math.min(1, aimNow + (aiming ? 0.25f : -0.2f)));
         if (atk != trigger) send(GunInputPacket.TRIGGER, trigger = atk);
         if (aim != aiming) send(GunInputPacket.AIM, aiming = aim);
-        boolean rack = use && shift && !usingBlock;
-        if (rack && !racking) send(GunInputPacket.RACK, true);
-        racking = rack;
         while (ModKeys.FIRE_MODE.consumeClick()) if (gun) send(GunInputPacket.SELECT, true);
-        while (ModKeys.RELOAD.consumeClick()) if (gun) send(GunInputPacket.RELOAD, true);
+        while (ModKeys.RELOAD.consumeClick())
+            if (gun) send(needsRack(mc.player.getMainHandItem()) ? GunInputPacket.RACK : GunInputPacket.RELOAD, true);
         // Assemblies step 6: right mouse held with a chain or piston Drive (doors, chests and stations still take it)
         boolean drive = mc.screen == null && driveHeld(mc.player.getMainHandItem());
         boolean down = drive && mc.options.keyUse.isDown() && (driving || !usesBlock(mc));
