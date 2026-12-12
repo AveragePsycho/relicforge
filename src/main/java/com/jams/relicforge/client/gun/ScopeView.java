@@ -83,7 +83,14 @@ public final class ScopeView {
     public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
         float pt = event.getPartialTick();
         if (!wanted(pt) || !pip()) return;
-        RenderSystem.backupProjectionMatrix();
+        // the HUD has set a flat projection and pushed its own model view (z -11000); the world expects identity there
+        // (vanilla draws entities, block entities and weather through the global model view)
+        org.joml.Matrix4f proj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
+        var sorting = RenderSystem.getVertexSorting();
+        PoseStack mv = RenderSystem.getModelViewStack();
+        mv.pushPose();
+        mv.setIdentity();
+        RenderSystem.applyModelViewMatrix();
         try {
             draw(pt);
             fresh = true;
@@ -91,8 +98,10 @@ public final class ScopeView {
             failed = true;
             RelicForge.LOGGER.warn("Scope picture-in-picture pass failed; scopes fall back to the full-screen view", t);
         } finally {
-            RenderSystem.restoreProjectionMatrix();
+            mv.popPose();
             RenderSystem.applyModelViewMatrix();
+            RenderSystem.setProjectionMatrix(proj, sorting);
+            net.minecraft.client.renderer.FogRenderer.setupNoFog();
             com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
             RenderSystem.clear(256, Minecraft.ON_OSX);
         }
