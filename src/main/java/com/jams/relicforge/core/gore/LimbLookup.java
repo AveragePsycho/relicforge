@@ -14,9 +14,15 @@ public final class LimbLookup {
 
     /** The limb a ray from {@code o} along {@code d} (body pixels; d need not be unit) meets first, or -1 if the plan is empty. */
     public static int ray(BodyPlan plan, double[] o, double[] d) {
+        return ray(plan, o, d, 0);
+    }
+
+    /** As {@link #ray}, passing over the limbs set in {@code skip} (bit a limb: the ones that are gone). */
+    public static int ray(BodyPlan plan, double[] o, double[] d, int skip) {
         int best = -1;
         double bestT = Double.MAX_VALUE;
         for (int i = 0; i < plan.size(); i++) {
+            if ((skip & (1 << i)) != 0) continue;
             BodyPlan.Limb l = plan.limb(i);
             double t = slab(l.min(), l.max(), o, d);
             if (t >= 0 && t < bestT) {
@@ -30,6 +36,7 @@ public final class LimbLookup {
         if (dd < 1e-12) return point(plan, o);
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < plan.size(); i++) {
+            if ((skip & (1 << i)) != 0) continue;
             double[] c = plan.limb(i).centre();
             double t = Math.max(0, ((c[0] - o[0]) * d[0] + (c[1] - o[1]) * d[1] + (c[2] - o[2]) * d[2]) / dd);
             double px = o[0] + d[0] * t - c[0], py = o[1] + d[1] * t - c[1], pz = o[2] + d[2] * t - c[2];
@@ -99,8 +106,14 @@ public final class LimbLookup {
      * out} (faces and fractions as {@link #entry}). For a blow that goes on through one limb into the next.
      */
     public static java.util.List<double[]> through(BodyPlan plan, double[] o, double[] d) {
+        return through(plan, o, d, 0);
+    }
+
+    /** As {@link #through}, passing over the limbs set in {@code skip}. */
+    public static java.util.List<double[]> through(BodyPlan plan, double[] o, double[] d, int skip) {
         java.util.List<double[]> out = new java.util.ArrayList<>();
         for (int i = 0; i < plan.size(); i++) {
+            if ((skip & (1 << i)) != 0) continue;
             BodyPlan.Limb l = plan.limb(i);
             double[] min = l.min(), max = l.max();
             double tIn = -Double.MAX_VALUE, tOut = Double.MAX_VALUE;

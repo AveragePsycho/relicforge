@@ -66,7 +66,7 @@ public final class GorePlans {
         if (e.getType().is(ARMS_CROSSED)) return ARMS_FOLDED;
         if (e.getType().is(HUMANOID)) return e.getType().is(ARMS_FORWARD) ? HUMAN_ARMS_OUT : HUMAN;
         // (Sized by the creature's box as it is now: a baby's plan is a small one. Worked out once per creature.)
-        double w = e.getBbWidth() * 16, h = e.getBbHeight() * 16;
+        double w = e.getDimensions(net.minecraft.world.entity.Pose.STANDING).width * 16, h = GoreEvents.standingHeight(e) * 16;
         if (e.getType().is(QUADRUPED)) return BodyPlan.quadruped("quadruped", w, h);
         if (e.getType().is(MANY_LEGGED)) return BodyPlan.manyLegged("many_legged", w, h);
         boolean vanilla = "minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace());

@@ -8,6 +8,7 @@ import com.jams.relicforge.core.gore.LimbEffects;
 import com.jams.relicforge.core.gore.LimbLookup;
 import com.jams.relicforge.core.gore.LimbRules;
 import com.jams.relicforge.core.gore.LimbState;
+import com.jams.relicforge.core.gore.PosedPlan;
 import com.jams.relicforge.core.gore.WoundFamily;
 import com.jams.relicforge.core.gore.WoundStyle;
 import com.jams.relicforge.entity.Facsimile;
@@ -221,16 +222,14 @@ public final class GoreEvents {
             struck = limb;
             double[] en;
             if (ray != null) {
-                Vec3 o = ray[0], d = ray[1];
-                double[] ob = frame.toBody(o.x, o.y, o.z);
-                double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
-                double[] db = {tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]};
+                double[][] bodyRay = bodyRay(e, l, frame, ray[0], ray[1]);
+                double[] ob = bodyRay[0], db = bodyRay[1];
                 en = LimbLookup.entry(plan, limb, ob, db);
                 // Over-penetration (Jams playtest 2026-12-10): a blow that passes through leaves its exit on the far
                 // side, and the next limb on its line takes an entry, as many limbs as the blow carries through.
                 int passes = style.passes(amount / Math.max(1e-6, max), GoreStyles.shotThrough);
                 if (passes > 0) {
-                    java.util.List<double[]> line = LimbLookup.through(plan, ob, db);
+                    java.util.List<double[]> line = LimbLookup.through(plan, ob, db, PosedPlan.goneMask(plan, l.state));
                     int at = -1;
                     for (int k = 0; k < line.size(); k++) if ((int) line.get(k)[0] == limb) at = k;
                     double share = amount;
@@ -303,8 +302,17 @@ public final class GoreEvents {
     static BodyFrame frame(LivingEntity e, BodyPlan plan) {
         double scale;
         if (e instanceof Facsimile f && f.body() != null) scale = f.body().scale();
-        else scale = e.getBbHeight() * 16 / Math.max(1, plan.height());
+        else scale = standingHeight(e) * 16 / Math.max(1, plan.height());
         return new BodyFrame(e.getX(), e.getY(), e.getZ(), e.yBodyRot, scale);
+    }
+
+    /**
+     * The creature's height standing, blocks: its box lies down with it when it's crawling or fallen (size above), and
+     * the plan was being scaled to that, a third of its size, so every blow on a creature lying down found the wrong
+     * limb (Jams 2026-12-11).
+     */
+    public static double standingHeight(LivingEntity e) {
+        return e.getDimensions(net.minecraft.world.entity.Pose.STANDING).height;
     }
 
     /** Where the blow came from, if it says. */
@@ -323,10 +331,21 @@ public final class GoreEvents {
         if (e instanceof Facsimile f && f.goreSlot >= 0 && f.goreSlot < plan.size()) return f.goreSlot;
         Vec3[] r = ray(e, src);
         if (r == null) return -1;
-        Vec3 o = r[0], d = r[1];
+        Limbs l = Limbs.get(e);
+        double[][] b = bodyRay(e, l, frame, r[0], r[1]);
+        return LimbLookup.ray(plan, b[0], b[1], l == null ? 0 : PosedPlan.goneMask(plan, l.state));
+    }
+
+    /**
+     * A world ray in the creature's standing body pixels, turned back through the pose it's drawn in (core.gore.PosedPlan:
+     * Jams 2026-12-11, a blow on a creature lying down found the limb that would be there standing).
+     */
+    static double[][] bodyRay(LivingEntity e, @Nullable Limbs l, BodyFrame frame, Vec3 o, Vec3 d) {
         double[] ob = frame.toBody(o.x, o.y, o.z);
         double[] tip = frame.toBody(o.x + d.x, o.y + d.y, o.z + d.z);
-        return LimbLookup.ray(plan, ob, new double[]{tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]});
+        double[] db = {tip[0] - ob[0], tip[1] - ob[1], tip[2] - ob[2]};
+        if (l == null || l.plan == null || e instanceof Facsimile) return new double[][]{ob, db};
+        return PosedPlan.unposeRay(PosedPlan.of(l.plan, l.state, l.plan.id().startsWith("humanoid")), ob, db);
     }
 
     /** The line a blow came along (origin, direction), or null if it can't tell. */

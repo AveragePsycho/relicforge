@@ -115,7 +115,7 @@ public final class GoreCorpses {
         wx /= len;
         wz /= len;
         // What stands in its way (Jams playtest 2026-12-10): a wall stops it partway, and a biped slumps down it.
-        double step = 0.25, h = e.getBbHeight();
+        double step = 0.25, h = com.jams.relicforge.gore.GoreEvents.standingHeight(e);
         int n = (int) Math.ceil(h / step) + 2;
         double[] ground = new double[n];
         for (int i = 0; i < n; i++) ground[i] = groundAt(e, e.getX() + wx * step * (i + 1), e.getZ() + wz * step * (i + 1), h);
@@ -162,7 +162,7 @@ public final class GoreCorpses {
         // half lands where the legs stood instead of hanging in the air where they were.
         com.jams.relicforge.gore.Limbs l = com.jams.relicforge.gore.Limbs.get(e);
         if (l != null && l.cut != null && l.cut.axis() == 1 && l.cut.keepPositive() && l.plan() != null && !c.sit) {
-            float drop = (float) (l.cut.at() / Math.max(1, l.plan().height())) * e.getBbHeight();
+            float drop = (float) (l.cut.at() / Math.max(1, l.plan().height())) * (float) com.jams.relicforge.gore.GoreEvents.standingHeight(e);
             float u = Mth.clamp(t / 4, 0, 1);
             event.getPoseStack().translate(0, -drop * u, 0);
         }
