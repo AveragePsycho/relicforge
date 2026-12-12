@@ -89,7 +89,21 @@ final class GoreCarve {
             boolean anyHits = hits != null && !hits.isEmpty();
             long now = e.level().getGameTime();
             int glowing = 0;
-            if (anyHits) for (Limbs.Hit h : hits) if (h.style() == WoundStyle.BORE.ordinal() && now - h.tick() < GLOW_TICKS) glowing++;
+            // The hottest bore: its element's colour, cooling to the element's own surface.
+            int hot = GoreDraw.rgb(WoundMarks.Mat.GLOW, l.fluid()), cool = GoreDraw.rgb(WoundMarks.Mat.CHAR, l.fluid());
+            float heat = 0;
+            if (anyHits) for (Limbs.Hit h : hits) {
+                if (h.style() != WoundStyle.BORE.ordinal() || now - h.tick() >= GLOW_TICKS) continue;
+                glowing++;
+                float k = 1 - (now - h.tick()) / (float) GLOW_TICKS;
+                if (k <= heat) continue;
+                heat = k;
+                if (h.element() > 0 && h.element() < ElementStyle.INDEXED.size()) {
+                    hot = ElementStyle.ofIndex(h.element()).color() & 0xFFFFFF;
+                    WoundMarks.Mat em = WoundStyle.elementMat(ElementStyle.INDEXED.get(h.element()));
+                    cool = GoreDraw.rgb(em != null ? em : WoundMarks.Mat.CHAR, l.fluid());
+                }
+            }
             boolean cutThrough = l.cut != null && l.plan() != null && j.limb < l.plan().size()
                     && com.jams.relicforge.core.gore.Bisect.straddles(l.plan().limb(j.limb), l.cut);
             for (Object cube : cubes(j.part)) {
@@ -106,7 +120,7 @@ final class GoreCarve {
                 } else {
                     b = built(cube, ci, main ? stage : 0, fam, j.face, j.role, l.fluid(), seed, j.skinOnly, extra, ek);
                 }
-                if (insidePass) b.inside(skin, m, n, light, overlay, l.fluid());
+                if (insidePass) b.inside(skin, m, n, light, overlay, l.fluid(), hot, cool, heat);
                 else b.skin(skin, m, n, light, overlay);
             }
             pose.popPose();
@@ -301,13 +315,22 @@ final class GoreCarve {
         }
 
         void inside(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay, GoreFluid fluid) {
+            inside(vc, m, n, light, overlay, fluid, GoreDraw.rgb(WoundMarks.Mat.GLOW, fluid), GoreDraw.rgb(WoundMarks.Mat.CHAR, fluid), 1);
+        }
+
+        /**
+         * As above, a bored wall glowing in its element's own colour ({@code hot}), cooling toward {@code cool} as
+         * {@code heat} falls from 1 to 0 (Jams playtest 2026-12-11: every element's bore glowed white).
+         */
+        void inside(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, int overlay, GoreFluid fluid, int hot, int cool, float heat) {
             for (int i = 0; i < quads.size(); i++) {
                 Carve.Quad q = quads.get(i);
                 if (q.mat() == null || (q.mat() == WoundMarks.Mat.SKIN && uv[i] != null)) continue;
-                int c = GoreDraw.rgb(q.mat(), fluid);
-                float s = q.shade();
-                // A glowing wall stays bright in the dark.
-                int lt = q.mat() == WoundMarks.Mat.GLOW ? 0xF000F0 : light;
+                boolean glow = q.mat() == WoundMarks.Mat.GLOW;
+                int c = glow ? mix(cool, hot, (float) Math.sqrt(Math.max(0, Math.min(1, heat)))) : GoreDraw.rgb(q.mat(), fluid);
+                float s = glow ? 1 : q.shade();
+                // A glowing wall stays bright in the dark while it's hot.
+                int lt = glow && heat > 0.15f ? 0xF000F0 : light;
                 quad(vc, m, n, q, ((c >> 16) & 255) / 255f * s, ((c >> 8) & 255) / 255f * s, (c & 255) / 255f * s, null, lt, overlay);
             }
             for (int i = 0; i < stuck.size(); i++) {
@@ -316,6 +339,13 @@ final class GoreCarve {
                 float s = q.shade();
                 quad(vc, m, n, q, ((c >> 16) & 255) / 255f * s, ((c >> 8) & 255) / 255f * s, (c & 255) / 255f * s, null, light, overlay);
             }
+        }
+
+        private static int mix(int a, int b, float k) {
+            int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
+            int g = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
+            int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * k);
+            return (r << 16) | (g << 8) | bl;
         }
 
         private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, Carve.Quad q, float r, float g, float b, float[] uv, int light, int overlay) {
