@@ -60,6 +60,7 @@ public final class ScopeView {
 
     /** The scope's magnification for the held gun. */
     static double magnification() {
+        if (forcedMag > 0) return forcedMag;
         var p = GunClient.held();
         return p == null ? 4 : Math.max(1.5, p.get("zoom", 4));
     }
@@ -83,6 +84,24 @@ public final class ScopeView {
     public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
         float pt = event.getPartialTick();
         if (!wanted(pt) || !pip()) return;
+        pass(pt);
+    }
+
+    /** The QA scope probe's forced magnification (client/qa/ScopeProbe), or 0. */
+    private static double forcedMag;
+
+    /** Draws the scope's picture now at {@code m} power, for the QA scope probe; null if the pass failed. */
+    public static RenderTarget probe(float pt, double m) {
+        forcedMag = m;
+        try {
+            pass(pt);
+        } finally {
+            forcedMag = 0;
+        }
+        return fresh ? target : null;
+    }
+
+    private static void pass(float pt) {
         // the HUD has set a flat projection and pushed its own model view (z -11000); the world expects identity there
         // (vanilla draws entities, block entities and weather through the global model view)
         org.joml.Matrix4f proj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());

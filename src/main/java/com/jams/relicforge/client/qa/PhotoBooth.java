@@ -108,7 +108,7 @@ public final class PhotoBooth {
     static int lastIndex, lastProgress;
 
     public static boolean on() {
-        return System.getProperty(PROPERTY) != null;
+        return System.getProperty(PROPERTY) != null && !ScopeProbe.on();
     }
 
     @SubscribeEvent
