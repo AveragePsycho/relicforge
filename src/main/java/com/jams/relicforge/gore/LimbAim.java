@@ -61,6 +61,41 @@ public final class LimbAim {
         return GoreEvents.bodyRay(e, l, frame, o, dir);
     }
 
+    /** How far a creature's limbs may reach out of its box (a cow's head and rump, a zombie's arms), blocks. */
+    static final double OVERHANG = 1.25;
+
+    /**
+     * Everything a hitscan line from {@code from} to {@code to} meets, nearest first, with how far along it each was
+     * met (Jams 2026-12-11: rounds at a cow's head, outside its box, went through). A creature with a body plan is
+     * met at its limbs as drawn, wherever they reach; anything else at its box, as {@code boxHits} found it.
+     */
+    public static java.util.LinkedHashMap<LivingEntity, Double> along(net.minecraft.server.level.ServerLevel level, Vec3 from, Vec3 to,
+                                                                         java.util.List<LivingEntity> boxHits,
+                                                                         java.util.function.Predicate<LivingEntity> valid) {
+        Vec3 dir = to.subtract(from);
+        double len = dir.length();
+        java.util.Map<LivingEntity, Double> found = new java.util.HashMap<>();
+        if (len < 1e-6) return new java.util.LinkedHashMap<>();
+        Vec3 unit = dir.scale(1 / len);
+        for (LivingEntity t : boxHits) {
+            double d = hit(t, from, unit, null);
+            if (d == NOT_MINE) {
+                java.util.Optional<Vec3> at = t.getBoundingBox().inflate(0.05).clip(from, to);
+                d = at.map(v -> v.distanceTo(from)).orElse(t.getBoundingBox().contains(from) ? 0.0 : -1.0);
+            }
+            if (d >= 0 && d <= len) found.put(t, d);
+        }
+        // Creatures whose limbs reach the line though their box doesn't.
+        net.minecraft.world.phys.AABB area = new net.minecraft.world.phys.AABB(from, to).inflate(OVERHANG);
+        for (Mob m : level.getEntitiesOfClass(Mob.class, area, m -> !found.containsKey(m) && m.isAlive() && valid.test(m))) {
+            double d = hit(m, from, unit, null);
+            if (d >= 0 && d <= len) found.put(m, d);
+        }
+        java.util.LinkedHashMap<LivingEntity, Double> out = new java.util.LinkedHashMap<>();
+        found.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue()).forEach(en -> out.put(en.getKey(), en.getValue()));
+        return out;
+    }
+
     // --- what a player's client says it hit ---------------------------------------------------------------------
 
     private static final Map<ServerPlayer, int[]> CLAIMS = new WeakHashMap<>();

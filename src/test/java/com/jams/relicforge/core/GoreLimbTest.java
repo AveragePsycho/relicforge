@@ -582,6 +582,10 @@ class GoreLimbTest {
         assertTrue(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, HEAD, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.CLEAVE,
                 true, false, LimbState.BROKEN, 10, 3, overhead), "an overhead one splits it from the crown");
 
+        assertFalse(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, false, LimbState.BROKEN, 7, 3, level, 0.4, 20), "a blow under 40% of max health doesn't");
+        assertTrue(com.jams.relicforge.core.gore.Bisect.cleaves(ZOMBIE, TRUNK, WoundFamily.CUT, com.jams.relicforge.core.gore.WoundStyle.SLASH,
+                true, false, LimbState.BROKEN, 8, 3, level, 0.4, 20), "one of 40% does");
         // Across the waist: the legs go, the head's half stays, the arms are cut through.
         var waist = com.jams.relicforge.core.gore.Bisect.of(SKELETON, false, new double[]{0, 16, -2}, 1);
         assertEquals(1, waist.axis());

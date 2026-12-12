@@ -27,6 +27,16 @@ public final class Bisect {
     /** Whether this blow cuts the body in two. */
     public static boolean cleaves(BodyPlan plan, int struck, WoundFamily family, WoundStyle style, boolean killed, boolean boss,
                                   int trunkStageBefore, double amount, double trunkLeft, int angle) {
+        return cleaves(plan, struck, family, style, killed, boss, trunkStageBefore, amount, trunkLeft, angle, 0, 0);
+    }
+
+    /**
+     * As above, and only a blow of at least {@code minShare} of the creature's {@code max} health (Jams 2026-12-11:
+     * it happened too often, every finishing slash on a worn-down trunk).
+     */
+    public static boolean cleaves(BodyPlan plan, int struck, WoundFamily family, WoundStyle style, boolean killed, boolean boss,
+                                  int trunkStageBefore, double amount, double trunkLeft, int angle, double minShare, double max) {
+        if (max > 0 && amount < minShare * max) return false;
         if (!killed || boss || plan == null || family != WoundFamily.CUT || struck < 0 || struck >= plan.size()) return false;
         if (style != WoundStyle.SLASH && style != WoundStyle.CLEAVE && style != WoundStyle.CHOP && style != WoundStyle.SLICE) return false;
         if (plan.of(BodyPlan.Role.TRUNK).length == 0 || plan.of(BodyPlan.Role.HEAD).length == 0) return false;

@@ -217,10 +217,12 @@ public final class GunService {
         for (int i = 0; i < pellets; i++) {
             Vec3 dir = scatter(look, spread, player.getRandom());
             Vec3 end = Targeting.blockEnd(ctx, eye, dir, range);
-            List<LivingEntity> hits = Targeting.alongRay(ctx, eye, end, 0.05);
-            hits.removeIf(t -> !wanted(p, t));
-            // Gore (Jams 2026-12-11): a round passes between the limbs of a creature with a body plan, as it's drawn.
-            hits.removeIf(t -> com.jams.relicforge.gore.LimbAim.hit(t, eye, dir.normalize(), null) == -1);
+            // Gore (Jams 2026-12-11): a creature with a body plan is met at its limbs as drawn, wherever they reach out
+            // of its box; a round passes between them.
+            java.util.LinkedHashMap<LivingEntity, Double> met = com.jams.relicforge.gore.LimbAim.along(level, eye, end,
+                    Targeting.alongRay(ctx, eye, end, 0.05), t -> Targeting.isValidTarget(ctx, t));
+            met.keySet().removeIf(t -> !wanted(p, t));
+            List<LivingEntity> hits = new ArrayList<>(met.keySet());
             int left = rail ? hits.size() : Math.min(hits.size(), 1 + pierce);
             for (int k = 0; k < left; k++) {
                 LivingEntity t = hits.get(k);
@@ -231,7 +233,7 @@ public final class GunService {
                     hit(ctx, player, p, s, t, damage * (kk == 0 ? 1 : 0.7));
                     return null;
                 });
-                if (k == left - 1 && !rail) end = closest(t, eye, dir, end);
+                if (k == left - 1 && !rail) end = eye.add(end.subtract(eye).normalize().scale(met.get(t)));
             }
             if (p.delivery.equals("cluster_shot")) burst(ctx, player, p, s, end, damage * 0.5);
             ends.add(end);

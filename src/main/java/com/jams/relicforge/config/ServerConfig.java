@@ -182,6 +182,26 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- gore (cut in two) -----------------------------------------------------------------------------------------
+    static { BUILDER.comment("Gore: creatures cut in two by a hard blade blow (the half farther from the head comes away).").push("gore"); }
+
+    public static final ForgeConfigSpec.BooleanValue GORE_BISECT = BUILDER
+            .comment("A killing blade blow can cut a creature in two. Off: never.")
+            .translation("relicforge.configgui.gore.bisect")
+            .define("bisect", true);
+
+    public static final ForgeConfigSpec.DoubleValue GORE_BISECT_MIN_SHARE = BUILDER
+            .comment("The least a single blow must deal, as a share of the creature's max health, to cut it in two (0.4 = 40%).")
+            .translation("relicforge.configgui.gore.bisectMinShare")
+            .defineInRange("bisectMinShare", 0.4, 0.0, 10.0);
+
+    public static final ForgeConfigSpec.DoubleValue GORE_BISECT_CHANCE = BUILDER
+            .comment("Chance a blow that could cut a creature in two does (0..1).")
+            .translation("relicforge.configgui.gore.bisectChance")
+            .defineInRange("bisectChance", 0.5, 0.0, 1.0);
+
+    static { BUILDER.pop(); }
+
     // --- crews (the party system) ---------------------------------------------------------------------------------
     static { BUILDER.comment("Crews: players who play as one side (no harm between them, shared research and credit).").push("crews"); }
 
@@ -577,6 +597,10 @@ public final class ServerConfig {
     public static boolean plenumRoots() { return get(PLENUM_ROOTS, true); }
     public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
+
+    public static boolean goreBisect() { return get(GORE_BISECT, true); }
+    public static double goreBisectMinShare() { return get(GORE_BISECT_MIN_SHARE, 0.4); }
+    public static double goreBisectChance() { return get(GORE_BISECT_CHANCE, 0.5); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
     public static com.jams.relicforge.core.pvp.PvpRules.Elsewhere pvpElsewhere() { return get(PVP_ELSEWHERE, com.jams.relicforge.core.pvp.PvpRules.Elsewhere.OFF); }

@@ -258,8 +258,10 @@ public final class GoreEvents {
             l.state = LimbRules.overkill(plan, l.state, struck, src.is(DamageTypeTags.IS_EXPLOSION) ? blastShare : null, family, side, dealt - left, max, l.boss);
         }
         // Cut in two (Jams 2026-12-11): the half farther from the head comes away whole.
-        if (landed != null && Bisect.cleaves(plan, struck, family, style, dealt >= left, l.boss,
-                trunk >= 0 ? LimbState.stage(before, trunk) : 0, amount, trunkLeft, angle[0])) {
+        if (landed != null && com.jams.relicforge.config.ServerConfig.goreBisect()
+                && Bisect.cleaves(plan, struck, family, style, dealt >= left, l.boss, trunk >= 0 ? LimbState.stage(before, trunk) : 0,
+                amount, trunkLeft, angle[0], com.jams.relicforge.config.ServerConfig.goreBisectMinShare(), max)
+                && e.getRandom().nextDouble() < com.jams.relicforge.config.ServerConfig.goreBisectChance()) {
             BodyPlan.Limb sl = plan.limb(struck);
             double[] hp = new double[3];
             for (int a = 0; a < 3; a++) hp[a] = sl.min()[a] + landed[2 + a] * (sl.max()[a] - sl.min()[a]);
