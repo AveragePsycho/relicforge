@@ -89,6 +89,13 @@ public final class ScopeView {
 
     /** The QA scope probe's forced magnification (client/qa/ScopeProbe), or 0. */
     private static double forcedMag;
+    /** The QA scope probe's forced picture scale against the window, or 0. */
+    public static double probeScale;
+
+    /** Whether the scope's pass is drawing now. */
+    public static boolean drawingNow() {
+        return drawing;
+    }
 
     /** Draws the scope's picture now at {@code m} power, for the QA scope probe; null if the pass failed. */
     public static RenderTarget probe(float pt, double m) {
@@ -130,7 +137,7 @@ public final class ScopeView {
         Minecraft mc = Minecraft.getInstance();
         Window win = mc.getWindow();
         // at most 720 rows: the picture fills a disc a little under half the screen's height, so this is plenty
-        double k = Math.min(1, 720.0 / Math.max(1, win.getHeight()));
+        double k = probeScale > 0 ? probeScale : Math.min(1, 720.0 / Math.max(1, win.getHeight()));
         int w = Math.max(16, (int) (win.getWidth() * k)), h = Math.max(16, (int) (win.getHeight() * k));
         if (target == null) {
             target = new TextureTarget(w, h, true, Minecraft.ON_OSX);

@@ -66,6 +66,8 @@ public final class ScopeProbe {
             {"main", "main", 1.0},
             {"scope1", "scope", 1.0},
             {"scope4", "scope", 4.0},
+            {"half4", "half", 4.0},
+            {"half4_again", "half", 4.0},
             {"scope4_again", "scope", 4.0},
             {"ref4", "ref", 4.0},
             {"early4", "early", 4.0},
@@ -231,6 +233,18 @@ public final class ScopeProbe {
                 grab(mc, name, ScopeView.probe(pt, m));
                 next();
             }
+            case "half" -> {
+                // the picture smaller than the window, as on a 1440p+ screen (the pass caps it at 720 rows)
+                ScopeView.probeScale = 0.5;
+                logStages = true;
+                try {
+                    grab(mc, name, ScopeView.probe(pt, m));
+                } finally {
+                    ScopeView.probeScale = 0;
+                    logStages = false;
+                }
+                next();
+            }
             case "ref" -> {
                 if (refMag != m) {
                     refMag = m;
@@ -253,6 +267,18 @@ public final class ScopeProbe {
             }
             default -> next();
         }
+    }
+
+    static boolean logStages;
+
+    /** Logs the GL viewport at each level stage of the scope's pass (it must stay the picture's size). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+        if (!on() || !logStages || !ScopeView.drawingNow()) return;
+        int[] v = new int[4];
+        org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT, v);
+        int fb = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        LOG.info("[scope probe] stage {} viewport {} {} {} {} fb {}", e.getStage(), v[0], v[1], v[2], v[3], fb);
     }
 
     static void next() {
