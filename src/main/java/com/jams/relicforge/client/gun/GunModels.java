@@ -205,6 +205,7 @@ public final class GunModels {
         for (Direction d : Direction.values()) sides.put(d, new ArrayList<>(frame.getQuads(null, d, rand)));
         loose.addAll(frame.getQuads(null, null, rand));
         Bounds all = new Bounds();
+        Map<String, double[]> slotAt = new java.util.HashMap<>();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
         Bounds sight = null, bore = null, under = null, barrel = null, feedB = null, rear = new Bounds();
@@ -247,6 +248,7 @@ public final class GunModels {
             }
             // the whole gun's size counts the feed even while it's out, so the gun doesn't grow mid-reload (Jams's clip)
             all.add(own);
+            if (!own.empty()) slotAt.put(slot, new double[]{(own.min[0] + own.max[0]) / 2, (own.min[1] + own.max[1]) / 2, (own.min[2] + own.max[2]) / 2});
             if (held) continue;
             loose.addAll(q);
             if (slot.equals("stock") || slot.equals("grip")) rear.add(own);
@@ -315,6 +317,18 @@ public final class GunModels {
         }
         GunModel out = new GunModel(frame, sides, loose, all, hold, eye, muzzle, fore, post, optic, profile.hands, a.size());
         out.foreMid = foreMid;
+        // an empty slot's point on the frame (the Assembly Bench's leader lines): where a usual part for it would sit
+        for (Family.Slot fs : slots) {
+            if (slotAt.containsKey(fs.id())) continue;
+            String v = switch (fs.id()) {
+                case "feed" -> "box";
+                case "under" -> "foregrip";
+                default -> "";
+            };
+            double[] at = anchor(a, fs.id(), Part.of(fs.kind(), v, a.mount(), "", 0, 0));
+            if (at != null) slotAt.put(fs.id(), new double[]{at[0] + 8, at[1] + 8, at[2] + 8});
+        }
+        out.slotAt = Map.copyOf(slotAt);
         out.feedQuads = List.copyOf(feedQuads);
         out.feed = feedB == null || feedB.empty() ? null : feedB;
         out.feedKind = a.part("feed") == null ? "" : a.part("feed").variant();
@@ -553,6 +567,13 @@ public final class GunModels {
         public final double[] hold, eye, muzzle, fore;
         /** The middle of what the off hand holds (barrel or handguard), straight above {@link #fore}. */
         public double[] foreMid;
+        /** Each slot's point on the piece (model pixels): its fitted part's middle, or where one would sit. */
+        public Map<String, double[]> slotAt = Map.of();
+
+        /** The whole piece's extent (model pixels): {minX, minY, minZ, maxX, maxY, maxZ}. */
+        public double[] extent() {
+            return new double[]{bounds.min[0], bounds.min[1], bounds.min[2], bounds.max[0], bounds.max[1], bounds.max[2]};
+        }
         /** The front post the eye lines up on (model pixels), or null where the sight has none (reflex, scope). */
         @Nullable
         public final double[] post;

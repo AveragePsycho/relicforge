@@ -112,7 +112,7 @@ public final class AssemblyView {
     public static int[] card(int sw, int sh, int i, int n) {
         int[] s = stage(sw, sh);
         int cols = Math.max(1, (n + 1) / 2), col = i / 2;
-        int cw = s[2] / cols, w = Math.min(84, cw - 4);
+        int cw = s[2] / cols, w = Math.min(124, cw - 4);
         // the bottom row sits along a little, so lines from the two rows don't run on top of each other
         double off = i % 2 == 0 ? 0 : cw * 0.18;
         int x = (int) Math.round(s[0] + col * cw + (cw - w) / 2.0 + off);
@@ -277,9 +277,11 @@ public final class AssemblyView {
         c.scaled("screen.relicforge.bench.stat." + b.key(), x, y, 0.65f, ForgeKit.TEXT);
         boolean ghosting = !Double.isNaN(b.ghost()) && Math.abs(b.ghost() - b.now()) > 1e-9;
         double v = ghosting ? b.ghost() : b.now();
-        int vc = !ghosting ? ForgeKit.BRASS_LIGHT : b.ghost() > b.now() ? ForgeKit.FREE : ForgeKit.NOT_COUNTING;
+        boolean low = LOWER_BETTER.contains(b.key());
+        int better = ForgeKit.FREE, worse = ForgeKit.NOT_COUNTING;
+        int vc = !ghosting ? ForgeKit.BRASS_LIGHT : (b.ghost() > b.now()) != low ? better : worse;
         if (exact) {
-            String num = Canvas.literal(num(v));
+            String num = Canvas.literal(num(v) + UNITS.getOrDefault(b.key(), ""));
             c.scaled(num, x + w - c.width(num) * 0.65f, y, 0.65f, vc);
         }
         int yy = y + 8, bh = 4;
@@ -291,11 +293,18 @@ public final class AssemblyView {
         int base = Math.min(now, gh);
         c.fill(x, yy, x + base, yy + bh, 0xFFD8C8B0);
         c.fill(x, yy, x + base, yy + 1, 0xFFF0E6D2);
-        if (gh > now) c.fill(x + now, yy, x + gh, yy + bh, ForgeKit.FREE);
-        else if (gh < now) c.fill(x + gh, yy, x + now, yy + bh, ForgeKit.NOT_COUNTING);
+        if (gh > now) c.fill(x + now, yy, x + gh, yy + bh, low ? worse : better);
+        else if (gh < now) c.fill(x + gh, yy, x + now, yy + bh, low ? better : worse);
         // Without a Test Butt the bars read in rough quarters only (Q: Test Butt).
         if (!exact) for (int k = 1; k < 4; k++) c.fill(x + w * k / 4, yy, x + w * k / 4 + 1, yy + bh, 0xC0120D09);
     }
+
+    /** Stats where less is better: a part that lowers them shows green. */
+    static final java.util.Set<String> LOWER_BETTER = java.util.Set.of("spread", "recoil");
+
+    /** What the numbers count in, after the number (blocks, degrees, shots a second, times). */
+    static final java.util.Map<String, String> UNITS = java.util.Map.of(
+            "range", "m", "spread", "\u00b0", "cone", "\u00b0", "rate", "/s", "zoom", "x", "potency", "x", "tank", "mB");
 
     private static String num(double v) {
         if (Math.abs(v) >= 100) return String.valueOf(Math.round(v));
@@ -311,11 +320,14 @@ public final class AssemblyView {
         c.fill(x - 1, y - 1, x + w + 1, y + h + 1, edge);
         c.fill(x, y, x + w, y + h, 0xF2201710);
         ForgeFrame.outline(c::fill, x + 1, y + 1, w - 2, h - 2, ForgeKit.BRASS_DARK);
-        Px.sunk(c, x + 3, y + 3, 18, 18, 0xFF140E0A);
-        c.clip(x + 23, y + 2, w - 30, h - 4);
-        c.scaled(sl.label(), x + 24, y + 4, 0.6f, ForgeKit.BRASS_LIGHT);
-        if (sl.filled() != null) c.scaled("screen.relicforge.bench.name", x + 24, y + 13, 0.65f, ForgeKit.TEXT, sl.filled());
-        else c.scaled("screen.relicforge.bench.empty", x + 24, y + 13, 0.65f, ForgeKit.MUTED);
+        // a narrow card drops its icon well so the slot's name and the part's name keep the room
+        boolean well = w >= 72;
+        int tx = well ? x + 24 : x + 4;
+        if (well) Px.sunk(c, x + 3, y + 3, 18, 18, 0xFF140E0A);
+        c.clip(tx - 1, y + 2, x + w - 7 - (tx - 1), h - 4);
+        c.scaled(sl.label(), tx, y + 4, 0.6f, ForgeKit.BRASS_LIGHT);
+        if (sl.filled() != null) c.scaled("screen.relicforge.bench.name", tx, y + 13, 0.65f, ForgeKit.TEXT, sl.filled());
+        else c.scaled("screen.relicforge.bench.empty", tx, y + 13, 0.65f, ForgeKit.MUTED);
         c.unclip();
         // the seat, as a small lamp in the corner: green snug, amber fair, red loose; brass when set before the bench
         if (sl.filled() != null) c.fill(x + w - 6, y + 3, x + w - 3, y + 6, seatColour(sl.seat()));

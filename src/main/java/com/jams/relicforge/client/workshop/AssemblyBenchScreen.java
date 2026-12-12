@@ -119,8 +119,11 @@ public class AssemblyBenchScreen extends Screen {
         List<double[]> out = new ArrayList<>();
         int n = view.slots().size();
         String kind = kind();
+        var gun = com.jams.relicforge.client.gun.GunModels.of(piece());
         for (int i = 0; i < n; i++) {
-            double[] a = kind == null || pose == null ? null : FitAnchors.of(kind, view.slots().get(i).id());
+            String id = view.slots().get(i).id();
+            // a frame (gun, sprayer) knows where each of its parts sits on its own composed model
+            double[] a = pose == null ? null : gun != null ? gun.slotAt.get(id) : kind == null ? null : FitAnchors.of(kind, id);
             out.add(a == null ? AssemblyView.spread(width, height, i, n) : project(pose, a[0] / 16, a[1] / 16, a[2] / 16));
         }
         return out;
@@ -238,7 +241,8 @@ public class AssemblyBenchScreen extends Screen {
         BakedModel model = ComposedModels.resolved(stack);
         float turn = (float) (yaw + (dragging ? 0 : yawVel * pt));
         // First at unit size, to measure the piece as it's turned now; then scaled and centred into the stage.
-        double[] b = FitAnchors.bounds(String.valueOf(kind()));
+        var gun = com.jams.relicforge.client.gun.GunModels.of(stack);
+        double[] b = gun != null ? gun.extent() : FitAnchors.bounds(String.valueOf(kind()));
         // A long piece (a blade, a haft) is laid level in the vise, its business end to the right.
         float lay = b != null && b[4] - b[1] > 1.5 * (b[3] - b[0]) ? -135 : 0;
         PoseStack probe = new PoseStack();

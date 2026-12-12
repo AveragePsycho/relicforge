@@ -189,7 +189,7 @@ public final class AssemblyBench {
             if (cands.size() >= 200) break;
         }
         List<AssemblyViewPacket.Stat> stats = new ArrayList<>();
-        for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
+        for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), full(k, max.get(k))));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AssemblyViewPacket(s.pos, s.hand == InteractionHand.OFF_HAND,
                 s.seed, s.window, s.flags, strain, Math.max(1, slots.size()) * Seat.LOOSE.strain, piece.record(), slots, stats, cands));
     }
@@ -310,6 +310,21 @@ public final class AssemblyBench {
     /** A Bellows build's bars: what each touch does, how far and wide it reaches, how fast it drinks, what it holds, how strong it lands. */
     static final List<String> SPRAY_KEYS = List.of("damage", "range", "cone", "flow", "tank", "potency");
 
+    /**
+     * Each number's full bar: a fixed reach for the kind of number, so bars compare across builds and stats (Jams
+     * 2026-12-12: scaled to the best part on offer, every bar read the same with nothing to swap in), stretched only
+     * when a build goes past it.
+     */
+    static final Map<String, Double> FULL = Map.ofEntries(
+            Map.entry("damage", 20.0), Map.entry("rate", 20.0), Map.entry("range", 96.0), Map.entry("spread", 6.0),
+            Map.entry("recoil", 3.0), Map.entry("capacity", 100.0), Map.entry("zoom", 8.0),
+            Map.entry("cone", 90.0), Map.entry("flow", 100.0), Map.entry("tank", 8000.0), Map.entry("potency", 3.0));
+
+    static double full(String key, double best) {
+        Double f = FULL.get(key);
+        return f == null ? Math.max(1e-6, best * 1.25) : Math.max(f, best * 1.05);
+    }
+
     static List<String> barKeys(Assembly a) {
         return "bellows".equals(a.family().id()) ? SPRAY_KEYS : GUN_KEYS;
     }
@@ -348,7 +363,7 @@ public final class AssemblyBench {
             if (cands.size() >= 200) break;
         }
         List<AssemblyViewPacket.Stat> stats = new ArrayList<>();
-        for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), Math.max(1e-6, max.get(k) * 1.25)));
+        for (String k : keys) stats.add(new AssemblyViewPacket.Stat(k, now.get(k), full(k, max.get(k))));
         Strain strain = Strain.of(a);
         Workmanship wm = ArtifactNbt.workmanship(stack);
         List<AssemblyViewPacket.Line> record = wm == null ? List.of() : record(wm);

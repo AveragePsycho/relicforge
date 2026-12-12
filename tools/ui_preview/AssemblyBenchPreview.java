@@ -63,6 +63,28 @@ public class AssemblyBenchPreview {
             AssemblyView.draw(over, sw, sh, state, hot, seat == null ? null : hot.get(idx), 0);
             ImageIO.write(over.img, "png", new File(out, st[0] + "_over.png"));
         }
+        // a Lockwork gun: nine component slots, exact numbers, a barrel under the cursor that tightens spread
+        String[][] gs = {{"chamber", "Iron Chamber"}, {"barrel", "Long Steel Barrel"}, {"lock", "Bolt Lock"}, {"feed", "Box Magazine"},
+                {"muzzle", null}, {"under", null}, {"stock", "Walnut Stock"}, {"grip", "Pistol Grip"}, {"sight", "Mini Reflex"}};
+        List<AssemblyView.Slot> gslots = new ArrayList<>();
+        for (int i = 0; i < gs.length; i++)
+            gslots.add(new AssemblyView.Slot("assembly.relicforge.kind." + gs[i][0], gs[i][1], gs[i][1] == null ? "" : "snug", 0, i == 1, false, false));
+        List<AssemblyView.Bar> gbars = List.of(new AssemblyView.Bar("damage", 7.5, 8, 20), new AssemblyView.Bar("rate", 1.5, 1.5, 20),
+                new AssemblyView.Bar("range", 64, 80, 96), new AssemblyView.Bar("spread", 1.2, 0.8, 6), new AssemblyView.Bar("recoil", 1.1, 1.3, 3),
+                new AssemblyView.Bar("capacity", 5, 5, 100), new AssemblyView.Bar("zoom", 1, 1, 8));
+        List<AssemblyView.Cand> gc = List.of(new AssemblyView.Cand("Long Steel Barrel", "Steel", true, false),
+                new AssemblyView.Cand("Heavy Iron Barrel", "Iron", true, true), new AssemblyView.Cand("Short Copper Barrel", "Copper", true, false));
+        List<double[]> ghot = new ArrayList<>();
+        for (int i = 0; i < gslots.size(); i++) ghot.add(AssemblyView.spread(sw, sh, i, gslots.size()));
+        AssemblyView.State gstate = new AssemblyView.State("Standard Bolt Rifle", record, gslots.get(1).label(), gc,
+                "Pack", gslots, gbars, true, 0.4, Double.NaN, null);
+        GuidePreview.Img gu = new GuidePreview.Img(sw, sh, scale);
+        AssemblyView.backdrop(gu, sw, sh);
+        AssemblyView.stand(gu, sw, sh);
+        ImageIO.write(gu.img, "png", new File(out, "gun_under.png"));
+        GuidePreview.Img go = new GuidePreview.Img(sw, sh, scale);
+        AssemblyView.draw(go, sw, sh, gstate, ghot, null, 0);
+        ImageIO.write(go.img, "png", new File(out, "gun_over.png"));
         int[] p = AssemblyView.pieceArea(sw, sh);
         Files.writeString(Path.of(out.getPath(), "piece.txt"), p[0] + " " + p[1] + " " + p[2] + " " + p[3] + " " + scale);
     }
