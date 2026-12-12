@@ -60,6 +60,7 @@ public final class ScopeView {
 
     /** The scope's magnification for the held gun. */
     static double magnification() {
+        if (forcedMag > 0) return forcedMag;
         var p = GunClient.held();
         return p == null ? 4 : Math.max(1.5, p.get("zoom", 4));
     }
@@ -83,6 +84,29 @@ public final class ScopeView {
     public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Pre event) {
         float pt = event.getPartialTick();
         if (!wanted(pt) || !pip()) return;
+        pass(pt);
+    }
+
+    /** The QA scope probe's forced magnification (client/qa/ScopeProbe), or 0. */
+    private static double forcedMag;
+
+    /** Whether the scope's pass is drawing now. */
+    public static boolean drawingNow() {
+        return drawing;
+    }
+
+    /** Draws the scope's picture now at {@code m} power, for the QA scope probe; null if the pass failed. */
+    public static RenderTarget probe(float pt, double m) {
+        forcedMag = m;
+        try {
+            pass(pt);
+        } finally {
+            forcedMag = 0;
+        }
+        return fresh ? target : null;
+    }
+
+    private static void pass(float pt) {
         // the HUD has set a flat projection and pushed its own model view (z -11000); the world expects identity there
         // (vanilla draws entities, block entities and weather through the global model view)
         org.joml.Matrix4f proj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
@@ -110,15 +134,14 @@ public final class ScopeView {
     private static void draw(float pt) throws Exception {
         Minecraft mc = Minecraft.getInstance();
         Window win = mc.getWindow();
-        // at most 720 rows: the picture fills a disc a little under half the screen's height, so this is plenty
-        double k = Math.min(1, 720.0 / Math.max(1, win.getHeight()));
-        int w = Math.max(16, (int) (win.getWidth() * k)), h = Math.max(16, (int) (win.getHeight() * k));
+        // the window's own size: vanilla clears its window-sized outline target just before entities and binds the
+        // main target back without its viewport, so a smaller picture had mobs, water and everything after them
+        // drawn at the window's scale (Jams's clips: cows over leaves, water missing; seen in client/qa/ScopeProbe).
+        // The plain depth format matches that target's, so its depth copy from the picture works too.
+        int w = Math.max(16, win.getWidth()), h = Math.max(16, win.getHeight());
         if (target == null) {
             target = new TextureTarget(w, h, true, Minecraft.ON_OSX);
             target.setClearColor(0, 0, 0, 1);
-            // a plain target's depth is GL_DEPTH_COMPONENT, which drivers may give 16 bits: at range, water and its bed or a
-            // cow and the leaves in front of it fight (Jams's clips). Forge's stencil option makes it 32-bit float depth.
-            target.enableStencil();
         } else if (target.width != w || target.height != h) target.resize(w, h, Minecraft.ON_OSX);
         Field f = mainField();
         RenderTarget main = mc.getMainRenderTarget();
