@@ -153,80 +153,6 @@
      "tintindex": 2
     }
    }
-  },
-  {
-   "from": [
-    4.75,
-    8.775,
-    8.8
-   ],
-   "to": [
-    6.7,
-    9.175,
-    9.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      2.05,
-      14.93,
-      4.0,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    },
-    "south": {
-     "uv": [
-      2.05,
-      14.93,
-      4.0,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    },
-    "east": {
-     "uv": [
-      11.75,
-      14.93,
-      12.25,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    },
-    "west": {
-     "uv": [
-      11.75,
-      14.93,
-      12.25,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    },
-    "up": {
-     "uv": [
-      2.05,
-      14.93,
-      4.0,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    },
-    "down": {
-     "uv": [
-      2.05,
-      14.93,
-      4.0,
-      15.43
-     ],
-     "texture": "#dark",
-     "tintindex": 2
-    }
-   }
   }
  ],
  "display": {
@@ -238,7 +164,7 @@
    ],
    "translation": [
     3.95,
-    -2.04,
+    -2.44,
     0
    ],
    "scale": [

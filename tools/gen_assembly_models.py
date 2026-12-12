@@ -133,15 +133,13 @@ def lock(m, v, bare=False):
     b = [B((-L * 0.45, top, -W * 0.8), (-2.6, top + 0.8, W * 0.8), 'metal'),
          B((x0 + 1.5, top - 0.2, -0.5), (x0 + 3, top + (0.5 if bare else 1.6), 0.5), 'dark')]  # hammer / rear (low under an optic)
     if v == 'bolt':
-        b += [B((-L * 0.6, top - 0.6, W), (-L * 0.6 + 1, top + 0.2, W + 2.2), 'metal'),
-              B((-L * 0.6 - 0.3, top - 0.9, W + 2.0), (-L * 0.6 + 1.3, top + 0.5, W + 2.8), 'brass')]
+        # the slot the bolt runs in (the bolt and its handle are moving parts: act_bolt / act_handle)
+        b += [B((-L * 0.66, top - 1.2, W + 0.1), (-2.8, top - 0.1, W + 0.24), 'port')]
     elif v == 'pump':
-        b += [B((-L * 0.5, top - 1.2, W), (-L * 0.2, top - 0.4, W + 0.4), 'dark')]
+        pass  # the forend and its action bar are a moving part (act_forend)
     elif v in ('auto', 'burst'):
         b += [B((x0 + 1, 0, W), (x0 + 3.2, 0.7, W + 0.3), 'brass')]
         if v == 'auto': b += [B((x0 + 1.4, -0.9, W), (x0 + 2.8, -0.3, W + 0.3), 'brass')]
-    elif v == 'semi':
-        b += [B((-L * 0.4, top - 1.0, W), (-L * 0.15, top - 0.5, W + 0.25), 'dark')]
     elif v == 'rotary':
         b += [B((-4.6, -H * 0.3, -W - 0.3), (-2.4, H * 0.4, W + 0.3), 'metal'),
               B((-4.4, -H * 0.35, -W - 0.5), (-3.8, H * 0.45, W + 0.5), 'brass'),
@@ -357,6 +355,49 @@ def seat(m, v):
                  B((1.6, 0.6, -2.2), (2.2, 2.0, 2.2), 'brass'), B((-1.4, 0.6, -1.6), (1.4, 1.4, 1.6), 'gem')], (0, 0, 0),
                 [(-1.9, 1.3, 2.2), (1.9, 1.3, 2.2), (0, 0.3, 2.2)])
 
+# ---- moving parts (Jams 2026-12-12 mockups, mockups/actions/): drawn apart in first person and moved ---------------
+# Frame coordinates like the lock (attach point the frame origin), except the forend, whose origin is its top rear edge
+# (the composer sets it under whatever barrel is fitted).
+
+def port_span(m):
+    L = RECV[m][0]
+    x1 = -2.6
+    return x1 - max(2.4, L * 0.2), x1
+
+def actions(m):
+    L, H, W, top, bot, cy = dims(m)
+    x0 = -L
+    px0, px1 = port_span(m)
+    out = {}
+    # the ejection port on the right side, and the bolt carrier filling it (it closes up toward the port's back edge)
+    out['port'] = Part([B((px0, cy - 0.9, W + 0.1), (px1, cy + 1.1, W + 0.22), 'port')], (0, 0, 0))
+    out['carrier'] = Part([B((px0, cy - 0.75, W + 0.12), (px1, cy + 0.95, W + 0.3), 'metal'),
+                           B((px1 - 1.0, cy - 0.2, W + 0.3), (px1 - 0.3, cy + 0.4, W + 0.38), 'dark')], (0, 0, 0))
+    # a spent case caught upright in the port (a stovepipe jam)
+    cx = px0 + 1.4
+    out['case'] = Part([B((cx - 0.35, cy + 0.2, W + 0.2), (cx + 0.35, cy + 1.7, W + 0.9), 'brass'),
+                        B((cx - 0.4, cy + 1.6, W + 0.15), (cx + 0.4, cy + 1.8, W + 0.95), 'dark')], (0, 0, 0))
+    # the bolt in its slot, and its handle (turns up about the bolt's line, then rides back with it)
+    bx0, bx1 = -L * 0.66, -2.8
+    out['bolt'] = Part([B((bx0, top - 1.05, W + 0.12), (bx1, top - 0.25, W + 0.45), 'metal'),
+                        B((bx0 + 0.8, top - 0.95, W + 0.45), (bx0 + 1.6, top - 0.35, W + 0.52), 'dark')], (0, 0, 0))
+    hx = bx0 + 0.6
+    out['handle'] = Part([B((hx, top - 0.75, W + 0.2), (hx + 0.9, top - 0.45, W + 2.4), 'metal'),
+                          B((hx - 0.3, top - 1.0, W + 2.1), (hx + 1.2, top - 0.2, W + 2.9), 'brass')], (0, 0, 0))
+    # the charging handle: a T at the frame's top rear on a rod long enough to stay in the frame when drawn back
+    out['charger'] = Part([B((x0 - 0.2, top - 0.1, -0.35), (x0 + 5.0, top + 0.35, 0.35), 'dark'),
+                           B((x0 - 0.9, top - 0.1, -1.7), (x0 - 0.2, top + 0.55, 1.7), 'metal')], (0, 0, 0))
+    # the pump's forend: a grooved wooden slide round the tube on an action bar into the frame; origin its top rear
+    fl = 6.5
+    fore = [B((0, -2.6, -1.5), (fl, 0, 1.5), 'wood')]
+    for k in range(4):
+        gx = 0.9 + k * 1.5
+        fore.append(B((gx, -2.65, -1.55), (gx + 0.5, -2.2, 1.55), 'dark'))
+    fore.append(B((-0.2, -2.7, -1.6), (0.3, 0.1, 1.6), 'brass'))
+    fore.append(B((-6.0, -0.6, 1.45), (0.5, -0.2, 1.7), 'metal'))
+    out['forend'] = Part(fore, (0, 0, 0))
+    return out
+
 # ---- what exists ---------------------------------------------------------------------------------------------------
 
 def mounts(any_, light=True, std=True, heavy=True):
@@ -469,6 +510,12 @@ def main():
                 name = f'{kind}_{v}_{m}_bare'
                 write(name, fn(m, v, True).model())
                 bare.append(name)
+    moving = []
+    for m in ALL:
+        for role, p in actions(m).items():
+            name = f'act_{role}_{m}'
+            write(name, p.model())
+            moving.append(name)
     frames = {}
     for m in ALL:
         frames[f'frame_lockwork_{SIZE_OF[m]}'] = frame_lockwork(m)
@@ -515,6 +562,11 @@ def main():
     lines.append('    public static final List<String> BARE = List.of(')
     for i, n in enumerate(bare):
         lines.append(f'            "{n}"{"," if i < len(bare) - 1 else ");"}')
+    lines.append('')
+    lines.append('    /** A Lockwork gun\'s moving parts (port, carrier, case, bolt, handle, charger, forend), per frame size. */')
+    lines.append('    public static final List<String> ACTIONS = List.of(')
+    for i, n in enumerate(moving):
+        lines.append(f'            "{n}"{"," if i < len(moving) - 1 else ");"}')
     lines.append('}')
     with open(JAVA, 'w') as f:
         f.write('\n'.join(lines) + '\n')

@@ -87,6 +87,7 @@ public final class GunModels {
     public static void register(ModelEvent.RegisterAdditional event) {
         for (String name : LayoutData.MODELS) event.register(model(name));
         for (String name : LayoutData.BARE) event.register(model(name));
+        for (String name : LayoutData.ACTIONS) event.register(model(name));
         for (String f : FRAMES) event.register(model(f));
         for (String r : RIG_MODELS) event.register(rigModel(r));
     }
@@ -118,6 +119,7 @@ public final class GunModels {
         BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_LOCATION);
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
         for (String name : LayoutData.BARE) keep(models, missing, model(name));
+        for (String name : LayoutData.ACTIONS) keep(models, missing, model(name));
         for (String f : FRAMES) keep(models, missing, model(f));
         for (String r : RIG_MODELS) keep(models, missing, rigModel(r));
         for (ArtifactKind kind : KINDS) {
@@ -261,6 +263,58 @@ public final class GunModels {
             if (slot.equals("under") || slot.equals("tank")) under = own;
             if (slot.equals("barrel")) barrel = own;
         }
+        // the moving parts (Jams 2026-12-12 mockups): at rest in the model everyone sees; first person draws them apart
+        // and moves them (GunActions)
+        List<Moving> moving = new ArrayList<>();
+        Bounds forend = null;
+        String lockKind = "";
+        if (a.family() == Family.LOCKWORK && a.part("lock") != null) {
+            lockKind = a.part("lock").variant();
+            String mt = a.mount().id();
+            int li = 0;
+            for (int i = 0; i < slots.size(); i++) if (slots.get(i).id().equals("lock")) li = i;
+            int base = TINT + 3 * li;
+            boolean port = switch (lockKind) {
+                case "semi", "burst", "auto", "pump" -> true;
+                default -> false;
+            };
+            List<String> roles = new ArrayList<>();
+            if (port) {
+                List<BakedQuad> q = actionQuads("act_port_" + mt, null, base, rand);
+                loose.addAll(q);
+                all.add(q);
+                roles.add("carrier");
+                roles.add("case");
+            }
+            if (!lockKind.equals("pump") && port) roles.add("charger");
+            if (lockKind.equals("bolt")) {
+                roles.add("bolt");
+                roles.add("handle");
+            }
+            for (String role : roles) {
+                List<BakedQuad> q = actionQuads("act_" + role + "_" + mt, null, base, rand);
+                if (q.isEmpty()) continue;
+                Bounds b = new Bounds();
+                b.add(q);
+                moving.add(new Moving(role, q, b));
+                if (role.equals("case")) continue; // only while jammed, and only in first person
+                loose.addAll(q);
+                all.add(b);
+            }
+            // the pump's forend: under whatever barrel is fitted, a little ahead of the receiver
+            if (lockKind.equals("pump") && barrel != null && !barrel.empty()) {
+                Transformation t = new Transformation(new Matrix4f().translation((float) (barrel.min[0] + 1.25 - 8) / 16f,
+                        (float) (barrel.min[1] - 8) / 16f, 0));
+                List<BakedQuad> q = actionQuads("act_forend_" + mt, t, base, rand);
+                if (!q.isEmpty()) {
+                    forend = new Bounds();
+                    forend.add(q);
+                    moving.add(new Moving("forend", q, forend));
+                    loose.addAll(q);
+                    all.add(forend);
+                }
+            }
+        }
         var profile = AssemblyCompiler.compile(a);
         // held at the grip (a hand's breadth below its anchor); sighted down the sight's line, or the receiver's top
         String fam = a.family().id();
@@ -304,6 +358,10 @@ public final class GunModels {
         if (under != null && !under.empty() && a.part("under") != null && !a.part("under").variant().equals("bayonet")) {
             fore = new double[]{(under.min[0] + under.max[0]) / 2, under.min[1] + 0.5, 8};
             foreMid = new double[]{fore[0], (under.min[1] + under.max[1]) / 2, 8};
+        } else if (forend != null) {
+            // a pump is held by its forend, and works it
+            fore = new double[]{(forend.min[0] + forend.max[0]) / 2, forend.min[1] + 0.5, 8};
+            foreMid = new double[]{fore[0], (forend.min[1] + forend.max[1]) / 2, 8};
         } else if (bore != null && !bore.empty() && a.family() == Family.LOCKWORK) {
             // the handguard: a hand's width ahead of the receiver, a third of the way along the barrel, just under it
             double x = Math.max(hold[0] + 4, bore.min[0] + (bore.max[0] - bore.min[0]) * 0.35);
@@ -329,12 +387,28 @@ public final class GunModels {
             if (at != null) slotAt.put(fs.id(), new double[]{at[0] + 8, at[1] + 8, at[2] + 8});
         }
         out.slotAt = Map.copyOf(slotAt);
+        out.moving = List.copyOf(moving);
+        out.lockKind = lockKind;
         out.feedQuads = List.copyOf(feedQuads);
         out.feed = feedB == null || feedB.empty() ? null : feedB;
         out.feedKind = a.part("feed") == null ? "" : a.part("feed").variant();
         out.magazine = magazine(a);
         return out;
     }
+
+    /** A moving part's quads (model space, tinted as the lock), moved by {@code t} if given; empty if the model is missing. */
+    private static List<BakedQuad> actionQuads(String name, @Nullable Transformation t, int base, RandomSource rand) {
+        BakedModel m = PARTS.get(model(name));
+        if (m == null) return List.of();
+        List<BakedQuad> out = new ArrayList<>();
+        var move = t == null ? null : QuadTransformers.applying(t);
+        for (Direction d : Direction.values()) out.addAll(m.getQuads(null, d, rand));
+        out.addAll(m.getQuads(null, null, rand));
+        return retint(move == null ? out : move.process(out), base);
+    }
+
+    /** One moving part of a gun: what it is (carrier, case, charger, bolt, handle, forend), its quads and their bounds. */
+    public record Moving(String role, List<BakedQuad> quads, Bounds box) {}
 
     // --- a rig on a forged piece (Assemblies step 6) -----------------------------------------------------------
 
@@ -583,6 +657,10 @@ public final class GunModels {
         public Bounds feed;
         public String feedKind = "";
         public boolean magazine;
+        /** The moving parts, drawn apart in first person (GunActions), and the lock they belong to. */
+        public List<Moving> moving = List.of();
+        public String lockKind = "";
+        private FirstPerson firstPersonView;
         /** The sight's variant: irons, bead, reflex, scope2, scope4, scope8, or none. */
         public final String optic;
         public final Hands hands;
@@ -691,6 +769,11 @@ public final class GunModels {
                 case FIRST_PERSON_RIGHT_HAND, FIRST_PERSON_LEFT_HAND -> {
                     ps.mulPose(Axis.YP.rotationDegrees(90)); // the muzzle away from the eye
                     at(ps, scale(), hold);
+                    // the moving parts are drawn by GunActions, where they are this frame
+                    if (!moving.isEmpty()) {
+                        if (firstPersonView == null) firstPersonView = new FirstPerson(this);
+                        return firstPersonView;
+                    }
                 }
                 case THIRD_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND -> {
                     ps.translate(0, hands == Hands.HIP ? -0.02 : 0.02, -0.02);
@@ -735,6 +818,43 @@ public final class GunModels {
             float s = (float) (size / ext);
             ps.scale(s, s, s);
             ps.translate(0.5 - c[0] / 16, 0.5 - c[1] / 16, 0.5 - c[2] / 16);
+        }
+    }
+
+    /** A gun in first person: everything but its moving parts, which GunActions draws moved. */
+    private static final class FirstPerson extends BakedModelWrapper<GunModel> {
+        private final List<BakedQuad> loose;
+        private final GunModel gun;
+
+        FirstPerson(GunModel g) {
+            super(g);
+            gun = g;
+            java.util.Set<BakedQuad> skip = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (Moving mv : g.moving) skip.addAll(mv.quads());
+            List<BakedQuad> keep = new ArrayList<>();
+            for (BakedQuad q : g.getQuads(null, null, RandomSource.create())) if (!skip.contains(q)) keep.add(q);
+            loose = List.copyOf(keep);
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
+            return side == null ? loose : gun.getQuads(state, side, rand);
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
+                                        @Nullable RenderType type) {
+            return getQuads(state, side, rand);
+        }
+
+        @Override
+        public List<BakedModel> getRenderPasses(ItemStack stack, boolean fabulous) {
+            return List.of(this);
+        }
+
+        @Override
+        public BakedModel applyTransform(ItemDisplayContext ctx, PoseStack ps, boolean leftHand) {
+            return this;
         }
     }
 }

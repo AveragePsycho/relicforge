@@ -402,4 +402,28 @@ public final class LayoutData {
             "lock_auto_standard_bare",
             "lock_auto_heavy_bare",
             "lock_rotary_heavy_bare");
+
+    /** A Lockwork gun's moving parts (port, carrier, case, bolt, handle, charger, forend), per frame size. */
+    public static final List<String> ACTIONS = List.of(
+            "act_port_light",
+            "act_carrier_light",
+            "act_case_light",
+            "act_bolt_light",
+            "act_handle_light",
+            "act_charger_light",
+            "act_forend_light",
+            "act_port_standard",
+            "act_carrier_standard",
+            "act_case_standard",
+            "act_bolt_standard",
+            "act_handle_standard",
+            "act_charger_standard",
+            "act_forend_standard",
+            "act_port_heavy",
+            "act_carrier_heavy",
+            "act_case_heavy",
+            "act_bolt_heavy",
+            "act_handle_heavy",
+            "act_charger_heavy",
+            "act_forend_heavy");
 }

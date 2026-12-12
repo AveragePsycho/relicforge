@@ -102,6 +102,7 @@ public final class GunClient {
         }
         reloadBeats(mc);
         later(mc);
+        casesDue(mc);
         boolean gun = held() != null && mc.screen == null;
         boolean atk = gun && mc.options.keyAttack.isDown();
         boolean use = gun && mc.options.keyUse.isDown();
@@ -202,10 +203,11 @@ public final class GunClient {
                     GunFx.impact(level, from, end, msg.colour(), heavy);
                 }
                 if (!beam && shooter != null) {
-                    float yaw = shooter.getYRot() * Mth.DEG_TO_RAD;
-                    Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-                    Vec3 port = from.add(aim.scale(-(compact ? 0.25 : 0.5))).add(0, 0.04, 0);
-                    GunFx.casing(level, port, aim, right);
+                    // the case leaves with the action: a semi/auto at the shot, a pump as its forend runs back, a bolt
+                    // only when it's worked (the rack)
+                    String lock = lockOf(shooter);
+                    if (lock.equals("pump")) casingLater(shooter, from, aim, compact, (int) (GunActions.PUMP_DELAY + 0.3f * GunActions.PUMP_TICKS));
+                    else if (!lock.equals("bolt")) GunFx.casing(level, port(shooter, from, aim, compact), aim, right(shooter));
                 }
                 if (self && msg.kick() > 0) {
                     kickPitch += msg.kick();
@@ -223,7 +225,16 @@ public final class GunClient {
             case ShotFxPacket.SPRAY -> {
                 if (!msg.ends().isEmpty()) spray(level, from, msg.ends().get(0), ((msg.flags() >> 5) & 7) - 1, msg.flags());
             }
-            case ShotFxPacket.RACK -> t[1] = now;
+            case ShotFxPacket.RACK -> {
+                t[1] = now;
+                // a worked bolt or pump throws its spent case; a charging handle throws the one caught in the port
+                if (shooter instanceof net.minecraft.world.entity.LivingEntity le) {
+                    String lock = lockOf(shooter);
+                    float at = lock.equals("bolt") ? 0.45f : lock.equals("pump") ? 0.3f : 0.32f;
+                    if (!lock.isEmpty() && !lock.equals("rotary") && !lock.equals("valve"))
+                        casingLater(shooter, from, look, false, Math.round(at * GunActions.rackTicks(le.getMainHandItem())));
+                }
+            }
             case ShotFxPacket.RELOAD -> t[2] = now;
             default -> {
             }
@@ -400,6 +411,49 @@ public final class GunClient {
                     SoundSource.PLAYERS, volume, pitch, net.minecraft.util.RandomSource.create(), false, 0,
                     net.minecraft.client.resources.sounds.SoundInstance.Attenuation.NONE, 0, 0, 0, true));
         } else mc.level.playLocalSound(who.getX(), who.getY() + 1.2, who.getZ(), ev, SoundSource.PLAYERS, volume, pitch, false);
+    }
+
+    /** The lock on the gun {@code who} holds (bolt, pump, semi...), or "". */
+    static String lockOf(Entity who) {
+        if (!(who instanceof net.minecraft.world.entity.LivingEntity le)) return "";
+        var a = com.jams.relicforge.workshop.Frames.assembly(le.getMainHandItem());
+        var lock = a == null ? null : a.part("lock");
+        return lock == null ? "" : lock.variant();
+    }
+
+    private static Vec3 right(Entity shooter) {
+        float yaw = shooter.getYRot() * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+    }
+
+    /** About where the ejection port is: back from the muzzle along the aim. */
+    private static Vec3 port(Entity shooter, Vec3 from, Vec3 aim, boolean compact) {
+        return from.add(aim.scale(-(compact ? 0.25 : 0.5))).add(0, 0.04, 0);
+    }
+
+    /** A case thrown a few ticks from now, from the port as the shooter then stands. */
+    private record CaseLater(long at, int shooter, Vec3 offset, Vec3 aim) {}
+
+    private static final java.util.List<CaseLater> CASES = new java.util.ArrayList<>();
+
+    static void casingLater(Entity shooter, Vec3 from, Vec3 aim, boolean compact, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || CASES.size() > 32) return;
+        Vec3 off = port(shooter, from, aim, compact).subtract(shooter.position());
+        CASES.add(new CaseLater(mc.level.getGameTime() + Math.max(1, ticks), shooter.getId(), off, aim));
+    }
+
+    private static void casesDue(Minecraft mc) {
+        if (mc.level == null || CASES.isEmpty()) return;
+        long now = mc.level.getGameTime();
+        for (var it = CASES.iterator(); it.hasNext(); ) {
+            CaseLater c = it.next();
+            if (c.at > now) continue;
+            it.remove();
+            Entity who = mc.level.getEntity(c.shooter);
+            if (who == null) continue;
+            GunFx.casing(mc.level, who.position().add(c.offset), c.aim, right(who));
+        }
     }
 
     /** Sounds set to play a moment later: a spent case reaching the ground. */

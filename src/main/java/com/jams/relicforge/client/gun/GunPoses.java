@@ -304,9 +304,12 @@ public final class GunPoses {
         ps.last().pose().transform(seen);
         muzzleSeen = new Vector3f(seen.x, seen.y, seen.z);
         muzzleAt = mc.level == null ? 0 : mc.level.getGameTime();
-        if (player.isInvisible()) return;
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
+        // the moving parts (bolt, carrier, forend, charging handle, a jammed case), where they are this frame
+        GunActions.Pose ap = GunActions.pose(player, stack, g, event.getPartialTick());
+        GunActions.draw(ps, buffers, light, stack, g, m, ap);
+        if (player.isInvisible()) return;
         boolean working = singles ? singlesEase > 0.01f : r >= 0;
         Vector3f off = fore;
         if (singles && working) off = singlesHand(ps, buffers, light, g, m, fore, r);
@@ -324,9 +327,17 @@ public final class GunPoses {
             float drop = half < 0.06f ? Math.max(0.03f, half + 0.075f - 0.06f) : half + 0.075f - 0.015f;
             off = new Vector3f(off).add(new Vector3f(centre).sub(fore)).add(down.mul(drop));
         }
+        // working the action: the hand rides the pump's forend, or goes to the bolt's knob or the charging handle
+        float[] reach = {0};
+        if (!working) {
+            float back = GunActions.handBack(g, ap);
+            if (back != 0) off = new Vector3f(off).add(g.firstPerson(m, new double[]{g.fore[0] - back, g.fore[1], g.fore[2]}).sub(fore));
+            Vector3f to = GunActions.hand(g, m, ap, reach);
+            if (to != null) off = new Vector3f(off).lerp(to, reach[0]);
+        }
         arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
         // the off arm comes up from the lower corner on its own side, so it never crosses the receiver
-        if (g.hands != Hands.ONE || working)
+        if (g.hands != Hands.ONE || working || reach[0] > 0)
             arm(ps, buffers, light, player, arm.getOpposite(), off, new Vector3f(-side * 0.42f, -0.95f, 0.2f), side * Mth.HALF_PI);
     }
 
