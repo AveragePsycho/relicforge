@@ -84,7 +84,13 @@ public final class GunService {
                 h.trigger = msg.down();
             }
             case GunInputPacket.AIM -> h.aiming = msg.down();
-            case GunInputPacket.RELOAD -> reload(player, stack);
+            // Jams 2026-12-13: R on a bolt or pump whose round isn't worked into the chamber works it (rounds still in the
+            // feed); it reloads only when the gun is empty or a round is already chambered. A jam is cleared first. Decided
+            // here as well as on the client, so a press the tick after a shot (before the stack has synced) still bolts.
+            case GunInputPacket.RELOAD -> {
+                if (wantsRack(stack)) rack(player, stack);
+                else reload(player, stack);
+            }
             case GunInputPacket.SELECT -> select(player, stack);
             case GunInputPacket.RACK -> rack(player, stack);
             default -> {
@@ -428,6 +434,16 @@ public final class GunService {
     }
 
     // --- the hands' other work ---------------------------------------------------------------------------
+
+    /** Whether R should work the action instead of reloading: a jam, or a bolt or pump not worked with rounds left. */
+    static boolean wantsRack(ItemStack stack) {
+        Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
+        if (p == null || p.family != Family.LOCKWORK) return false;
+        GunState s = state(stack);
+        if (s.jammed) return true;
+        FireMode m = GunRules.mode(p, s);
+        return (m == FireMode.BOLT || m == FireMode.PUMP) && !s.chambered && s.rounds > 0;
+    }
 
     private static void reload(ServerPlayer player, ItemStack stack) {
         Profile p = Frames.is(stack) ? Frames.profile(stack) : null;
