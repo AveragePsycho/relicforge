@@ -686,6 +686,33 @@ def actions(m):
     out['forend'] = Part(fore, (0, 0, 0))
     return out
 
+# ---- touch points (Jams 2026-12-13): where a hand's upper corner meets a part meant to be held -------------------
+# (point, into): the point on the part's surface (part-local gun units) and the way from the hand into the part. The
+# client sets each hand so the corner of its fist that lies furthest "into" sits on the point, whatever the arm's angle,
+# so no part needs a hand posed for it. Main hand on the grip, from the gun's right; off hand on the foregrip, handguard,
+# pump forend or barrel, from the gun's left.
+
+def touch(kind, m, v):
+    if kind == 'grip':
+        W = RECV.get(m, RECV['standard'])[2]
+        return (1.0, 0, W * 0.8), (0.35, 1, -0.6)
+    if kind == 'under' and v == 'foregrip':
+        return (0, -0.6, -0.8), (0, 1, 0.8)
+    if kind == 'under' and v == 'handguard':
+        return (4, -0.6, -1.5), (0, 1, 0.8)
+    if kind == 'barrel' and v != 'cluster':
+        bl, r = BARREL_LEN[v], BARREL_R.get(v, 0.8)
+        return (bl * 0.35, -r - (0.4 if bl > 6 else 0), -r), (0, 1, 0.8)
+    if kind == 'forend':
+        return (3.25, -2.6, -1.5), (0, 1, 0.8)
+    return None
+
+def touch_entry(t):
+    import math
+    (px, py, pz), (ix, iy, iz) = t
+    n = math.sqrt(ix * ix + iy * iy + iz * iz)
+    return (round(px * K, 4), round(py * K, 4), round(pz * K, 4), round(ix / n, 4), round(iy / n, 4), round(iz / n, 4))
+
 # ---- what exists ---------------------------------------------------------------------------------------------------
 
 def mounts(any_, light=True, std=True, heavy=True):
@@ -778,6 +805,7 @@ def write(name, model):
 def main():
     index = []      # override index -> model name
     grooves = {}    # model name -> groove spots (model pixels, relative to the attach point)
+    touches = {}    # model name -> touch point and into (model pixels / unit, relative to the attach point)
     for kind, variants in PARTS.items():
         for (v, ms, fn) in variants:
             if kind in STANDARD_ONLY or (kind, v) == ('lock', 'valve'): ms = ['standard']
@@ -786,6 +814,8 @@ def main():
                 name = f'{kind}_{v}_{m}'
                 write(name, p.model())
                 index.append(name)
+                t = touch(kind, m, v)
+                if t: touches[name] = touch_entry(t)
                 if p.grooves:
                     rx, ry, rz = p.ref
                     grooves[name] = [tuple(round((g[i] - p.ref[i]) * K, 3) for i in range(3)) for g in p.grooves]
@@ -798,12 +828,15 @@ def main():
                 name = f'{kind}_{v}_{m}_bare'
                 write(name, fn(m, v, True).model())
                 bare.append(name)
+                t = touch(kind, m, v)
+                if t: touches[name] = touch_entry(t)
     moving = []
     for m in ALL:
         for role, p in actions(m).items():
             name = f'act_{role}_{m}'
             write(name, p.model())
             moving.append(name)
+            if role == 'forend': touches[name] = touch_entry(touch('forend', m, ''))
     frames = {}
     for m in ALL:
         frames[f'frame_lockwork_{SIZE_OF[m]}'] = frame_lockwork(m)
@@ -860,6 +893,12 @@ def main():
     for i, (k, gs) in enumerate(gi):
         arr = ', '.join('{' + ', '.join(str(c) for c in g) + '}' for g in gs)
         lines.append(f'            Map.entry("{k}", new double[][]{{{arr}}}){"," if i < len(gi) - 1 else ");"}')
+    lines.append('')
+    lines.append('    /** Where a hand holds a part: {x, y, z} on it (model pixels from its attach point), then the way into it. */')
+    lines.append('    public static final Map<String, double[]> TOUCH = Map.ofEntries(')
+    ti = sorted(touches.items())
+    for i, (k, t) in enumerate(ti):
+        lines.append(f'            Map.entry("{k}", new double[]{{{", ".join(str(c) for c in t)}}}){"," if i < len(ti) - 1 else ");"}')
     lines.append('')
     lines.append('    public static final List<String> MODELS = List.of(')
     for i, n in enumerate(index):

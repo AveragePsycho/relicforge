@@ -333,12 +333,27 @@ public final class GunPoses {
             float back = GunActions.handBack(g, ap);
             if (back != 0) off = new Vector3f(off).add(g.firstPerson(m, new double[]{g.fore[0] - back, g.fore[1], g.fore[2]}).sub(fore));
             Vector3f to = GunActions.hand(g, m, ap, reach);
-            if (to != null) off = new Vector3f(off).lerp(to, reach[0]);
+            if (to != null && ap.boltHand() > 0) {
+                // Jams 2026-12-13: a bolt is worked by the grip hand; the off hand stays on the gun
+                boltReach = reach[0];
+                boltKnob = to;
+                reach[0] = 0;
+            } else if (to != null) off = new Vector3f(off).lerp(to, reach[0]);
         }
-        arm(ps, buffers, light, player, arm, grip, new Vector3f(side * 0.55f, -0.8f, 0.15f), 0);
+        // Jams 2026-12-13: hands set by touch points; each fist's upper corner sits on the part's own touch point, so no
+        // part needs a pose of its own (GunModels.mainTouch/offTouch, from tools/gen_assembly_models.py touch())
+        Vector3f mainShoulder = new Vector3f(side * 0.55f, -0.8f, 0.15f), offShoulder = new Vector3f(-side * 0.42f, -0.95f, 0.2f);
+        Vector3f mainHand = g.mainTouch != null ? touchHand(g, m, g.mainTouch, 0, mainShoulder, 0) : grip;
+        if (boltReach > 0 && boltKnob != null) mainHand = new Vector3f(mainHand).lerp(boltKnob, boltReach);
+        boltReach = 0;
+        boltKnob = null;
+        arm(ps, buffers, light, player, arm, mainHand, mainShoulder, 0);
         // the off arm comes up from the lower corner on its own side, so it never crosses the receiver
-        if (g.hands != Hands.ONE || working || reach[0] > 0)
-            arm(ps, buffers, light, player, arm.getOpposite(), off, new Vector3f(-side * 0.42f, -0.95f, 0.2f), side * Mth.HALF_PI);
+        if (g.hands != Hands.ONE || working || reach[0] > 0) {
+            if (g.offTouch != null && !working && reach[0] <= 0)
+                armAt(ps, buffers, light, player, arm.getOpposite(), g, m, g.offTouch, GunActions.handBack(g, ap), offShoulder, side * Mth.HALF_PI);
+            else arm(ps, buffers, light, player, arm.getOpposite(), off, offShoulder, side * Mth.HALF_PI);
+        }
     }
 
     /**
@@ -435,6 +450,54 @@ public final class GunPoses {
         ps.popPose();
     }
 
+    /**
+     * One arm whose fist meets a touch point (Jams 2026-12-13): {@code t} holds the point (model pixels) and the unit way
+     * into the part. Of the four corners of the fist's end, the one lying furthest into the part is set on the point; the
+     * arm's angle depends on where the hand ends up, so this settles in a few passes. {@code back} moves the point back
+     * along the gun (a pump's forend carrying the hand).
+     */
+    private static void armAt(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm side,
+                              GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
+        arm(ps, buffers, light, player, side, touchHand(g, m, t, back, shoulder, roll), shoulder, roll);
+    }
+
+    /** Where the hand's middle goes for its fist's corner to sit on touch point {@code t} (see {@link #armAt}). */
+    private static Vector3f touchHand(GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
+        double[] p = {t[0] - back, t[1], t[2]};
+        Vector3f touch = g.firstPerson(m, p);
+        Vector3f into = g.firstPerson(m, new double[]{p[0] + t[3], p[1] + t[4], p[2] + t[5]}).sub(touch);
+        if (into.lengthSquared() < 1e-12f) return touch;
+        into.normalize();
+        float hw = 2 / 16f * ARM_K;
+        Vector3f hand = new Vector3f(touch);
+        for (int it = 0; it < 4; it++) {
+            Vector3f d = new Vector3f(hand).sub(shoulder);
+            if (d.lengthSquared() < 1e-6f) break;
+            d.normalize();
+            Quaternionf q = new Quaternionf().rotationTo(0, 1, 0, d.x, d.y, d.z);
+            if (roll != 0) q.premul(new Quaternionf().rotationAxis(roll, d.x, d.y, d.z));
+            Vector3f best = null;
+            float bestDot = -1e9f;
+            for (int c = 0; c < 4; c++) {
+                Vector3f corner = q.transform(new Vector3f((c & 1) == 0 ? -hw : hw, 1 / 16f, (c & 2) == 0 ? -hw : hw));
+                float dot = corner.dot(into);
+                if (dot > bestDot) {
+                    bestDot = dot;
+                    best = corner;
+                }
+            }
+            hand = new Vector3f(touch).sub(best);
+        }
+        return hand;
+    }
+
+    private static float boltReach;
+    @org.jetbrains.annotations.Nullable
+    private static Vector3f boltKnob;
+
+    /** How much slimmer than the body's arm the first-person arms are drawn. */
+    static final float ARM_K = 0.7f;
+
     /** One arm, its hand at {@code hand}, its length along the line from {@code shoulder}, turned {@code roll} about it. */
     private static void arm(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm side,
                             Vector3f hand, Vector3f shoulder, float roll) {
@@ -442,7 +505,7 @@ public final class GunPoses {
         boolean right = side == HumanoidArm.RIGHT;
         // the arm as PlayerRenderer draws it: pivot at the shoulder, the hand 9 pixels down its length
         // drawn slimmer than the body's arm (Jams 2026-12-10: the off arm walled off the bottom of the view)
-        float k = 0.7f;
+        float k = ARM_K;
         Vector3f end = new Vector3f((right ? -6 / 16f : 6 / 16f) * k, 11 / 16f, 0);
         Vector3f d = new Vector3f(hand).sub(shoulder);
         if (d.lengthSquared() < 1e-6f) return;

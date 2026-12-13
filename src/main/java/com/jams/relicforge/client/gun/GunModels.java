@@ -208,6 +208,7 @@ public final class GunModels {
         loose.addAll(frame.getQuads(null, null, rand));
         Bounds all = new Bounds();
         Map<String, double[]> slotAt = new java.util.HashMap<>();
+        Map<String, double[]> touches = new java.util.HashMap<>();
         all.add(loose);
         for (List<BakedQuad> q : sides.values()) all.add(q);
         Bounds sight = null, bore = null, under = null, barrel = null, feedB = null, rear = new Bounds();
@@ -248,6 +249,10 @@ public final class GunModels {
                 feedQuads = mine;
                 feedB = own;
             }
+            // where a hand holds it (Jams 2026-12-13 touch points): the grip for the main hand, a foregrip or handguard
+            // or the barrel for the off hand
+            double[] tp = LayoutData.TOUCH.get(name);
+            if (tp != null && !held) touches.put(slot, new double[]{at[0] + 8 + tp[0], at[1] + 8 + tp[1], at[2] + 8 + tp[2], tp[3], tp[4], tp[5]});
             // the whole gun's size counts the feed even while it's out, so the gun doesn't grow mid-reload (Jams's clip)
             all.add(own);
             if (!own.empty()) slotAt.put(slot, new double[]{(own.min[0] + own.max[0]) / 2, (own.min[1] + own.max[1]) / 2, (own.min[2] + own.max[2]) / 2});
@@ -306,6 +311,8 @@ public final class GunModels {
                 Transformation t = new Transformation(new Matrix4f().translation((float) (barrel.min[0] + 1.25 - 8) / 16f,
                         (float) (barrel.min[1] - 8) / 16f, 0));
                 List<BakedQuad> q = actionQuads("act_forend_" + mt, t, base, rand);
+                double[] ft = LayoutData.TOUCH.get("act_forend_" + mt);
+                if (ft != null) touches.put("forend", new double[]{barrel.min[0] + 1.25 + ft[0], barrel.min[1] + ft[1], 8 + ft[2], ft[3], ft[4], ft[5]});
                 if (!q.isEmpty()) {
                     forend = new Bounds();
                     forend.add(q);
@@ -388,6 +395,14 @@ public final class GunModels {
         }
         out.slotAt = Map.copyOf(slotAt);
         out.moving = List.copyOf(moving);
+        out.mainTouch = touches.get("grip");
+        double[] offT = touches.get("forend");
+        if (offT == null && a.part("under") != null) offT = touches.get("under");
+        if (offT == null && touches.containsKey("barrel")) {
+            offT = touches.get("barrel").clone();
+            offT[0] = Math.max(offT[0], hold[0] + 4); // a hand's width ahead of the grip, as before
+        }
+        out.offTouch = offT;
         out.lockKind = lockKind;
         out.feedQuads = List.copyOf(feedQuads);
         out.feed = feedB == null || feedB.empty() ? null : feedB;
@@ -659,6 +674,9 @@ public final class GunModels {
         public boolean magazine;
         /** The moving parts, drawn apart in first person (GunActions), and the lock they belong to. */
         public List<Moving> moving = List.of();
+        /** Touch points (model pixels, then the unit way into the part), or null: the grip, and the off hand's hold. */
+        @Nullable
+        public double[] mainTouch, offTouch;
         public String lockKind = "";
         private FirstPerson firstPersonView;
         /** The sight's variant: irons, bead, reflex, scope2, scope4, scope8, or none. */
