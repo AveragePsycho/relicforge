@@ -54,7 +54,8 @@ public final class PlayerKeys {
             "relicforge_warband_fallen", "relicforge_open_until",
             "relicforge_badge_clue", "relicforge_badge_roll", "relicforge_badge_glyphs", "relicforge_horde",
             "_city_sites", "groundzero_table", "workshop_empty",
-            "relicforge_bloom", "relicforge_bloom_turning", "relicforge_bloom_turned", "_bloom_players");
+            "relicforge_bloom", "relicforge_bloom_turning", "relicforge_bloom_turned", "_bloom_players",
+            "relicforge_bloom_cry", "relicforge_curtain_rustle", "_bloom_dressing");
 
     private static final Map<String, WipeSection> SORTED = new HashMap<>();
 
