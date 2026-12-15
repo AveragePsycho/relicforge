@@ -17019,5 +17019,18 @@
   "block.relicforge.bloom_stalk": "Vent Stalk",
   "block.relicforge.bloom_gills": "Gill Tiers",
   "block.relicforge.bloom_nest": "Sleeper's Nest",
-  "pack.relicforge.bloom_simple": "Bloom growth: simple shapes"
+  "pack.relicforge.bloom_simple": "Bloom growth: simple shapes",
+  "subtitles.relicforge.bloom.curtain_rustle": "Strands rustle",
+  "subtitles.relicforge.bloom.sac_burst": "Spore sac bursts",
+  "subtitles.relicforge.bloom.puffball_pop": "Puffball pops",
+  "subtitles.relicforge.bloom.stalk_flare": "Vent stalk hisses",
+  "subtitles.relicforge.bloom.stalk_vent": "Vent stalk breathes out",
+  "subtitles.relicforge.bloom.voice.idle": "Bloomed breathes",
+  "subtitles.relicforge.bloom.voice.alert": "Bloomed cries out",
+  "subtitles.relicforge.bloom.voice.attack": "Bloomed snarls",
+  "subtitles.relicforge.bloom.voice.hurt": "Bloomed hurts",
+  "subtitles.relicforge.bloom.voice.death": "Bloomed dies",
+  "subtitles.relicforge.bloom.call.stir": "A call from the dark",
+  "subtitles.relicforge.bloom.call.answer": "Calls answer",
+  "subtitles.relicforge.bloom.call.horde": "A horde calls"
 }

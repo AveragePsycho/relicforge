@@ -1,11 +1,4 @@
 {
-  "bloom.cough": {
-    "subtitle": "subtitles.relicforge.bloom.cough",
-    "sounds": [
-      {"name": "minecraft:entity.player.hurt_drown", "type": "event", "pitch": 0.8, "volume": 0.7},
-      {"name": "minecraft:entity.panda.sneeze", "type": "event", "pitch": 0.55, "volume": 0.6}
-    ]
-  },
   "backrooms.abyss_hum": {
     "sounds": [{"name": "relicforge:backrooms/abyss_hum", "volume": 0.55}]
   },
@@ -1805,5 +1798,44 @@
   "gun.far_marksman": {
     "subtitle": "subtitles.relicforge.gun.far_marksman",
     "sounds": [{"name": "relicforge:gun/far_marksman_1", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_2", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_3", "attenuation_distance": 200}, {"name": "relicforge:gun/far_marksman_4", "attenuation_distance": 200}]
-  }
+  },
+  "bloom.curtain_rustle": {"subtitle": "subtitles.relicforge.bloom.curtain_rustle", "sounds": [{"name": "relicforge:bloom/block/curtain_rustle_0"}, {"name": "relicforge:bloom/block/curtain_rustle_1"}, {"name": "relicforge:bloom/block/curtain_rustle_2"}]},
+  "bloom.sac_burst": {"subtitle": "subtitles.relicforge.bloom.sac_burst", "sounds": [{"name": "relicforge:bloom/block/sac_burst_0"}, {"name": "relicforge:bloom/block/sac_burst_1"}]},
+  "bloom.puffball_pop": {"subtitle": "subtitles.relicforge.bloom.puffball_pop", "sounds": [{"name": "relicforge:bloom/block/puffball_pop_0"}, {"name": "relicforge:bloom/block/puffball_pop_1"}]},
+  "bloom.stalk_flare": {"subtitle": "subtitles.relicforge.bloom.stalk_flare", "sounds": [{"name": "relicforge:bloom/block/stalk_flare"}]},
+  "bloom.stalk_vent": {"subtitle": "subtitles.relicforge.bloom.stalk_vent", "sounds": [{"name": "relicforge:bloom/block/stalk_vent"}]},
+  "bloom.ambient.street_day": {"sounds": [{"name": "relicforge:music/bloom_ambient/street_day", "stream": true}]},
+  "bloom.ambient.street_day_ashen": {"sounds": [{"name": "relicforge:music/bloom_ambient/street_day_ashen", "stream": true}]},
+  "bloom.ambient.street_night": {"sounds": [{"name": "relicforge:music/bloom_ambient/street_night", "stream": true}]},
+  "bloom.ambient.indoor_turned": {"sounds": [{"name": "relicforge:music/bloom_ambient/indoor_turned", "stream": true}]},
+  "bloom.ambient.indoor_rooted": {"sounds": [{"name": "relicforge:music/bloom_ambient/indoor_rooted", "stream": true}]},
+  "bloom.ambient.indoor_fruiting": {"sounds": [{"name": "relicforge:music/bloom_ambient/indoor_fruiting", "stream": true}]},
+  "bloom.ambient.underground": {"sounds": [{"name": "relicforge:music/bloom_ambient/underground", "stream": true}]},
+  "bloom.ambient.hospital": {"sounds": [{"name": "relicforge:music/bloom_ambient/hospital", "stream": true}]},
+  "bloom.ambient.industrial": {"sounds": [{"name": "relicforge:music/bloom_ambient/industrial", "stream": true}]},
+  "bloom.ambient.military": {"sounds": [{"name": "relicforge:music/bloom_ambient/military", "stream": true}]},
+  "bloom.voice.turned.idle": {"subtitle": "subtitles.relicforge.bloom.voice.idle", "sounds": [{"name": "relicforge:bloom/voice/turned_idle_0"}, {"name": "relicforge:bloom/voice/turned_idle_1"}, {"name": "relicforge:bloom/voice/turned_idle_2"}]},
+  "bloom.voice.turned.alert": {"subtitle": "subtitles.relicforge.bloom.voice.alert", "sounds": [{"name": "relicforge:bloom/voice/turned_alert_0"}, {"name": "relicforge:bloom/voice/turned_alert_1"}, {"name": "relicforge:bloom/voice/turned_alert_2"}]},
+  "bloom.voice.turned.attack": {"subtitle": "subtitles.relicforge.bloom.voice.attack", "sounds": [{"name": "relicforge:bloom/voice/turned_attack_0"}, {"name": "relicforge:bloom/voice/turned_attack_1"}, {"name": "relicforge:bloom/voice/turned_attack_2"}]},
+  "bloom.voice.turned.hurt": {"subtitle": "subtitles.relicforge.bloom.voice.hurt", "sounds": [{"name": "relicforge:bloom/voice/turned_hurt_0"}, {"name": "relicforge:bloom/voice/turned_hurt_1"}]},
+  "bloom.voice.turned.death": {"subtitle": "subtitles.relicforge.bloom.voice.death", "sounds": [{"name": "relicforge:bloom/voice/turned_death_0"}, {"name": "relicforge:bloom/voice/turned_death_1"}]},
+  "bloom.voice.rooted.idle": {"subtitle": "subtitles.relicforge.bloom.voice.idle", "sounds": [{"name": "relicforge:bloom/voice/rooted_idle_0"}, {"name": "relicforge:bloom/voice/rooted_idle_1"}, {"name": "relicforge:bloom/voice/rooted_idle_2"}]},
+  "bloom.voice.rooted.alert": {"subtitle": "subtitles.relicforge.bloom.voice.alert", "sounds": [{"name": "relicforge:bloom/voice/rooted_alert_0"}, {"name": "relicforge:bloom/voice/rooted_alert_1"}, {"name": "relicforge:bloom/voice/rooted_alert_2"}]},
+  "bloom.voice.rooted.attack": {"subtitle": "subtitles.relicforge.bloom.voice.attack", "sounds": [{"name": "relicforge:bloom/voice/rooted_attack_0"}, {"name": "relicforge:bloom/voice/rooted_attack_1"}, {"name": "relicforge:bloom/voice/rooted_attack_2"}]},
+  "bloom.voice.rooted.hurt": {"subtitle": "subtitles.relicforge.bloom.voice.hurt", "sounds": [{"name": "relicforge:bloom/voice/rooted_hurt_0"}, {"name": "relicforge:bloom/voice/rooted_hurt_1"}]},
+  "bloom.voice.rooted.death": {"subtitle": "subtitles.relicforge.bloom.voice.death", "sounds": [{"name": "relicforge:bloom/voice/rooted_death_0"}, {"name": "relicforge:bloom/voice/rooted_death_1"}]},
+  "bloom.voice.fruiting.idle": {"subtitle": "subtitles.relicforge.bloom.voice.idle", "sounds": [{"name": "relicforge:bloom/voice/fruiting_idle_0"}, {"name": "relicforge:bloom/voice/fruiting_idle_1"}, {"name": "relicforge:bloom/voice/fruiting_idle_2"}]},
+  "bloom.voice.fruiting.alert": {"subtitle": "subtitles.relicforge.bloom.voice.alert", "sounds": [{"name": "relicforge:bloom/voice/fruiting_alert_0"}, {"name": "relicforge:bloom/voice/fruiting_alert_1"}, {"name": "relicforge:bloom/voice/fruiting_alert_2"}]},
+  "bloom.voice.fruiting.attack": {"subtitle": "subtitles.relicforge.bloom.voice.attack", "sounds": [{"name": "relicforge:bloom/voice/fruiting_attack_0"}, {"name": "relicforge:bloom/voice/fruiting_attack_1"}, {"name": "relicforge:bloom/voice/fruiting_attack_2"}]},
+  "bloom.voice.fruiting.hurt": {"subtitle": "subtitles.relicforge.bloom.voice.hurt", "sounds": [{"name": "relicforge:bloom/voice/fruiting_hurt_0"}, {"name": "relicforge:bloom/voice/fruiting_hurt_1"}]},
+  "bloom.voice.fruiting.death": {"subtitle": "subtitles.relicforge.bloom.voice.death", "sounds": [{"name": "relicforge:bloom/voice/fruiting_death_0"}, {"name": "relicforge:bloom/voice/fruiting_death_1"}]},
+  "bloom.voice.blind.idle": {"subtitle": "subtitles.relicforge.bloom.voice.idle", "sounds": [{"name": "relicforge:bloom/voice/blind_idle_0"}, {"name": "relicforge:bloom/voice/blind_idle_1"}, {"name": "relicforge:bloom/voice/blind_idle_2"}]},
+  "bloom.voice.blind.alert": {"subtitle": "subtitles.relicforge.bloom.voice.alert", "sounds": [{"name": "relicforge:bloom/voice/blind_alert_0"}, {"name": "relicforge:bloom/voice/blind_alert_1"}, {"name": "relicforge:bloom/voice/blind_alert_2"}]},
+  "bloom.voice.blind.attack": {"subtitle": "subtitles.relicforge.bloom.voice.attack", "sounds": [{"name": "relicforge:bloom/voice/blind_attack_0"}, {"name": "relicforge:bloom/voice/blind_attack_1"}, {"name": "relicforge:bloom/voice/blind_attack_2"}]},
+  "bloom.voice.blind.hurt": {"subtitle": "subtitles.relicforge.bloom.voice.hurt", "sounds": [{"name": "relicforge:bloom/voice/blind_hurt_0"}, {"name": "relicforge:bloom/voice/blind_hurt_1"}]},
+  "bloom.voice.blind.death": {"subtitle": "subtitles.relicforge.bloom.voice.death", "sounds": [{"name": "relicforge:bloom/voice/blind_death_0"}, {"name": "relicforge:bloom/voice/blind_death_1"}]},
+  "bloom.call.stir": {"subtitle": "subtitles.relicforge.bloom.call.stir", "sounds": [{"name": "relicforge:bloom/call/stir_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/stir_1", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/stir_2", "attenuation_distance": 64}]},
+  "bloom.call.answer": {"subtitle": "subtitles.relicforge.bloom.call.answer", "sounds": [{"name": "relicforge:bloom/call/answer_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/answer_1", "attenuation_distance": 64}]},
+  "bloom.call.horde": {"subtitle": "subtitles.relicforge.bloom.call.horde", "sounds": [{"name": "relicforge:bloom/call/horde_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/horde_1", "attenuation_distance": 64}]},
+  "bloom.cough": {"subtitle": "subtitles.relicforge.bloom.cough", "sounds": [{"name": "relicforge:bloom/cough_0"}, {"name": "relicforge:bloom/cough_1"}, {"name": "relicforge:bloom/cough_2"}, {"name": "relicforge:bloom/cough_3"}]}
 }

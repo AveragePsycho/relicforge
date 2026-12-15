@@ -145,6 +145,38 @@ public class BloomedFacsimile extends Facsimile {
         level.playSound(null, mid[0], mid[1], mid[2], net.minecraft.sounds.SoundEvents.SHROOMLIGHT_BREAK, getSoundSource(), 1f, 0.7f + random.nextFloat() * 0.2f);
     }
 
+    // --- its voice (outbreak thread G, bloom.dress.BloomVoices) ------------------------------------------------------
+
+    @Override
+    public void playAmbientSound() {
+        com.jams.relicforge.bloom.dress.BloomVoices.say(this, "idle");
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        com.jams.relicforge.bloom.dress.BloomVoices.say(this, "hurt");
+    }
+
+    @Override
+    protected void playDeathVoice() {
+        com.jams.relicforge.bloom.dress.BloomVoices.say(this, "death");
+    }
+
+    @Override
+    public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
+        net.minecraft.world.entity.LivingEntity before = getTarget();
+        super.setTarget(target);
+        if (target != null && before == null && getTarget() == target && level() instanceof ServerLevel)
+            com.jams.relicforge.bloom.dress.BloomVoices.spotted(this);
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit) com.jams.relicforge.bloom.dress.BloomVoices.say(this, "attack");
+        return hit;
+    }
+
     /** "Rooted Ward", "Fruiting Blind". */
     @Override
     protected Component getTypeName() {

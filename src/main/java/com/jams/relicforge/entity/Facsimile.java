@@ -2829,7 +2829,7 @@ public class Facsimile extends Monster {
         boolean wasDead = dead;
         super.die(source);
         if (isRemoved()) return;   // a puppet that broke instead (puppet.PuppetService) is already back in its relic
-        if (!level().isClientSide() && !wasDead) sounds().play(deathCue(), getSoundVolume());
+        if (!level().isClientSide() && !wasDead) playDeathVoice();
         if (!level().isClientSide()) combat().onDeath();
         if (!level().isClientSide() && !wasDead && traits().blistered() && !minion) burst(true);
         // rf447: only a death that happened (a cancelled LivingDeathEvent leaves it standing, and a covenant spirit alive).
@@ -3269,6 +3269,11 @@ public class Facsimile extends Monster {
 
     protected FacsimileSounds.Cue hurtCue() {
         return FacsimileSounds.Voice.of(this).hurt;
+    }
+
+    /** Its death cry, server side (outbreak thread G: the Bloomed have their own voices). */
+    protected void playDeathVoice() {
+        sounds().play(deathCue(), getSoundVolume());
     }
 
     protected FacsimileSounds.Cue deathCue() {

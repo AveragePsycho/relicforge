@@ -449,8 +449,13 @@ def main():
         if ITEM_MODEL[b]:
             write(f'{A}/models/item/bloom_{b}.json', {'parent': f'relicforge:block/bloom/{ITEM_MODEL[b]}'})
         else:
-            write(f'{A}/models/item/bloom_{b}.json', {'parent': 'minecraft:item/generated',
-                                                       'textures': {'layer0': 'relicforge:block/bloom/film_3'}})
+            # a mat of film one pixel thick (no flat sprites: core.NoFlatItemTest)
+            tex = 'relicforge:block/bloom/film_3'
+            faces = {f: {'texture': '#film', 'uv': [0, 0, 16, 16] if f in ('up', 'down') else [0, 0, 16, 1]} for f in ('north', 'south', 'east', 'west')}
+            faces.update({f: {'texture': '#film', 'uv': [0, 0, 16, 16]} for f in ('up', 'down')})
+            write(f'{A}/models/item/bloom_film.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout',
+                                                      'textures': {'particle': tex, 'film': tex},
+                                                      'elements': [{'from': [0, 0, 0], 'to': [16, 1, 16], 'faces': faces}]})
     write(f'{SIMPLE}/pack.mcmeta', {'pack': {'pack_format': 15, 'description': 'Bloom growth: simple shapes'}})
     print('boxes per model:', ', '.join(f'{k} {v}' for k, v in counts.items()))
 
