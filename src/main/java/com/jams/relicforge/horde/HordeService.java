@@ -1,0 +1,353 @@
+package com.jams.relicforge.horde;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.horde.CityField;
+import com.jams.relicforge.core.horde.Horde;
+import com.jams.relicforge.core.horde.HordeDirector;
+import com.jams.relicforge.core.horde.HordeTuning;
+import com.jams.relicforge.core.horde.HordeWire;
+import com.jams.relicforge.core.horde.WallBreaker;
+import com.jams.relicforge.network.HordePacket;
+import com.jams.relicforge.network.ModNetwork;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Runs the horde (outbreak brief B, core.horde.HordeDirector) in a level that has one: the test yard
+ * ({@code /relicforge testbench horde}) for now, Ground Zero cities later. A level without one costs nothing.
+ *
+ * <p>Each tick: the director moves the three tiers; arrows and gunshots ({@link #shot}) hit flow-tier agents through
+ * its spatial hash; crowd pushes strain weak blocks (glass, wooden doors, fences) until they give, never in a settled
+ * chunk; promoted agents become tagged zombies (stand-ins until the infected entity exists) and are handed back when
+ * no player is near; and each player gets a snapshot of the crowd round them ({@link HordePacket}).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class HordeService {
+    private HordeService() {}
+
+    public static final String TAG = "relicforge_horde";
+    private static final Map<ResourceKey<Level>, Instance> LEVELS = new HashMap<>();
+
+    public static Instance get(ServerLevel level) {
+        return LEVELS.get(level.dimension());
+    }
+
+    /** Starts (or replaces) the horde in a level over the nav band [minY, maxY]; {@code bounds} limits it (null: anywhere). */
+    public static Instance start(ServerLevel level, int minY, int maxY, AABB bounds) {
+        stop(level);
+        Instance in = new Instance(level, minY, maxY, bounds);
+        LEVELS.put(level.dimension(), in);
+        return in;
+    }
+
+    public static void stop(ServerLevel level) {
+        Instance in = LEVELS.remove(level.dimension());
+        if (in != null) for (Zombie z : in.live) z.discard();
+    }
+
+    /**
+     * A gun's round from {@code eye} toward {@code end}: hits the first flow-tier agent on the line, if it is nearer
+     * than {@code maxDist}. Returns the distance it stopped at, or -1 when it met none.
+     */
+    public static double shot(ServerLevel level, Vec3 eye, Vec3 end, double maxDist, double damage) {
+        Instance in = get(level);
+        if (in == null) return -1;
+        Vec3 d = end.subtract(eye);
+        double len = Math.min(d.length(), maxDist);
+        int id = in.director.horde.raycast(eye.x, eye.y, eye.z, d.x, d.y, d.z, len);
+        if (id < 0) return -1;
+        int i = in.director.horde.index(id);
+        Vec3 at = new Vec3(in.director.horde.x(i), in.director.horde.y(i) + 1, in.director.horde.z(i));
+        in.director.horde.hurt(id, (float) damage);
+        return Math.min(len, at.distanceTo(eye));
+    }
+
+    /** A loud thing happened (a gunshot, a blast): crowds within {@code radius} come to it. */
+    public static void noise(ServerLevel level, double x, double y, double z, double radius, float strength) {
+        Instance in = get(level);
+        if (in != null) in.director.noise(x, y, z, radius, strength, 80);
+    }
+
+    // ------------------------------------------------------------------------------------------ events
+
+    @SubscribeEvent
+    public static void tick(TickEvent.LevelTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel level)) return;
+        Instance in = LEVELS.get(level.dimension());
+        if (in != null && in.level == level) in.tick();
+    }
+
+    @SubscribeEvent
+    public static void changed(BlockEvent.NeighborNotifyEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        Instance in = LEVELS.get(level.dimension());
+        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ());
+    }
+
+    @SubscribeEvent
+    public static void blast(ExplosionEvent.Detonate e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        Instance in = LEVELS.get(level.dimension());
+        if (in == null) return;
+        for (BlockPos p : e.getAffectedBlocks()) in.director.nav.blockChanged(p.getX(), p.getY(), p.getZ());
+        Vec3 c = e.getExplosion().getPosition();
+        in.director.noise(c.x, c.y, c.z, 96, 1f, 100);
+        for (int id : in.director.horde.within(c.x, c.y, c.z, 5)) in.director.horde.hurt(id, 30);
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload e) {
+        if (e.getLevel() instanceof ServerLevel level) LEVELS.remove(level.dimension());
+    }
+
+    // ------------------------------------------------------------------------------------------ one level
+
+    public static final class Instance implements HordeDirector.Host {
+        final ServerLevel level;
+        final LevelTerrain terrain;
+        public final HordeDirector director;
+        final AABB bounds;
+        final List<Zombie> live = new ArrayList<>();
+        final WallBreaker breaker = new WallBreaker();
+        private final Map<UUID, Viewer> viewers = new HashMap<>();
+        private final HordeWire wire = new HordeWire();
+        // Stats: whole tick cost (director + hits + entities + network), last 400 ticks.
+        final long[] ticks = new long[400];
+        int tick, kills, broken;
+        boolean alwaysNight;
+        // Players this tick.
+        private final List<ServerPlayer> players = new ArrayList<>();
+        private double[] xyz = new double[12];
+
+        Instance(ServerLevel level, int minY, int maxY, AABB bounds) {
+            this.level = level;
+            this.terrain = new LevelTerrain(level, minY, maxY);
+            this.bounds = bounds;
+            this.director = new HordeDirector(terrain, new HordeTuning(), this, level.getSeed() ^ 0x48_4F_52_44_45L);
+        }
+
+        public CityField city() {
+            return director.city;
+        }
+
+        void tick() {
+            long t0 = System.nanoTime();
+            tick++;
+            terrain.forget();
+            players.clear();
+            for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive()) players.add(p);
+            if (xyz.length < players.size() * 3) xyz = new double[players.size() * 6];
+            for (int i = 0; i < players.size(); i++) {
+                ServerPlayer p = players.get(i);
+                xyz[i * 3] = p.getX(); xyz[i * 3 + 1] = p.getY(); xyz[i * 3 + 2] = p.getZ();
+            }
+            director.setPlayers(xyz, players.size());
+            director.tick(alwaysNight || level.isNight() ? 1 : 0);
+            arrows();
+            Horde h = director.horde;
+            int[] fx = {0};
+            h.drainDeaths((x, y, z, s) -> {
+                kills++;
+                if (fx[0]++ < 3) level.playSound(null, x, y, z, SoundEvents.ZOMBIE_DEATH, SoundSource.HOSTILE, 0.6f, 0.9f + fx[0] * 0.05f);
+            });
+            h.drainPushes(this::pushed);
+            breaker.tick();
+            if (tick % 20 == 0) entities();
+            send();
+            ticks[tick % ticks.length] = System.nanoTime() - t0;
+        }
+
+        // Arrows in flight hit flow-tier agents they pass through.
+        private void arrows() {
+            if (director.horde.size() == 0) return;
+            for (ServerPlayer p : players) {
+                for (AbstractArrow a : level.getEntitiesOfClass(AbstractArrow.class, p.getBoundingBox().inflate(96),
+                        a -> a.isAlive() && a.getDeltaMovement().lengthSqr() > 0.01)) {
+                    Vec3 v = a.getDeltaMovement();
+                    int id = director.horde.raycast(a.getX(), a.getY(), a.getZ(), v.x, v.y, v.z, v.length());
+                    if (id < 0) continue;
+                    director.horde.hurt(id, (float) (a.getBaseDamage() * v.length()));
+                    a.discard();
+                }
+            }
+        }
+
+        private void pushed(int x, int y, int z, int agents) {
+            for (int dy = 0; dy <= 1; dy++) {
+                BlockPos pos = new BlockPos(x, y + dy, z);
+                BlockState s = level.getBlockState(pos);
+                if (!weak(s)) continue;
+                if (com.jams.relicforge.realm.PlacedBlocks.get(level).settled(pos)) continue; // Q6 A: settled holds
+                if (!breaker.push(x, y + dy, z, agents, 120)) continue;
+                if (!com.jams.relicforge.cast.Casters.mayEdit(level, null, pos, null)) continue;
+                level.destroyBlock(pos, false);
+                broken++;
+                director.noise(x, y, z, 32, 0.4f, 40); // breaking glass draws more
+            }
+        }
+
+        static boolean weak(BlockState s) {
+            return s.getSoundType() == SoundType.GLASS || s.is(BlockTags.WOODEN_DOORS) || s.is(BlockTags.WOODEN_TRAPDOORS)
+                    || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES);
+        }
+
+        // ---------------------------------------------------------------- entity tier (stand-in zombies)
+
+        @Override
+        public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+            Zombie zb = EntityType.ZOMBIE.create(level);
+            if (zb == null) return false;
+            zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
+            zb.addTag(TAG);
+            zb.getPersistentData().putLong("rfHordeSeed", seed);
+            zb.setPersistenceRequired();
+            zb.setHealth(Math.max(1, Math.min(hp, zb.getMaxHealth())));
+            if (player < players.size()) zb.setTarget(players.get(player));
+            if (!level.addFreshEntity(zb)) return false;
+            live.add(zb);
+            return true;
+        }
+
+        @Override
+        public int entitiesNear(int player) {
+            if (player >= players.size()) return 0;
+            ServerPlayer p = players.get(player);
+            int n = 0;
+            for (Zombie z : live) if (z.isAlive() && z.distanceToSqr(p) < 48 * 48) n++;
+            return n;
+        }
+
+        @Override
+        public boolean navAllowed(int cx, int cz) {
+            if (!level.hasChunk(cx, cz)) return false;
+            return bounds == null || bounds.intersects(cx * 16, bounds.minY, cz * 16, cx * 16 + 16, bounds.maxY, cz * 16 + 16);
+        }
+
+        /** Forgets dead stand-ins; hands back the ones no player is near (and that aren't fighting). */
+        private void entities() {
+            live.removeIf(z -> z.isRemoved() || !z.isAlive());
+            for (int i = live.size() - 1; i >= 0; i--) {
+                Zombie z = live.get(i);
+                double near = Double.MAX_VALUE;
+                for (ServerPlayer p : players) near = Math.min(near, z.distanceToSqr(p));
+                if (near > 32 * 32 && (z.getTarget() == null || near > 48 * 48)) {
+                    director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(),
+                            z.getPersistentData().getLong("rfHordeSeed"), z.getHealth());
+                    z.discard();
+                    live.remove(i);
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- network
+
+        private static final class Viewer {
+            final IntOpenHashSet onClient = new IntOpenHashSet(), seeded = new IntOpenHashSet();
+            long bytes;
+            final long[] perTick = new long[400];
+        }
+
+        private void send() {
+            boolean nearTick = tick % HordeWire.NEAR_EVERY == 0, farTick = tick % HordeWire.FAR_EVERY == 0;
+            Horde h = director.horde;
+            viewers.keySet().removeIf(u -> players.stream().noneMatch(p -> p.getUUID().equals(u)));
+            for (ServerPlayer p : players) {
+                Viewer v = viewers.computeIfAbsent(p.getUUID(), u -> new Viewer());
+                v.perTick[tick % v.perTick.length] = 0;
+                if (!nearTick && !farTick) continue;
+                // Who this player sees: within flow range, nearest first, at most the local cap.
+                int n = h.size();
+                long[] near = new long[n];
+                int c = 0;
+                for (int i = 0; i < n; i++) {
+                    double dx = h.x(i) - p.getX(), dz = h.z(i) - p.getZ(), d2 = dx * dx + dz * dz;
+                    if (d2 <= director.tune.flowRadius * director.tune.flowRadius)
+                        near[c++] = (long) (Math.sqrt(d2) * 64) << 32 | h.id(i);
+                }
+                Arrays.sort(near, 0, c);
+                c = Math.min(c, director.tune.localCap);
+                IntOpenHashSet visible = new IntOpenHashSet(c);
+                int[] ids = new int[c];
+                int m = 0;
+                for (int k = 0; k < c; k++) {
+                    int id = (int) near[k];
+                    visible.add(id);
+                    boolean isNear = (near[k] >>> 32) < HordeWire.NEAR * 64L;
+                    if (isNear ? nearTick : farTick || !v.onClient.contains(id)) ids[m++] = id;
+                }
+                Arrays.sort(ids, 0, m);
+                IntOpenHashSet goneSet = new IntOpenHashSet();
+                for (int id : v.onClient) if (!visible.contains(id)) goneSet.add(id);
+                if (m == 0 && goneSet.isEmpty()) continue;
+                wire.reset();
+                wire.write(p.getBlockX(), p.getBlockZ(), tick, h, ids, m, v.seeded::contains);
+                for (int k = 0; k < m; k++) { v.seeded.add(ids[k]); v.onClient.add(ids[k]); }
+                int[] gone = goneSet.toIntArray();
+                for (int id : gone) { v.onClient.remove(id); v.seeded.remove(id); }
+                byte[] bytes = wire.bytes();
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone));
+                long size = bytes.length + gone.length * 3L + 6;
+                v.bytes += size;
+                v.perTick[tick % v.perTick.length] = size;
+            }
+        }
+
+        // ---------------------------------------------------------------- readout
+
+        /** One line per fact, for {@code /relicforge testbench horde stats}. */
+        public List<String> stats() {
+            int n = Math.min(tick, ticks.length);
+            long[] s = Arrays.copyOf(ticks, ticks.length);
+            if (n < ticks.length) s = Arrays.copyOf(ticks, n);
+            Arrays.sort(s);
+            double sum = 0;
+            for (long t : s) sum += t;
+            List<String> out = new ArrayList<>();
+            if (n == 0) { out.add("No horde ticks yet."); return out; }
+            out.add(String.format("Horde tick over the last %d ticks: mean %.2f ms, p95 %.2f, p99 %.2f, max %.2f",
+                    n, sum / n / 1e6, s[(int) (n * 0.95)] / 1e6, s[Math.min(n - 1, (int) (n * 0.99))] / 1e6, s[n - 1] / 1e6));
+            out.add(String.format("Last tick split: nav %.2f, field %.2f, crowd %.2f, tiers %.2f ms",
+                    director.nsNav / 1e6, director.nsField / 1e6, director.nsHorde / 1e6, director.nsTiers / 1e6));
+            out.add(String.format("Agents %d, stand-in entities %d, city count %d, kills %d, blocks broken %d",
+                    director.horde.size(), live.size(), director.city.total(), kills, broken));
+            out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
+                    director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
+            for (ServerPlayer p : players) {
+                Viewer v = viewers.get(p.getUUID());
+                if (v == null) continue;
+                long b = 0;
+                for (long x : v.perTick) b += x;
+                out.add(String.format("%s: %.1f kB/s of horde data", p.getGameProfile().getName(), b / (v.perTick.length / 20.0) / 1000));
+            }
+            return out;
+        }
+    }
+}
