@@ -1745,7 +1745,8 @@ public final class RelicCommand {
     private static int secretsRelease(CommandContext<CommandSourceStack> c, boolean release) {
         net.minecraft.server.MinecraftServer server = c.getSource().getServer();
         if (release ? !com.jams.relicforge.secret.Containment.release(server, 0) : false) {
-            c.getSource().sendFailure(Component.literal("Something is out already"));
+            c.getSource().sendFailure(Component.literal(com.jams.relicforge.city.CityOutbreak.holdsFloor(server)
+                    ? "The city outbreak holds the floor this season (/relicforge city outbreak off to test)" : "Something is out already"));
             return 0;
         }
         if (!release) com.jams.relicforge.secret.Containment.seasonReset(server);

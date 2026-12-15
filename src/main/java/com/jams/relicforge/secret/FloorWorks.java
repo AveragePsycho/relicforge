@@ -435,7 +435,8 @@ public final class FloorWorks {
         int sock = FloorMains.socketAt((c0.x0() + c0.x1()) / 2, (c0.z0() + c0.z1()) / 2);
         if (sock < 0) return;
         Containment d = Containment.of(level.getServer());
-        if (FloorMains.powered(level, sock) || d.out >= 0) {
+        // Zombie outbreak brief C: while the city outbreak holds the floor, the wards never gutter (nothing can give).
+        if (FloorMains.powered(level, sock) || d.out >= 0 || com.jams.relicforge.city.CityOutbreak.holdsFloor(level.getServer())) {
             if (s.starve > 0) {
                 s.starve = 0;
                 s.setDirty();

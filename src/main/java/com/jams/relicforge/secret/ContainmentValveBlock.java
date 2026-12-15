@@ -95,6 +95,16 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         if (now - v.lastTurn > LET_GO) v.turns = 0;
         v.lastTurn = now;
         int out = Containment.outCell(server.getServer());
+        if (v.cell >= 0 && out < 0 && com.jams.relicforge.city.CityOutbreak.holdsFloor(server.getServer())) {
+            // Zombie outbreak brief C: the cities' outbreak holds the floor. The wheel is grown fast: a damp give, a
+            // breath of the culture's mist from the hub, the cell's ring dark. No line.
+            level.playSound(null, pos, SoundEvents.SLIME_BLOCK_STEP, SoundSource.BLOCKS, 0.8f, 0.5f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.3f, 0.4f);
+            SceneFx.play(server, SceneVerb.PUFF, SceneLook.SPECIMEN, new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5), 0.35f, 4);
+            v.turns = 0;
+            HouseRunes.ring(server, v.cell, 0);
+            return InteractionResult.CONSUME;
+        }
         if (v.cell < 0 || out >= 0) {
             // Seized: nothing moves while anything is out (or, its own cell, it's already open).
             level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.3f, 0.5f);
