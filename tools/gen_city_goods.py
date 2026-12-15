@@ -307,6 +307,13 @@ def gear_face(x, y, r):
     return shade(c, 0.7) if 2.0 < d < 2.9 and (x + y) % 2 == 0 else c
 
 
+def gear_top(x, y, r):
+    """gear_face for a gear lying flat at the block's centre."""
+    d = math.hypot(x - 7.5, y - 7.5)
+    c = brass_gear(x, y, r)
+    return shade(c, 0.7) if 1.6 < d < 2.6 and (x + y) % 2 == 0 else c
+
+
 def brass_gear(x, y, r):
     c = shade((176, 136, 64), 1 + r.uniform(-0.04, 0.04))
     return shade(c, 1.2) if (x + y) % 7 == 0 else c
@@ -500,7 +507,7 @@ PALETTE = {
     'thread': soft((40, 40, 50), 69, 0.3), 'steel': soft((196, 200, 208), 70, 0.5, sheen=True),
     # salvage
     'cloth_blue': cloth((70, 92, 140)), 'cloth_red': cloth((160, 52, 46)), 'cloth_check': gingham,
-    'scrap': scrap, 'scrap_dark': lambda x, y, r: shade(scrap(x, y, r), 0.78), 'copper': copper, 'brass_gear': brass_gear, 'gear_face': gear_face, 'tape': tape_grey,
+    'scrap': scrap, 'scrap_dark': lambda x, y, r: shade(scrap(x, y, r), 0.78), 'copper': copper, 'brass_gear': brass_gear, 'gear_face': gear_face, 'gear_top': gear_top, 'tape': tape_grey,
     'tape_core': soft((190, 160, 110), 71, 0.3), 'tape_top': radial(1.6, 2.8, 1.5, (190, 160, 110), (150, 154, 158)),
     'copper_top': radial(1.2, 1.2, 1.4, (0, 0, 0), (196, 112, 64)), 'rubber_black': rubber((44, 44, 48)), 'rubber_red': rubber((150, 46, 40)),
     'red_can': red_can, 'cardboard': cardboard, 'nail': soft((150, 152, 158), 72, 0.5, sheen=True),
@@ -864,23 +871,21 @@ def copper_wire():
 
 def clockwork_salvage():
     m = model()
-    gx, gy, r, z0, z1 = 8, 5.4, 4.0, 4.0, 5.6                                # a big gear standing on its teeth
-    kr = 0.78
-    octo_z(m, gx, gy, r, z0, z1, 'brass_gear', faces_mat='gear_face', kr=kr)
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):                        # teeth: four on the flats
-        cx, cy = gx + dx * (r + 0.75), gy + dy * (r + 0.75)
-        hx, hy = (0.75, 0.55) if dx else (0.55, 0.75)
-        m.box([cx - hx, cy - hy, z0 + 0.2], [cx + hx, cy + hy, z1 - 0.2], 'brass_gear')
+    gx, gz, r, kr = 8, 8, 3.6, 0.78                                          # a big gear lying flat, centred (its face is
+    octo(m, gx, gz, r, 0, 0.8, 'brass_gear', up='gear_top', kr=kr)            # painted round the block's centre)
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):                        # teeth: four on the flats
+        cx, cz = gx + dx * (r + 0.75), gz + dz * (r + 0.75)
+        hx, hz = (0.75, 0.55) if dx else (0.55, 0.75)
+        m.box([cx - hx, 0.1, cz - hz], [cx + hx, 0.7, cz + hz], 'brass_gear')
     d = r * kr * math.sqrt(2) + 0.5
     for sx in (-1, 1):                                                       # and four off the corners, turned 45
-        for sy in (-1, 1):
-            cx, cy = gx + sx * d / math.sqrt(2), gy + sy * d / math.sqrt(2)
-            m.box([cx - 0.55, cy - 0.55, z0 + 0.2], [cx + 0.55, cy + 0.55, z1 - 0.2], 'brass_gear', rot=('z', 45, [cx, cy, (z0 + z1) / 2]))
-    octo_z(m, gx, gy, 1.0, z0 - 0.6, z0, 'tin_dark')                         # its arbor, each side
-    octo_z(m, gx, gy, 1.0, z1, z1 + 0.6, 'tin_dark')
-    octo(m, 12.0, 11.6, 1.8, 0, 0.6, 'brass_gear')                           # a small gear lying in front
-    spiral(m, 5.0, 11.4, 2.4, 0.5, 0.6, 'steel')                             # and a mainspring, uncoiled flat
-    return done(m, 'brass_gear', object_display(0.95, 1.5, (25, -30, 0)))
+        for sz in (-1, 1):
+            cx, cz = gx + sx * d / math.sqrt(2), gz + sz * d / math.sqrt(2)
+            m.box([cx - 0.55, 0.1, cz - 0.55], [cx + 0.55, 0.7, cz + 0.55], 'brass_gear', rot=('y', 45, [cx, 0.4, cz]))
+    octo(m, gx, gz, 1.0, 0.8, 1.6, 'tin_dark')                               # its arbor
+    octo(m, 13.6, 13.6, 1.6, 0, 0.6, 'brass_gear')                           # a small gear beside it
+    spiral(m, 2.6, 13.4, 1.9, 0.5, 0.6, 'steel')                             # and a mainspring, uncoiled flat
+    return done(m, 'brass_gear', object_display(0.8, 4.5, (40, -30, 0)))
 
 
 def spiral(m, cx, cz, r, t, h, mat, step=0.9):
@@ -897,8 +902,8 @@ def spiral(m, cx, cz, r, t, h, mat, step=0.9):
 
 def duct_tape():
     m = model()
-    octo(m, 7.2, 8, 5.0, 0, 3.4, 'tape', up='tape_top', down='tape_top')
-    m.box([7.2, 0, 2.7], [12.2, 3.4, 3.0], 'tape')                           # a length peeled off the roll, its full width
+    octo(m, 8, 8, 5.0, 0, 3.4, 'tape', up='tape_top', down='tape_top')       # centred on the block: its core is painted there
+    m.box([8, 0, 2.7], [12.6, 3.4, 3.0], 'tape')                           # a length peeled off the roll, its full width
     return done(m, 'tape', object_display(1.0, 2.5, (35, -30, 0)))
 
 
