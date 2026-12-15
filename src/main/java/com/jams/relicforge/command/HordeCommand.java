@@ -47,7 +47,7 @@ public final class HordeCommand {
         HordeYard.build(level, p.blockPosition(), count);
         p.teleportTo(level, p.getBlockX() + 0.5, p.getBlockY() + 1, p.getBlockZ() + 0.5, 90, 10); // face west
         c.getSource().sendSuccess(() -> Component.literal("Horde yard built with " + count
-                + " infected at its west end. Read the cost with /relicforge testbench horde stats."), true);
+                + " Bloomed at its west end. Read the cost with /relicforge testbench horde stats."), true);
         return 1;
     }
 

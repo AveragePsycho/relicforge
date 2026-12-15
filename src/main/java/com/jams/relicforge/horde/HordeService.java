@@ -336,7 +336,7 @@ public final class HordeService {
                     n, sum / n / 1e6, s[(int) (n * 0.95)] / 1e6, s[Math.min(n - 1, (int) (n * 0.99))] / 1e6, s[n - 1] / 1e6));
             out.add(String.format("Last tick split: nav %.2f, field %.2f, crowd %.2f, tiers %.2f ms",
                     director.nsNav / 1e6, director.nsField / 1e6, director.nsHorde / 1e6, director.nsTiers / 1e6));
-            out.add(String.format("Agents %d, stand-in entities %d, city count %d, kills %d, blocks broken %d",
+            out.add(String.format("Agents %d, stand-in Bloomed %d, city count %d, kills %d, blocks broken %d",
                     director.horde.size(), live.size(), director.city.total(), kills, broken));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
