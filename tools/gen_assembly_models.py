@@ -694,15 +694,17 @@ def actions(m):
 def touch(kind, m, v):
     # Jams 2026-12-15: the hand's touch point is the tip of the fist (the arm's far end); it meets the part here, on the
     # underside the hand comes up to, centred across the gun
+    # Jams 2026-12-15 (later): grip and front points sit a little lower; the pump forend stays as it is. A vertical
+    # foregrip is held round its middle, so its point is part way down the stick, just ahead of it, and the fist closes on it.
     if kind == 'grip':
-        return (1.3, 0, 0), (0.35, 1, 0)
+        return (1.3, -1.2, 0), (0.35, 1, 0)
     if kind == 'under' and v == 'foregrip':
-        return (0, -0.6, 0), (0, 1, 0)
+        return (1.1, -2.6, 0), (0, 1, 0)
     if kind == 'under' and v == 'handguard':
-        return (4, -0.6, 0), (0, 1, 0)
+        return (4, -1.4, 0), (0, 1, 0)
     if kind == 'barrel' and v != 'cluster':
         bl, r = BARREL_LEN[v], BARREL_R.get(v, 0.8)
-        return (bl * 0.35, -r - (0.4 if bl > 6 else 0), 0), (0, 1, 0)
+        return (bl * 0.35, -r - 0.8 - (0.4 if bl > 6 else 0), 0), (0, 1, 0)
     if kind == 'forend':
         return (3.25, -2.6, 0), (0, 1, 0)
     return None
