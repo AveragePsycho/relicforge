@@ -62,6 +62,13 @@ public final class DistrictAlert {
         return d == null ? 0 : d.level;
     }
 
+    /** The raw alert of the district round {@code pos} (0 calm .. 10). */
+    public static float value(ServerLevel level, BlockPos pos) {
+        Long2ObjectOpenHashMap<District> m = DISTRICTS.get(level);
+        District d = m == null ? null : m.get(key(pos.getX(), pos.getZ()));
+        return d == null ? 0 : d.alert;
+    }
+
     /** A noise of {@code radius} and {@code strength} (0..1) at a spot: louder and wider noises raise it more. */
     public static void heard(ServerLevel level, double x, double y, double z, double radius, float strength) {
         if (radius <= 0 || strength <= 0 || !CityOutbreak.active(level.getServer())) return;

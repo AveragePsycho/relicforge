@@ -53,6 +53,11 @@ public final class BloomBlocks {
                 soft(MapColor.COLOR_GREEN, SoundType.MOSS))));
     }
 
+    /** Whether {@code s} is one of the Bloom's growth blocks. */
+    public static boolean isGrowth(net.minecraft.world.level.block.state.BlockState s) {
+        return s.getBlock() instanceof GrowthBlock || s.getBlock() instanceof BloomFilmBlock;
+    }
+
     private static RegistryObject<Block> put(String id, RegistryObject<Block> b) {
         BLOCKS.put(id, b);
         return b;
