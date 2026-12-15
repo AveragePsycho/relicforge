@@ -73,6 +73,30 @@ CLOTH_RGB = dict(shirt=0x8C3B34, jeans=0x3B4F7A, gown=0x9FC3C4, fatigues=0x5B623
 SKIN_TINT = {"overgrown": "#b4b898", "ashen": "#cac4ba"}
 
 
+def key_rgb(key, biome):
+    if key == "dark":
+        return 0x1C1614
+    if key == "skin":
+        return int(SKIN_TINT[biome][1:], 16)
+    if key in CLOTH_RGB:
+        return CLOTH_RGB[key]
+    return PAL[biome]["mould2" if key == "vein" else key]
+
+
+def lod_box(host, pts, G, biome):
+    """One flat box round a growth for the horde's far bodies: (host, x0, y0, z0, x1, y1, z1, rgb) in its part's frame."""
+    lo, hi = [1e9] * 3, [-1e9] * 3
+    counts = {}
+    for p, m in pts.items():
+        counts[m] = counts.get(m, 0) + 1
+        for c in range(8):
+            q = G @ np.array([p[0] + (c & 1), p[1] + ((c >> 1) & 1), p[2] + ((c >> 2) & 1), 1.0])
+            for i in range(3):
+                lo[i] = min(lo[i], q[i]); hi[i] = max(hi[i], q[i])
+    main = max(counts, key=lambda k: (counts[k], k != "gill" and k != "fibre2"))
+    return [host] + [round(v, 2) for v in lo + hi] + [key_rgb(main, biome)]
+
+
 def _h(*parts):
     """A seed that stays the same from run to run (str hashes don't)."""
     import zlib
@@ -671,11 +695,12 @@ def build_torso(outfit):
         "nape": sock("chest", (0, 8, 2), (90, 0, 0)),
     }
     # growth sockets sit at the torso root, so a growth written in the root frame lands where the mockup had it
-    for i in range(12):
+    for i in range(TORSO_SOCKETS):
         sockets[f"inf_t{i}"] = sock("chest", (0, -3, 0))
     part("torso", f"inf_torso_{outfit}", provides=["infected", "torso:plain"], bones=[pelvis, chest], sockets=sockets)
 
 
+TORSO_SOCKETS, HEAD_SOCKETS = 24, 12   # (a growth with no socket left would be dropped from the body)
 JAW_HINGE = (0, 2, 4)      # head frame: two pixels up, at the back of the head
 
 
@@ -689,7 +714,7 @@ def build_head(pid, vox, extra=(), biome="_"):
     for k, (G, pts, role) in enumerate(extra):
         bones.append(vox_bone(f"bloom{k}", pts, C_HEAD @ G, biome, role=role, parent="head"))
     sockets = {"crown": sock("head", (0, 8, 0))}
-    for i in range(8):
+    for i in range(HEAD_SOCKETS):
         sockets[f"inf_h{i}"] = sock("head", (0, 0, 0))
     part("head", pid, provides=["infected"], bones=bones, sockets=sockets)
 
@@ -840,6 +865,11 @@ def build_all():
                     gone, hg = blind_head(st, biome, random.Random(800 + st))
                     hv = {p: m for p, m in head_vox(st == 1).items() if not gone(p)}
                     extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
+                    big = {}
+                    for G, pts, role in extra:
+                        big.update({tuple(np.round((G @ np.array([*p, 1.0]))[:3]).astype(int)): m for p, m in pts.items()})
+                    if big:
+                        entry.setdefault("lod", []).append(lod_box(1, big, C_HEAD, biome))
                     pid = f"inf_head_blind{st}_{biome}"
                     build_head(pid, hv, extra, biome)
                     entry["head"] = pid
@@ -855,11 +885,12 @@ def build_all():
                     if not pts:
                         continue
                     gid = f"inf_{key}_{sockname}"
+                    entry.setdefault("lod", []).append(lod_box(0 if host == "body" else 1, pts, C @ G, biome))
                     part("growth", gid, provides=["infected"], attach=["inf_" + sockname], bones=[vox_bone("g", pts, C @ G, biome, role=role)])
                     entry["growths"].append([gid, "inf_" + sockname])
                 if st >= 2:
                     cubes = [cube(a, b, mat_of("mould", biome)) for a, b in mould_patches(st, random.Random(_h(strain, st, 7)))]
-                    gid = f"inf_{key}_t{nt}"
+                    gid = f"inf_{key}_mould"
                     part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "growth", "cubes": cubes}])
                     entry["growths"].append([gid, f"inf_t{nt}"])
                 arms = arm_extras(strain, st, biome, random.Random(_h(strain, st, 3)))
@@ -867,12 +898,18 @@ def build_all():
                     if side in arms:
                         variant, items = arms[side]
                         entry["arm_" + side] = build_arm(outfit, variant, biome, items)
+                        for G, pts, role in items:
+                            entry.setdefault("lod", []).append(lod_box(2 if side == "l" else 3, pts, C_ARM @ G, biome))
                     else:
                         entry["arm_" + side] = f"inf_arm_{outfit}"
                 leg = build_leg(outfit, biome) if (strain == "bulwark" and st == 3) else f"inf_leg_{outfit}"
                 entry["leg"] = leg
                 entry["plan"] = "inf_plan_" + ("low" if strain == "blind" and st == 3 else str(st))
                 entry["skin"] = f"inf_skin_{st}_{biome}"
+                ob = outfit_body(outfit)
+                entry["top"] = CLOTH_RGB.get(ob[(4, 8, 3)], 0x808080)
+                entry["low"] = CLOTH_RGB.get(outfit_leg(outfit)[(1, 6, 1)], key_rgb("skin", biome))
+                assert nt < TORSO_SOCKETS and nh <= HEAD_SOCKETS, (key, nt, nh)
                 manifest[key] = entry
     return manifest
 
@@ -890,8 +927,10 @@ def write_recipes_java(manifest):
     for key in sorted(manifest):
         e = manifest[key]
         gs = ", ".join("{" + q(g) + ", " + q(k) + "}" for g, k in e["growths"])
+        lod = ", ".join("{" + ", ".join(f"{v}f" for v in b[:7]) + f", 0x{b[7]:06X}" + "}" for b in e.get("lod", []))
         rows.append(f'            Map.entry({q(key)}, new Recipe({q(e["plan"])}, {q("inf_torso_" + e["outfit"])}, {q(e["head"])}, '
-                    f'{q(e["arm_l"])}, {q(e["arm_r"])}, {q(e["leg"])}, {q(e["skin"])}, new String[][]{{{gs}}}))')
+                    f'{q(e["arm_l"])}, {q(e["arm_r"])}, {q(e["leg"])}, {q(e["skin"])}, new String[][]{{{gs}}},\n'
+                    f'                    0x{e["top"]:06X}, 0x{e["low"]:06X}, new float[][]{{{lod}}}))')
     src = f'''package com.jams.relicforge.core.infected;
 
 import java.util.Map;
@@ -904,7 +943,13 @@ import java.util.Map;
 final class BloomRecipes {{
     private BloomRecipes() {{}}
 
-    record Recipe(String plan, String torso, String head, String armL, String armR, String leg, String skin, String[][] growths) {{}}
+    /**
+     * @param top, low the clothes' colours (shirt, trousers) for the horde's far bodies
+     * @param lod      a flat box round each growth for the far bodies: host (0 torso, 1 head, 2 left arm, 3 right arm),
+     *                 box in that part's frame (pixels, facing -Z), colour
+     */
+    record Recipe(String plan, String torso, String head, String armL, String armR, String leg, String skin, String[][] growths,
+                  int top, int low, float[][] lod) {{}}
 
     static final Map<String, Recipe> ALL = Map.ofEntries(
 {(","+chr(10)).join(rows)});

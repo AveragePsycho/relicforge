@@ -7,6 +7,8 @@ import com.jams.relicforge.core.facsimile.BodyPart;
 import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.FacsimileAtlas;
 import com.jams.relicforge.core.infected.BloomBodies;
+import com.jams.relicforge.core.infected.BloomGrowths;
+import com.jams.relicforge.core.infected.BloomLod;
 import com.jams.relicforge.core.infected.BloomKind;
 import com.jams.relicforge.core.infected.BloomStage;
 import com.jams.relicforge.core.infected.BloomStats;
@@ -83,5 +85,38 @@ class BloomBodiesTest {
             assertTrue(c.speed() <= a.speed(), s.toString());
         }
         assertTrue(BloomStats.of(new BloomKind(BloomStrain.BULWARK, 3, 0)).armor() > BloomStats.of(new BloomKind(BloomStrain.WARD, 3, 0)).armor());
+    }
+
+    @Test
+    void growthsBreakOffOneAtATime() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (BloomStrain s : BloomStrain.values()) {
+            BodyGenome g = BloomBodies.genome(new BloomKind(s, 3, 0).stamp(5));
+            java.util.List<BloomGrowths.Box> boxes = BloomGrowths.boxes(g, BodyAssembly.assemble(pool, g));
+            long breakable = g.growths().stream().filter(gr -> BloomGrowths.breakable(gr.part())).count();
+            assertEquals(breakable, boxes.size(), s + ": a box for every growth that breaks");
+            if (boxes.isEmpty()) continue;
+            BloomGrowths.Box b = boxes.get(0);
+            double[] mid = {(b.min()[0] + b.max()[0]) / 2, (b.min()[1] + b.max()[1]) / 2, (b.min()[2] + b.max()[2]) / 2};
+            // A ray straight down onto it from above hits it (or one above it).
+            assertNotNull(BloomGrowths.struck(boxes, new double[]{mid[0], 80, mid[2]}, new double[]{0, -1, 0}, 200), s.toString());
+            assertTrue(BloomGrowths.health(b, 34) > 0 && BloomGrowths.health(b, 34) <= 17);
+            BodyGenome less = BloomGrowths.without(g, b.growth());
+            assertEquals(g.growths().size() - 1, less.growths().size());
+            assertEquals(boxes.size() - 1, BloomGrowths.boxes(less, BodyAssembly.assemble(pool, less)).size());
+        }
+    }
+
+    @Test
+    void farBodiesCarryTheirGrowths() {
+        for (BloomStrain s : BloomStrain.values()) {
+            BloomLod far = BloomLod.of(new BloomKind(s, 3, 1).stamp(9));
+            assertTrue(far.boxes().length > 0, s + " shows its growths far off");
+            for (float[] b : far.boxes()) {
+                assertTrue(b[0] >= 0 && b[0] <= 3);
+                for (int k = 1; k <= 3; k++) assertTrue(b[k] <= b[k + 3] && Math.abs(b[k]) < 40 && Math.abs(b[k + 3]) < 40, s + " box " + k);
+            }
+        }
+        assertEquals(0, BloomLod.of(new BloomKind(BloomStrain.DWELLER, 1, 0).stamp(1)).boxes().length > 1 ? 1 : 0);
     }
 }
