@@ -88,6 +88,7 @@ public final class GunModels {
         for (String name : LayoutData.MODELS) event.register(model(name));
         for (String name : LayoutData.BARE) event.register(model(name));
         for (String name : LayoutData.ACTIONS) event.register(model(name));
+        for (String name : LayoutData.ROUNDS) event.register(model(name));
         for (String f : FRAMES) event.register(model(f));
         for (String r : RIG_MODELS) event.register(rigModel(r));
     }
@@ -120,6 +121,7 @@ public final class GunModels {
         for (String name : LayoutData.MODELS) keep(models, missing, model(name));
         for (String name : LayoutData.BARE) keep(models, missing, model(name));
         for (String name : LayoutData.ACTIONS) keep(models, missing, model(name));
+        for (String name : LayoutData.ROUNDS) keep(models, missing, model(name));
         for (String f : FRAMES) keep(models, missing, model(f));
         for (String r : RIG_MODELS) keep(models, missing, rigModel(r));
         for (ArtifactKind kind : KINDS) {
@@ -408,6 +410,17 @@ public final class GunModels {
         out.feed = feedB == null || feedB.empty() ? null : feedB;
         out.feedKind = a.part("feed") == null ? "" : a.part("feed").variant();
         out.magazine = magazine(a);
+        return out;
+    }
+
+    /** A round's quads (model space, centred on 0.5): {@code round_<kind>_<spent|live>}; empty if the model is missing. */
+    static List<BakedQuad> roundQuads(String kind, boolean live) {
+        BakedModel m = PARTS.get(model("round_" + kind + "_" + (live ? "live" : "spent")));
+        if (m == null) return List.of();
+        RandomSource rand = RandomSource.create(0);
+        List<BakedQuad> out = new ArrayList<>();
+        for (Direction d : Direction.values()) out.addAll(m.getQuads(null, d, rand));
+        out.addAll(m.getQuads(null, null, rand));
         return out;
     }
 

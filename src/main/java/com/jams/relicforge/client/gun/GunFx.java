@@ -5,11 +5,8 @@ import com.jams.relicforge.core.visual.ColorMath;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -114,10 +111,10 @@ final class GunFx {
         if (self) ScreenFx.shake(heavy ? 0.22f : compact ? 0.07f : 0.12f, heavy ? 6 : 4);
     }
 
-    /** A spent case flipped out of the action, to the shooter's right and up, tumbling as it falls. */
-    static void casing(ClientLevel level, Vec3 at, Vec3 dir, Vec3 right) {
-        Vec3 v = right.scale(0.12 + R.nextDouble() * 0.05).add(0, 0.14 + R.nextDouble() * 0.05, 0).add(dir.scale(-0.03));
-        level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.GOLD_NUGGET)), at.x, at.y, at.z, v.x, v.y, v.z);
+    /** A spent case of the gun's kind flipped out of the action, to the shooter's right and up (a coil gun throws none). */
+    static void casing(ClientLevel level, @javax.annotation.Nullable String kind, Vec3 at, Vec3 dir, Vec3 right) {
+        if (kind == null) return;
+        GunCases.eject(level, kind, at, dir, right);
         // and its clink on the ground a moment later, about where it lands
         GunClient.soundLater(at.add(right.scale(0.6)).add(0, -1.3, 0), "casing", 0.35f, 9 + R.nextInt(5));
     }
