@@ -43,6 +43,110 @@ public class BloomedFacsimile extends Facsimile {
     public void tick() {
         super.tick();
         pace(this, bodySeed());
+        if (!level().isClientSide()) moves().tick();
+    }
+
+    // --- its moves (outbreak thread E: core.bloom, bloom.moves.BloomMoveSet) ---------------------------------------
+
+    /** Made on first use: goals are registered from the constructor, before this class's fields are set. */
+    @javax.annotation.Nullable
+    private com.jams.relicforge.bloom.moves.BloomMoveSet moves;
+
+    public com.jams.relicforge.bloom.moves.BloomMoveSet moves() {
+        if (moves == null) moves = new com.jams.relicforge.bloom.moves.BloomMoveSet(this);
+        return moves;
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(2, moves().goal());
+    }
+
+    /** Shows one of its moves on the body (a Facsimile pose the client already draws), or none. */
+    public void showMove(@javax.annotation.Nullable com.jams.relicforge.core.facsimile.FacsimileKit.Move pose,
+                         com.jams.relicforge.core.facsimile.FacsimileKit.Phase phase) {
+        setMove(pose, phase);
+    }
+
+    /** Its numbers come from its kind; its moves from the Bloom (bloom.moves), never a Facsimile's kit. */
+    @Override
+    protected BodyStats computeStats(BodyPool pool, BodyGenome g, com.jams.relicforge.core.facsimile.BodyAssembly.Assembled a) {
+        BodyStats s = super.computeStats(pool, g, a);
+        return new BodyStats(s.health(), s.speed(), s.armor(), s.attack(), s.knockbackResistance(), s.followRange(), s.affinity(),
+                s.width(), s.height(), s.eyeHeight(), java.util.EnumSet.noneOf(com.jams.relicforge.core.facsimile.FacsimileKit.Move.class));
+    }
+
+    @javax.annotation.Nullable
+    private com.jams.relicforge.core.bloom.BloomMoves.Body moveBody;
+    @javax.annotation.Nullable
+    private BodyGenome moveBodyFor;
+    private long moveBodyLimbs = -1;
+    /** Its grown arms still working (a Bulwark's clubs). */
+    private int grownArms;
+
+    /** What is left of its body, as its moves need it (growths shot off, limbs broken). */
+    public com.jams.relicforge.core.bloom.BloomMoves.Body moveBody() {
+        BodyGenome g = genome();
+        com.jams.relicforge.gore.Limbs limbs = com.jams.relicforge.gore.Limbs.get(this);
+        long state = limbs == null ? 0 : limbs.state();
+        if (moveBody != null && g == moveBodyFor && state == moveBodyLimbs) return moveBody;
+        moveBodyFor = g;
+        moveBodyLimbs = state;
+        if (g == null) return moveBody = com.jams.relicforge.core.bloom.BloomMoves.Body.whole(0, 0);
+        int[] now = com.jams.relicforge.core.infected.BloomGrowths.count(g);
+        int[] start = com.jams.relicforge.core.infected.BloomGrowths.grown(kind());
+        boolean head = true, legs = true;
+        int arms = 0, armLimbs = 0;
+        boolean leftGrown = com.jams.relicforge.core.infected.BloomGrowths.grownArm(g.armL()), rightGrown = com.jams.relicforge.core.infected.BloomGrowths.grownArm(g.armR());
+        int grown = 0;
+        int leftSide = leftArmSide();
+        com.jams.relicforge.core.gore.BodyPlan plan = limbs == null ? null : limbs.plan();
+        if (plan != null) {
+            for (int i = 0; i < plan.size(); i++) {
+                var limb = plan.limb(i);
+                int st = com.jams.relicforge.core.gore.LimbState.stage(state, i);
+                switch (limb.role()) {
+                    case HEAD -> head &= st < com.jams.relicforge.core.gore.LimbState.GONE;
+                    case LEG -> legs &= st < com.jams.relicforge.core.gore.LimbState.BROKEN;
+                    case ARM -> {
+                        armLimbs++;
+                        boolean working = st < com.jams.relicforge.core.gore.LimbState.BROKEN;
+                        if (working) arms++;
+                        boolean left = limb.side() == leftSide;
+                        if (working && (left ? leftGrown : rightGrown)) grown++;
+                    }
+                    default -> {}
+                }
+            }
+        }
+        if (armLimbs == 0) {
+            arms = 2;
+            grown = (leftGrown ? 1 : 0) + (rightGrown ? 1 : 0);
+        }
+        grownArms = grown;
+        return moveBody = new com.jams.relicforge.core.bloom.BloomMoves.Body(now[0], start[0], now[1], start[1], head, arms, grown > 0, legs);
+    }
+
+    /** Its grown arms still working (one club or two). */
+    public int grownArms() {
+        moveBody();
+        return grownArms;
+    }
+
+    /** Which gore side (core.gore.BodyPlan, +1 or -1) its left arm (the genome's armL) is on. */
+    private int leftArmSide() {
+        var body = body();
+        if (body == null) return -1;
+        var world = com.jams.relicforge.core.facsimile.BodyPose.fk(body, null).world();
+        var bones = body.bones();
+        for (int i = 0; i < bones.size(); i++) {
+            var p = bones.get(i);
+            if (p.kind() != com.jams.relicforge.core.facsimile.BodyAssembly.Kind.ARM || p.side() >= 0) continue;
+            if (p.parent() >= 0 && bones.get(p.parent()).kind() == com.jams.relicforge.core.facsimile.BodyAssembly.Kind.ARM) continue;
+            return world[i].apply(0, 0, 0)[0] > 0 ? 1 : -1;
+        }
+        return -1;
     }
 
     // --- sprinters and shamblers (core.infected.BloomPace) --------------------------------------------------------
@@ -117,6 +221,7 @@ public class BloomedFacsimile extends Facsimile {
 
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!level().isClientSide()) amount = moves().hurt(source, amount);
         boolean hit = super.hurt(source, amount);
         if (hit && amount > 0 && level() instanceof ServerLevel sl) wearGrowth(sl, source, amount);
         return hit;
@@ -184,7 +289,15 @@ public class BloomedFacsimile extends Facsimile {
     }
 
     @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        if (!level().isClientSide()) moves().died(source);
+        super.die(source);
+    }
+
+    @Override
     public void setTarget(@javax.annotation.Nullable net.minecraft.world.entity.LivingEntity target) {
+        // A Blind goes by ear: it can't take a target it hasn't heard.
+        if (target != null && !level().isClientSide() && !moves().mayTarget(target)) return;
         net.minecraft.world.entity.LivingEntity before = getTarget();
         super.setTarget(target);
         if (target != null && before == null && getTarget() == target && level() instanceof ServerLevel)

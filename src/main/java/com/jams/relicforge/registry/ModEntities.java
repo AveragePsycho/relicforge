@@ -87,6 +87,14 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("facsimile_spit").toString()));
 
+    /** What the Bloomed throw and shoot: globs, sacs, pods, quills, puffballs (outbreak thread E). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BloomShot>> BLOOM_SHOT = ENTITIES.register("bloom_shot",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BloomShot>of(com.jams.relicforge.entity.BloomShot::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(6)
+                    .updateInterval(5)
+                    .build(RelicForge.id("bloom_shot").toString()));
+
     /** A blighted creature's glob of burning resin (its RESIN mutation). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightResin>> BLIGHT_RESIN = ENTITIES.register("blight_resin",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightResin>of(com.jams.relicforge.entity.BlightResin::new, MobCategory.MISC)

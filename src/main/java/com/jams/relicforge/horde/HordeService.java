@@ -100,6 +100,7 @@ public final class HordeService {
     /** A loud thing happened (a gunshot, a blast): crowds within {@code radius} come to it. */
     public static void noise(ServerLevel level, double x, double y, double z, double radius, float strength) {
         com.jams.relicforge.bloom.dress.DistrictAlert.heard(level, x, y, z, radius, strength); // thread G: the district's alert, its calls
+        com.jams.relicforge.bloom.moves.BloomEars.heard(level, x, y, z, radius, strength); // thread E: Pod Volley, the Blind
         Instance in = get(level);
         if (in != null) in.director.noise(x, y, z, radius, strength, 80);
     }
@@ -222,7 +223,7 @@ public final class HordeService {
             }
         }
 
-        static boolean weak(BlockState s) {
+        public static boolean weak(BlockState s) {
             return s.getSoundType() == SoundType.GLASS || s.is(BlockTags.WOODEN_DOORS) || s.is(BlockTags.WOODEN_TRAPDOORS)
                     || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES)
                     || s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get());   // thread D: boards hold longer (pushed)

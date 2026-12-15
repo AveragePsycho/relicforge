@@ -112,4 +112,35 @@ public final class BloomGrowths {
         return new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
                 List.copyOf(gs), g.skin(), g.gait(), g.quirks(), g.scale(), g.tint(), g.fixtures());
     }
+
+    // --- what the moves need (outbreak thread E, core.bloom.BloomMoves) ---------------------------------------------
+
+    /** Breakable growths on the torso and on the head of a genome: {torso, head}. */
+    public static int[] count(BodyGenome g) {
+        int[] n = new int[2];
+        for (BodyGenome.Growth gr : g.growths()) {
+            if (!breakable(gr.part())) continue;
+            if (gr.socket().startsWith("inf_h")) n[1]++;
+            else n[0]++;
+        }
+        return n;
+    }
+
+    /** Breakable growths a body of {@code kind} grows with: {torso, head}. */
+    public static int[] grown(BloomKind kind) {
+        BloomRecipes.Recipe r = BloomRecipes.ALL.get(kind.key());
+        int[] n = new int[2];
+        if (r == null) return n;
+        for (String[] g : r.growths()) {
+            if (!breakable(g[0])) continue;
+            if (g[1].startsWith("inf_h")) n[1]++;
+            else n[0]++;
+        }
+        return n;
+    }
+
+    /** Whether an arm part is one the strain grew (a club, a barrel, quills, a sac, a stalk), not a plain arm. */
+    public static boolean grownArm(String part) {
+        return part != null && (part.endsWith("_overgrown") || part.endsWith("_ashen")) && !part.contains("_wrapped");
+    }
 }

@@ -16,6 +16,8 @@ public final class StruggleRules {
 
     /** A Facsimile's grasp (grab, drown, thrash, throw), and the Bloomed's bite hold: about 1.5 s of mashing. */
     public static final double GRASP = 12;
+    /** A Blind's Lockjaw (E6 B): you can mash out of it alone, but only just inside its three seconds. */
+    public static final double LOCKJAW = 24;
     /** The Fallen's hand in the Heart chamber. */
     public static final double HEART = 16;
     /** An Engulfer in the Archivist's rings. */

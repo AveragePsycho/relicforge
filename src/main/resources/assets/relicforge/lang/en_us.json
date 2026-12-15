@@ -17050,5 +17050,6 @@
   "subtitles.relicforge.bloom.crier_cry": "Crier cap wails",
   "subtitles.relicforge.bloom.lantern_pop": "Lantern cap pops",
   "relicforge.configgui.client.bloomFilmDetail": "Bloom film detail",
-  "relicforge.configgui.client.bloomFilmDetail.tooltip": "Raised specks and drifting spores on the Bloom's mould close by. Off, the mould is flat everywhere, which costs less."
+  "relicforge.configgui.client.bloomFilmDetail.tooltip": "Raised specks and drifting spores on the Bloom's mould close by. Off, the mould is flat everywhere, which costs less.",
+  "entity.relicforge.bloom_shot": "Bloom Growth"
 }
