@@ -48,6 +48,8 @@ public final class CityGameTests {
             check(t, Containment.failing(server) == 0, "the cell doesn't fail by itself");
             CityOutbreak.quiet(server, true);
             check(t, !CityOutbreak.active(server), "quieted is not active");
+            check(t, CityOutbreak.present(server), "a quieted Bloom still holds the cities (H4 A)");
+            check(t, !CityOutbreak.holdsFloor(server), "a quieted Bloom frees the floor");
             CityOutbreak.quiet(server, false);
             CityOutbreak.setMode(server, CityOutbreak.Mode.OFF);
             check(t, !CityOutbreak.holdsFloor(server), "off frees the floor");

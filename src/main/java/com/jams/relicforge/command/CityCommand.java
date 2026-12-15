@@ -47,7 +47,7 @@ public final class CityCommand {
     private static int status(CommandContext<CommandSourceStack> c) {
         MinecraftServer server = c.getSource().getServer();
         CityOutbreak d = CityOutbreak.of(server);
-        String line = "City outbreak " + (CityOutbreak.active(server) ? "ACTIVE" : "off") + " (mode " + d.mode().id
+        String line = "The Bloom " + (CityOutbreak.active(server) ? "ACTIVE" : CityOutbreak.present(server) ? "quieted" : "absent") + " (mode " + d.mode().id
                 + (d.armed() ? ", season began with cities" : ", season began without cities") + (d.quieted() ? ", quieted" : "") + "); city biomes " + (CityBiomes.exist(server) ? "present" : "none")
                 + "; Research Floor " + (CityOutbreak.holdsFloor(server) ? "held shut" : "free");
         c.getSource().sendSuccess(() -> Component.literal(line), false);
@@ -63,14 +63,14 @@ public final class CityCommand {
         MinecraftServer server = c.getSource().getServer();
         CityOutbreak.setMode(server, mode);
         boolean on = CityOutbreak.active(server);
-        c.getSource().sendSuccess(() -> Component.literal("City outbreak mode " + mode.id + ": now " + (on ? "active" : "off")), true);
+        c.getSource().sendSuccess(() -> Component.literal("The Bloom mode " + mode.id + ": now " + (on ? "active" : "off")), true);
         return 1;
     }
 
     private static int quiet(CommandContext<CommandSourceStack> c) {
         boolean q = BoolArgumentType.getBool(c, "quiet");
         CityOutbreak.quiet(c.getSource().getServer(), q);
-        c.getSource().sendSuccess(() -> Component.literal(q ? "The cities are quiet for this season" : "The cities' outbreak is awake again"), true);
+        c.getSource().sendSuccess(() -> Component.literal(q ? "The cities are quiet for this season" : "The Bloom is awake again"), true);
         return 1;
     }
 

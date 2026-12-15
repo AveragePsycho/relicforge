@@ -18,14 +18,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Spawn takeover in outbreak cities (zombie outbreak brief C; question 5 A): while the city outbreak is
- * {@link CityOutbreak#active active}, no monster spawns naturally in a city, not Ground Zero's vanilla zombies, husks,
+ * Spawn takeover in outbreak cities (zombie outbreak brief C; question 5 A): while the Bloom holds the cities this
+ * season ({@link CityOutbreak#present}, quieted or not: a cured city keeps its Bloomed), no monster spawns naturally in a city, not Ground Zero's vanilla zombies, husks,
  * skeletons, spiders and creepers, and not Facsimiles. The cities belong to the infected, whose numbers come from the
  * horde simulation rather than vanilla spawning; any type in entity tag {@code relicforge:outbreak_city_natives} is
  * still let through. Vanilla land outside keeps its Facsimiles and vanilla mobs. Animals are untouched (question 3 A:
  * they are what the infection takes). Spawners, eggs, commands and structures' own spawns are never stopped.
  *
- * <p>When the outbreak is off (no city biomes, an admin's {@code off}, or quieted), Ground Zero's spawns run as it
+ * <p>When the Bloom is absent (no city biomes, a season that began without them, or an admin's {@code off}), Ground Zero's spawns run as it
  * shipped them. A test against the surface column too: sewers and metro run under cave biomes.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -46,7 +46,7 @@ public final class CitySpawns {
     /** Whether a natural spawn of {@code type} at {@code pos} is kept out of a city now. */
     public static boolean denies(ServerLevel server, LevelReader reader, EntityType<?> type, BlockPos pos) {
         if (type.getCategory() != MobCategory.MONSTER || type.is(NATIVES)) return false;
-        if (!CityOutbreak.active(server.getServer())) return false;
+        if (!CityOutbreak.present(server.getServer())) return false;
         return inCity(reader, pos);
     }
 

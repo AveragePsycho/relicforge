@@ -8,7 +8,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.Locale;
 
 /**
- * The season flag for the city outbreak (zombie outbreak brief C, "season gate"; question 8 A). The outbreak is not let
+ * The season flag for the Bloom, the city outbreak (zombie outbreak brief C, "season gate"; question 8 A). The outbreak is not let
  * out of the Research Floor: the superstructure copied it into the dish with the season's cities. So it is active for
  * any season that began with city biomes in the world ({@link CityBiomes#exist}: a season turn, or a new world), until
  * its pinnacle fight is won and it goes {@link #quiet}. While it is active the Research Floor lets nothing out
@@ -43,9 +43,16 @@ public final class CityOutbreak extends SavedData {
 
     /** Whether the city outbreak is active now. Null server (client, tests without one): no. */
     public static boolean active(MinecraftServer server) {
+        return server != null && present(server) && !of(server).quiet;
+    }
+
+    /**
+     * Whether the Bloom holds the cities this season at all, quieted or not (H4 A, 2026-12-15: a cured city keeps its
+     * sleepers, wanderers and loot, only the hordes stop). Spawn takeover follows this, not {@link #active}.
+     */
+    public static boolean present(MinecraftServer server) {
         if (server == null) return false;
         CityOutbreak d = of(server);
-        if (d.quiet) return false;
         return switch (d.mode) {
             case ON -> true;
             case OFF -> false;
@@ -76,7 +83,10 @@ public final class CityOutbreak extends SavedData {
         d.setDirty();
     }
 
-    /** The pinnacle fight was won (thread F calls this): quiet for the rest of the season, the cells free again. */
+    /**
+     * The pinnacle fight was won (thread F calls this): quiet for the rest of the season. The cells free again, counts
+     * stop regrowing and hordes stop forming (thread B reads {@link #active}), but the cities stay the Bloom's.
+     */
     public static void quiet(MinecraftServer server, boolean quiet) {
         CityOutbreak d = of(server);
         d.quiet = quiet;
