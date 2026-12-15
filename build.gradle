@@ -156,14 +156,18 @@ repositories {
         name = 'CreateMod'
         url = 'https://maven.createmod.net'
     }
-    // Mods that only run in the dev client (Spark, Ground Zero, see dependencies). Each maven serves only its own group.
-    exclusiveContent {
-        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
+    // Mods that only run in the dev client (Spark, Ground Zero, see dependencies), each maven asked only for its own group.
+    // Not exclusiveContent: ForgeGradle serves the deobfed copies (version + "_mapped_official_...") from its own local
+    // repo under the same group, which exclusiveContent would forbid.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
     }
-    exclusiveContent {
-        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
-        filter { includeGroup 'curse.maven' }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
     }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
