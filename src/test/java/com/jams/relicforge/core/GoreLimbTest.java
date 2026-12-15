@@ -545,6 +545,25 @@ class GoreLimbTest {
     }
 
     @Test
+    void aLyingBodyDrapesOverWhatsUnderIt() {
+        double[] flat = new double[12];
+        double[] d = com.jams.relicforge.core.gore.CorpseRest.drape(flat, 0.25, 1.9, 0.3);
+        for (double a : d) assertEquals(90, Math.toDegrees(a), 3.1, "flat ground: all three lie flat");
+        // Off a ledge just past its hips: legs on top, body bending down over it, head hanging lower.
+        double[] ledge = new double[12];
+        for (int k = 2; k < 12; k++) ledge[k] = -1;
+        double[] over = com.jams.relicforge.core.gore.CorpseRest.drape(ledge, 0.25, 1.9, 0.3);
+        assertTrue(over[0] < Math.toRadians(100), "legs stay on the top");
+        assertTrue(over[1] > over[0] + Math.toRadians(15), "the body bends down over the edge");
+        assertTrue(over[2] >= over[1], "the head hangs at least as low");
+        // A step under the head: the head lifts off the body's line, the body stays flat.
+        double[] step = new double[12];
+        for (int k = 6; k < 12; k++) step[k] = 0.4;
+        double[] lifted = com.jams.relicforge.core.gore.CorpseRest.drape(step, 0.25, 1.9, 0.3);
+        assertTrue(lifted[2] < lifted[1] - Math.toRadians(8), "the head rests up on the step");
+    }
+
+    @Test
     void aBodyPushedIntoATreeGoesDownAnotherWay() {
         double[] tree = new double[12], open = new double[12];
         java.util.Arrays.fill(tree, 0);

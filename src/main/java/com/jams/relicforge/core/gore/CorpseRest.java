@@ -75,4 +75,51 @@ public final class CorpseRest {
         if (biped) return new Pick(0, new Rest(first.angle(), true, first.contact()));
         return new Pick(best, bestRest);
     }
+
+    /** A biped's hips and neck, as shares of its height (a vanilla humanoid: legs 12 px, body 12, head 8). */
+    public static final double HIPS = 0.375, NECK = 0.75;
+
+    /**
+     * Draping (Jams 2026-12-15): a lying biped as three pieces, legs from the feet, the body from the hips and the
+     * head from the neck, each tipped on from the one before until it meets the ground under it. The legs lie on the
+     * top of a ledge while the body bends down over it, a head on a step lifts, one over an edge hangs. Returns the
+     * angles from upright of legs, body and head (radians). Pure; read once at death.
+     */
+    public static double[] drape(double[] ground, double step, double len, double halfThick) {
+        double over = Math.toRadians(MAX_OVER);
+        double legs = tip(ground, step, 0, 0, len * HIPS, Math.toRadians(3), 0, over, halfThick * 0.6);
+        double hx = len * HIPS * Math.sin(legs), hy = len * HIPS * Math.cos(legs);
+        double body = tip(ground, step, hx, hy, len * (NECK - HIPS), legs, Math.max(0, legs - Math.toRadians(45)),
+                Math.min(Math.toRadians(150), legs + Math.toRadians(75)), halfThick);
+        double nx = hx + len * (NECK - HIPS) * Math.sin(body), ny = hy + len * (NECK - HIPS) * Math.cos(body);
+        double head = tip(ground, step, nx, ny, len * (1 - NECK), body, Math.max(0, body - Math.toRadians(50)),
+                Math.min(Math.toRadians(160), body + Math.toRadians(60)), halfThick * 0.6);
+        return new double[]{legs, body, head};
+    }
+
+    /**
+     * One stiff piece from (x0, y0), {@code len} long: from {@code from} it tips on (3 degrees at a time) while it's
+     * clear, to {@code max}; if it already sinks in at {@code from}, it lifts back until it's clear, to {@code min}.
+     */
+    static double tip(double[] ground, double step, double x0, double y0, double len, double from, double min, double max, double halfThick) {
+        double d = Math.toRadians(3);
+        if (sinks(ground, step, x0, y0, len, from, halfThick)) {
+            double a = from;
+            while (a - d >= min && sinks(ground, step, x0, y0, len, a, halfThick)) a -= d;
+            return a;
+        }
+        double a = from;
+        while (a + d <= max && !sinks(ground, step, x0, y0, len, a + d, halfThick)) a += d;
+        return a;
+    }
+
+    private static boolean sinks(double[] ground, double step, double x0, double y0, double len, double a, double halfThick) {
+        for (double s = len * 0.15; s <= len + 1e-6; s += len * 0.1) {
+            double x = x0 + s * Math.sin(a) + halfThick * Math.cos(a), y = y0 + s * Math.cos(a);
+            int i = (int) Math.floor(x / step) - 1;
+            if (i < 0 || i >= ground.length) continue;
+            if (y < ground[i]) return true;
+        }
+        return false;
+    }
 }

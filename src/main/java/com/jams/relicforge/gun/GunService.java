@@ -228,6 +228,15 @@ public final class GunService {
             java.util.LinkedHashMap<LivingEntity, Double> met = com.jams.relicforge.gore.LimbAim.along(level, eye, end,
                     Targeting.alongRay(ctx, eye, end, 0.05), t -> Targeting.isValidTarget(ctx, t));
             met.keySet().removeIf(t -> !wanted(p, t));
+            // The horde's flow tier (brief B): a crowd body nearer than the first creature takes the round instead.
+            double firstAt = met.isEmpty() ? end.distanceTo(eye) : met.values().iterator().next();
+            double crowd = com.jams.relicforge.horde.HordeService.shot(level, eye, end, firstAt, damage);
+            if (crowd >= 0 && !rail) {
+                end = eye.add(end.subtract(eye).normalize().scale(crowd));
+                if (p.delivery.equals("cluster_shot")) burst(ctx, player, p, s, end, damage * 0.5);
+                ends.add(end);
+                continue;
+            }
             List<LivingEntity> hits = new ArrayList<>(met.keySet());
             int left = rail ? hits.size() : Math.min(hits.size(), 1 + pierce);
             for (int k = 0; k < left; k++) {
@@ -414,6 +423,8 @@ public final class GunService {
     private static void sound(ServerLevel level, ServerPlayer player, Profile p, ItemStack stack) {
         String cls = soundClass(p, stack);
         boolean hush = p.is("muffle");
+        // Gunfire carries (brief question 9 A): crowds come to it; a muffled shot carries a third as far.
+        com.jams.relicforge.horde.HordeService.noise(level, player.getX(), player.getY(), player.getZ(), hush ? 24 : 80, hush ? 0.4f : 1f);
         String near = hush ? "shot_suppressed" : "shot_" + cls;
         String far = hush || cls.equals("coil") ? null : "far_" + cls;
         float pitch = 1 + (player.getRandom().nextFloat() - 0.5f) * 0.06f;

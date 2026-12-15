@@ -1,0 +1,7 @@
+{
+  "type": "relicforge:city_loot",
+  "conditions": [],
+  "tables": {
+    "groundzero:chests/*": "relicforge:chests/city/*"
+  }
+}

@@ -53,4 +53,8 @@ public final class ModLootModifiers {
 
     public static final RegistryObject<Codec<com.jams.relicforge.loot.SmeltingTouchModifier>> SMELTING_TOUCH =
             LOOT_MODIFIERS.register("smelting_touch", com.jams.relicforge.loot.SmeltingTouchModifier.CODEC);
+
+    /** Zombie outbreak brief C: city containers also roll our survival goods tables (city.CityLootModifier). */
+    public static final RegistryObject<Codec<com.jams.relicforge.city.CityLootModifier>> CITY_LOOT =
+            LOOT_MODIFIERS.register("city_loot", com.jams.relicforge.city.CityLootModifier.CODEC);
 }

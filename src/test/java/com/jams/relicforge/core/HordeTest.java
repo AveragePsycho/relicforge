@@ -1,0 +1,292 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.horde.CityField;
+import com.jams.relicforge.core.horde.FlowField;
+import com.jams.relicforge.core.horde.Horde;
+import com.jams.relicforge.core.horde.HordeDirector;
+import com.jams.relicforge.core.horde.HordeTuning;
+import com.jams.relicforge.core.horde.HordeWire;
+import com.jams.relicforge.core.horde.NavWorld;
+import com.jams.relicforge.core.horde.VoxelTerrain;
+import com.jams.relicforge.core.horde.WallBreaker;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The horde core (brief B): nav links, the flow field, liquid crowd behaviour, piling, tiers and the wire. */
+class HordeTest {
+
+    /** Flat ground: stands at y=64. */
+    static VoxelTerrain ground(int sx, int sz) {
+        VoxelTerrain t = new VoxelTerrain(0, 60, 0, sx, 20, sz);
+        t.fill(0, 60, 0, sx - 1, 63, sz - 1, true);
+        return t;
+    }
+
+    static NavWorld nav(VoxelTerrain t) {
+        NavWorld n = new NavWorld(t);
+        for (int cx = 0; cx * 16 < t.sx; cx++)
+            for (int cz = 0; cz * 16 < t.sz; cz++) n.build(cx, cz);
+        return n;
+    }
+
+    static final int EAST = 0, SOUTHEAST = 1;
+
+    @Test
+    void standsAndLinks() {
+        VoxelTerrain t = ground(32, 32);
+        t.set(5, 64, 5, true);                     // a step of one
+        t.fill(10, 64, 5, 10, 67, 5, true);        // a 4-high pillar (climb only)
+        t.fill(20, 64, 4, 21, 64, 6, true);        // ledge to drop from
+        NavWorld n = nav(t);
+        int a = n.find(4, 64, 5);
+        assertTrue(a >= 0);
+        assertEquals(1, n.linkDy(a, EAST), "one block is a step");
+        assertEquals(4, n.linkDy(n.find(9, 64, 5), EAST), "a pillar is a climb");
+        assertEquals(-1, n.linkDy(n.find(21, 65, 5), EAST), "a drop off the ledge");
+        assertEquals(n.find(22, 64, 5), n.link(n.find(21, 65, 5), EAST));
+        // Head room: a block over the step stops it.
+        t.set(4, 66, 5, true);
+        n.blockChanged(4, 66, 5);
+        n.rebuildDirty(10);
+        assertEquals(Integer.MIN_VALUE, n.linkDy(n.find(4, 64, 5), EAST));
+    }
+
+    @Test
+    void diagonalsNeverCutCorners() {
+        VoxelTerrain t = ground(16, 16);
+        t.fill(6, 64, 5, 6, 65, 5, true); // a post beside the diagonal
+        NavWorld n = nav(t);
+        assertEquals(Integer.MIN_VALUE, n.linkDy(n.find(5, 64, 4), SOUTHEAST), "post on the east side");
+        assertEquals(0, n.linkDy(n.find(8, 64, 8), SOUTHEAST));
+    }
+
+    @Test
+    void fieldIsShortestWalkAndRespectsOneWayDrops() {
+        VoxelTerrain t = ground(48, 16);
+        NavWorld n = nav(t);
+        FlowField f = new FlowField(n);
+        f.buildNow(new int[]{n.find(2, 64, 8)}, new int[]{0}, 1, 5000);
+        // 10 blocks east along open ground (edge-free row): 10 orthogonal steps.
+        assertEquals(100, f.dist(n.find(12, 64, 8)));
+        // A plateau 7 high (beyond any pile): an agent on top reaches a player below by dropping off...
+        VoxelTerrain t2 = ground(48, 16);
+        t2.fill(20, 64, 0, 47, 70, 15, true); // plateau, stands at y=71
+        NavWorld n2 = nav(t2);
+        FlowField f2 = new FlowField(n2);
+        f2.buildNow(new int[]{n2.find(5, 64, 8)}, new int[]{0}, 1, 5000);
+        int down = f2.dist(n2.find(30, 71, 8));
+        assertTrue(down > 250 && down < 300, "drop then walk: " + down);
+        // ...but nobody below can reach a player standing up there.
+        FlowField f3 = new FlowField(n2);
+        f3.buildNow(new int[]{n2.find(30, 71, 8)}, new int[]{0}, 1, 5000);
+        assertEquals(Integer.MAX_VALUE, f3.dist(n2.find(5, 64, 8)), "can't climb 7 to reach the target");
+    }
+
+    static HordeDirector director(VoxelTerrain t, HordeTuning tune, List<float[]> ents) {
+        return new HordeDirector(t, tune, new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+                if (ents == null) return false;
+                ents.add(new float[]{x, y, z, hp});
+                return true;
+            }
+            public int entitiesNear(int player) { return ents == null ? 0 : ents.size(); }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+        }, 1);
+    }
+
+    static void fill(HordeDirector d, Random r, int x0, int z0, int x1, int z1, int n) {
+        int made = 0;
+        for (int tries = 0; made < n && tries < n * 30; tries++) {
+            int x = x0 + r.nextInt(x1 - x0 + 1), z = z0 + r.nextInt(z1 - z0 + 1);
+            if (d.horde.add(x + r.nextFloat(), 64, z + r.nextFloat(), r.nextLong(), 20) >= 0) made++;
+        }
+        assertEquals(n, made);
+    }
+
+    @Test
+    void crowdPoursThroughADoorToThePlayer() {
+        VoxelTerrain t = ground(64, 48);
+        // Room with one 2-wide door east.
+        t.fill(4, 64, 8, 27, 67, 8, true);
+        t.fill(4, 64, 39, 27, 67, 39, true);
+        t.fill(4, 64, 8, 4, 67, 39, true);
+        t.fill(27, 64, 8, 27, 67, 39, true);
+        t.fill(27, 64, 22, 27, 67, 23, false);
+        HordeTuning tune = new HordeTuning();
+        HordeDirector d = director(t, tune, null);
+        d.setPlayers(new double[]{56.5, 64, 22.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        fill(d, new Random(1), 6, 10, 25, 37, 200);
+        for (int i = 0; i < 500; i++) d.tick(1);
+        int out = 0, near = 0;
+        for (int i = 0; i < d.horde.size(); i++) {
+            if (d.horde.x(i) > 28) out++;
+            if (Math.hypot(d.horde.x(i) - 56.5, d.horde.z(i) - 22.5) < 10) near++;
+            assertTrue(t.top((int) Math.floor(d.horde.x(i)), (int) Math.floor(d.horde.z(i))) == 63
+                    || d.horde.y(i) >= 64, "nobody inside a wall");
+        }
+        assertTrue(out > 120, "most of the room poured out: " + out);
+        assertTrue(near > 50, "a crowd round the player: " + near);
+    }
+
+    @Test
+    void aBigCrowdPilesOverAWallASmallOneCannot() {
+        for (int crowd : new int[]{12, 450}) {
+            VoxelTerrain t = ground(80, 36);
+            t.fill(0, 64, 0, 79, 72, 0, true);
+            t.fill(0, 64, 35, 79, 72, 35, true);
+            t.fill(48, 64, 1, 49, 68, 34, true); // 5 high
+            HordeDirector d = director(t, new HordeTuning(), null);
+            d.setPlayers(new double[]{72.5, 64, 18.5}, 1);
+            for (int i = 0; i < 60; i++) d.tick(1);
+            fill(d, new Random(2), 2, 2, 30, 33, crowd);
+            float maxPile = 0;
+            for (int i = 0; i < 900; i++) {
+                d.tick(1);
+                for (int z = 1; z < 35; z++) maxPile = Math.max(maxPile, d.horde.pileAt(47, 64, z));
+            }
+            int over = 0;
+            for (int i = 0; i < d.horde.size(); i++) if (d.horde.x(i) > 50) over++;
+            if (crowd < 20) {
+                assertEquals(0, over, "a dozen can't heap 5 blocks");
+            } else {
+                assertTrue(maxPile >= 4, "pile reached the top: " + maxPile);
+                assertTrue(over > 100, "the crowd poured over: " + over);
+            }
+        }
+    }
+
+    @Test
+    void tiersConservePopulation() {
+        VoxelTerrain t = ground(256, 256);
+        for (int bx = 0; bx < 8; bx++)
+            for (int bz = 0; bz < 8; bz++) {
+                int x0 = bx * 32 + 4, z0 = bz * 32 + 4;
+                t.fill(x0, 64, z0, x0 + 20, 67, z0, true);
+            }
+        List<float[]> ents = new ArrayList<>();
+        HordeTuning tune = new HordeTuning();
+        tune.flowRadius = 64; tune.foldRadius = 80;
+        HordeDirector d = director(t, tune, ents);
+        for (int cx = 0; cx < 8; cx++)
+            for (int cz = 0; cz < 8; cz++) { d.city.addCell(cx, cz, 0.5f); d.city.add(CityField.key(cx, cz), 40); }
+        long pop = d.population(0);
+        double[] p = {20, 64, 20};
+        int kills = 0;
+        for (int tk = 0; tk < 2000; tk++) {
+            p[0] = 20 + tk * 0.1;
+            p[2] = 20 + tk * 0.08;
+            d.setPlayers(p, 1);
+            d.tick(tk % 400 < 200 ? 1 : 0);
+            for (int i = ents.size() - 1; i >= 0; i--) {
+                float[] e = ents.get(i);
+                if (Math.hypot(e[0] - p[0], e[2] - p[2]) > 32) { d.demote(e[0], e[1], e[2], 3, e[3]); ents.remove(i); }
+            }
+            if (tk % 50 == 0 && !ents.isEmpty()) { ents.remove(0); kills++; }
+            if (tk == 1000 && d.horde.size() > 0) {
+                int id = d.horde.id(0);
+                assertTrue(d.horde.hurt(id, 1000));
+                kills++;
+                int[] dead = {0};
+                d.horde.drainDeaths((x, y, z, s) -> dead[0]++);
+                assertEquals(1, dead[0]);
+            }
+            assertEquals(pop - kills, d.population(ents.size()), "tick " + tk);
+        }
+        assertTrue(d.promotedTotal > 0 && d.materializedTotal > 0 && d.foldedTotal > 0);
+        assertTrue(ents.size() <= tune.entityCap);
+        d.foldAll();
+        assertEquals(0, d.horde.size());
+        assertEquals(pop - kills, d.population(ents.size()));
+    }
+
+    @Test
+    void cityDriftConservesAndFollowsNoise() {
+        CityField c = new CityField();
+        for (int x = 0; x < 6; x++) for (int z = 0; z < 6; z++) { c.addCell(x, z, 0); c.add(CityField.key(x, z), 100); }
+        Random r = new Random(4);
+        for (int i = 0; i < 60; i++) {
+            c.noise(5 * 32 + 16, 5 * 32 + 16, 160, 1f);
+            c.drift(1, r);
+        }
+        assertEquals(3600, c.total());
+        assertTrue(c.count(CityField.key(5, 5)) > c.count(CityField.key(0, 0)), "crowds drift toward noise");
+        // Save and load.
+        CityField d = new CityField();
+        d.load(c.saveKeys(), c.saveCounts(), c.saveShelter());
+        assertEquals(c.total(), d.total());
+    }
+
+    @Test
+    void wireRoundTrip() {
+        VoxelTerrain t = ground(64, 64);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{-1000, 64, -1000}, 1);
+        for (int cx = 0; cx < 4; cx++) for (int cz = 0; cz < 4; cz++) d.nav.build(cx, cz);
+        fill(d, new Random(5), 1, 1, 60, 60, 50);
+        int[] ids = new int[50];
+        for (int i = 0; i < 50; i++) ids[i] = d.horde.id(i);
+        java.util.Arrays.sort(ids);
+        HordeWire w = new HordeWire();
+        w.write(30, -7, 1234, d.horde, ids, 50, id -> id % 2 == 0);
+        HordeWire.Snapshot s = HordeWire.read(w.bytes());
+        assertEquals(1234, s.tick);
+        assertEquals(50, s.n);
+        for (int k = 0; k < 50; k++) {
+            int i = d.horde.index(s.id[k]);
+            assertEquals(ids[k], s.id[k]);
+            assertEquals(d.horde.x(i), s.x[k], 1 / 32f);
+            assertEquals(d.horde.z(i), s.z[k], 1 / 32f);
+            assertEquals(d.horde.y(i), s.y[k], 1 / 32f);
+            assertEquals(s.id[k] % 2 != 0, s.hasSeed[k]);
+            if (s.hasSeed[k]) assertEquals(d.horde.seed(i), s.seed[k]);
+        }
+        assertTrue(w.length() < 50 * 10 + 25 * 8 + 16, "about 9 bytes an agent: " + w.length());
+    }
+
+    @Test
+    void shotsAndBlastsFindBodies() {
+        VoxelTerrain t = ground(32, 32);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        for (int cx = 0; cx < 2; cx++) for (int cz = 0; cz < 2; cz++) d.nav.build(cx, cz);
+        int a = d.horde.add(10.5f, 64, 10.5f, 1, 20), b = d.horde.add(14.5f, 64, 10.5f, 2, 20);
+        assertEquals(a, d.horde.raycast(2, 65.5, 10.5, 1, 0, 0, 40), "the nearer body takes the shot");
+        assertEquals(-1, d.horde.raycast(2, 65.5, 20.5, 1, 0, 0, 40));
+        assertEquals(2, d.horde.within(12.5, 64.5, 10.5, 2.5).length);
+        assertFalse(d.horde.hurt(b, 5));
+        assertTrue(d.horde.hurt(b, 15));
+        assertEquals(1, d.horde.size());
+    }
+
+    @Test
+    void wallsGiveWayUnderSteadyPushOnly() {
+        WallBreaker w = new WallBreaker();
+        int ticks = 0;
+        while (!w.push(1, 64, 1, 9, 300)) { w.tick(); ticks++; }
+        assertEquals(99, ticks, "9 pushing = 3 strain a tick");
+        for (int i = 0; i < 40; i++) { assertFalse(w.push(2, 64, 2, 1, 300)); w.tick(); w.tick(); w.tick(); }
+        assertTrue(w.strain(2, 64, 2) < 30, "one body now and then never breaks it");
+    }
+
+    @Test
+    void navFollowsBlockEdits() {
+        VoxelTerrain t = ground(32, 16);
+        NavWorld n = nav(t);
+        FlowField f = new FlowField(n);
+        int target = n.find(28, 64, 8);
+        f.buildNow(new int[]{target}, new int[]{0}, 1, 5000);
+        assertTrue(f.dist(n.find(2, 64, 8)) < 300);
+        // A player builds a full-height wall across the whole field: no way through, not even by piling.
+        t.fill(16, 64, 0, 16, 75, 15, true);
+        n.blockChanged(16, 64, 8);
+        n.rebuildDirty(10);
+        f.buildNow(new int[]{n.find(28, 64, 8)}, new int[]{0}, 1, 5000);
+        assertEquals(Integer.MAX_VALUE, f.dist(n.find(2, 64, 8)));
+        assertTrue(n.rebuilds > 2);
+    }
+}
