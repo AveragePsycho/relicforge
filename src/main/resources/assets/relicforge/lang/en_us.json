@@ -1039,6 +1039,8 @@
   "entity.relicforge.bloomed.quillgunner": "Quillgunner",
   "entity.relicforge.bloomed.blind": "Blind",
   "item.relicforge.bloomed_spawn_egg": "Bloomed Spawn Egg",
+  "entity.relicforge.risen_copy": "Risen Copy",
+  "entity.relicforge.risen_copy.of": "Risen %s",
   "entity.relicforge.sunken_facsimile": "Sunken Facsimile",
   "entity.relicforge.sunken_facsimile.great": "Great Sunken Facsimile",
   "entity.relicforge.sunken_facsimile.megalodon": "Megalodon Facsimile",

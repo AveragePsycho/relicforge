@@ -20,6 +20,11 @@ public final class ClientBloom {
 
     private static final Int2ByteOpenHashMap STATES = new Int2ByteOpenHashMap();
 
+    static {
+        // Thread A draws Rooting's shoulder brackets on whoever this says.
+        RootingBrackets.SHOWN = p -> level(p.getId()) == BloomInfection.Level.ROOTING;
+    }
+
     public static void accept(int entityId, byte state) {
         if (state == 0) STATES.remove(entityId);
         else STATES.put(entityId, state);

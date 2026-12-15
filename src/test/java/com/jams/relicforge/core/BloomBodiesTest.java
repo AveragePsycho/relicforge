@@ -119,4 +119,18 @@ class BloomBodiesTest {
         }
         assertEquals(0, BloomLod.of(new BloomKind(BloomStrain.DWELLER, 1, 0).stamp(1)).boxes().length > 1 ? 1 : 0);
     }
+
+    @Test
+    void risenCopiesWearOnlyFungus() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (BloomStrain s : BloomStrain.values())
+            for (int b = 0; b < BloomKind.BIOMES.length; b++) {
+                var pieces = com.jams.relicforge.core.infected.RisenGrowths.of(pool, new BloomKind(s, 3, b));
+                if (s != BloomStrain.BLIND) assertFalse(pieces.isEmpty(), s + " grows something at Rooted");
+                for (var p : pieces) {
+                    assertTrue(p.cube().mat().endsWith("_" + BloomKind.BIOMES[b]), s + " " + p.cube().mat());
+                    assertTrue(p.host() >= 0 && p.host() <= 3);
+                }
+            }
+    }
 }
