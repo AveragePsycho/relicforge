@@ -77,9 +77,15 @@ public final class CityGameTests {
             check(t, marks.length >= 1, "the chest is read, got " + marks.length);
             check(t, CitySites.at(level, chest.above()) == CitySite.HOSPITAL, "a hospital here, got " + CitySites.at(level, chest.above()).id);
             check(t, CitySites.at(level, chest.above(40)) == CitySite.NONE, "nothing far above it");
+            // Opened (table gone): Ground Zero's own Forge-data note still names the kind.
+            be.setLootTable(null, 0L);
+            be.getPersistentData().putString("groundzero_table", "military");
+            CitySites.read(level, level.getChunkAt(chest));
+            check(t, CitySites.at(level, chest.above()) == CitySite.MILITARY, "an opened military chest still names its site, got " + CitySites.at(level, chest.above()).id);
         } finally {
             CitySites.forget(level, cp);
             be.setLootTable(null, 0L);
+            be.getPersistentData().remove("groundzero_table");
         }
         t.succeed();
     }

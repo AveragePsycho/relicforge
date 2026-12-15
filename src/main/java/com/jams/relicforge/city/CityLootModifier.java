@@ -23,7 +23,12 @@ import java.util.function.Supplier;
  * {@code groundzero:chests/<kind>} rolls {@code relicforge:chests/city/<kind>}, one table per chest kind (home, shop,
  * office, penthouse, garage, industrial, hospital, military, metro, sewer). The survival goods thread fills those tables;
  * an empty or missing one adds nothing. Nothing of Ground Zero's own tables is copied or changed: its rolls stand and
- * ours are added after them.
+ * ours are added to them.
+ *
+ * <p>Order against Ground Zero's own {@code groundzero:category_loot} (checked in 1.4.0): it only drops the items its
+ * own table rolls by default when an admin has customized that chest kind, so our items always survive; if it runs
+ * after us, its loot sliders scale our stacks too (food by its food slider, tools by gear, the rest by materials),
+ * which is the behaviour a server owner tuning those sliders would expect.
  */
 public class CityLootModifier extends LootModifier {
     public static final Supplier<Codec<CityLootModifier>> CODEC = Suppliers.memoize(() -> RecordCodecBuilder.create(inst ->
