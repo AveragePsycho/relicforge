@@ -76,7 +76,8 @@ public final class FittingService {
         if (s.isEmpty()) return false;
         return switch (station) {
             case LATHE -> s.is(ItemTags.PLANKS) || s.is(ItemTags.LOGS) || s.is(Items.BONE) || s.is(Tags.Items.INGOTS);
-            case STITCHING_FRAME -> s.is(Items.LEATHER) || s.is(ItemTags.WOOL) || s.is(Items.RABBIT_HIDE);
+            case STITCHING_FRAME -> s.is(Items.LEATHER) || s.is(ItemTags.WOOL) || s.is(Items.RABBIT_HIDE)
+                    || com.jams.relicforge.city.goods.CityGoods.is(s, "rubber_tubing");   // thread D: sewn as leather
             default -> false;
         };
     }
@@ -122,6 +123,7 @@ public final class FittingService {
         ItemStack blank = player.getItemInHand(hand);
         var id = ForgeRegistries.ITEMS.getKey(blank.getItem());
         String material = id == null ? "" : id.toString();
+        if (com.jams.relicforge.city.goods.CityGoods.is(blank, "rubber_tubing")) material = "minecraft:leather";
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         com.jams.relicforge.core.workshop.Rig rig = Stations.rig(level, pos);
         // Co-op: a partner crouched at the lathe works its treadle, at the frame holds the work taut (when those aren't built).

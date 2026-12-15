@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": {
+      "item": "relicforge:cloth_scraps"
+    }
+  },
+  "result": {
+    "item": "minecraft:white_wool"
+  }
+}

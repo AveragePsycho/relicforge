@@ -56,6 +56,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.NAME_BADGE.get());
                 output.accept(ModItems.FORMAL_COMPLAINT.get());   // rf485
                 for (var pr : ModItems.PROVISIONS.values()) output.accept(pr.get());   // audit D
+                for (var g : ModItems.CITY_GOODS.values()) output.accept(g.get());   // outbreak thread D
+                output.accept(ModItems.BARRICADE_BOARDS.get());
                 output.accept(ModItems.STAFF_MEMO.get());
                 output.accept(ModItems.CASEBOOK.get());        // secrets step 3
                 output.accept(ModItems.INCIDENT_BOARD.get());

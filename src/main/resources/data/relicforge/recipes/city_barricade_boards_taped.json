@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    " T ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "T": {
+      "item": "relicforge:duct_tape"
+    }
+  },
+  "result": {
+    "item": "relicforge:barricade_boards",
+    "count": 4
+  }
+}

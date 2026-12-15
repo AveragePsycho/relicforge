@@ -279,6 +279,11 @@ public final class ClientRegistration {
                         double e = 0.5 - Math.cos(d * Math.PI) / 2.0;
                         return (float) ((d * 2.0 + e) / 3.0);
                     });
+            // Thread D: a bloated tin's domed lid (tools/gen_city_goods.py *_bloated models).
+            for (String tin : com.jams.relicforge.city.goods.CityGoods.TINS) {
+                net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.city.goods.CityGoods.item(tin), RelicForge.id("bloated"),
+                        (stack, level, entity, seed) -> com.jams.relicforge.city.goods.CityGoods.bloated(stack) ? 1f : 0f);
+            }
             // A flask's model by its form (rf108): draught 0, splash 0.5, oil 1.
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("form"),
                     (stack, level, entity, seed) -> com.jams.relicforge.alchemy.BrewNbt.fromStack(stack)

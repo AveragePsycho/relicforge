@@ -18,4 +18,7 @@ public final class ModRecipes {
             GritSmeltingRecipe.Serializer::new);
     public static final RegistryObject<RecipeSerializer<GritBlastingRecipe>> GRIT_BLASTING = SERIALIZERS.register("grit_blasting",
             GritBlastingRecipe.Serializer::new);
+    /** Thread D: duct tape mends a tenth of a worn piece's wear in the crafting grid. */
+    public static final RegistryObject<RecipeSerializer<com.jams.relicforge.city.goods.TapeMendRecipe>> TAPE_MEND = SERIALIZERS.register("tape_mend",
+            () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(com.jams.relicforge.city.goods.TapeMendRecipe::new));
 }

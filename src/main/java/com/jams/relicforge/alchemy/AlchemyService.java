@@ -75,6 +75,12 @@ public final class AlchemyService {
         if (ticks > 0) e.addEffect(new MobEffectInstance(tox, ticks, Toxicity.poisoned(toxicity) ? 1 : 0, false, false, true));
     }
 
+    /** Thread D (city goods): charcoal tablets take {@code share} of the toxicity off (a third a tablet). */
+    public static void purge(LivingEntity e, double share) {
+        double t = toxicity(e);
+        if (t > 0) setToxicity(e, t * (1 - Math.max(0, Math.min(1, share))));
+    }
+
     /** Adds toxicity; crossing the cap sickens the drinker by how far over they went. */
     static void addToxicity(LivingEntity e, double amount) {
         double before = toxicity(e);

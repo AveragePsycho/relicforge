@@ -487,6 +487,26 @@ public final class Wounds {
 
     // --- every tick (AfflictionService.tick) ---------------------------------------------------------------------
 
+    /**
+     * Thread D (city goods): a dressing or a suture closes every wound of {@code kind} on {@code who} (bleeding or
+     * healing refused), and its status cell goes with it. True if there was one to close.
+     */
+    public static boolean treat(LivingEntity who, Kind kind) {
+        if (who.level().isClientSide()) return false;
+        LastingStatus cell = kind == Kind.LACERATE ? LastingStatus.LACERATED : kind == Kind.GRIEVOUS ? LastingStatus.GRIEVOUS : null;
+        boolean[] any = {false};
+        Afflictions.get(who).ifPresent(a -> {
+            for (Map.Entry<String, Mark> en : new ArrayList<>(a.wounds.entrySet())) {
+                if (en.getValue().kind != kind) continue;
+                a.wounds.remove(en.getKey());
+                any[0] = true;
+                String seed = en.getKey().substring(en.getKey().indexOf(':') + 1);
+                if (cell != null) Statuses.end(who, cell.id() + ":" + seed);
+            }
+        });
+        return any[0];
+    }
+
     public static void tick(ServerLevel level, LivingEntity entity, Afflictions a) {
         if (a.wounds.isEmpty()) return;
         // Pops and slams hurt, and hurting can lay or tear out wounds: walk a copy (tick-list-snapshots).

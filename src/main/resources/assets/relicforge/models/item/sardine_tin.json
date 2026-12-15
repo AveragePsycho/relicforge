@@ -623,5 +623,13 @@
     0.45
    ]
   }
- }
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "relicforge:bloated": 1
+   },
+   "model": "relicforge:item/sardine_tin_bloated"
+  }
+ ]
 }

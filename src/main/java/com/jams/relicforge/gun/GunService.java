@@ -740,6 +740,8 @@ public final class GunService {
     @javax.annotation.Nullable
     private static Pour pour(ItemStack it) {
         if (it.is(net.minecraft.world.item.Items.LAVA_BUCKET)) return new Pour("lava", SprayRules.BUCKET, new ItemStack(net.minecraft.world.item.Items.BUCKET), null);
+        // Thread D: lamp oil pours in as a burning fluid, a bottle's worth.
+        if (com.jams.relicforge.city.goods.CityGoods.is(it, "lamp_oil")) return new Pour("lava", SprayRules.BOTTLE, ItemStack.EMPTY, null);
         if (it.is(net.minecraft.world.item.Items.WATER_BUCKET)) return new Pour("water", SprayRules.BUCKET, new ItemStack(net.minecraft.world.item.Items.BUCKET), null);
         if (it.getItem() instanceof com.jams.relicforge.item.FlaskItem) {
             var b = com.jams.relicforge.alchemy.BrewNbt.fromStack(it).orElse(null);

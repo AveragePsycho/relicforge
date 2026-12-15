@@ -22,7 +22,7 @@ public final class PlayerKeys {
             "relicforge_lantern", "RelicforgeSlip", "RelicforgeControlOwner", "RelicforgeControlFrom",
             "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free", "relicforge_research_from",
             "relicforge_offplan_from", "relicforge_renovation_from", "relicforge_hatch_back", "relicforge_lounge_from",
-            "RelicforgeStacksCame");
+            "RelicforgeStacksCame", "relicforge_pills", "relicforge_suture_at");
     /** Kept, by start (keys built from a prefix). */
     public static final List<String> KEEP_PREFIXES = List.of("relicforge_resist_grace_");
 
@@ -52,7 +52,8 @@ public final class PlayerKeys {
             "relicforge_incinerator", "relicforge_knot", "relicforge_lent_saddle", "relicforge_mob_level",
             "relicforge_offerings", "relicforge_offerings_looked", "relicforge_overtime_shift", "relicforge_tear",
             "relicforge_warband_fallen", "relicforge_open_until",
-            "relicforge_badge_clue", "relicforge_badge_roll", "relicforge_badge_glyphs", "relicforge_horde");
+            "relicforge_badge_clue", "relicforge_badge_roll", "relicforge_badge_glyphs", "relicforge_horde",
+            "_city_sites", "groundzero_table", "workshop_empty");
 
     private static final Map<String, WipeSection> SORTED = new HashMap<>();
 

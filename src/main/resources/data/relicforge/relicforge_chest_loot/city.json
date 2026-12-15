@@ -1,0 +1,35 @@
+{
+  "_comment": "Outbreak thread D (D4 A): relics in Ground Zero city chests by kind. Cities hold many chests, so homes and shops give none, ordinary sites Common, hospitals and sewers Default, tower tops and bases Dungeon. Written by tools/gen_city_loot.py.",
+  "rules": [
+    {
+      "tier": "exclude",
+      "match": [
+        "groundzero:chests/home",
+        "groundzero:chests/shop"
+      ]
+    },
+    {
+      "tier": "common",
+      "match": [
+        "groundzero:chests/garage",
+        "groundzero:chests/industrial",
+        "groundzero:chests/metro",
+        "groundzero:chests/office"
+      ]
+    },
+    {
+      "tier": "dungeon",
+      "match": [
+        "groundzero:chests/military",
+        "groundzero:chests/penthouse"
+      ]
+    },
+    {
+      "tier": "default",
+      "match": [
+        "groundzero:chests/hospital",
+        "groundzero:chests/sewer"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,247 @@
 {
   "type": "minecraft:chest",
-  "pools": []
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:cloth_scraps",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:bottled_water",
+          "weight": 53
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:bottled_water",
+          "weight": 27,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:cracker_sleeve",
+          "weight": 53,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:cracker_sleeve",
+          "weight": 27,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:chocolate_bar",
+          "weight": 53
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:chocolate_bar",
+          "weight": 27,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:scrap_metal",
+          "weight": 80,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:copper_wire",
+          "weight": 80,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:noodle_brick",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:noodle_brick",
+          "weight": 20,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:tinned_beans",
+          "weight": 34
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:tinned_beans",
+          "weight": 17,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:tinned_beans",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{Bloated:1b}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:tinned_beans",
+          "weight": 3,
+          "conditions": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:location_check",
+                "predicate": {
+                  "biome": "groundzero:ashen_city"
+                }
+              }
+            }
+          ],
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{Bloated:1b}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:rag_strip",
+          "weight": 60,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:lamp_oil",
+          "weight": 60
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:painkillers",
+          "weight": 40
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:duct_tape",
+          "weight": 40
+        }
+      ]
+    }
+  ]
 }

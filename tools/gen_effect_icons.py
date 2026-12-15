@@ -189,4 +189,13 @@ def ashen(d, c, k):        # a guttered flame over a heap of ash
         d.ellipse(P((x - 0.8, y - 0.8), (x + 0.8, y + 0.8)), fill=c)
 
 icon('ashen', (0xB8, 0xA8, 0x98), ashen)
+
+# --- outbreak thread D: Dulled (painkillers) ----------------------------------------------------------------
+
+def dulled(d, c, k):       # a two-tone capsule, tilted
+    d.line(P((4, 14), (14, 4)), fill=k, width=int(6.4 * S))
+    d.line(P((4.6, 13.4), (9, 9)), fill=c, width=int(4.6 * S))
+    d.line(P((9, 9), (13.4, 4.6)), fill=(0xC8, 0x6A, 0x4A, 255), width=int(4.6 * S))
+
+icon('dulled', (0xD8, 0xD2, 0xC0), dulled)
 print('ok')

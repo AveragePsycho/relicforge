@@ -164,9 +164,26 @@ public final class Kilns {
         }
         ArtifactMaterial m = HearthPlan.materialOf(RelicContent.artifacts(), stack);
         if (m == null) m = oreOf(stack);
-        if (m == null) return null;
+        int units = 1;
+        if (m == null) {
+            // Thread D: city salvage. Scrap metal and copper wire melt three to an ingot (perItem), clockwork salvage to
+            // two ingots of iron, a Lockwork lock's worth.
+            String metal = com.jams.relicforge.city.goods.CityGoods.is(stack, "clockwork_salvage") ? "iron"
+                    : com.jams.relicforge.city.goods.CityGoods.is(stack, "scrap_metal") ? "iron"
+                    : com.jams.relicforge.city.goods.CityGoods.is(stack, "copper_wire") ? "copper" : null;
+            if (metal == null) return null;
+            m = RelicContent.artifacts().material(metal).orElse(null);
+            if (m == null) return null;
+            if (com.jams.relicforge.city.goods.CityGoods.is(stack, "clockwork_salvage")) units = 2;
+        }
         var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        return new KilnStore.Feed(m.id(), key == null ? "" : key.toString(), 1, CastingService.meltLevel(m));
+        return new KilnStore.Feed(m.id(), key == null ? "" : key.toString(), units, CastingService.meltLevel(m));
+    }
+
+    /** Items one feed takes: three of scrap metal or copper wire make an ingot's unit (thread D), one of anything else. */
+    static int perFeed(ItemStack stack) {
+        return com.jams.relicforge.city.goods.CityGoods.is(stack, "scrap_metal")
+                || com.jams.relicforge.city.goods.CityGoods.is(stack, "copper_wire") ? 3 : 1;
     }
 
     /**
@@ -241,10 +258,14 @@ public final class Kilns {
             status(player, be, "needs_lava");
             return true;
         }
-        int n = 0;
-        while (held.getCount() > 0 && k.accepts(f, be.kilnCapacity, be.kilnCeiling) && (all || n == 0)) {
+        int n = 0, per = perFeed(held);
+        if (held.getCount() < per) {
+            status(player, be, "three_to_ingot");
+            return true;
+        }
+        while (held.getCount() >= per && k.accepts(f, be.kilnCapacity, be.kilnCeiling) && (all || n == 0)) {
             k.queue.add(f);
-            held.shrink(1);
+            held.shrink(per);
             n++;
         }
         if (n == 0) {
@@ -418,11 +439,13 @@ public final class Kilns {
             if (f != null) {
                 if (be.kilnCapacity <= 0 || !k.accepts(f, be.kilnCapacity, be.kilnCeiling)) return stack;
                 if (f.heat() >= KilnStore.LAVA_HEAT && k.lava <= 0) return stack;
+                int per = perFeed(stack);
+                if (stack.getCount() < per) return stack;
                 if (!simulate) {
                     k.queue.add(f);
                     be.setChanged();
                 }
-                return stack.copyWithCount(stack.getCount() - 1);
+                return stack.copyWithCount(stack.getCount() - per);
             }
             int burn = burnTime(stack);
             if (burn <= 0 || k.burn + burn > burnMax(be.kilnTanks) || !stack.getCraftingRemainingItem().isEmpty()) return stack;

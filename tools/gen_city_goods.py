@@ -240,11 +240,13 @@ def blister(x, y, r):
 
 
 def pill_white(x, y, r):
-    return shade((244, 242, 236), 1 + r.uniform(-0.02, 0.02))
+    # Implementation pass (TextureQualityTest): a soft chalky speckle so the white isn't dead flat.
+    return shade((236, 234, 226), 1 + r.uniform(-0.04, 0.04) - (0.07 if (x + 2 * y) % 5 == 0 else 0))
 
 
 def capsule(x, y, r):
-    return (196, 58, 52) if x < 8 else (240, 236, 226)
+    k = 1.06 - 0.14 * abs(y - 5) / 10 + r.uniform(-0.03, 0.03)          # rounded: lit along the top, darker below
+    return shade((196, 58, 52) if x < 8 else (232, 228, 218), k)
 
 
 def amber_plastic(x, y, r):
@@ -254,11 +256,11 @@ def amber_plastic(x, y, r):
 
 def charcoal(x, y, r):
     c = shade((40, 40, 42), 1 + r.uniform(-0.12, 0.12))
-    return c
+    return shade(c, 1.7) if (x * 5 + y * 3) % 13 == 0 else c              # pale specks of pressed dust
 
 
 def green_tin(x, y, r):
-    c = shade((46, 128, 82), 1 + r.uniform(-0.03, 0.03) - (0.08 if (x * 3 + y) % 11 == 0 else 0))
+    c = shade((46, 128, 82), 1 + r.uniform(-0.05, 0.05) - (0.12 if (x * 3 + y) % 11 == 0 else 0))
     return c
 
 
@@ -483,6 +485,22 @@ def rubber_hose(x, y, r):
     return c
 
 
+def board(x, y, r):
+    """Barricade Boards (D6 A): weathered planks, grain along x, a nail head near each end of every board (the boards'
+    middles sit on texture rows 3, 8 and 13)."""
+    if x in (1, 14) and y in (3, 8, 13):
+        return (92, 94, 100)
+    if x in (1, 14) and y in (2, 7, 12):
+        return (132, 134, 140)
+    base = (150, 118, 78)
+    k = 1 + r.uniform(-0.04, 0.04)
+    if (y * 5 + x // 4) % 7 == 0:
+        k -= 0.12                                   # grain runs
+    if y in (0, 5, 10, 15):
+        k -= 0.18                                   # the boards' worn edges
+    return shade(base, k)
+
+
 PALETTE = {
     # food
     'tin': tin((172, 176, 180)), 'tin_dark': soft((112, 116, 120), 61, 0.6, streaks=6), 'tin_top': tin_top,
@@ -504,7 +522,7 @@ PALETTE = {
     'cap_black': soft((40, 40, 46), 68, 0.85, glints=((3, 2), (4, 2))),
     'blister': blister, 'pill': pill_white, 'capsule': capsule, 'amber_plastic': amber_plastic,
     'charcoal': charcoal, 'green_tin': green_tin, 'aid_cross': aid_cross, 'syringe': syringe_glass, 'serum': serum,
-    'thread': soft((40, 40, 50), 69, 0.3), 'steel': soft((196, 200, 208), 70, 0.5, sheen=True),
+    'thread': soft((52, 52, 64), 69, 0.8), 'steel': soft((196, 200, 208), 70, 0.5, sheen=True),
     # salvage
     'cloth_blue': cloth((70, 92, 140)), 'cloth_red': cloth((160, 52, 46)), 'cloth_check': gingham,
     'scrap': scrap, 'scrap_dark': lambda x, y, r: shade(scrap(x, y, r), 0.78), 'copper': copper, 'brass_gear': brass_gear, 'gear_face': gear_face, 'gear_top': gear_top, 'tape': tape_grey,
@@ -518,7 +536,8 @@ PALETTE = {
     'wrap_antiseptic': wrap_label((112, 58, 22), (112, 58, 22), pic_rules, 0, 9),
     'wrap_capsules': wrap_label((214, 124, 36), (214, 124, 36), pic_rules, 0, 8),
     'dressing_top': dressing_top, 'bubble': bubble, 'nails_heap': nails_heap, 'wood_flange': wood_flange,
-    'rubber_hose': rubber_hose,
+    'rubber_hose': rubber_hose, 'board': board,
+    'board_end': lambda x, y, r: board(x + 3 if x in (1, 14) else x, y, r),
 }
 
 
@@ -977,11 +996,34 @@ def overlaps(model_json, tol=0.01):
     return out
 
 
+def barricade_boards():
+    """Three planks nailed across the north side of the block (BarricadeBoardsBlock turns it to face away from whoever
+    placed it), a finger's gap between them, each a touch proud of the next so no faces share a plane."""
+    m = model()
+    for i, (y0, y1, z1) in enumerate(((1, 5, 2.5), (6, 10, 3.0), (11, 15, 2.5))):
+        m.box([0, y0, 0], [16, y1, z1], 'board', cull=('north', 'east', 'west'),
+              face_mat={f: 'board_end' for f in ('east', 'west', 'up', 'down')})
+    out = done(m, 'board', None)
+    return out
+
+
 def main():
     paint_all()
     for name, fn in ITEMS.items():
-        write(f'models/item/{name}.json', fn())
-    print(f'{len(ITEMS)} models')
+        model = fn()
+        if name in ('tinned_beans', 'tinned_peaches', 'sardine_tin'):
+            # Implementation (2026-12-15): a bloated tin (NBT "Bloated") shows its domed lid.
+            model['overrides'] = [{'predicate': {'relicforge:bloated': 1}, 'model': f'relicforge:item/{name}_bloated'}]
+        write(f'models/item/{name}.json', model)
+    write('models/block/barricade_boards.json', barricade_boards())
+    write('models/item/barricade_boards.json', {'credit': CREDIT, 'parent': 'relicforge:block/barricade_boards'})
+    with open(os.path.join(ROOT, 'blockstates', 'barricade_boards.json'), 'w') as f:
+        variants = {f'facing={d}': ({'model': 'relicforge:block/barricade_boards', 'y': y} if y else {'model': 'relicforge:block/barricade_boards'})
+                    for d, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}
+        import json
+        json.dump({'variants': variants}, f, indent=1)
+        f.write('\n')
+    print(f'{len(ITEMS)} models + barricade boards')
 
 
 if __name__ == '__main__':

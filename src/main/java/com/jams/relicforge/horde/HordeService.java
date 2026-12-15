@@ -206,7 +206,7 @@ public final class HordeService {
                 BlockState s = level.getBlockState(pos);
                 if (!weak(s)) continue;
                 if (com.jams.relicforge.realm.PlacedBlocks.get(level).settled(pos)) continue; // Q6 A: settled holds
-                if (!breaker.push(x, y + dy, z, agents, 120)) continue;
+                if (!breaker.push(x, y + dy, z, agents, s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get()) ? 360 : 120)) continue;
                 if (!com.jams.relicforge.cast.Casters.mayEdit(level, null, pos, null)) continue;
                 level.destroyBlock(pos, false);
                 broken++;
@@ -216,7 +216,8 @@ public final class HordeService {
 
         static boolean weak(BlockState s) {
             return s.getSoundType() == SoundType.GLASS || s.is(BlockTags.WOODEN_DOORS) || s.is(BlockTags.WOODEN_TRAPDOORS)
-                    || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES);
+                    || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES)
+                    || s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get());   // thread D: boards hold longer (pushed)
         }
 
         // ---------------------------------------------------------------- entity tier (stand-in zombies)

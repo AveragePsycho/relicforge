@@ -459,6 +459,11 @@ public final class ModItems {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /** Zombie outbreak thread D: the Ground Zero city goods (city.goods.CityGoods), by id, food then medicine then salvage. */
+    public static final java.util.Map<String, RegistryObject<Item>> CITY_GOODS = com.jams.relicforge.city.goods.CityGoods.register(ITEMS);
+    public static final RegistryObject<BlockItem> BARRICADE_BOARDS = ITEMS.register("barricade_boards",
+            () -> new BlockItem(ModBlocks.BARRICADE_BOARDS.get(), new Item.Properties()));
+
     /**
      * Sundries (design v2.1, S1-S16 all A): one item per chassis, the relic it fires in its NBT (sundry.SundryNbt). Named
      * sundry_figurine, sundry_packet and so on.

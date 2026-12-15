@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/barricade_boards"
+  },
+  "facing=east": {
+   "model": "relicforge:block/barricade_boards",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/barricade_boards",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/barricade_boards",
+   "y": 270
+  }
+ }
+}

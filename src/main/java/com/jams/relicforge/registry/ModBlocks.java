@@ -943,6 +943,10 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.withheld.stacks.StacksGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(-1f, 3600000f).sound(SoundType.CHAIN).noOcclusion().noLootTable().isValidSpawn((st, l, p, e) -> false)));
     /** Vault dungeons step 5, the Fly Loft's puzzle pieces: sandbags, pin rails, the arbor and its flown doors, flown decks and hand lines. */
+    /** Thread D (D6 A): planks nailed across a doorway; Ground Zero hordes must break them to pass. */
+    public static final RegistryObject<com.jams.relicforge.city.goods.BarricadeBoardsBlock> BARRICADE_BOARDS = BLOCKS.register("barricade_boards",
+            () -> new com.jams.relicforge.city.goods.BarricadeBoardsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f, 3f)
+                    .sound(SoundType.WOOD).noOcclusion().ignitedByLava()));
     public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.SandbagBlock> SANDBAG = BLOCKS.register("sandbag",
             () -> new com.jams.relicforge.withheld.rigging.loft.SandbagBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(1.5f, 6f)
                     .sound(SoundType.WOOL).noLootTable()));

@@ -61,7 +61,7 @@ public final class BenchCraft {
     /** The metal a stack draws into ("copper", "gold", "iron", "lattice"), or null. */
     @Nullable
     public static String metal(ItemStack s) {
-        if (s.is(Items.COPPER_INGOT)) return "copper";
+        if (s.is(Items.COPPER_INGOT) || com.jams.relicforge.city.goods.CityGoods.is(s, "copper_wire")) return "copper";   // thread D: wire stands in
         if (s.is(Items.GOLD_INGOT)) return "gold";
         if (s.is(Items.IRON_INGOT)) return "iron";
         if (s.is(ModItems.LATTICE_INGOT.get())) return "lattice";

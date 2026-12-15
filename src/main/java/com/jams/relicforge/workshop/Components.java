@@ -225,12 +225,19 @@ public final class Components {
      * their first night and replace it part by part.
      */
     public static ItemStack scavenged(long seed) {
+        return scavenged(seed, null);
+    }
+
+    /** The same, only parts that fit {@code family} (null: any); thread D's city military chests find Lockwork parts. */
+    public static ItemStack scavenged(long seed, @Nullable com.jams.relicforge.core.assembly.Family family) {
         SeededRandom r = new SeededRandom(seed).fork("scavenged");
         List<Makes> all = new ArrayList<>();
         for (PartKind k : PartKind.values()) {
             if (k == PartKind.HEAD || k == PartKind.SEAT) continue;
-            for (PartKind.Variant v : k.variants())
+            for (PartKind.Variant v : k.variants()) {
+                if (family != null && !v.families().contains(family)) continue;
                 for (Mount m : Makes.mounts(k, v.id())) all.add(Makes.part(k, v.id(), m));
+            }
         }
         Makes mk = all.get(r.nextInt(all.size()));
         Part p = new Part(mk.partKind(), mk.shape(), mk.mount(), "iron", 0.15 + 0.2 * r.nextDouble(), 1, List.of(), "", null, true);

@@ -38,6 +38,11 @@ public final class ModLootModifiers {
             LOOT_FUNCTIONS.register("roll_sundry", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
                     new com.jams.relicforge.loot.RollSundryFunction.Serializer()));
 
+    /** {@code relicforge:scavenged_part} (outbreak thread D, loot.ScavengedPartFunction): a scavenged component. */
+    public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> SCAVENGED_PART =
+            LOOT_FUNCTIONS.register("scavenged_part", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                    new com.jams.relicforge.loot.ScavengedPartFunction.Serializer()));
+
     /** {@code relicforge:roll_relic} (rf364, loot.RollRelicFunction): a relic, for packs' and mods' own tables. */
     public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_RELIC =
             LOOT_FUNCTIONS.register("roll_relic", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(

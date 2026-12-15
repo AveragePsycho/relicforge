@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "relicforge:scrap_metal"
+  },
+  "result": {
+    "item": "minecraft:iron_nugget",
+    "count": 3
+  },
+  "experience": 0.1,
+  "cookingtime": 100
+}

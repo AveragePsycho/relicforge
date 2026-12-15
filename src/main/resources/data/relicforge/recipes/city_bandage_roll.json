@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "relicforge:cloth_scraps"
+    },
+    {
+      "item": "relicforge:cloth_scraps"
+    },
+    {
+      "item": "relicforge:cloth_scraps"
+    },
+    {
+      "item": "relicforge:antiseptic"
+    }
+  ],
+  "result": {
+    "item": "relicforge:bandage_roll",
+    "count": 3
+  }
+}

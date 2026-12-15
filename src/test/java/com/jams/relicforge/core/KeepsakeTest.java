@@ -57,6 +57,7 @@ class KeepsakeTest {
                 if (p.getFileName().toString().startsWith("blight_")) continue; // the Blight's plain blocks have no tier
                 if (p.getFileName().toString().startsWith("decor_")) continue; // decor (plan 05): building blocks, blown up like vanilla ones
                 if (p.getFileName().toString().equals("ledger_board.json")) continue; // nor has the Ledger board (rf228)
+                if (p.getFileName().toString().equals("barricade_boards.json")) continue; // nor Barricade Boards (outbreak thread D)
                 if (p.getFileName().toString().equals("incident_board.json")) continue; // nor the Incident Board (secrets step 3)
                 if (p.getFileName().toString().equals("breach_gate.json")) continue; // nor the Annex's Breach Gate (part 5)
                 if (p.getFileName().toString().equals("ward_lantern.json")) continue; // nor the Annex's Ward Lantern (part 5)

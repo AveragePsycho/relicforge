@@ -100,6 +100,9 @@ public final class ModEffects {
      */
     public static final RegistryObject<MobEffect> ASHEN = EFFECTS.register("ashen",
             () -> new RelicEffect(MobEffectCategory.HARMFUL, 0xB8A898));
+    /** Thread D: painkillers. Slowness, Weakness and Mining Fatigue don't take (city.goods.GoodsEvents). */
+    public static final RegistryObject<MobEffect> DULLED = EFFECTS.register("dulled",
+            () -> new RelicEffect(MobEffectCategory.BENEFICIAL, 0xD8D2C0));
 
     static {
         AlchemyEffects.init(); // alchemy's effects (rf108) register on the same list
