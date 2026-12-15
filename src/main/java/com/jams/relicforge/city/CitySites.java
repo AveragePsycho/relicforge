@@ -32,14 +32,18 @@ import java.util.Map;
  * containers' tables are read once and kept per chunk ({@link SiteMap} marks) in this level's saved data; a lookup is a
  * few map reads, nothing per tick.
  *
- * <p>Reading is spread over level ticks ({@link #PER_TICK} chunks a tick) and asks only the vanilla container class
- * and the saved {@code LootTable} key, so a Ground Zero update that changes its internals leaves this reading nothing
- * (sites {@link CitySite#NONE}, strains by biome only), never a crash. A building opened before it was read has no
- * table left: it stays {@link CitySite#NONE}.
+ * <p>Checked against groundzero 1.4.0 (2026-12-15): its {@code build.Loot.place} puts a vanilla chest or barrel and
+ * calls {@code RandomizableContainerBlockEntity.setLootTable(groundzero:chests/<kind>)} during generation, and also
+ * writes the kind into the container's Forge data under {@code groundzero_table}, which survives opening. Reading is
+ * spread over level ticks ({@link #PER_TICK} chunks a tick) and asks only the vanilla container class, the saved
+ * {@code LootTable} key and that data key, so a Ground Zero update that changes its internals leaves this reading
+ * nothing (sites {@link CitySite#NONE}, strains by biome only), never a crash.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class CitySites extends SavedData {
     static final String NAME = RelicForge.MODID + "_city_sites";
+    /** Forge-data key Ground Zero 1.4.0 leaves on every city container it places: the chest kind (survives opening). */
+    static final String GZ_KIND_KEY = "groundzero_table";
     /** City chunks read per level tick. */
     static final int PER_TICK = 4;
 
@@ -88,8 +92,14 @@ public final class CitySites extends SavedData {
             CitySite s;
             try {
                 CompoundTag tag = be.saveWithoutMetadata();
-                if (!tag.contains(RandomizableContainerBlockEntity.LOOT_TABLE_TAG, Tag.TAG_STRING)) continue;
-                s = CitySite.fromTable(tag.getString(RandomizableContainerBlockEntity.LOOT_TABLE_TAG));
+                if (tag.contains(RandomizableContainerBlockEntity.LOOT_TABLE_TAG, Tag.TAG_STRING))
+                    s = CitySite.fromTable(tag.getString(RandomizableContainerBlockEntity.LOOT_TABLE_TAG));
+                else s = CitySite.NONE;
+                // Opened already: Ground Zero also writes the kind into the container's Forge data, and that stays.
+                if (s == CitySite.NONE) {
+                    String kind = be.getPersistentData().getString(GZ_KIND_KEY);
+                    if (!kind.isEmpty()) s = CitySite.fromTable("groundzero:" + (kind.startsWith("chests/") ? kind : "chests/" + kind));
+                }
             } catch (RuntimeException e) {
                 continue;
             }

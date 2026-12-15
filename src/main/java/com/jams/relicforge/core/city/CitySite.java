@@ -6,8 +6,8 @@ import java.util.Locale;
  * What a spot in an outbreak city is (zombie outbreak brief C, "site lookup"): the kind of building it stands in, read
  * from the loot tables its containers were given when the city was built. Ground Zero builds its cities in code, with no
  * structure pieces to ask, but every building's containers carry a table named for the building:
- * {@code groundzero:chests/<kind>}. {@link #NONE} is open street, or a building whose containers were already opened
- * before it was read: strains then follow the biome alone.
+ * {@code groundzero:chests/<kind>}. {@link #NONE} is open street (or a building with no
+ * containers): strains then follow the biome alone.
  */
 public enum CitySite {
     NONE, HOME, SHOP, OFFICE, PENTHOUSE, GARAGE, INDUSTRIAL, HOSPITAL, MILITARY, METRO, SEWER;
