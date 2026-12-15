@@ -67,7 +67,7 @@ jobs:
         run: |
           mkdir -p run-booth
           cp tools/photo_booth/options.txt run-booth/options.txt
-          timeout 55m xvfb-run -a -s "-screen 0 1280x720x24" bash ./gradlew runPhotoBooth -PnoJei --stacktrace || echo "client exited with $?"
+          timeout 55m xvfb-run -a -s "-screen 0 1280x720x24" bash ./gradlew runPhotoBooth -PnoJei -PnoDevMods --stacktrace || echo "client exited with $?"
 
       - name: Report
         run: python3 tools/photo_booth/report.py run-booth booth-report --baseline baseline

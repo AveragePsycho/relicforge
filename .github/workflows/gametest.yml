@@ -1,5 +1,6 @@
 # In-game tests: a headless server builds each test's plot and runs it, then exits with the number that failed.
-# Runs without JEI (-PnoJei), so it also proves the mod loads with no recipe viewer installed.
+# Runs without JEI (-PnoJei), so it also proves the mod loads with no recipe viewer installed, and without the dev-run
+# mods Spark and Ground Zero (-PnoDevMods).
 # Nightly (03:00 UTC) when master changed in the last day, and by hand (Actions > GameTests > Run workflow).
 name: GameTests
 
@@ -53,7 +54,7 @@ jobs:
 
       - name: In-game tests (GameTest server)
         if: steps.new.outputs.run
-        run: bash ./gradlew runGameTestServer -PnoJei --stacktrace
+        run: bash ./gradlew runGameTestServer -PnoJei -PnoDevMods --stacktrace
 
       - name: Server log
         if: failure()

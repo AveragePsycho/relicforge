@@ -156,6 +156,15 @@ repositories {
         name = 'CreateMod'
         url = 'https://maven.createmod.net'
     }
+    // Mods that only run in the dev client (Spark, Ground Zero, see dependencies). Each maven serves only its own group.
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
 
@@ -183,6 +192,15 @@ dependencies {
     compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")) { transitive = false }
     if (!project.hasProperty('noJei')) {
         runtimeOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")) { transitive = false }
+    }
+
+    // Dev-run mods, the same versions as the test instance: Spark (profiler, /spark) and Ground Zero (the cities the
+    // Bloom outbreak lives in, compat by data only, see city/). Never compiled against or bundled. -PnoDevMods leaves
+    // them out (CI's GameTest server and photo booth, so their worlds stay vanilla). Ground Zero is All Rights Reserved:
+    // fetched from CurseForge through CurseMaven, never copied into the repo.
+    if (!project.hasProperty('noDevMods')) {
+        runtimeOnly(fg.deobf("maven.modrinth:spark:${spark_version}")) { transitive = false }
+        runtimeOnly(fg.deobf("curse.maven:ground-zero-1775137:${groundzero_file}")) { transitive = false }
     }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
