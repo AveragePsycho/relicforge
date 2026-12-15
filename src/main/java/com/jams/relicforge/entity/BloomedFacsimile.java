@@ -85,6 +85,66 @@ public class BloomedFacsimile extends Facsimile {
         });
     }
 
+    // --- growths that break off (core.infected.BloomGrowths) --------------------------------------------------------
+
+    /** Damage each growth has taken, by part id (not saved: a growth half shot through heals over by the next load). */
+    private final java.util.Map<String, Float> growthWear = new java.util.HashMap<>();
+    @javax.annotation.Nullable
+    private java.util.List<com.jams.relicforge.core.infected.BloomGrowths.Box> growthBoxes;
+    @javax.annotation.Nullable
+    private BodyGenome boxesFor;
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hit = super.hurt(source, amount);
+        if (hit && amount > 0 && level() instanceof ServerLevel sl) wearGrowth(sl, source, amount);
+        return hit;
+    }
+
+    /** Lays a blow on the growth it lands in, and breaks the growth off once it has taken its share. */
+    private void wearGrowth(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        BodyGenome g = genome();
+        if (g == null || g.growths().isEmpty()) return;
+        net.minecraft.world.phys.Vec3 from, dir;
+        net.minecraft.world.entity.Entity direct = source.getDirectEntity();
+        if (direct instanceof net.minecraft.world.entity.projectile.Projectile pr) {
+            dir = pr.getDeltaMovement().lengthSqr() > 1e-6 ? pr.getDeltaMovement().normalize() : position().add(0, getBbHeight() / 2, 0).subtract(pr.position()).normalize();
+            from = pr.position().subtract(dir.scale(2));
+        } else if (direct instanceof net.minecraft.world.entity.LivingEntity attacker) {
+            from = attacker.getEyePosition();
+            dir = attacker.getLookAngle();
+        } else {
+            return;
+        }
+        if (boxesFor != g) {
+            var body = body();
+            growthBoxes = body == null ? null : com.jams.relicforge.core.infected.BloomGrowths.boxes(g, body);
+            boxesFor = g;
+        }
+        if (growthBoxes == null || growthBoxes.isEmpty()) return;
+        com.jams.relicforge.core.facsimile.BodyFrame frame = new com.jams.relicforge.core.facsimile.BodyFrame(getX(), getY(), getZ(), yBodyRot, g.scale());
+        double[] o = frame.toBody(from.x, from.y, from.z);
+        double[] e = frame.toBody(from.x + dir.x, from.y + dir.y, from.z + dir.z);
+        double[] d = {e[0] - o[0], e[1] - o[1], e[2] - o[2]};
+        double len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        if (len < 1e-6) return;
+        for (int k = 0; k < 3; k++) d[k] /= len;
+        var box = com.jams.relicforge.core.infected.BloomGrowths.struck(growthBoxes, o, d, 8 * 16 / g.scale());
+        if (box == null) return;
+        String part = g.growths().get(box.growth()).part();
+        float worn = growthWear.merge(part, amount, Float::sum);
+        if (worn < com.jams.relicforge.core.infected.BloomGrowths.health(box, getMaxHealth())) return;
+        growthWear.remove(part);
+        setBody(com.jams.relicforge.core.infected.BloomGrowths.without(g, box.growth()));
+        double[] mid = frame.toWorld((box.min()[0] + box.max()[0]) / 2, (box.min()[1] + box.max()[1]) / 2, (box.min()[2] + box.max()[2]) / 2);
+        net.minecraft.world.level.block.state.BlockState crumb = (kind().biome() == 1
+                ? net.minecraft.world.level.block.Blocks.MUSHROOM_STEM : net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM_BLOCK).defaultBlockState();
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, crumb),
+                mid[0], mid[1], mid[2], 24, 0.2, 0.2, 0.2, 0.15);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, mid[0], mid[1], mid[2], 12, 0.3, 0.3, 0.3, 0.02);
+        level.playSound(null, mid[0], mid[1], mid[2], net.minecraft.sounds.SoundEvents.SHROOMLIGHT_BREAK, getSoundSource(), 1f, 0.7f + random.nextFloat() * 0.2f);
+    }
+
     /** "Rooted Ward", "Fruiting Blind". */
     @Override
     protected Component getTypeName() {

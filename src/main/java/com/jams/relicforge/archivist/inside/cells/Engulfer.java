@@ -41,6 +41,8 @@ import javax.annotation.Nullable;
  * The held player rides it (sneaking won't let them out: {@link CellEvents}). A gold one only fights blighted cells.
  */
 public class Engulfer extends Cell {
+    /** Its hold, on the shared struggle (core.struggle). */
+    static final String STRUGGLE = "engulfer";
     private static final EntityDataAccessor<Boolean> HOLDING = SynchedEntityData.defineId(Engulfer.class, EntityDataSerializers.BOOLEAN);
 
     /** Damage taken from outside and from the held player since it swallowed them. */
@@ -135,6 +137,10 @@ public class Engulfer extends Cell {
         cut = 0;
         if (!p.startRiding(this, true)) return;
         entityData.set(HOLDING, true);
+        // mash the struggle key to get out (core.struggle); cutting from inside fills the same ring
+        com.jams.relicforge.struggle.Struggles.start(p, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.ENGULFER, () -> {
+            if (held() == p) release();
+        });
         setTarget(null);
         getNavigation().stop();
         level().playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 2.0f, 0.4f);
@@ -144,6 +150,7 @@ public class Engulfer extends Cell {
     /** Lets whoever it holds go, out of its side. */
     void release() {
         ServerPlayer p = held();
+        if (p != null) com.jams.relicforge.struggle.Struggles.end(p, STRUGGLE);
         releasing = true;
         ejectPassengers();
         releasing = false;
@@ -191,9 +198,13 @@ public class Engulfer extends Cell {
         ServerPlayer p = held();
         if (hit && p != null && isAlive()) {
             Entity by = source.getEntity();
-            if (by == p) cut += amount;
+            if (by == p) {
+                cut += amount;
+                com.jams.relicforge.struggle.Struggles.add(p, STRUGGLE,
+                        com.jams.relicforge.core.struggle.StruggleRules.ENGULFER * amount / InsideRules.CUT_OUT_BY);
+            }
             else if (by instanceof Player || (by instanceof Cell c && c.gold())) freed += amount;
-            if (cut >= InsideRules.CUT_OUT_BY || freed >= InsideRules.FREED_BY) release();
+            if (held() == p && (cut >= InsideRules.CUT_OUT_BY || freed >= InsideRules.FREED_BY)) release();
         }
         return hit;
     }

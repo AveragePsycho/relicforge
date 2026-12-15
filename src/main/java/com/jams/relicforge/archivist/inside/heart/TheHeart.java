@@ -58,7 +58,7 @@ import java.util.UUID;
  *
  * <p>Caged, it hangs where it's put, beating, and nothing a player does hurts it (a lance makes it flinch). Fallen, it
  * picks a move on whoever is nearest ({@link HeartMoves#pick}), each telegraphed by a wind-up: a CHARGE in a straight
- * line (into the wall, it's stunned with its eye open), a SLAM of both fists, a GRAB in its huge hand (mash sneak to break
+ * line (into the wall, it's stunned with its eye open), a SLAM of both fists, a GRAB in its huge hand (mash the struggle key to break
  * free, or a friend hits its eye). Its eye is its weak point: shut, a hit counts a quarter. It sheds plate as it's hurt
  * and gets faster. In its last stand it roots itself on the pupil, can't be hurt by players, and bursts: a ring of the
  * Blight runs out to the wall, and only cover (a rib, a battery) keeps it off. Damage that bypasses invulnerability
@@ -91,6 +91,8 @@ public class TheHeart extends Monster {
     @Nullable
     private GrabSeat seat;
     private int mash;
+    /** Its hand's hold, on the shared struggle (core.struggle). */
+    static final String STRUGGLE = "heart";
     /** A lance's hurt is applied as it comes, not as a hit on its shut eye. */
     private boolean raw;
     /** Region 7: cooldowns on its further moves; how long its target has stood on a ledge; the leap's rib, from and to. */
@@ -909,6 +911,14 @@ public class TheHeart extends Monster {
         mash = 0;
         setMove(HeartMoves.HOLD, HeartMoves.HOLD_T);
         level.playSound(null, blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 3f, 0.8f);
+        // mash the struggle key (core.struggle); a sneak or a blow of theirs counts too
+        ServerPlayer held = caught;
+        com.jams.relicforge.struggle.Struggles.start(caught, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.HEART, () -> {
+            if (move() == HeartMoves.HOLD && held() == held) {
+                release(false);
+                setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T + 10);
+            }
+        });
     }
 
     private void holding(ServerLevel level, int sh) {
@@ -923,8 +933,6 @@ public class TheHeart extends Monster {
             level.playSound(null, p.blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 1.5f, 0.7f);
             InsideCues.heartSqueeze(level, p);
         }
-        if (moveAge % 20 == 10)
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.heart_mash", Math.max(0, HeartMoves.MASH - mash)), true);
         if (moveAge >= moveLen) {
             // it hurls them away
             release(true);
@@ -936,11 +944,8 @@ public class TheHeart extends Monster {
     void mashed(ServerPlayer by, int presses) {
         if (move() != HeartMoves.HOLD || held() != by) return;
         mash += presses;
-        level().playSound(null, by.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 1f, 0.6f + 0.08f * mash);
-        if (mash >= HeartMoves.MASH) {
-            release(false);
-            setMove(HeartMoves.RECOVER, HeartMoves.RECOVER_T + 10);
-        }
+        level().playSound(null, by.blockPosition(), SoundEvents.ARMOR_EQUIP_CHAIN, SoundSource.PLAYERS, 1f, 0.6f + 0.04f * mash);
+        com.jams.relicforge.struggle.Struggles.add(by, STRUGGLE, presses);
     }
 
     /** Lets whoever it holds go: out in front of it, or (thrown) hurled away and hurt. */
@@ -949,6 +954,7 @@ public class TheHeart extends Monster {
         seat = null;
         if (s == null) return;
         ServerPlayer p = s.getFirstPassenger() instanceof ServerPlayer sp ? sp : null;
+        if (p != null) com.jams.relicforge.struggle.Struggles.end(p, STRUGGLE);
         s.releasing = true;
         s.ejectPassengers();
         s.discard();
@@ -1141,7 +1147,7 @@ public class TheHeart extends Monster {
             boolean front = fromFront(source);
             ServerPlayer p = held();
             if (p != null && source.getEntity() == p) {
-                mashed(p, 2);
+                mashed(p, (int) com.jams.relicforge.core.struggle.StruggleRules.OWN_HIT);
             } else if (p != null && source.getEntity() instanceof Player && front) {
                 // a friend strikes its eye: it lets go, reeling
                 release(false);
