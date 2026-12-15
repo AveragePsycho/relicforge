@@ -451,44 +451,17 @@ public final class GunPoses {
     }
 
     /**
-     * One arm whose fist meets a touch point (Jams 2026-12-13): {@code t} holds the point (model pixels) and the unit way
-     * into the part. Of the four corners of the fist's end, the one lying furthest into the part is set on the point; the
-     * arm's angle depends on where the hand ends up, so this settles in a few passes. {@code back} moves the point back
-     * along the gun (a pump's forend carrying the hand).
+     * One arm holding a part at its touch point (Jams 2026-12-13, centred 2026-12-15): {@code t} holds the point (model
+     * pixels) the hand's middle closes round. {@code back} moves it back along the gun (a pump's forend carrying the hand).
      */
     private static void armAt(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm side,
                               GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
         arm(ps, buffers, light, player, side, touchHand(g, m, t, back, shoulder, roll), shoulder, roll);
     }
 
-    /** Where the hand's middle goes for its fist's corner to sit on touch point {@code t} (see {@link #armAt}). */
+    /** Where the hand's middle goes: on touch point {@code t} (Jams 2026-12-15: the fist closes round the part there). */
     private static Vector3f touchHand(GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
-        double[] p = {t[0] - back, t[1], t[2]};
-        Vector3f touch = g.firstPerson(m, p);
-        Vector3f into = g.firstPerson(m, new double[]{p[0] + t[3], p[1] + t[4], p[2] + t[5]}).sub(touch);
-        if (into.lengthSquared() < 1e-12f) return touch;
-        into.normalize();
-        float hw = 2 / 16f * ARM_K;
-        Vector3f hand = new Vector3f(touch);
-        for (int it = 0; it < 4; it++) {
-            Vector3f d = new Vector3f(hand).sub(shoulder);
-            if (d.lengthSquared() < 1e-6f) break;
-            d.normalize();
-            Quaternionf q = new Quaternionf().rotationTo(0, 1, 0, d.x, d.y, d.z);
-            if (roll != 0) q.premul(new Quaternionf().rotationAxis(roll, d.x, d.y, d.z));
-            Vector3f best = null;
-            float bestDot = -1e9f;
-            for (int c = 0; c < 4; c++) {
-                Vector3f corner = q.transform(new Vector3f((c & 1) == 0 ? -hw : hw, 1 / 16f, (c & 2) == 0 ? -hw : hw));
-                float dot = corner.dot(into);
-                if (dot > bestDot) {
-                    bestDot = dot;
-                    best = corner;
-                }
-            }
-            hand = new Vector3f(touch).sub(best);
-        }
-        return hand;
+        return g.firstPerson(m, new double[]{t[0] - back, t[1], t[2]});
     }
 
     private static float boltReach;

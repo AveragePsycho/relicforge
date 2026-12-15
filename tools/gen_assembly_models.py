@@ -687,24 +687,24 @@ def actions(m):
     return out
 
 # ---- touch points (Jams 2026-12-13): where a hand's upper corner meets a part meant to be held -------------------
-# (point, into): the point on the part's surface (part-local gun units) and the way from the hand into the part. The
-# client sets each hand so the corner of its fist that lies furthest "into" sits on the point, whatever the arm's angle,
-# so no part needs a hand posed for it. Main hand on the grip, from the gun's right; off hand on the foregrip, handguard,
+# (point, into): the point the hand's middle closes round (part-local gun units) and the way from the hand into the
+# part. The client sets each hand's middle there, whatever the arm's angle, so no part needs a hand posed for it. Main hand on the grip, from the gun's right; off hand on the foregrip, handguard,
 # pump forend or barrel, from the gun's left.
 
 def touch(kind, m, v):
+    # Jams 2026-12-15: the hand's middle goes on the part's middle so the fist closes round it (as in the reload pose),
+    # not a fist corner on its surface; into is kept for the way the hand comes at it
     if kind == 'grip':
-        W = RECV.get(m, RECV['standard'])[2]
-        return (1.0, 0, W * 0.8), (0.35, 1, -0.6)
+        return (1.3, -1.8, 0), (0.35, 1, 0)
     if kind == 'under' and v == 'foregrip':
-        return (0, -0.6, -0.8), (0, 1, 0.8)
+        return (0, -2.4, 0), (0, 1, 0)
     if kind == 'under' and v == 'handguard':
-        return (4, -0.6, -1.5), (0, 1, 0.8)
+        return (4, 0.7, 0), (0, 1, 0)
     if kind == 'barrel' and v != 'cluster':
         bl, r = BARREL_LEN[v], BARREL_R.get(v, 0.8)
-        return (bl * 0.35, -r - (0.4 if bl > 6 else 0), -r), (0, 1, 0.8)
+        return (bl * 0.35, -0.2, 0), (0, 1, 0)
     if kind == 'forend':
-        return (3.25, -2.6, -1.5), (0, 1, 0.8)
+        return (3.25, -1.3, 0), (0, 1, 0)
     return None
 
 def touch_entry(t):
