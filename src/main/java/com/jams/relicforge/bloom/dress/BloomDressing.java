@@ -6,10 +6,10 @@ import com.jams.relicforge.city.CityBiomes;
 import com.jams.relicforge.city.CityOutbreak;
 import com.jams.relicforge.city.CitySites;
 import com.jams.relicforge.core.city.CitySite;
+import com.jams.relicforge.core.dressing.DressRules;
 import com.jams.relicforge.core.dressing.DressView;
 import com.jams.relicforge.core.dressing.Dresser;
 import com.jams.relicforge.core.dressing.Placement;
-import com.jams.relicforge.core.infected.BloomStage;
 import com.jams.relicforge.realm.PlacedBlocks;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -52,11 +52,15 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class BloomDressing extends SavedData {
     static final String NAME = RelicForge.MODID + "_bloom_dressing";
-    static final int PLANS_PER_TICK = 2;
+    static final int PLANS_PER_TICK = 3;
+    /** Planning stops for the tick once it has taken this long (at least one chunk is always planned). */
+    static final long PLAN_BUDGET_NS = 1_000_000L;
     static final int WRITES_PER_TICK = 256;
     /** Writes wait while a player is this close (blocks). */
     static final double UNSEEN = 20;
     static final long REGROW_DAYS = 3;
+    /** The plan's version: 2 = the density pass (Jams 2026-12-15). */
+    static final int VERSION = 2;
     static final int MAX_DEFERS = 2400;
 
     /** Chunk key to the game day it was last dressed. */
@@ -90,7 +94,8 @@ public final class BloomDressing extends SavedData {
         if (q != null && !q.isEmpty() && !CityOutbreak.present(level.getServer())) q.clear();
         if (q != null && !q.isEmpty()) {
             int planned = 0, looked = 0, n = q.size();
-            while (planned < PLANS_PER_TICK && looked < n && !q.isEmpty()) {
+            long until = System.nanoTime() + PLAN_BUDGET_NS;
+            while (planned < PLANS_PER_TICK && looked < n && !q.isEmpty() && (planned == 0 || System.nanoTime() < until)) {
                 long key = q.removeFirstLong();
                 looked++;
                 switch (consider(level, key)) {
@@ -149,7 +154,7 @@ public final class BloomDressing extends SavedData {
             CitySite site = site(level, sx, sy, sz);
             BlockPos mid = new BlockPos(sx + 8, sy + 8, sz + 8);
             double roll = Dresser.h(seed, cp.x, sy, cp.z, 7);
-            int stage = BloomStage.at(BloomSites.edge(level, mid), roll);
+            int stage = DressRules.stage(BloomSites.edge(level, mid), roll);
             List<Placement> plan = Dresser.plan(view, sx, sy, sz, site, stage, seed);
             for (Placement p : plan) {
                 Write w = toWrite(p, ashen);
@@ -236,6 +241,7 @@ public final class BloomDressing extends SavedData {
             if (!level.hasChunkAt(m)) continue;
             if (near(players, m)) {
                 if (w.defers() < MAX_DEFERS) q.addLast(w.deferred());
+                else unfinished(level, m);   // given up while players stayed: grow the chunk again when it next loads
                 continue;
             }
             if (!put(level, w)) continue;
@@ -266,6 +272,16 @@ public final class BloomDressing extends SavedData {
         return true;
     }
 
+    /** A chunk whose growth wasn't all put down: its stamp goes, so it is planned again (only empty cells fill). */
+    static void unfinished(ServerLevel level, BlockPos p) {
+        BloomDressing d = of(level);
+        long k = ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4);
+        if (d.dressed.containsKey(k)) {
+            d.dressed.remove(k);
+            d.setDirty();
+        }
+    }
+
     static boolean near(List<ServerPlayer> players, BlockPos p) {
         for (ServerPlayer pl : players) {
             if (pl.isSpectator()) continue;
@@ -283,7 +299,10 @@ public final class BloomDressing extends SavedData {
     /** Forgets a chunk's stamp (op command: dress it again next time it's looked at). */
     public static void forget(ServerLevel level, ChunkPos cp) {
         BloomDressing d = of(level);
-        if (d.dressed.remove(cp.toLong()) != d.dressed.defaultReturnValue()) d.setDirty();
+        if (d.dressed.containsKey(cp.toLong())) {
+            d.dressed.remove(cp.toLong());
+            d.setDirty();
+        }
     }
 
     /** The world as the dresser asks it: one chunk's blocks, its neighbours' at the edges (unloaded counts as not solid). */
@@ -359,6 +378,7 @@ public final class BloomDressing extends SavedData {
             k[i] = e.getLongKey();
             v[i++] = e.getLongValue();
         }
+        tag.putInt("Version", VERSION);
         tag.putLongArray("K", k);
         tag.putLongArray("D", v);
         return tag;
@@ -366,6 +386,8 @@ public final class BloomDressing extends SavedData {
 
     static BloomDressing load(CompoundTag tag) {
         BloomDressing d = new BloomDressing();
+        // Stamps from an older plan (the sparse first build) are dropped, so those chunks fill in when they next load.
+        if (tag.getInt("Version") < VERSION) return d;
         long[] k = tag.getLongArray("K"), v = tag.getLongArray("D");
         for (int i = 0; i < Math.min(k.length, v.length); i++) d.dressed.put(k[i], v[i]);
         return d;

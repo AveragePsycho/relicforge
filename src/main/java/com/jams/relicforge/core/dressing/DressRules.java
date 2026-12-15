@@ -15,12 +15,41 @@ public final class DressRules {
     static final double[] KEEP = {0, 0.22, 0.45, 0.75};
     static final double[] FEATURE = {0, 0.30, 0.42, 0.55};
     /** Most features (non-film growth blocks) one section may hold. */
-    public static final int[] MAX_FEATURES = {0, 4, 8, 12};
-    /** Most film faces one section may hold. */
-    public static final int[] MAX_FILM = {0, 20, 40, 60};
-    /** How far (blocks, by steps over air) one anchor's film patch reaches, and how many faces it may cover. */
-    static final int[] PATCH_REACH = {0, 1, 2, 3};
-    static final int[] PATCH_FACES = {0, 3, 6, 10};
+    public static final int[] MAX_FEATURES = {0, 14, 32, 56};
+    /** Most film faces one section may hold (a safety cap; the pattern decides). */
+    public static final int[] MAX_FILM = {0, 500, 1100, 1700};
+
+    // Density pass (Jams 2026-12-15: "lacks the density of fungus that was so appealing in the mockups").
+    /** Share of floor faces the film covers, by stage (the mockups: 0.22, 0.5, 0.82). */
+    static final double[] COVER = {0, 0.22, 0.5, 0.82};
+    /** Walls and ceilings take less of it than floors. */
+    static final double FLOOR_WEIGHT = 0.85, WALL_WEIGHT = 1.1, CEILING_WEIGHT = 0.5;
+    /** Wall film thins by this much a block up from the floor. */
+    static final double RISE_FALLOFF = 0.13;
+    /** Chance a wall cell grows a shelf (bracket, or gill tier underground), by stage. */
+    static final double[] WALL_RATE = {0, 0.008, 0.022, 0.04};
+    /** Big pieces (sacs, stalks, nests) a section may hold. */
+    static final int[] MAX_HEROES = {0, 1, 2, 3};
+    /** Colony centres: one candidate per this many blocks each way, kept by stage. */
+    static final int COLONY_STEP = 6;
+    static final double[] COLONY_KEEP = {0, 0.35, 0.6, 0.85};
+    /** Growths per colony and how far (blocks, over air) a colony spreads. */
+    static final int[] COLONY_MIN = {0, 1, 3, 5};
+    static final int[] COLONY_MAX = {0, 2, 5, 9};
+    static final int[] COLONY_REACH = {0, 2, 3, 3};
+    /** Film round a colony: how far the thickening reaches and how much it adds to the cover. */
+    static final double COLONY_FILM_REACH = 5.0, COLONY_FILM_BOOST = 0.45;
+
+    /** Rooted and Fruiting growth start this far into a city (blocks from its edge): sooner than the Bloomed's stages. */
+    public static final double ROOTED_FROM = 24, FRUITING_FROM = 80;
+
+    /** The dressing stage for a spot {@code edge} blocks into a city; {@code roll} in [0, 1) nudges a few a stage off. */
+    public static int stage(double edge, double roll) {
+        int base = edge < ROOTED_FROM ? 1 : edge < FRUITING_FROM ? 2 : 3;
+        if (roll < 0.10) return Math.max(1, base - 1);
+        if (roll > 0.90) return Math.min(3, base + 1);
+        return base;
+    }
 
     enum Kind { DWELLING, HOSPITAL, INDUSTRIAL, MILITARY, UNDERGROUND }
 

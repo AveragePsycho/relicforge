@@ -21,13 +21,18 @@ public class DressBench {
     static void run(BoxCity city, int size, CitySite[] sites, boolean print) {
         for (int stage = 1; stage <= 3; stage++) {
             long t0 = System.nanoTime();
-            int chunks = 0, sections = 0, blocks = 0, faces = 0, features = 0, maxBlocks = 0;
+            int chunks = 0, sections = 0, blocks = 0, faces = 0, features = 0, maxBlocks = 0; long avail = 0, cells = 0;
             for (int cx = 0; cx < size; cx += 16) for (int cz = 0; cz < size; cz += 16) {
                 chunks++;
                 CitySite s = sites[((cx >> 4) * 31 + (cz >> 4)) % sites.length];
                 for (int sy = -16; sy < 64; sy += 16) {
                     if (!anyCoveredAir(city, cx, sy, cz)) continue;
                     sections++;
+                    for (int x = cx; x < cx + 16; x++) for (int y = sy; y < sy + 16; y++) for (int z = cz; z < cz + 16; z++) {
+                        if (!city.air(x, y, z) || !city.covered(x, y, z)) continue;
+                        cells++;
+                        for (int[] d : Placement.DIR) if (city.solid(x + d[0], y + d[1], z + d[2])) avail++;
+                    }
                     List<Placement> p = Dresser.plan(city, cx, sy, cz, s, stage, 99L ^ cx * 31L ^ cz);
                     blocks += p.size();
                     maxBlocks = Math.max(maxBlocks, p.size());
@@ -41,6 +46,8 @@ public class DressBench {
             if (print) System.out.printf("stage %d: %d chunks, %d sections planned, %.3f ms/chunk, %.3f ms/section; per section %.1f blocks (max %d), %.1f features, %.1f film faces%n",
                     stage, chunks, sections, ms / chunks, ms / Math.max(1, sections), blocks / (double) sections, maxBlocks,
                     features / (double) sections, faces / (double) sections);
+            if (print) System.out.printf("         surface faces per section %.1f, film covers %.1f%%, open cells %.0f, features per 100 open cells %.2f%n",
+                    avail / (double) sections, 100.0 * faces / avail, cells / (double) sections, 100.0 * features / cells);
         }
     }
 
