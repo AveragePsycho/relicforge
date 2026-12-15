@@ -1,0 +1,66 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_t6"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    1.0,
+    3.0,
+    3.0
+   ],
+   "rot": [
+    142.054,
+    -19.546,
+    156.778
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      2,
+      2,
+      2
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      0,
+      2,
+      0
+     ],
+     "to": [
+      2,
+      4,
+      2
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      0,
+      4,
+      0
+     ],
+     "to": [
+      2,
+      6,
+      2
+     ],
+     "mat": "inf_plate2_ashen"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "weight": 0,
+ "skin": {
+  "material": "skin_infected_2",
+  "tints": [
+   "#cac4ba"
+  ]
+ }
+}

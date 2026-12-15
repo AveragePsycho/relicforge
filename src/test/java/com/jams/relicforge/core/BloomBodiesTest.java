@@ -1,0 +1,65 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.city.CitySite;
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPart;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.facsimile.FacsimileAtlas;
+import com.jams.relicforge.core.infected.BloomBodies;
+import com.jams.relicforge.core.infected.BloomKind;
+import com.jams.relicforge.core.infected.BloomStrain;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Outbreak thread A: the Bloomed's bodies (strains x stages x biomes) built from their seeds. */
+class BloomBodiesTest {
+
+    @Test
+    void kindRoundTripsThroughTheSeed() {
+        for (BloomStrain s : BloomStrain.values())
+            for (int st = 1; st <= 3; st++)
+                for (int b = 0; b < BloomKind.BIOMES.length; b++) {
+                    BloomKind k = new BloomKind(s, st, b);
+                    long seed = k.stamp(0x0123_4567_89AB_CDEFL);
+                    assertEquals(k, BloomKind.of(seed));
+                    assertEquals(0x0023_4567_89AB_CDEFL, seed & 0x00FF_FFFF_FFFF_FFFFL, "the rest of the seed is kept");
+                }
+        assertEquals(new BloomKind(BloomStrain.DWELLER, 1, 0), BloomKind.of(42), "an unstamped seed");
+    }
+
+    @Test
+    void sitesPickTheirStrains() {
+        assertEquals(BloomStrain.WARD, BloomStrain.forSite(CitySite.HOSPITAL, 0));
+        assertEquals(BloomStrain.BLIND, BloomStrain.forSite(CitySite.SEWER, 0));
+        assertEquals(BloomStrain.STACK, BloomStrain.forSite(CitySite.INDUSTRIAL, 0));
+        assertEquals(BloomStrain.DWELLER, BloomStrain.forSite(CitySite.NONE, 0));
+        assertNotEquals(BloomStrain.forSite(CitySite.MILITARY, 0), BloomStrain.forSite(CitySite.MILITARY, 1));
+    }
+
+    @Test
+    void everyKindAssemblesFromRealParts() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        for (BloomStrain s : BloomStrain.values())
+            for (int st = 1; st <= 3; st++)
+                for (int b = 0; b < BloomKind.BIOMES.length; b++)
+                    for (long r = 0; r < 4; r++) {
+                        long seed = new BloomKind(s, st, b).stamp(r * 0x9E3779B97F4A7C15L);
+                        BodyGenome g = BloomBodies.genome(seed);
+                        String id = s + " " + st + " " + b;
+                        for (BodyGenome.Growth gr : g.growths())
+                            assertTrue(pool.get(BodyPart.Slot.GROWTH, gr.part()).isPresent(), id + " " + gr.part());
+                        BodyAssembly.Assembled a = BodyAssembly.assemble(pool, g);
+                        assertTrue(a.head() >= 0, id + " has a head");
+                        double h = a.heightBlocks();
+                        assertTrue(h > 1.4 && h < 3.2, id + " stands " + h + " blocks");
+                        for (BodyAssembly.Placed p : a.bones())
+                            for (BodyPart.Cube c : p.cubes())
+                                assertTrue(c.mat().equals("skin") || FacsimileAtlas.has(c.mat()), id + " " + c.mat());
+                        assertEquals(g.growths(), BodyGenome.fromJson(g.toJson()).growths(), id + " survives sync");
+                    }
+    }
+}

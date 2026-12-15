@@ -66,6 +66,47 @@ public final class FacsimileAtlas {
         r("skin_torn_hide", 0, 320, 64, 64, true);
         r("skin_patchwork", 64, 320, 64, 64, true);
         r("skin_biomass", 128, 320, 64, 64, true);
+        r("skin_infected_1", 256, 0, 64, 64, true);
+        r("skin_infected_2", 320, 0, 64, 64, true);
+        r("skin_infected_3", 384, 0, 64, 64, true);
+        r("inf_shirt", 256, 64, 32, 32, true);
+        r("inf_jeans", 288, 64, 32, 32, true);
+        r("inf_gown", 320, 64, 32, 32, true);
+        r("inf_fatigues", 352, 64, 32, 32, true);
+        r("inf_vest", 384, 64, 32, 32, true);
+        r("inf_helmet", 416, 64, 32, 32, true);
+        r("inf_coverall", 448, 64, 32, 32, true);
+        r("inf_workshirt", 480, 64, 32, 32, true);
+        r("inf_overalls", 256, 96, 32, 32, true);
+        r("inf_boots", 288, 96, 32, 32, true);
+        r("inf_hair", 320, 96, 32, 32, true);
+        r("inf_slipper", 352, 96, 32, 32, true);
+        r("inf_stripe", 384, 96, 32, 32, true);
+        r("inf_eye_cloud", 416, 96, 32, 32, true);
+        r("inf_mould_overgrown", 256, 128, 32, 32, true);
+        r("inf_mould2_overgrown", 288, 128, 32, 32, true);
+        r("inf_cap_overgrown", 320, 128, 32, 32, true);
+        r("inf_cap2_overgrown", 352, 128, 32, 32, true);
+        r("inf_gill_overgrown", 384, 128, 32, 32, true);
+        r("inf_fibre_overgrown", 416, 128, 32, 32, true);
+        r("inf_fibre2_overgrown", 448, 128, 32, 32, true);
+        r("inf_plate_overgrown", 480, 128, 32, 32, true);
+        r("inf_plate2_overgrown", 256, 160, 32, 32, true);
+        r("inf_sac_overgrown", 288, 160, 32, 32, true);
+        r("inf_strand_overgrown", 320, 160, 32, 32, true);
+        r("inf_spot_overgrown", 352, 160, 32, 32, true);
+        r("inf_mould_ashen", 384, 160, 32, 32, true);
+        r("inf_mould2_ashen", 416, 160, 32, 32, true);
+        r("inf_cap_ashen", 448, 160, 32, 32, true);
+        r("inf_cap2_ashen", 480, 160, 32, 32, true);
+        r("inf_gill_ashen", 256, 192, 32, 32, true);
+        r("inf_fibre_ashen", 288, 192, 32, 32, true);
+        r("inf_fibre2_ashen", 320, 192, 32, 32, true);
+        r("inf_plate_ashen", 352, 192, 32, 32, true);
+        r("inf_plate2_ashen", 384, 192, 32, 32, true);
+        r("inf_sac_ashen", 416, 192, 32, 32, true);
+        r("inf_strand_ashen", 448, 192, 32, 32, true);
+        r("inf_spot_ashen", 480, 192, 32, 32, true);
     }
 
     public static Region get(String name) {

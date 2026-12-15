@@ -1,0 +1,1015 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_t0"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    0.0,
+    8.0,
+    4.5
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      -7,
+      -1
+     ],
+     "to": [
+      2,
+      -5,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -2,
+      -7,
+      0
+     ],
+     "to": [
+      -1,
+      -5,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      2,
+      -7,
+      0
+     ],
+     "to": [
+      3,
+      -5,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -1,
+      -6,
+      -2
+     ],
+     "to": [
+      2,
+      -5,
+      -1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -3,
+      -6,
+      -1
+     ],
+     "to": [
+      -1,
+      -5,
+      0
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      2,
+      -6,
+      -1
+     ],
+     "to": [
+      4,
+      -5,
+      0
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -3,
+      -6,
+      0
+     ],
+     "to": [
+      -2,
+      -5,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      3,
+      -6,
+      0
+     ],
+     "to": [
+      4,
+      -5,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -3,
+      -5,
+      -2
+     ],
+     "to": [
+      4,
+      -4,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      -5,
+      -1
+     ],
+     "to": [
+      -3,
+      -4,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      -5,
+      -1
+     ],
+     "to": [
+      5,
+      -4,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -3,
+      -5,
+      0
+     ],
+     "to": [
+      0,
+      -4,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      1,
+      -5,
+      0
+     ],
+     "to": [
+      4,
+      -4,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      -4,
+      -2
+     ],
+     "to": [
+      5,
+      -3,
+      -1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -5,
+      -4,
+      -1
+     ],
+     "to": [
+      -1,
+      -3,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      2,
+      -4,
+      -1
+     ],
+     "to": [
+      6,
+      -3,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -5,
+      -4,
+      0
+     ],
+     "to": [
+      -2,
+      -3,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      3,
+      -4,
+      0
+     ],
+     "to": [
+      6,
+      -3,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -2,
+      -3,
+      -3
+     ],
+     "to": [
+      3,
+      -2,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      -3,
+      -2
+     ],
+     "to": [
+      -2,
+      -2,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      3,
+      -3,
+      -2
+     ],
+     "to": [
+      5,
+      -2,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -5,
+      -3,
+      -1
+     ],
+     "to": [
+      -4,
+      -1,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      5,
+      -3,
+      -1
+     ],
+     "to": [
+      6,
+      -1,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      -3,
+      0
+     ],
+     "to": [
+      -3,
+      -2,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      -3,
+      0
+     ],
+     "to": [
+      5,
+      -2,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -2,
+      -2,
+      -3
+     ],
+     "to": [
+      3,
+      -1,
+      -2
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -5,
+      -2,
+      -2
+     ],
+     "to": [
+      -1,
+      -1,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      2,
+      -2,
+      -2
+     ],
+     "to": [
+      6,
+      -1,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      -2,
+      -1
+     ],
+     "to": [
+      -3,
+      -1,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      -2,
+      -1
+     ],
+     "to": [
+      5,
+      -1,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -6,
+      -2,
+      0
+     ],
+     "to": [
+      -5,
+      -1,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      6,
+      -2,
+      0
+     ],
+     "to": [
+      7,
+      -1,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -3,
+      -1,
+      -3
+     ],
+     "to": [
+      4,
+      0,
+      -2
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -5,
+      -1,
+      -2
+     ],
+     "to": [
+      -2,
+      0,
+      -1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      3,
+      -1,
+      -2
+     ],
+     "to": [
+      6,
+      0,
+      -1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -6,
+      -1,
+      -1
+     ],
+     "to": [
+      -3,
+      0,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      4,
+      -1,
+      -1
+     ],
+     "to": [
+      7,
+      0,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -6,
+      -1,
+      0
+     ],
+     "to": [
+      -4,
+      0,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      5,
+      -1,
+      0
+     ],
+     "to": [
+      7,
+      0,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -3,
+      0,
+      -3
+     ],
+     "to": [
+      4,
+      2,
+      -2
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -5,
+      0,
+      -2
+     ],
+     "to": [
+      -2,
+      2,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      3,
+      0,
+      -2
+     ],
+     "to": [
+      6,
+      2,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -6,
+      0,
+      -1
+     ],
+     "to": [
+      -3,
+      2,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      0,
+      -1
+     ],
+     "to": [
+      7,
+      2,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -6,
+      0,
+      0
+     ],
+     "to": [
+      -4,
+      2,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      5,
+      0,
+      0
+     ],
+     "to": [
+      7,
+      2,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -2,
+      2,
+      -3
+     ],
+     "to": [
+      3,
+      3,
+      -2
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -5,
+      2,
+      -2
+     ],
+     "to": [
+      -1,
+      3,
+      -1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      2,
+      2,
+      -2
+     ],
+     "to": [
+      6,
+      3,
+      -1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -5,
+      2,
+      -1
+     ],
+     "to": [
+      -3,
+      3,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      4,
+      2,
+      -1
+     ],
+     "to": [
+      6,
+      3,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -6,
+      2,
+      0
+     ],
+     "to": [
+      -4,
+      3,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      5,
+      2,
+      0
+     ],
+     "to": [
+      7,
+      3,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -2,
+      3,
+      -3
+     ],
+     "to": [
+      3,
+      4,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      3,
+      -2
+     ],
+     "to": [
+      -2,
+      5,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      3,
+      3,
+      -2
+     ],
+     "to": [
+      5,
+      5,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -5,
+      3,
+      -1
+     ],
+     "to": [
+      -4,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      5,
+      3,
+      -1
+     ],
+     "to": [
+      6,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -4,
+      3,
+      0
+     ],
+     "to": [
+      -3,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      3,
+      0
+     ],
+     "to": [
+      5,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -2,
+      4,
+      -2
+     ],
+     "to": [
+      3,
+      5,
+      -1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -2,
+      4,
+      -1
+     ],
+     "to": [
+      -1,
+      5,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      2,
+      4,
+      -1
+     ],
+     "to": [
+      3,
+      5,
+      0
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -3,
+      4,
+      0
+     ],
+     "to": [
+      -2,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      3,
+      4,
+      0
+     ],
+     "to": [
+      4,
+      5,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -3,
+      5,
+      -2
+     ],
+     "to": [
+      4,
+      6,
+      0
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -4,
+      5,
+      -1
+     ],
+     "to": [
+      -3,
+      6,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      4,
+      5,
+      -1
+     ],
+     "to": [
+      5,
+      6,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -3,
+      5,
+      0
+     ],
+     "to": [
+      0,
+      6,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      1,
+      5,
+      0
+     ],
+     "to": [
+      4,
+      6,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      -1,
+      6,
+      -2
+     ],
+     "to": [
+      2,
+      7,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -3,
+      6,
+      -1
+     ],
+     "to": [
+      -1,
+      7,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      2,
+      6,
+      -1
+     ],
+     "to": [
+      4,
+      7,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -1,
+      7,
+      -1
+     ],
+     "to": [
+      2,
+      8,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      -2,
+      7,
+      0
+     ],
+     "to": [
+      -1,
+      8,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      2,
+      7,
+      0
+     ],
+     "to": [
+      3,
+      8,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    }
+   ]
+  }
+ ]
+}

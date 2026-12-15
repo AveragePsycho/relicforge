@@ -1,0 +1,26 @@
+{
+ "weight": 0,
+ "provides": [
+  "family:biped",
+  "infected"
+ ],
+ "plan": {
+  "pitch": 6,
+  "family": "biped",
+  "limbs": {
+   "shoulder": {
+    "kind": "arm",
+    "upright": true,
+    "rot": [
+     70,
+     0,
+     0
+    ]
+   },
+   "hip": {
+    "kind": "leg",
+    "upright": true
+   }
+  }
+ }
+}
