@@ -115,12 +115,36 @@ public final class GoreCorpses {
         wx /= len;
         wz /= len;
         // What stands in its way (Jams playtest 2026-12-10): a wall stops it partway, and a biped slumps down it.
+        // Pushed into a tree or an edge it can't lie against (2026-12-15), it goes down another way: the ways nearest
+        // the push first, each read as three lanes the body's width apart. Read once, at death (a few hundred blocks).
         double step = 0.25, h = com.jams.relicforge.gore.GoreEvents.standingHeight(e);
         int n = (int) Math.ceil(h / step) + 2;
-        double[] ground = new double[n];
-        for (int i = 0; i < n; i++) ground[i] = groundAt(e, e.getX() + wx * step * (i + 1), e.getZ() + wz * step * (i + 1), h);
         boolean biped = l != null && l.plan() != null && l.plan().kind() == BodyPlan.Kind.BIPED;
-        CorpseRest.Rest rest = CorpseRest.of(ground, step, h, e.getBbWidth() * 0.35, biped);
+        float[] turns = biped ? BIPED_WAYS : BEAST_WAYS;
+        double half = e.getBbWidth() * 0.4;
+        float bx0 = wx, bz0 = wz;
+        CorpseRest.Pick pick = CorpseRest.choose(i -> {
+            float a = turns[i] * Mth.DEG_TO_RAD, ca = Mth.cos(a), sa = Mth.sin(a);
+            double ux = bx0 * ca - bz0 * sa, uz = bx0 * sa + bz0 * ca;
+            double[] ground = new double[n];
+            for (int k = 0; k < n; k++) {
+                double d = step * (k + 1), g = -3;
+                for (int lane = -1; lane <= 1; lane++) {
+                    g = Math.max(g, groundAt(e, e.getX() + ux * d - uz * half * lane, e.getZ() + uz * d + ux * half * lane, h));
+                }
+                ground[k] = g;
+            }
+            return ground;
+        }, turns.length, step, h, e.getBbWidth() * 0.35, biped);
+        CorpseRest.Rest rest = pick.rest();
+        if (pick.way() != 0) {
+            float a = turns[pick.way()] * Mth.DEG_TO_RAD, ca = Mth.cos(a), sa = Mth.sin(a);
+            float ux = wx * ca - wz * sa, uz = wx * sa + wz * ca;
+            wx = ux;
+            wz = uz;
+            // Its limbs fly the way it now goes (world back to model space: the same turn, its own inverse).
+            push = new float[]{-wx * c + wz * s, 0, wx * s + wz * c};
+        }
         float turn = 0;
         if (rest.sit()) {
             // Back to the wall: turn it so its back faces the way it fell.
@@ -129,6 +153,11 @@ public final class GoreCorpses {
         }
         return new Corpse(e.level().getGameTime(), wx, wz, push[0], push[2], (float) rest.angle(), rest.sit(), turn);
     }
+
+    /** Ways a body may go down instead of the way it was pushed, nearest first (degrees off the push). */
+    private static final float[] BIPED_WAYS = {0, 35, -35, 70, -70, 110, -110, 180};
+    /** A beast goes over onto a side: the push's side first, then a little off it, then the other side. */
+    private static final float[] BEAST_WAYS = {0, 25, -25, 180, 155, -155};
 
     /** How high the world stands at x, z, in blocks above the creature's feet (very low for a drop). */
     private static double groundAt(LivingEntity e, double x, double z, double h) {

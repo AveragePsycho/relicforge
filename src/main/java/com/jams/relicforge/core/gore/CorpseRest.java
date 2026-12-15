@@ -16,10 +16,15 @@ public final class CorpseRest {
     /** A wall this near (blocks out) and at least this share of the body high makes a seated slump, if the body is a biped. */
     public static final double SIT_NEAR = 0.9, SIT_HIGH = 0.45;
 
+    /** Past flat it may go on over, down a slope or off an edge, at most this far (degrees from upright). */
+    public static final int MAX_OVER = 120;
+    /** Leaning less far over than this (degrees), a limp body isn't at rest: it slides off whatever holds it. */
+    public static final double STABLE = 70;
+
     public static Rest of(double[] ground, double step, double len, double halfThick, boolean biped) {
-        double rest = Math.PI / 2, contact = Double.MAX_VALUE;
+        double rest = Math.toRadians(MAX_OVER), contact = Double.MAX_VALUE;
         outer:
-        for (int deg = 3; deg <= 90; deg += 3) {
+        for (int deg = 3; deg <= MAX_OVER; deg += 3) {
             double a = Math.toRadians(deg);
             for (double s = len * 0.5; s <= len + 1e-6; s += len * 0.05) {
                 // (From the hips up: the legs fold under over a kerb or a step rather than holding the body up.)
@@ -42,5 +47,32 @@ public final class CorpseRest {
             sit = high >= len * SIT_HIGH;
         }
         return new Rest(rest, sit, contact);
+    }
+
+    /** The way chosen (an index into the ways offered) and how the body rests that way. */
+    public record Pick(int way, Rest rest) {}
+
+    /**
+     * Which way a body goes down (Jams playtest 2026-12-15: bodies propped at odd angles on trees and edges). The ways
+     * are offered in order of preference (the way it was pushed first), each as the ground along it. Pushed into a
+     * wall, a biped slumps against it; otherwise it falls the first way it can lie down at rest, and only if none can
+     * does it lean on what's nearest to flat.
+     */
+    public static Pick choose(java.util.function.IntFunction<double[]> way, int ways, double step, double len, double halfThick, boolean biped) {
+        Rest first = of(way.apply(0), step, len, halfThick, biped);
+        if (first.sit() || first.angle() >= Math.toRadians(STABLE)) return new Pick(0, first);
+        int best = 0;
+        Rest bestRest = first;
+        for (int i = 1; i < ways; i++) {
+            Rest r = of(way.apply(i), step, len, halfThick, false);
+            if (r.angle() >= Math.toRadians(STABLE)) return new Pick(i, r);
+            if (r.angle() > bestRest.angle()) {
+                best = i;
+                bestRest = r;
+            }
+        }
+        // Hemmed in all round: a biped sits down where it stands rather than leaning stiff on something.
+        if (biped) return new Pick(0, new Rest(first.angle(), true, first.contact()));
+        return new Pick(best, bestRest);
     }
 }

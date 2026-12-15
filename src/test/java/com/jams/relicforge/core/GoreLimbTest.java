@@ -545,6 +545,25 @@ class GoreLimbTest {
     }
 
     @Test
+    void aBodyPushedIntoATreeGoesDownAnotherWay() {
+        double[] tree = new double[12], open = new double[12];
+        java.util.Arrays.fill(tree, 0);
+        for (int k = 4; k < 7; k++) tree[k] = 6;  // a trunk a block out
+        // A beast pushed into it falls over its other side instead of leaning stiff on the trunk.
+        var beast = com.jams.relicforge.core.gore.CorpseRest.choose(i -> i == 0 ? tree : open, 3, 0.25, 1.9, 0.3, false);
+        assertEquals(1, beast.way());
+        assertEquals(Math.PI / 2, beast.rest().angle(), 1e-9);
+        // Hemmed in every way, a biped sits down where it stands.
+        var boxed = com.jams.relicforge.core.gore.CorpseRest.choose(i -> tree, 3, 0.25, 1.9, 0.3, true);
+        assertTrue(boxed.rest().sit());
+        // Down a slope it goes on over past flat, lying along the ground.
+        double[] slope = new double[12];
+        for (int k = 0; k < 12; k++) slope[k] = -0.25 * (k + 1);
+        var down = com.jams.relicforge.core.gore.CorpseRest.of(slope, 0.25, 1.9, 0.3, true);
+        assertTrue(down.angle() > Math.PI / 2 + 0.2, "lies down the slope, not over it");
+    }
+
+    @Test
     void aRoundGoesOnThroughEveryLimbOnItsLine() {
         // Side to side through a zombie's two reaching arms.
         var line = LimbLookup.through(ZOMBIE, new double[]{-40, 22, -8}, new double[]{1, 0, 0});
