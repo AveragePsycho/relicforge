@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -73,7 +74,7 @@ public final class RisenCopies {
     }
 
     /** Each player's latest copy and the season count, kept with the overworld. */
-    static final class Ledger extends net.minecraft.world.level.saveddata.SavedData {
+    static final class Ledger extends SavedData {
         static final String NAME = com.jams.relicforge.RelicForge.MODID + "_risen_copies";
         final java.util.Map<UUID, UUID> copies = new java.util.HashMap<>();
         int epoch;
