@@ -63,7 +63,7 @@
       11.0,
       9.86
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -72,7 +72,7 @@
       11.0,
       9.86
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -131,7 +131,7 @@
       9.86,
       11.0
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -140,7 +140,7 @@
       9.86,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -199,7 +199,7 @@
       9.86,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -208,7 +208,7 @@
       9.86,
       11.0
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -267,7 +267,7 @@
       6.14,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -276,7 +276,7 @@
       6.14,
       10.58
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -335,7 +335,7 @@
       6.14,
       10.58
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -344,7 +344,7 @@
       6.14,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -403,7 +403,7 @@
       10.58,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -412,7 +412,7 @@
       10.58,
       10.58
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },
@@ -471,7 +471,7 @@
       10.58,
       10.58
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     },
     "down": {
      "uv": [
@@ -480,7 +480,7 @@
       10.58,
       6.14
      ],
-     "texture": "#wrap_antiseptic"
+     "texture": "#brown_glass"
     }
    }
   },

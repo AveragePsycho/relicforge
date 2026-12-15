@@ -286,8 +286,8 @@ def scrap(x, y, r):
     c = shade((132, 134, 136), 1 + r.uniform(-0.05, 0.05))
     if (x * 5 + y * 3) % 19 < 4 or (y > 11 and (x * 2 + y) % 4 == 0):
         c = mix(c, (142, 80, 42), 0.75)                                # rust
-    if y in (5, 10):
-        c = shade(c, 0.86)                                             # the corrugation
+    if x in (1, 14) and y in (1, 14):
+        c = (176, 178, 182)                                            # rivets in the corners
     return c
 
 
@@ -298,6 +298,13 @@ def copper(x, y, r):
     if (x * 3 + y) % 13 == 0:
         c = mix(c, (90, 160, 130), 0.5)                                # verdigris
     return c
+
+
+def gear_face(x, y, r):
+    """A gear's face in block space: a darker ring of lightening holes round the hub."""
+    d = math.hypot(x - 7.5, y - 10.1)
+    c = brass_gear(x, y, r)
+    return shade(c, 0.7) if 2.0 < d < 2.9 and (x + y) % 2 == 0 else c
 
 
 def brass_gear(x, y, r):
@@ -493,7 +500,7 @@ PALETTE = {
     'thread': soft((40, 40, 50), 69, 0.3), 'steel': soft((196, 200, 208), 70, 0.5, sheen=True),
     # salvage
     'cloth_blue': cloth((70, 92, 140)), 'cloth_red': cloth((160, 52, 46)), 'cloth_check': gingham,
-    'scrap': scrap, 'copper': copper, 'brass_gear': brass_gear, 'tape': tape_grey,
+    'scrap': scrap, 'scrap_dark': lambda x, y, r: shade(scrap(x, y, r), 0.78), 'copper': copper, 'brass_gear': brass_gear, 'gear_face': gear_face, 'tape': tape_grey,
     'tape_core': soft((190, 160, 110), 71, 0.3), 'tape_top': radial(1.6, 2.8, 1.5, (190, 160, 110), (150, 154, 158)),
     'copper_top': radial(1.2, 1.2, 1.4, (0, 0, 0), (196, 112, 64)), 'rubber_black': rubber((44, 44, 48)), 'rubber_red': rubber((150, 46, 40)),
     'red_can': red_can, 'cardboard': cardboard, 'nail': soft((150, 152, 158), 72, 0.5, sheen=True),
@@ -548,24 +555,24 @@ def done(m, particle, display):
 SIDES = ('north', 'south', 'east', 'west')
 
 
-def octo(m, cx, cz, r, y0, y1, mat, up=None, down=None, front=None, cr=0.62, kr=0.86):
+def octo(m, cx, cz, r, y0, y1, mat, up=None, down=None, front=None, cr=0.62, kr=0.86, rot=None):
     """A blocky round body standing on y: a slab, two end slabs and four corner steps, none overlapping. up/down set
     the end faces' material; front the north and south arm faces' (else mat)."""
     c, k = r * cr, r * kr
     fm = {}
     if up: fm['up'] = up
     if down: fm['down'] = down
-    m.box([cx - r, y0, cz - c], [cx + r, y1, cz + c], mat, face_mat=dict(fm))
+    m.box([cx - r, y0, cz - c], [cx + r, y1, cz + c], mat, face_mat=dict(fm), rot=rot)
     for z0, z1 in ((cz + c, cz + r), (cz - r, cz - c)):
         f = dict(fm)
         if front:
             f['north'] = f['south'] = front
-        m.box([cx - c, y0, z0], [cx + c, y1, z1], mat, face_mat=f)
+        m.box([cx - c, y0, z0], [cx + c, y1, z1], mat, face_mat=f, rot=rot)
     for sx in (-1, 1):
         for sz in (-1, 1):
             xa, xb = sorted((cx + sx * c, cx + sx * k))
             za, zb = sorted((cz + sz * c, cz + sz * k))
-            m.box([xa, y0, za], [xb, y1, zb], mat, face_mat=dict(fm))
+            m.box([xa, y0, za], [xb, y1, zb], mat, face_mat=dict(fm), rot=rot)
 
 
 def octo_x(m, cy, cz, r, x0, x1, mat, ends=None, cr=0.62, kr=0.86):
@@ -580,6 +587,20 @@ def octo_x(m, cy, cz, r, x0, x1, mat, ends=None, cr=0.62, kr=0.86):
             ya, yb = sorted((cy + sy * c, cy + sy * k))
             za, zb = sorted((cz + sz * c, cz + sz * k))
             m.box([x0, ya, za], [x1, yb, zb], mat, face_mat=dict(fm))
+
+
+def octo_z(m, cx, cy, r, z0, z1, mat, faces_mat=None, cr=0.62, kr=0.86):
+    """octo() standing up, its round faces north and south (an upright gear or wheel)."""
+    c, k = r * cr, r * kr
+    fm = {'north': faces_mat, 'south': faces_mat} if faces_mat else {}
+    m.box([cx - r, cy - c, z0], [cx + r, cy + c, z1], mat, face_mat=dict(fm))
+    for y0, y1 in ((cy + c, cy + r), (cy - r, cy - c)):
+        m.box([cx - c, y0, z0], [cx + c, y1, z1], mat, face_mat=dict(fm))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            xa, xb = sorted((cx + sx * c, cx + sx * k))
+            ya, yb = sorted((cy + sy * c, cy + sy * k))
+            m.box([xa, ya, z0], [xb, yb, z1], mat, face_mat=dict(fm))
 
 
 def ring(m, cx, cz, r, t, y0, y1, mat, c=None):
@@ -609,8 +630,9 @@ def tall_tin(wrap, h, r, bloated=False, opened=False):
     if bloated:                                                          # the lid domed up by what's gone off inside
         octo(m, 8, 8, r - 0.6, h, h + 0.5, 'tin_top', up='tin_top')
         octo(m, 8, 8, r - 1.6, h + 0.5, h + 0.9, 'tin_top', up='tin_top')
-    if opened:                                                           # the lid bent back on its hinge
-        m.box([8 - r * 0.7, h, 8 + rim], [8 + r * 0.7, h + 0.4, 8 + rim + 3.6], 'tin_top', rot=('x', 45, [8, h, 8 + rim]))
+    if opened:                                                           # the round lid, bent back on its hinge, away
+        hz = 8 - rim                                                     # the hinge: the tin's far rim
+        octo(m, 8, hz - r, r, h, h + 0.4, 'tin_top', up='tin_top', down='tin_top', rot=('x', 45, [8, h, hz]))
     return m
 
 
@@ -623,7 +645,7 @@ def tinned_beans_bloated():
 
 
 def warmed_beans():
-    return done(tall_tin('wrap_beans', 12, 3.8, opened=True), 'tin', object_display(0.85, 0.5))
+    return done(tall_tin('wrap_beans', 12, 3.8, opened=True), 'tin', object_display(0.66, -2.5))
 
 
 def tinned_peaches():
@@ -741,7 +763,7 @@ def field_dressing():
 
 def antiseptic():
     m = model()
-    octo(m, 8, 8, 3.0, 0, 9, 'wrap_antiseptic')
+    octo(m, 8, 8, 3.0, 0, 9, 'wrap_antiseptic', up='brown_glass', down='brown_glass')
     octo(m, 8, 8, 2.0, 9, 10.4, 'brown_glass')
     octo(m, 8, 8, 1.0, 10.4, 11.6, 'brown_glass')
     octo(m, 8, 8, 1.4, 11.6, 13.4, 'cap_black')
@@ -762,7 +784,7 @@ def painkillers():
 
 def antifungal_capsules():
     m = model()
-    octo(m, 7, 8, 2.8, 0, 8.2, 'wrap_capsules')
+    octo(m, 7, 8, 2.8, 0, 8.2, 'wrap_capsules', up='amber_plastic', down='amber_plastic')
     octo(m, 7, 8, 3.1, 8.2, 10.2, 'cap_white')
     for x, z, rot in ((10.8, 11.6, 22.5), (12.2, 8.6, -22.5)):               # two capsules out
         m.box([x, 0, z], [x + 2.6, 1.1, z + 1.1], 'capsule', rot=('y', rot, [x + 1.3, 0.5, z + 0.5]))
@@ -825,11 +847,10 @@ def cloth_scraps():
 
 def scrap_metal():
     m = model()
-    m.box([2, 0, 4], [9, 1, 13], 'scrap', full=('up',))                      # a bent sheet
-    m.box([9.2, 0.6, 4], [14.6, 1.6, 13], 'scrap', full=('up',), rot=('z', 22.5, [9.2, 1.1, 8.5]))
-    for x, z in ((3.4, 5.2), (3.4, 11.2), (6.8, 5.2)):                       # rivets
-        m.box([x, 1, z], [x + 0.8, 1.4, z + 0.8], 'tin_dark')
-    m.box([4, 1.0, 8.4], [7.6, 1.8, 9.2], 'rust_tin')                        # a bent strap
+    m.box([2, 0, 3], [12, 1, 11], 'scrap', full=('up',))                     # a riveted plate torn off something
+    m.box([6, 1, 6], [14, 2, 13], 'scrap_dark', full=('up',), rot=('y', 22.5, [10, 1.5, 9.5]))   # a second, darker, on it
+    m.box([2.6, 1, 3.6], [6.4, 1.6, 5.0], 'rust_tin')                        # a rusted angle bracket
+    m.box([2.6, 1.6, 3.6], [3.2, 4.4, 5.0], 'rust_tin')
     return done(m, 'scrap', object_display(1.0, 2.5, (40, -30, 0)))
 
 
@@ -843,25 +864,23 @@ def copper_wire():
 
 def clockwork_salvage():
     m = model()
-    gx, gz, r = 6.5, 7.0, 3.6
-    octo(m, gx, gz, r, 0, 0.8, 'brass_gear')                                 # a big gear, lying flat
-    c, k = r * 0.62, r * 0.86
-    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):                        # teeth on the arms
-        if sx:
-            x0, x1 = sorted((gx + sx * r, gx + sx * (r + 0.9)))
-            m.box([x0, 0, gz - 0.5], [x1, 0.8, gz + 0.5], 'brass_gear')
-        else:
-            z0, z1 = sorted((gz + sz * r, gz + sz * (r + 0.9)))
-            m.box([gx - 0.5, 0, z0], [gx + 0.5, 0.8, z1], 'brass_gear')
-    for sx in (-1, 1):                                                       # teeth off the corner steps
-        for sz in (-1, 1):
-            x0, x1 = sorted((gx + sx * k, gx + sx * (k + 0.8)))
-            z0, z1 = sorted((gz + sz * (k - 0.8), gz + sz * k))
-            m.box([x0, 0, z0], [x1, 0.8, z1], 'brass_gear')
-    octo(m, gx, gz, 1.0, 0.8, 1.6, 'tin_dark')                               # its arbor
-    octo(m, 12.6, 12.4, 1.8, 0, 0.6, 'brass_gear')                           # a small gear beside it
-    spiral(m, 13.2, 3.0, 2.4, 0.5, 0.6, 'steel')                             # a mainspring, uncoiled flat
-    return done(m, 'brass_gear', object_display(1.0, 2.5, (40, -30, 0)))
+    gx, gy, r, z0, z1 = 8, 5.4, 4.0, 4.0, 5.6                                # a big gear standing on its teeth
+    kr = 0.78
+    octo_z(m, gx, gy, r, z0, z1, 'brass_gear', faces_mat='gear_face', kr=kr)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):                        # teeth: four on the flats
+        cx, cy = gx + dx * (r + 0.75), gy + dy * (r + 0.75)
+        hx, hy = (0.75, 0.55) if dx else (0.55, 0.75)
+        m.box([cx - hx, cy - hy, z0 + 0.2], [cx + hx, cy + hy, z1 - 0.2], 'brass_gear')
+    d = r * kr * math.sqrt(2) + 0.5
+    for sx in (-1, 1):                                                       # and four off the corners, turned 45
+        for sy in (-1, 1):
+            cx, cy = gx + sx * d / math.sqrt(2), gy + sy * d / math.sqrt(2)
+            m.box([cx - 0.55, cy - 0.55, z0 + 0.2], [cx + 0.55, cy + 0.55, z1 - 0.2], 'brass_gear', rot=('z', 45, [cx, cy, (z0 + z1) / 2]))
+    octo_z(m, gx, gy, 1.0, z0 - 0.6, z0, 'tin_dark')                         # its arbor, each side
+    octo_z(m, gx, gy, 1.0, z1, z1 + 0.6, 'tin_dark')
+    octo(m, 12.0, 11.6, 1.8, 0, 0.6, 'brass_gear')                           # a small gear lying in front
+    spiral(m, 5.0, 11.4, 2.4, 0.5, 0.6, 'steel')                             # and a mainspring, uncoiled flat
+    return done(m, 'brass_gear', object_display(0.95, 1.5, (25, -30, 0)))
 
 
 def spiral(m, cx, cz, r, t, h, mat, step=0.9):
@@ -878,8 +897,8 @@ def spiral(m, cx, cz, r, t, h, mat, step=0.9):
 
 def duct_tape():
     m = model()
-    octo(m, 8, 9, 5.0, 0, 3.4, 'tape', up='tape_top', down='tape_top')
-    m.box([8, 0, 3.7], [14.4, 3.4, 4.0], 'tape')                             # a length peeled off the roll, its full width
+    octo(m, 7.2, 8, 5.0, 0, 3.4, 'tape', up='tape_top', down='tape_top')
+    m.box([7.2, 0, 2.7], [12.2, 3.4, 3.0], 'tape')                           # a length peeled off the roll, its full width
     return done(m, 'tape', object_display(1.0, 2.5, (35, -30, 0)))
 
 
@@ -907,10 +926,10 @@ def lamp_oil():
 def box_of_nails():
     m = model()
     m.box([4, 0, 5], [12, 5, 11], 'cardboard', face_mat={'up': 'nails_heap'})   # the box, heaped with nails
-    m.box([4.4, 4.6, 11.6], [11.6, 5.0, 15.2], 'cardboard', rot=('x', 45, [8, 5, 11]))    # four flaps folded open
-    m.box([4.4, 4.6, 0.8], [11.6, 5.0, 4.4], 'cardboard', rot=('x', -45, [8, 5, 5]))
-    m.box([12.6, 4.6, 5.4], [16.0, 5.0, 10.6], 'cardboard', rot=('z', -45, [12, 5, 8]))
-    m.box([0.0, 4.6, 5.4], [3.4, 5.0, 10.6], 'cardboard', rot=('z', 45, [4, 5, 8]))
+    m.box([4.4, 5.0, 11.0], [11.6, 5.4, 14.6], 'cardboard', rot=('x', -45, [8, 5, 11]))    # four flaps, hinged on
+    m.box([4.4, 5.0, 1.4], [11.6, 5.4, 5.0], 'cardboard', rot=('x', 45, [8, 5, 5]))        # the top edges, folded up
+    m.box([12.0, 5.0, 5.4], [15.4, 5.4, 10.6], 'cardboard', rot=('z', 45, [12, 5, 8]))      # and out
+    m.box([0.6, 5.0, 5.4], [4.0, 5.4, 10.6], 'cardboard', rot=('z', -45, [4, 5, 8]))
     for x, z, rot in ((12.4, 12.4, 22.5), (1.6, 12.8, -22.5)):              # nails spilled beside it
         o = [x + 1.6, 0.2, z + 0.2]
         m.box([x, 0.1, z], [x + 3.2, 0.4, z + 0.4], 'nail', rot=('y', rot, o))

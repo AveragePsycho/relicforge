@@ -4,7 +4,7 @@
  "textures": {
   "rust_tin": "relicforge:block/city_goods/rust_tin",
   "scrap": "relicforge:block/city_goods/scrap",
-  "tin_dark": "relicforge:block/city_goods/tin_dark",
+  "scrap_dark": "relicforge:block/city_goods/scrap_dark",
   "particle": "relicforge:block/city_goods/scrap"
  },
  "elements": [
@@ -12,17 +12,17 @@
    "from": [
     2,
     0,
-    4
+    3
    ],
    "to": [
-    9,
+    12,
     1,
-    13
+    11
    ],
    "faces": {
     "north": {
      "uv": [
-      7,
+      4,
       15,
       14,
       16
@@ -33,25 +33,25 @@
      "uv": [
       2,
       15,
-      9,
+      12,
       16
      ],
      "texture": "#scrap"
     },
     "east": {
      "uv": [
-      3,
+      5,
       15,
-      12,
+      13,
       16
      ],
      "texture": "#scrap"
     },
     "west": {
      "uv": [
-      4,
+      3,
       15,
-      13,
+      11,
       16
      ],
      "texture": "#scrap"
@@ -68,9 +68,9 @@
     "down": {
      "uv": [
       2,
-      3,
-      9,
-      12
+      5,
+      12,
+      13
      ],
      "texture": "#scrap"
     }
@@ -78,51 +78,51 @@
   },
   {
    "from": [
-    9.2,
-    0.6,
-    4
+    6,
+    1,
+    6
    ],
    "to": [
-    14.6,
-    1.6,
+    14,
+    2,
     13
    ],
    "faces": {
     "north": {
      "uv": [
-      1.4,
-      14.4,
-      6.8,
-      15.4
+      2,
+      14,
+      10,
+      15
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     },
     "south": {
      "uv": [
-      9.2,
-      14.4,
-      14.6,
-      15.4
+      6,
+      14,
+      14,
+      15
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     },
     "east": {
      "uv": [
       3,
-      14.4,
-      12,
-      15.4
+      14,
+      10,
+      15
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     },
     "west": {
      "uv": [
-      4,
-      14.4,
+      6,
+      14,
       13,
-      15.4
+      15
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     },
     "up": {
      "uv": [
@@ -131,295 +131,159 @@
       16,
       16
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     },
     "down": {
      "uv": [
-      9.2,
+      6,
       3,
-      14.6,
-      12
+      14,
+      10
      ],
-     "texture": "#scrap"
+     "texture": "#scrap_dark"
     }
    },
    "rotation": {
     "angle": 22.5,
-    "axis": "z",
+    "axis": "y",
     "origin": [
-     9.2,
-     1.1,
-     8.5
+     10,
+     1.5,
+     9.5
     ]
    }
   },
   {
    "from": [
-    3.4,
+    2.6,
     1,
-    5.2
+    3.6
    ],
    "to": [
-    4.2,
-    1.4,
-    6.0
+    6.4,
+    1.6,
+    5.0
    ],
    "faces": {
     "north": {
      "uv": [
-      11.8,
-      14.6,
-      12.6,
+      9.6,
+      14.4,
+      13.4,
       15.0
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     },
     "south": {
      "uv": [
-      3.4,
-      14.6,
-      4.2,
+      2.6,
+      14.4,
+      6.4,
       15.0
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     },
     "east": {
      "uv": [
-      10.0,
-      14.6,
-      10.8,
+      11.0,
+      14.4,
+      12.4,
       15.0
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     },
     "west": {
      "uv": [
-      5.2,
-      14.6,
-      6.0,
+      3.6,
+      14.4,
+      5.0,
       15.0
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     },
     "up": {
      "uv": [
-      3.4,
-      5.2,
-      4.2,
-      6.0
+      2.6,
+      3.6,
+      6.4,
+      5.0
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     },
     "down": {
      "uv": [
-      3.4,
-      10.0,
-      4.2,
-      10.8
+      2.6,
+      11.0,
+      6.4,
+      12.4
      ],
-     "texture": "#tin_dark"
+     "texture": "#rust_tin"
     }
    }
   },
   {
    "from": [
-    3.4,
-    1,
-    11.2
+    2.6,
+    1.6,
+    3.6
    ],
    "to": [
-    4.2,
-    1.4,
-    12.0
+    3.2,
+    4.4,
+    5.0
    ],
    "faces": {
     "north": {
      "uv": [
-      11.8,
-      14.6,
-      12.6,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "south": {
-     "uv": [
-      3.4,
-      14.6,
-      4.2,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "east": {
-     "uv": [
-      4.0,
-      14.6,
-      4.8,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "west": {
-     "uv": [
-      11.2,
-      14.6,
-      12.0,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "up": {
-     "uv": [
-      3.4,
-      11.2,
-      4.2,
-      12.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "down": {
-     "uv": [
-      3.4,
-      4.0,
-      4.2,
-      4.8
-     ],
-     "texture": "#tin_dark"
-    }
-   }
-  },
-  {
-   "from": [
-    6.8,
-    1,
-    5.2
-   ],
-   "to": [
-    7.6,
-    1.4,
-    6.0
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      8.4,
-      14.6,
-      9.2,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "south": {
-     "uv": [
-      6.8,
-      14.6,
-      7.6,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "east": {
-     "uv": [
-      10.0,
-      14.6,
-      10.8,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "west": {
-     "uv": [
-      5.2,
-      14.6,
-      6.0,
-      15.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "up": {
-     "uv": [
-      6.8,
-      5.2,
-      7.6,
-      6.0
-     ],
-     "texture": "#tin_dark"
-    },
-    "down": {
-     "uv": [
-      6.8,
-      10.0,
-      7.6,
-      10.8
-     ],
-     "texture": "#tin_dark"
-    }
-   }
-  },
-  {
-   "from": [
-    4,
-    1.0,
-    8.4
-   ],
-   "to": [
-    7.6,
-    1.8,
-    9.2
-   ],
-   "faces": {
-    "north": {
-     "uv": [
-      8.4,
-      14.2,
-      12.0,
-      15.0
+      12.8,
+      11.6,
+      13.4,
+      14.4
      ],
      "texture": "#rust_tin"
     },
     "south": {
      "uv": [
-      4,
-      14.2,
-      7.6,
-      15.0
+      2.6,
+      11.6,
+      3.2,
+      14.4
      ],
      "texture": "#rust_tin"
     },
     "east": {
      "uv": [
-      6.8,
-      14.2,
-      7.6,
-      15.0
+      11.0,
+      11.6,
+      12.4,
+      14.4
      ],
      "texture": "#rust_tin"
     },
     "west": {
      "uv": [
-      8.4,
-      14.2,
-      9.2,
-      15.0
+      3.6,
+      11.6,
+      5.0,
+      14.4
      ],
      "texture": "#rust_tin"
     },
     "up": {
      "uv": [
-      4,
-      8.4,
-      7.6,
-      9.2
+      2.6,
+      3.6,
+      3.2,
+      5.0
      ],
      "texture": "#rust_tin"
     },
     "down": {
      "uv": [
-      4,
-      6.8,
-      7.6,
-      7.6
+      2.6,
+      11.0,
+      3.2,
+      12.4
      ],
      "texture": "#rust_tin"
     }
