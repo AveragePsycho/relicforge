@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/nest_1_head",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

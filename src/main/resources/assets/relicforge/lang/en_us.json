@@ -17009,5 +17009,15 @@
   "item.relicforge.box_of_nails": "Box of Nails",
   "block.relicforge.barricade_boards": "Barricade Boards",
   "effect.relicforge.dulled": "Dulled",
-  "workshop.relicforge.kiln.three_to_ingot": "Three to an ingot"
+  "workshop.relicforge.kiln.three_to_ingot": "Three to an ingot",
+  "block.relicforge.bloom_film": "Bloom Film",
+  "block.relicforge.bloom_bracket": "Shelf Brackets",
+  "block.relicforge.bloom_caps": "Cap Cluster",
+  "block.relicforge.bloom_curtain": "Strand Curtain",
+  "block.relicforge.bloom_sac": "Spore Sac",
+  "block.relicforge.bloom_puffball": "Puffballs",
+  "block.relicforge.bloom_stalk": "Vent Stalk",
+  "block.relicforge.bloom_gills": "Gill Tiers",
+  "block.relicforge.bloom_nest": "Sleeper's Nest",
+  "pack.relicforge.bloom_simple": "Bloom growth: simple shapes"
 }

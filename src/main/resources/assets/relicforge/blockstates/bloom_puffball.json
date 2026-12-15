@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ashen=false": {
+      "model": "relicforge:block/bloom/puffball"
+    },
+    "ashen=true": {
+      "model": "relicforge:block/bloom/puffball_ashen"
+    }
+  }
+}

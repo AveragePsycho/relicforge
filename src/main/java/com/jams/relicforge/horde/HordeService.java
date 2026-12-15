@@ -93,6 +93,7 @@ public final class HordeService {
 
     /** A loud thing happened (a gunshot, a blast): crowds within {@code radius} come to it. */
     public static void noise(ServerLevel level, double x, double y, double z, double radius, float strength) {
+        com.jams.relicforge.bloom.dress.DistrictAlert.heard(level, x, y, z, radius, strength); // thread G: the district's alert, its calls
         Instance in = get(level);
         if (in != null) in.director.noise(x, y, z, radius, strength, 80);
     }

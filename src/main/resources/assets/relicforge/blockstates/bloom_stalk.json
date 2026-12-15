@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "ashen=false,half=lower": {
+      "model": "relicforge:block/bloom/stalk_lower"
+    },
+    "ashen=false,half=upper": {
+      "model": "relicforge:block/bloom/stalk_upper"
+    },
+    "ashen=true,half=lower": {
+      "model": "relicforge:block/bloom/stalk_lower_ashen"
+    },
+    "ashen=true,half=upper": {
+      "model": "relicforge:block/bloom/stalk_upper_ashen"
+    }
+  }
+}

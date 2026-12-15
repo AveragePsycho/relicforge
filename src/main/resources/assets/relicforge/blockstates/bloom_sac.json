@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "ashen=false,hanging=false": {
+      "model": "relicforge:block/bloom/sac_floor"
+    },
+    "ashen=false,hanging=true": {
+      "model": "relicforge:block/bloom/sac_hanging"
+    },
+    "ashen=true,hanging=false": {
+      "model": "relicforge:block/bloom/sac_floor_ashen"
+    },
+    "ashen=true,hanging=true": {
+      "model": "relicforge:block/bloom/sac_hanging_ashen"
+    }
+  }
+}

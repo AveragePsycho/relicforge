@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "ashen=false,facing=north,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1",
+      "y": 0
+    },
+    "ashen=false,facing=east,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1",
+      "y": 90
+    },
+    "ashen=false,facing=south,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1",
+      "y": 180
+    },
+    "ashen=false,facing=west,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1",
+      "y": 270
+    },
+    "ashen=false,facing=north,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2",
+      "y": 0
+    },
+    "ashen=false,facing=east,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2",
+      "y": 90
+    },
+    "ashen=false,facing=south,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2",
+      "y": 180
+    },
+    "ashen=false,facing=west,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2",
+      "y": 270
+    },
+    "ashen=false,facing=north,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3",
+      "y": 0
+    },
+    "ashen=false,facing=east,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3",
+      "y": 90
+    },
+    "ashen=false,facing=south,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3",
+      "y": 180
+    },
+    "ashen=false,facing=west,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3",
+      "y": 270
+    },
+    "ashen=true,facing=north,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1_ashen",
+      "y": 0
+    },
+    "ashen=true,facing=east,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west,tier=1": {
+      "model": "relicforge:block/bloom/bracket_1_ashen",
+      "y": 270
+    },
+    "ashen=true,facing=north,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2_ashen",
+      "y": 0
+    },
+    "ashen=true,facing=east,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west,tier=2": {
+      "model": "relicforge:block/bloom/bracket_2_ashen",
+      "y": 270
+    },
+    "ashen=true,facing=north,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3_ashen",
+      "y": 0
+    },
+    "ashen=true,facing=east,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west,tier=3": {
+      "model": "relicforge:block/bloom/bracket_3_ashen",
+      "y": 270
+    }
+  }
+}

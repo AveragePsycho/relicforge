@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "ashen=false,tier=1": {
+      "model": "relicforge:block/bloom/curtain_1"
+    },
+    "ashen=false,tier=2": {
+      "model": "relicforge:block/bloom/curtain_2"
+    },
+    "ashen=false,tier=3": {
+      "model": "relicforge:block/bloom/curtain_3"
+    },
+    "ashen=true,tier=1": {
+      "model": "relicforge:block/bloom/curtain_1_ashen"
+    },
+    "ashen=true,tier=2": {
+      "model": "relicforge:block/bloom/curtain_2_ashen"
+    },
+    "ashen=true,tier=3": {
+      "model": "relicforge:block/bloom/curtain_3_ashen"
+    }
+  }
+}

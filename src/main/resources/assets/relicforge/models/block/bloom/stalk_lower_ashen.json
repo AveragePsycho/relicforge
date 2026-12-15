@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/stalk_lower",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

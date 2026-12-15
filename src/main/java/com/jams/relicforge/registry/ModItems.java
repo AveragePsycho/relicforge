@@ -617,5 +617,6 @@ public final class ModItems {
     static {
         StationPartBlocks.items(); // rf765: the station part blocks' items
         DecorBlocks.items(); // plan 05: the decor palette and the Swatches
+        com.jams.relicforge.bloom.dress.BloomBlocks.items(); // outbreak thread G: the Bloom's growth
     }
 }

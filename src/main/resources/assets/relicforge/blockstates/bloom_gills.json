@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "ashen=false,facing=north": {
+      "model": "relicforge:block/bloom/gills",
+      "y": 0
+    },
+    "ashen=false,facing=east": {
+      "model": "relicforge:block/bloom/gills",
+      "y": 90
+    },
+    "ashen=false,facing=south": {
+      "model": "relicforge:block/bloom/gills",
+      "y": 180
+    },
+    "ashen=false,facing=west": {
+      "model": "relicforge:block/bloom/gills",
+      "y": 270
+    },
+    "ashen=true,facing=north": {
+      "model": "relicforge:block/bloom/gills_ashen",
+      "y": 0
+    },
+    "ashen=true,facing=east": {
+      "model": "relicforge:block/bloom/gills_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south": {
+      "model": "relicforge:block/bloom/gills_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west": {
+      "model": "relicforge:block/bloom/gills_ashen",
+      "y": 270
+    }
+  }
+}

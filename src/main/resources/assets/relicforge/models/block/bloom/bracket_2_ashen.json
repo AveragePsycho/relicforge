@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/bracket_2",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

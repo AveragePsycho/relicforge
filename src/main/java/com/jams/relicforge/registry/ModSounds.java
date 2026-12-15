@@ -32,6 +32,7 @@ public final class ModSounds {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
         com.jams.relicforge.entity.MobVoice.register(SOUNDS);
+        com.jams.relicforge.bloom.dress.BloomSounds.register(SOUNDS); // outbreak thread G
         // Polish P6: every element's own cast and impact (client.vfx.ElementLook, tools/gen_element_sounds.py), every
         // Backrooms level's own doors (backrooms.LevelDoors) and the Archivist's own cues (archivist.ArchivistSounds).
         for (String e : java.util.stream.Stream.of("element.", "door.", "archivist.", "blight.", "shape.", "behemoth.", "cornerstone.")

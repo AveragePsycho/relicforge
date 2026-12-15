@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "ashen=false,axis=z,part=foot,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_foot",
+      "y": 0
+    },
+    "ashen=false,axis=z,part=head,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_head",
+      "y": 0
+    },
+    "ashen=false,axis=x,part=foot,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_foot",
+      "y": 270
+    },
+    "ashen=false,axis=x,part=head,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_head",
+      "y": 270
+    },
+    "ashen=false,axis=z,part=foot,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_foot",
+      "y": 0
+    },
+    "ashen=false,axis=z,part=head,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_head",
+      "y": 0
+    },
+    "ashen=false,axis=x,part=foot,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_foot",
+      "y": 270
+    },
+    "ashen=false,axis=x,part=head,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_head",
+      "y": 270
+    },
+    "ashen=false,axis=z,part=foot,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_foot",
+      "y": 0
+    },
+    "ashen=false,axis=z,part=head,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_head",
+      "y": 0
+    },
+    "ashen=false,axis=x,part=foot,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_foot",
+      "y": 270
+    },
+    "ashen=false,axis=x,part=head,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_head",
+      "y": 270
+    },
+    "ashen=true,axis=z,part=foot,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_foot_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=z,part=head,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_head_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=x,part=foot,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_foot_ashen",
+      "y": 270
+    },
+    "ashen=true,axis=x,part=head,tier=1": {
+      "model": "relicforge:block/bloom/nest_1_head_ashen",
+      "y": 270
+    },
+    "ashen=true,axis=z,part=foot,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_foot_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=z,part=head,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_head_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=x,part=foot,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_foot_ashen",
+      "y": 270
+    },
+    "ashen=true,axis=x,part=head,tier=2": {
+      "model": "relicforge:block/bloom/nest_2_head_ashen",
+      "y": 270
+    },
+    "ashen=true,axis=z,part=foot,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_foot_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=z,part=head,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_head_ashen",
+      "y": 0
+    },
+    "ashen=true,axis=x,part=foot,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_foot_ashen",
+      "y": 270
+    },
+    "ashen=true,axis=x,part=head,tier=3": {
+      "model": "relicforge:block/bloom/nest_3_head_ashen",
+      "y": 270
+    }
+  }
+}
