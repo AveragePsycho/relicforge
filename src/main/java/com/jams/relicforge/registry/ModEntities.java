@@ -65,6 +65,13 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("bloomed").toString()));
 
+    /** The risen copy of a player who died with the Bloom in them in a city (outbreak thread A, RisenCopy). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.RisenCopy>> RISEN_COPY = ENTITIES.register("risen_copy",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.RisenCopy>of(com.jams.relicforge.entity.RisenCopy::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("risen_copy").toString()));
+
     /** A Facsimile that sits still as a few blocks copied from around it, and comes out when you get close (MimicFacsimile). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.MimicFacsimile>> MIMIC_FACSIMILE = ENTITIES.register("mimic_facsimile",
             () -> EntityType.Builder.<com.jams.relicforge.entity.MimicFacsimile>of(com.jams.relicforge.entity.MimicFacsimile::new, MobCategory.MONSTER)
@@ -273,6 +280,7 @@ public final class ModEntities {
             event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLOOMED.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(RISEN_COPY.get(), com.jams.relicforge.entity.RisenCopy.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(HEGEMON_BUD.get(), com.jams.relicforge.entity.HegemonBud.createAttributes().build());
             event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());

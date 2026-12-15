@@ -25,7 +25,7 @@ import java.util.Locale;
 
 /**
  * Op only, for looking at the Bloomed: {@code /relicforge bloomed <strain> <stage> [overgrown|ashen]} makes one in
- * front of you; {@code /relicforge bloomed lineup [overgrown|ashen]} stands every strain at every stage in rows before
+ * front of you; {@code /relicforge bloomed risen} raises a held-still risen copy of you; {@code /relicforge bloomed lineup [overgrown|ashen]} stands every strain at every stage in rows before
  * you, held still (no AI) so they can be walked round.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
@@ -38,6 +38,7 @@ public final class BloomCommand {
                 .suggests((c, b) -> SharedSuggestionProvider.suggest(BloomKind.BIOMES, b));
         event.getDispatcher().register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("bloomed")
+                        .then(Commands.literal("risen").executes(BloomCommand::risen))
                         .then(Commands.literal("lineup")
                                 .executes(c -> lineup(c, 0))
                                 .then(biome.executes(c -> lineup(c, biomeOf(c)))))
@@ -49,6 +50,19 @@ public final class BloomCommand {
                                         .then(Commands.argument("biome", StringArgumentType.word())
                                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(BloomKind.BIOMES, b))
                                                 .executes(c -> one(c, biomeOf(c))))))));
+    }
+
+    /** A risen copy of yourself where you stand, grown as this spot grows them. */
+    private static int risen(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        var copy = com.jams.relicforge.bloom.RisenCopies.rise(p, p.blockPosition().relative(p.getDirection(), 3));
+        if (copy == null) {
+            c.getSource().sendFailure(Component.literal("No room for a risen copy here."));
+            return 0;
+        }
+        copy.setNoAi(true);
+        c.getSource().sendSuccess(() -> Component.literal("Raised a risen copy of you (" + copy.kind().key() + ", held still)."), false);
+        return 1;
     }
 
     private static int biomeOf(CommandContext<CommandSourceStack> c) {
