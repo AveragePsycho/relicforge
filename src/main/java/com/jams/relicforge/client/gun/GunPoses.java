@@ -451,17 +451,23 @@ public final class GunPoses {
     }
 
     /**
-     * One arm holding a part at its touch point (Jams 2026-12-13, centred 2026-12-15): {@code t} holds the point (model
-     * pixels) the hand's middle closes round. {@code back} moves it back along the gun (a pump's forend carrying the hand).
+     * One arm holding a part at its touch point (Jams 2026-12-13/15): {@code t} holds the point (model pixels) the tip
+     * of the fist meets. {@code back} moves it back along the gun (a pump's forend carrying the hand).
      */
     private static void armAt(PoseStack ps, MultiBufferSource buffers, int light, AbstractClientPlayer player, HumanoidArm side,
                               GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
         arm(ps, buffers, light, player, side, touchHand(g, m, t, back, shoulder, roll), shoulder, roll);
     }
 
-    /** Where the hand's middle goes: on touch point {@code t} (Jams 2026-12-15: the fist closes round the part there). */
+    /**
+     * Where the hand goes so the tip of the fist (the arm's far end, Jams's marked point 2026-12-15) sits on touch point
+     * {@code t}: back from it along the arm's own line by the tip's distance from the hand point {@link #arm} uses.
+     */
     private static Vector3f touchHand(GunModels.GunModel g, Matrix4f m, double[] t, float back, Vector3f shoulder, float roll) {
-        return g.firstPerson(m, new double[]{t[0] - back, t[1], t[2]});
+        Vector3f touch = g.firstPerson(m, new double[]{t[0] - back, t[1], t[2]});
+        Vector3f d = new Vector3f(touch).sub(shoulder);
+        if (d.lengthSquared() < 1e-6f) return touch;
+        return touch.sub(d.normalize().mul(1 / 16f));
     }
 
     private static float boltReach;
