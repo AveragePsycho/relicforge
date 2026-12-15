@@ -52,6 +52,10 @@ public final class ModSounds {
         }
     }
 
+    /** Bloom infection (2026-12-15): a player's cough at Taking and Rooting, heard by others and by the Bloomed. */
+    public static final RegistryObject<SoundEvent> BLOOM_COUGH = SOUNDS.register("bloom.cough",
+            () -> SoundEvent.createVariableRangeEvent(RelicForge.id("bloom.cough")));
+
     /** Polish 14: the sting when a player comes back out of one of our dimensions (tools/gen_dimension_music.py). */
     public static final RegistryObject<SoundEvent> TRAVEL_HOME = SOUNDS.register("travel.home",
             () -> SoundEvent.createVariableRangeEvent(RelicForge.id("travel.home")));

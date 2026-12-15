@@ -1,32 +1,29 @@
 package com.jams.relicforge.command;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.infected.BloomKind;
-import com.jams.relicforge.core.infected.BloomStrain;
-import com.jams.relicforge.entity.BloomedFacsimile;
-import com.jams.relicforge.registry.ModEntities;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.jams.relicforge.bloom.BloomPlayers;
+import com.jams.relicforge.bloom.BloomTurning;
+import com.jams.relicforge.core.infected.BloomInfection;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.Arrays;
-import java.util.Locale;
-
 /**
- * Op only, for looking at the Bloomed: {@code /relicforge bloomed <strain> <stage> [overgrown|ashen]} makes one in
- * front of you; {@code /relicforge bloomed lineup [overgrown|ashen]} stands every strain at every stage in rows before
- * you, held still (no AI) so they can be walked round.
+ * {@code /relicforge bloom ...} (Bloom infection), for admins and testing. Players never see the value; this does.
+ * <pre>
+ *   bloom              your Bloom value, level and any antifungal still working
+ *   bloom set &lt;value&gt;  set it (0 to 100: Exposed above 0, Taking from 35, Rooting from 70)
+ *   bloom turn         the nearest creature within 8 blocks starts turning, city or not
+ * </pre>
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class BloomCommand {
@@ -34,68 +31,39 @@ public final class BloomCommand {
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        var biome = Commands.argument("biome", StringArgumentType.word())
-                .suggests((c, b) -> SharedSuggestionProvider.suggest(BloomKind.BIOMES, b));
         event.getDispatcher().register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("bloomed")
-                        .then(Commands.literal("lineup")
-                                .executes(c -> lineup(c, 0))
-                                .then(biome.executes(c -> lineup(c, biomeOf(c)))))
-                        .then(Commands.argument("strain", StringArgumentType.word())
-                                .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                        Arrays.stream(BloomStrain.values()).map(s -> s.name().toLowerCase(Locale.ROOT)), b))
-                                .then(Commands.argument("stage", IntegerArgumentType.integer(1, 3))
-                                        .executes(c -> one(c, 0))
-                                        .then(Commands.argument("biome", StringArgumentType.word())
-                                                .suggests((c, b) -> SharedSuggestionProvider.suggest(BloomKind.BIOMES, b))
-                                                .executes(c -> one(c, biomeOf(c))))))));
+                .then(Commands.literal("bloom").executes(BloomCommand::status)
+                        .then(Commands.literal("set").then(Commands.argument("value", FloatArgumentType.floatArg(0, BloomInfection.MAX)).executes(BloomCommand::set)))
+                        .then(Commands.literal("turn").executes(BloomCommand::turn))));
     }
 
-    private static int biomeOf(CommandContext<CommandSourceStack> c) {
-        return Arrays.asList(BloomKind.BIOMES).indexOf(StringArgumentType.getString(c, "biome")) == 1 ? 1 : 0;
+    private static int status(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        BloomInfection b = BloomPlayers.of(p);
+        long left = b.antifungalUntil - p.level().getGameTime();
+        String line = String.format("The Bloom: %.1f (%s)%s", b.value, b.level().name().toLowerCase(java.util.Locale.ROOT),
+                left > 0 ? ", antifungal " + left / 20 + " s" : "");
+        c.getSource().sendSuccess(() -> Component.literal(line), false);
+        return 1;
     }
 
-    private static int one(CommandContext<CommandSourceStack> c, int biome) throws CommandSyntaxException {
-        BloomStrain strain;
-        try {
-            strain = BloomStrain.valueOf(StringArgumentType.getString(c, "strain").toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            c.getSource().sendFailure(Component.literal("No such strain."));
+    private static int set(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        BloomPlayers.set(p, FloatArgumentType.getFloat(c, "value"));
+        return status(c);
+    }
+
+    private static int turn(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        ServerLevel level = p.serverLevel();
+        Mob m = level.getNearestEntity(level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(8), BloomTurning::takeable),
+                net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), p, p.getX(), p.getY(), p.getZ());
+        if (m == null) {
+            c.getSource().sendFailure(Component.literal("No creature the Bloom can take within 8 blocks"));
             return 0;
         }
-        ServerPlayer p = c.getSource().getPlayerOrException();
-        Vec3 at = p.position().add(p.getLookAngle().multiply(3, 0, 3));
-        BloomKind kind = new BloomKind(strain, IntegerArgumentType.getInteger(c, "stage"), biome);
-        return make(p.serverLevel(), kind, at, p.getYRot() + 180, false) ? 1 : 0;
-    }
-
-    private static int lineup(CommandContext<CommandSourceStack> c, int biome) throws CommandSyntaxException {
-        ServerPlayer p = c.getSource().getPlayerOrException();
-        Vec3 fwd = Vec3.directionFromRotation(0, p.getYRot());
-        Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
-        int n = 0;
-        BloomStrain[] all = BloomStrain.values();
-        for (int s = 0; s < all.length; s++)
-            for (int st = 1; st <= 3; st++) {
-                Vec3 at = p.position().add(fwd.scale(4 + (st - 1) * 3)).add(side.scale((s - (all.length - 1) / 2.0) * 2.5));
-                if (make(p.serverLevel(), new BloomKind(all[s], st, biome), at, p.getYRot() + 180, true)) n++;
-            }
-        int made = n;
-        c.getSource().sendSuccess(() -> Component.literal("Stood " + made + " Bloomed in rows (Turned nearest)."), false);
-        return n;
-    }
-
-    private static boolean make(ServerLevel level, BloomKind kind, Vec3 at, float yaw, boolean still) {
-        BloomedFacsimile b = ModEntities.BLOOMED.get().create(level);
-        if (b == null) return false;
-        b.moveTo(at.x, at.y, at.z, yaw, 0);
-        b.setYHeadRot(yaw);
-        b.setYBodyRot(yaw);
-        b.bloom(kind.stamp(level.getRandom().nextLong()));
-        if (still) {
-            b.setNoAi(true);
-            b.setPersistenceRequired();
-        }
-        return level.addFreshEntity(b);
+        BloomTurning.force(level, m);
+        c.getSource().sendSuccess(() -> Component.literal("Turning " + m.getName().getString()), false);
+        return 1;
     }
 }

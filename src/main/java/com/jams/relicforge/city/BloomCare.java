@@ -4,9 +4,8 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * What city medicine does to the Bloom in a player (thread D, 2026-12-15; hub rules: levels Exposed, Taking, Rooting,
- * hidden, shown by tells only). The goods call this; whoever owns the player's infection installs the {@link Handler}
- * that keeps the real value. Until one is installed every call does nothing, so the goods work before the infection
- * does.
+ * hidden, shown by tells only). The goods call this; {@code bloom.BloomPlayers} installs the {@link Handler} that keeps
+ * the real value (until one is installed every call does nothing).
  */
 public final class BloomCare {
     private BloomCare() {}
@@ -21,13 +20,13 @@ public final class BloomCare {
             return false;
         }
 
-        /** Antifungal: holds the Bloom where it is (Exposed or Taking) for {@code ticks}; it neither climbs nor falls. */
+        /** Antifungal: for {@code ticks} the Bloom falls steadily, in a city too, and new Bloom takes half (core rules). */
         default void hold(ServerPlayer p, int ticks) {}
 
         /** Serum: clears the Bloom at any level, Rooting too. */
         default void cure(ServerPlayer p) {}
 
-        /** Water: the Bloom cough stays quiet for {@code ticks} (coughs make noise). */
+        /** Water, charcoal tablets: the Bloom cough stays quiet for {@code ticks} (coughs make noise). */
         default void quietCough(ServerPlayer p, int ticks) {}
     }
 

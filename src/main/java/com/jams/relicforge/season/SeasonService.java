@@ -118,6 +118,7 @@ public final class SeasonService {
         com.jams.relicforge.secret.WorldSecrets.seasonReroll(server); // secrets S24 A: the next secret
         com.jams.relicforge.secret.Containment.seasonReset(server);   // every cell sealed again, glass mended
         com.jams.relicforge.city.CityOutbreak.seasonReset(server);   // the new season's cities carry their outbreak again
+        com.jams.relicforge.bloom.BloomPlayers.seasonReset(server);   // every player's Bloom cleared
         com.jams.relicforge.secret.OffPlan.seasonReset(server);   // back to B1
         com.jams.relicforge.secret.Clues.seasonReset(server);
         com.jams.relicforge.secret.Echoes.seasonTurn(server);   // S26 A: this season's Echoes go faint   // the new secret's clues go somewhere new

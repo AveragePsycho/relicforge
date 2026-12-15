@@ -1,4 +1,11 @@
 {
+  "bloom.cough": {
+    "subtitle": "subtitles.relicforge.bloom.cough",
+    "sounds": [
+      {"name": "minecraft:entity.player.hurt_drown", "type": "event", "pitch": 0.8, "volume": 0.7},
+      {"name": "minecraft:entity.panda.sneeze", "type": "event", "pitch": 0.55, "volume": 0.6}
+    ]
+  },
   "backrooms.abyss_hum": {
     "sounds": [{"name": "relicforge:backrooms/abyss_hum", "volume": 0.55}]
   },
