@@ -79,6 +79,7 @@ public final class Containment extends SavedData {
     /**
      * Lets cell {@code cell}'s specimen out: false if another is out already (one outbreak at a time), or the cell holds
      * nothing that can get out yet. The Hive culture is the only one built: the Reservoir sample is a hook for the Abyss.
+     * Also false while the city outbreak holds the floor ({@code city.CityOutbreak}): it never fails by itself then either.
      */
     public static boolean release(MinecraftServer server, int cell) {
         return release(server, cell, "");
@@ -86,6 +87,8 @@ public final class Containment extends SavedData {
 
     /** As {@link #release(MinecraftServer, int)}, naming who turned the valve (empty: it gave by itself). */
     public static boolean release(MinecraftServer server, int cell, String by) {
+        // Zombie outbreak brief C: the season's cities carry their own outbreak; while it is active nothing else gets out.
+        if (com.jams.relicforge.city.CityOutbreak.holdsFloor(server)) return false;
         Containment d = of(server);
         if (d.out >= 0 || cell < 0 || cell >= ResearchPlan.PLAN.cells.size()) return false;
         if (ResearchPlan.PLAN.cells.get(cell).specimen() != ResearchPlan.Specimen.HIVE) return false;
@@ -151,7 +154,7 @@ public final class Containment extends SavedData {
 
     /** How far the Hive cell has failed (0..1): only with the valve's rule set and nothing out. */
     public static float failing(MinecraftServer server) {
-        if (WorldSecrets.off(server) || of(server).out >= 0) return 0;
+        if (WorldSecrets.off(server) || of(server).out >= 0 || com.jams.relicforge.city.CityOutbreak.holdsFloor(server)) return 0;
         return com.jams.relicforge.core.secret.Breach.failing(WorldSecrets.clock(server).hours(),
                 server.getGameRules().getInt(WorldSecrets.VALVE_HOURS));
     }

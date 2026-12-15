@@ -5,6 +5,7 @@
     "relicforge:smelting_touch",
     "relicforge:artifact_drops",
     "relicforge:chest_loot",
-    "relicforge:utility_department_heads"
+    "relicforge:utility_department_heads",
+    "relicforge:city_loot"
   ]
 }
