@@ -57,6 +57,8 @@ public final class GoreCorpses {
         final float rest;
         final boolean sit;
         final float turn;
+        /** Draped (bipeds): legs, body and head angles from upright; null to lie stiff. */
+        float[] drape;
         int pooled;
         /** A body kept after the server let it go still falls if there's nothing under it. */
         double vy;
@@ -123,6 +125,7 @@ public final class GoreCorpses {
         float[] turns = biped ? BIPED_WAYS : BEAST_WAYS;
         double half = e.getBbWidth() * 0.4;
         float bx0 = wx, bz0 = wz;
+        double[][] read = new double[turns.length][];
         CorpseRest.Pick pick = CorpseRest.choose(i -> {
             float a = turns[i] * Mth.DEG_TO_RAD, ca = Mth.cos(a), sa = Mth.sin(a);
             double ux = bx0 * ca - bz0 * sa, uz = bx0 * sa + bz0 * ca;
@@ -134,6 +137,7 @@ public final class GoreCorpses {
                 }
                 ground[k] = g;
             }
+            read[i] = ground;
             return ground;
         }, turns.length, step, h, e.getBbWidth() * 0.35, biped);
         CorpseRest.Rest rest = pick.rest();
@@ -151,7 +155,15 @@ public final class GoreCorpses {
             float bx = s, bz = c;
             turn = (float) (Math.atan2(wx, wz) - Math.atan2(bx, bz));
         }
-        return new Corpse(e.level().getGameTime(), wx, wz, push[0], push[2], (float) rest.angle(), rest.sit(), turn);
+        Corpse corpse = new Corpse(e.level().getGameTime(), wx, wz, push[0], push[2], (float) rest.angle(), rest.sit(), turn);
+        // A humanoid lying down drapes over what's under it (2026-12-15): legs, body and head each meet the ground.
+        if (biped && !rest.sit() && read[pick.way()] != null && e instanceof Mob
+                && net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?> lr
+                && lr.getModel() instanceof HumanoidModel<?>) {
+            double[] d = CorpseRest.drape(read[pick.way()], step, h, e.getBbWidth() * 0.35);
+            corpse.drape = new float[]{(float) d[0], (float) d[1], (float) d[2]};
+        }
+        return corpse;
     }
 
     /** Ways a body may go down instead of the way it was pushed, nearest first (degrees off the push). */
@@ -229,8 +241,22 @@ public final class GoreCorpses {
         } else {
             angle = rest - 0.12f * (rest / Mth.HALF_PI) * Math.max(0, Mth.sin((t - fall) / 7 * Mth.PI)) * Mth.clamp(1 - (t - fall) / 7, 0, 1);
         }
+        if (c.drape != null && rest > 1e-3) {
+            // Draped: the figure turns about its hips to the body's angle, the hips where the legs put them.
+            float f = angle / rest, legs = c.drape[0] * f, body = c.drape[1] * f, hips = (float) CorpseRest.HIPS * height;
+            pose.translate(c.dx * hips * Mth.sin(legs), hips * Mth.cos(legs) + width * 0.35f * Mth.sin(body) - sink, c.dz * hips * Mth.sin(legs));
+            pose.mulPose(new Quaternionf().rotateAxis(body, c.dz, 0, -c.dx));
+            pose.translate(0, -hips, 0);
+            return;
+        }
         pose.translate(0, width * 0.35f * Mth.sin(angle) - sink, 0);
         pose.mulPose(new Quaternionf().rotateAxis(angle, c.dz, 0, -c.dx));
+    }
+
+    /** How far legs and head bend off the body's line (radians, toward the fall), 0 when stiff; {@code k} the fall's progress. */
+    private static float bend(Corpse c, int piece, float k) {
+        if (c == null || c.drape == null) return 0;
+        return (c.drape[piece] - c.drape[1]) * k;
     }
 
     /**
@@ -274,6 +300,18 @@ public final class GoreCorpses {
         m.leftLeg.zRot = Mth.lerp(k, m.leftLeg.zRot, -0.1f);
         m.head.yRot = Mth.lerp(k, m.head.yRot, ((seed >> 2) & 1) == 0 ? 0.6f : -0.6f);
         m.head.xRot = Mth.lerp(k, m.head.xRot, 0.2f) + back * fling * 0.4f;
+        if (c != null && c.drape != null) {
+            // Draped: legs and head turn off the body's line toward the ground under them (toward the fall: a rigid
+            // turn toward model-space (mx, mz) is xRot -mz, zRot +mx, for a leg's pivot at the hip as a head's at the neck).
+            float fl = Mth.sqrt(c.mx * c.mx + c.mz * c.mz), fx = fl < 1e-3 ? 0 : c.mx / fl, fz = fl < 1e-3 ? 1 : c.mz / fl;
+            float legs = bend(c, 0, k), head = bend(c, 2, k);
+            m.rightLeg.xRot -= legs * fz;
+            m.leftLeg.xRot -= legs * fz;
+            m.rightLeg.zRot += legs * fx;
+            m.leftLeg.zRot += legs * fx;
+            m.head.xRot -= head * fz;
+            m.head.zRot += head * fx;
+        }
         m.hat.copyFrom(m.head);
         m.attackTime = 0;
     }
