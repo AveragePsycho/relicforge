@@ -333,7 +333,7 @@ def radial(hole, core, rings, core_c, ring_c):
     """A coil or roll seen end on, painted in block space round (7.5, 7.5) so every box of a round body agrees."""
     def fn(x, y, r):
         d = math.hypot(x - 7.5, y - 7.5)
-        if d < hole:
+        if max(abs(x - 7.5), abs(y - 7.5)) < hole:                       # a square hole: round ones step into crosses
             return (30, 28, 30)
         if d < core:
             return shade(core_c, 1 + r.uniform(-0.04, 0.04))
@@ -359,6 +359,116 @@ def steam(x, y, r):
     return (*shade((180, 82, 40), 1 + r.uniform(-0.06, 0.06)), 255) if (x + y) % 3 else (150, 60, 30, 255)
 
 
+
+# --- wrap-around labels (rev 2): painted in block space, so a label reads the same on every face of a round body ----
+
+def wrap_label(bg, band, pic, y0, y1, glass=None):
+    """A tin's or bottle's side texture for a body from y0 to y1 on Minecraft's default uv (v = 16 - y, u centred on
+    8): a band a pixel deep at the top and bottom, the colour between, and pic(du, dv) drawn round the face's centre
+    (du, dv from the centre in pixels, None where nothing is drawn). Every arm of the body shows the same picture."""
+    v0, v1 = 16 - y1, 16 - y0
+    vc = (v0 + v1) / 2
+
+    def fn(x, y, r):
+        if glass is not None and not (v0 - 0.5 <= y <= v1):
+            return shade(glass, 1 + r.uniform(-0.03, 0.03))
+        c = shade(bg, 1 + r.uniform(-0.03, 0.03))
+        if y < v0 + 1.2 or y > v1 - 1.6:
+            c = shade(band, 1 + r.uniform(-0.03, 0.03))
+        p = pic(x - 7.5, y - int(vc) + 0.5)
+        return p if p else c
+    return fn
+
+
+def pic_beans(du, dv):
+    if (dv == 1.5 and abs(du) <= 2) or (dv == 2.5 and abs(du) <= 1):
+        return (232, 226, 210) if dv == 1.5 else (196, 190, 176)        # a bowl under them
+    beans = {(-1.5, 0.5), (-0.5, 0.5), (0.5, 0.5), (1.5, 0.5), (-1.5, -0.5), (0.5, -0.5), (-0.5, -0.5), (0.5, -1.5),
+             (-0.5, -1.5)}
+    if (du, dv) in beans:
+        return (96, 46, 22) if (du + dv) % 2 else (132, 66, 30)
+    return None
+
+
+def pic_peach(du, dv):
+    d = math.hypot(du, dv + 0.5)
+    if d < 2.4:
+        return (248, 178, 86) if du < 0 else (232, 120, 70)
+    if (du, dv) in ((0.5, -2.5), (1.5, -3.5)):
+        return (78, 140, 60)
+    return None
+
+
+def pic_fish(du, dv):
+    # A fish's side, head left, seen on the lid (the lid's up face: du across, dv down).
+    if abs(dv) <= 1.5 and -4.5 <= du <= 2.5:
+        if (du, dv) == (-3.5, -0.5):
+            return (30, 30, 34)
+        return (176, 192, 202) if dv < 0 else (224, 230, 234)
+    if 2.5 < du <= 4.5 and abs(dv) <= du - 2.5:
+        return (150, 166, 178)
+    return None
+
+
+def pic_rules(du, dv):
+    if abs(dv) <= 2.5 and abs(du) <= 4:
+        if dv in (-1.5, 0.5) and abs(du) <= 3:
+            return (70, 120, 160)                                      # two blue rules, no words
+        return (240, 238, 228)
+    return None
+
+
+def lid_label(bg, pic):
+    def fn(x, y, r):
+        c = shade(bg, 1 + r.uniform(-0.03, 0.03))
+        if x in (0, 15) or y in (0, 15):
+            c = shade(c, 0.8)
+        p = pic(x - 7.5, y - 7.5)
+        return p if p else c
+    return fn
+
+
+def dressing_top(x, y, r):
+    c = olive(x, y, r)
+    if 5 <= x <= 10 and 6 <= y <= 9:
+        c = (236, 232, 216)
+        if y in (7, 8) and 6 <= x <= 9 and x != 8:
+            c = (70, 74, 50)
+    return c
+
+
+def bubble(x, y, r):
+    # A blister bubble seen from above: the pill's outline through the clear dome.
+    c = shade((214, 218, 226), 1 + r.uniform(-0.03, 0.03))
+    if 5 <= x <= 10 and 4 <= y <= 11:
+        c = (246, 244, 238)
+    if (x, y) in ((4, 3), (5, 3), (4, 4)):
+        c = (255, 255, 255)
+    return c
+
+
+def nails_heap(x, y, r):
+    c = shade((128, 130, 136), 1 + r.uniform(-0.1, 0.1))
+    if (x * 3 + y * 5) % 7 == 0:
+        c = (196, 200, 208)                                            # nail heads catching the light
+    return c
+
+
+def wood_flange(x, y, r):
+    d = math.hypot(x - 7.5, y - 7.5)
+    if max(abs(x - 7.5), abs(y - 7.5)) < 1.2:
+        return (34, 28, 22)
+    c = shade((176, 136, 86), 1 + r.uniform(-0.04, 0.04))
+    return shade(c, 0.86) if int(d) == 4 else c
+
+
+def rubber_hose(x, y, r):
+    c = shade((46, 46, 50), 1 + r.uniform(-0.04, 0.04))
+    if y % 6 == 2:
+        c = shade(c, 1.35)                                             # the moulding line's sheen
+    return c
+
+
 PALETTE = {
     # food
     'tin': tin((172, 176, 180)), 'tin_dark': soft((112, 116, 120), 61, 0.6, streaks=6), 'tin_top': tin_top,
@@ -371,7 +481,7 @@ PALETTE = {
     'beans': steam,
     'stencil': stencil, 'olive_foil': foil((92, 98, 62)),
     'cracker': cracker, 'wax_paper': wax_paper,
-    'jar_glass': glass((214, 230, 226)), 'jam': jam, 'gingham': gingham, 'string': soft((220, 206, 170), 66, 0.3),
+    'jar_glass': glass((214, 230, 226)), 'jar_glass_solid': soft((206, 226, 222), 73, 0.3, sheen=True), 'jam': jam, 'gingham': gingham, 'string': soft((220, 206, 170), 66, 0.3),
     'water': water, 'cap_white': soft((236, 236, 232), 67, 0.25),
     'choc': choc, 'choc_wrap': choc_wrap, 'silver_foil': foil((196, 198, 204)),
     'noodle': noodle, 'cellophane': cellophane,
@@ -384,9 +494,17 @@ PALETTE = {
     # salvage
     'cloth_blue': cloth((70, 92, 140)), 'cloth_red': cloth((160, 52, 46)), 'cloth_check': gingham,
     'scrap': scrap, 'copper': copper, 'brass_gear': brass_gear, 'tape': tape_grey,
-    'tape_core': soft((190, 160, 110), 71, 0.3), 'tape_top': radial(1.9, 2.7, 1.5, (190, 160, 110), (150, 154, 158)),
-    'copper_top': radial(1.6, 1.6, 1.4, (0, 0, 0), (196, 112, 64)), 'rubber_black': rubber((44, 44, 48)), 'rubber_red': rubber((150, 46, 40)),
+    'tape_core': soft((190, 160, 110), 71, 0.3), 'tape_top': radial(1.6, 2.8, 1.5, (190, 160, 110), (150, 154, 158)),
+    'copper_top': radial(1.2, 1.2, 1.4, (0, 0, 0), (196, 112, 64)), 'rubber_black': rubber((44, 44, 48)), 'rubber_red': rubber((150, 46, 40)),
     'red_can': red_can, 'cardboard': cardboard, 'nail': soft((150, 152, 158), 72, 0.5, sheen=True),
+    # rev 2 (2026-12-15): labels wrap round their bodies, painted for the body's height
+    'wrap_beans': wrap_label((196, 86, 40), (128, 48, 24), pic_beans, 0.8, 11.2),
+    'wrap_peach': wrap_label((238, 214, 120), (196, 120, 50), pic_peach, 0.8, 13.2),
+    'lid_fish': lid_label((52, 96, 150), pic_fish),
+    'wrap_antiseptic': wrap_label((112, 58, 22), (112, 58, 22), pic_rules, 0, 9),
+    'wrap_capsules': wrap_label((214, 124, 36), (214, 124, 36), pic_rules, 0, 8),
+    'dressing_top': dressing_top, 'bubble': bubble, 'nails_heap': nails_heap, 'wood_flange': wood_flange,
+    'rubber_hose': rubber_hose,
 }
 
 
@@ -418,90 +536,116 @@ def done(m, particle, display):
     return out
 
 
+
+
+# --- shapes (rev 2, 2026-12-15) ----------------------------------------------------------------------------------
+# Jams: rev 1's round bodies flickered. They were three crossing boxes whose tops, bottoms and labels lay in the same
+# planes. Rev 2 builds every shape from boxes that never share space: a round body is a slab, two end slabs and four
+# corner steps; labels are painted into the body's own texture (as the ration bar and first aid tin are), never laid
+# on as thin plates. tools/zfight.py finds nothing to nudge, and no_overlaps() below checks every model for boxes
+# that run into each other.
+
 SIDES = ('north', 'south', 'east', 'west')
 
 
-def round_x(m, cy, cz, r, x0, x1, mat, **kw):
-    """round_body on its side: a blocky cylinder along x."""
-    c = r * 0.62
-    m.box([x0, cy - r, cz - c], [x1, cy + r, cz + c], mat, **kw)
-    m.box([x0, cy - c, cz - r], [x1, cy + c, cz + r], mat, **kw)
-    m.box([x0, cy - r * 0.86, cz - r * 0.86], [x1, cy + r * 0.86, cz + r * 0.86], mat, **kw)
+def octo(m, cx, cz, r, y0, y1, mat, up=None, down=None, front=None, cr=0.62, kr=0.86):
+    """A blocky round body standing on y: a slab, two end slabs and four corner steps, none overlapping. up/down set
+    the end faces' material; front the north and south arm faces' (else mat)."""
+    c, k = r * cr, r * kr
+    fm = {}
+    if up: fm['up'] = up
+    if down: fm['down'] = down
+    m.box([cx - r, y0, cz - c], [cx + r, y1, cz + c], mat, face_mat=dict(fm))
+    for z0, z1 in ((cz + c, cz + r), (cz - r, cz - c)):
+        f = dict(fm)
+        if front:
+            f['north'] = f['south'] = front
+        m.box([cx - c, y0, z0], [cx + c, y1, z1], mat, face_mat=f)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            xa, xb = sorted((cx + sx * c, cx + sx * k))
+            za, zb = sorted((cz + sz * c, cz + sz * k))
+            m.box([xa, y0, za], [xb, y1, zb], mat, face_mat=dict(fm))
 
 
-def label_plates(m, x0, x1, y0, y1, z_front, z_back, mat):
-    """A picture label as thin plates on the front and back of a round body (full texture on each)."""
-    m.box([x0, y0, z_front - 0.1], [x1, y1, z_front], mat, faces=('north',), full=('north',))
-    m.box([x0, y0, z_back], [x1, y1, z_back + 0.1], mat, faces=('south',), full=('south',))
+def octo_x(m, cy, cz, r, x0, x1, mat, ends=None, cr=0.62, kr=0.86):
+    """octo() lying along x (a roll on its side); ends sets the east and west faces' material."""
+    c, k = r * cr, r * kr
+    fm = {'east': ends, 'west': ends} if ends else {}
+    m.box([x0, cy - r, cz - c], [x1, cy + r, cz + c], mat, face_mat=dict(fm))
+    for z0, z1 in ((cz + c, cz + r), (cz - r, cz - c)):
+        m.box([x0, cy - c, z0], [x1, cy + c, z1], mat, face_mat=dict(fm))
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            ya, yb = sorted((cy + sy * c, cy + sy * k))
+            za, zb = sorted((cz + sz * c, cz + sz * k))
+            m.box([x0, ya, za], [x1, yb, zb], mat, face_mat=dict(fm))
+
+
+def ring(m, cx, cz, r, t, y0, y1, mat, c=None):
+    """A blocky square-cornered ring (a hose loop, a gear's rim): four bars and four corner steps, none overlapping."""
+    c = c if c is not None else r * 0.5
+    m.box([cx - c, y0, cz - r], [cx + c, y1, cz - r + t], mat)
+    m.box([cx - c, y0, cz + r - t], [cx + c, y1, cz + r], mat)
+    m.box([cx - r, y0, cz - c], [cx - r + t, y1, cz + c], mat)
+    m.box([cx + r - t, y0, cz - c], [cx + r, y1, cz + c], mat)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            xa, xb = sorted((cx + sx * c, cx + sx * (c + t)))
+            za, zb = sorted((cz + sz * c, cz + sz * (c + t)))
+            m.box([xa, y0, za], [xb, y1, zb], mat)
 
 
 # --- food ------------------------------------------------------------------------------------------------------
 
-def tall_tin(label, band, bloated=False, opened=False):
+def tall_tin(wrap, h, r, bloated=False, opened=False):
+    """A food tin: rims top and bottom, the label round the middle, a lid (flat, domed when spoiled, or opened)."""
     m = model()
-    round_body(m, 8, 8, 3.8, 0.6, 11.4, band)
-    round_body(m, 8, 8, 4.0, 0, 0.8, 'tin_dark')
-    round_body(m, 8, 8, 4.0, 11.2, 12, 'tin_dark')
-    label_plates(m, 4.6, 11.4, 1.6, 10.4, 4.2, 11.8, label)
-    if opened:
-        m.box([4.2, 11.9, 4.2], [11.8, 12.05, 11.8], 'beans', faces=('up',), full=('up',))
-        m.box([4.8, 12, 11.4], [11.2, 12.3, 15.6], 'tin_top', rot=('x', 45, [8, 12, 11.4]))    # the lid bent back
-    elif bloated:
-        m.box([4.6, 12, 4.6], [11.4, 12.6, 11.4], 'tin_top', faces=('up', *SIDES), full=('up',))
-        m.box([5.6, 12.6, 5.6], [10.4, 13.2, 10.4], 'tin_top', faces=('up', *SIDES), full=('up',))   # the dome
-        m.box([6.6, 13.2, 6.6], [9.4, 13.5, 9.4], 'tin_top', faces=('up', *SIDES))
-    else:
-        m.box([4.6, 12, 4.6], [11.4, 12.1, 11.4], 'tin_top', faces=('up',), full=('up',))
-    return done(m, 'tin', object_display(0.85, 0.5))
+    rim = r + 0.25
+    octo(m, 8, 8, rim, 0, 0.8, 'tin_dark')
+    octo(m, 8, 8, r, 0.8, h - 0.8, wrap)
+    top = 'beans' if opened else 'tin_top'
+    octo(m, 8, 8, rim, h - 0.8, h, 'tin_dark', up=top)
+    if bloated:                                                          # the lid domed up by what's gone off inside
+        octo(m, 8, 8, r - 0.6, h, h + 0.5, 'tin_top', up='tin_top')
+        octo(m, 8, 8, r - 1.6, h + 0.5, h + 0.9, 'tin_top', up='tin_top')
+    if opened:                                                           # the lid bent back on its hinge
+        m.box([8 - r * 0.7, h, 8 + rim], [8 + r * 0.7, h + 0.4, 8 + rim + 3.6], 'tin_top', rot=('x', 45, [8, h, 8 + rim]))
+    return m
 
 
 def tinned_beans():
-    return tall_tin('label_beans', 'band_beans')
+    return done(tall_tin('wrap_beans', 12, 3.8), 'tin', object_display(0.85, 0.5))
 
 
 def tinned_beans_bloated():
-    return tall_tin('label_beans', 'band_beans', bloated=True)
+    return done(tall_tin('wrap_beans', 12, 3.8, bloated=True), 'tin', object_display(0.85, 0.5))
 
 
 def warmed_beans():
-    return tall_tin('label_beans', 'band_beans', opened=True)
+    return done(tall_tin('wrap_beans', 12, 3.8, opened=True), 'tin', object_display(0.85, 0.5))
 
 
 def tinned_peaches():
-    m = model()
-    round_body(m, 8, 8, 4.2, 0.6, 13.4, 'band_peach')
-    round_body(m, 8, 8, 4.4, 0, 0.8, 'tin_dark')
-    round_body(m, 8, 8, 4.4, 13.2, 14, 'tin_dark')
-    label_plates(m, 4.4, 11.6, 2, 12, 3.8, 12.2, 'label_peach')
-    m.box([4.2, 14, 4.2], [11.8, 14.1, 11.8], 'tin_top', faces=('up',), full=('up',))
-    return done(m, 'tin', object_display(0.8, 0.0))
+    return done(tall_tin('wrap_peach', 14, 4.2), 'tin', object_display(0.8, 0.0))
 
 
 def tinned_peaches_bloated():
-    m = model()
-    round_body(m, 8, 8, 4.2, 0.6, 13.4, 'band_peach')
-    round_body(m, 8, 8, 4.4, 0, 0.8, 'tin_dark')
-    round_body(m, 8, 8, 4.4, 13.2, 14, 'tin_dark')
-    label_plates(m, 4.4, 11.6, 2, 12, 3.8, 12.2, 'label_peach')
-    m.box([4.2, 14, 4.2], [11.8, 14.6, 11.8], 'tin_top', faces=('up', *SIDES), full=('up',))
-    m.box([5.4, 14.6, 5.4], [10.6, 15.2, 10.6], 'tin_top', faces=('up', *SIDES), full=('up',))
-    m.box([6.6, 15.2, 6.6], [9.4, 15.5, 9.4], 'tin_top', faces=('up', *SIDES))
-    return done(m, 'tin', object_display(0.8, 0.0))
+    return done(tall_tin('wrap_peach', 14, 4.2, bloated=True), 'tin', object_display(0.8, 0.0))
 
 
 def sardine_tin(bloated=False):
     m = model()
-    m.box([2.5, 0, 4.5], [13.5, 2.6, 11.5], 'band_fish')                 # the flat tin
-    m.box([3.0, 0, 4.0], [13.0, 2.6, 12.0], 'band_fish')                 # rounded ends
-    m.box([2.3, 2.2, 4.3], [13.7, 2.8, 11.7], 'tin_dark')                # the rolled rim
+    m.box([3, 0, 4.5], [13, 2.4, 11.5], 'band_fish')                    # the flat tin
+    m.box([2.4, 0, 5.2], [3, 2.4, 10.8], 'band_fish')                    # its rounded ends
+    m.box([13, 0, 5.2], [13.6, 2.4, 10.8], 'band_fish')
+    m.box([2.2, 2.4, 4.3], [13.8, 2.9, 11.7], 'tin_dark', face_mat={'up': 'lid_fish'}, full=('up',))   # rolled lid
     if bloated:
-        m.box([3.4, 2.8, 5], [12.6, 3.6, 11], 'label_fish', faces=('up', *SIDES), full=('up',))
-        m.box([4.8, 3.6, 6.2], [11.2, 4.2, 9.8], 'tin_top', faces=('up', *SIDES))
-    else:
-        m.box([3.0, 2.8, 4.8], [13.0, 2.9, 11.2], 'label_fish', faces=('up',), full=('up',))
-    m.box([13.7, 2.3, 7.4], [15.6, 2.7, 8.6], 'chrome')                  # the key's tab
-    m.box([14.8, 1.2, 7.6], [15.2, 4.2, 8.4], 'chrome')                  # the key itself, standing
-    m.box([14.4, 4.2, 7.2], [15.6, 5.0, 8.8], 'chrome')
+        m.box([4.4, 2.9, 5.6], [11.6, 3.5, 10.4], 'tin_top')
+        m.box([6, 3.5, 6.6], [10, 3.9, 9.4], 'tin_top')
+    m.box([13.8, 2.5, 7.4], [15, 2.8, 8.6], 'chrome')                    # the key's tab
+    m.box([15, 1.4, 7.6], [15.4, 4.4, 8.4], 'chrome')                    # the key, standing in it
+    m.box([14.6, 4.4, 7.4], [15.8, 5.2, 8.6], 'chrome')
     return done(m, 'tin', object_display(1.0, 3, (35, -30, 0)))
 
 
@@ -525,28 +669,31 @@ def cracker_sleeve():
 
 def preserve_jar():
     m = model()
-    round_body(m, 8, 8, 3.6, 0, 9.5, 'jam')                              # the jam, seen through
-    round_body(m, 8, 8, 3.9, 0, 10, 'jar_glass')
-    round_body(m, 8, 8, 3.0, 10, 11.4, 'jar_glass')                      # the neck
-    round_body(m, 8, 8, 3.5, 11.4, 12.2, 'tin_dark')                     # the band
-    m.box([3.8, 12.2, 3.8], [12.2, 12.6, 12.2], 'gingham', full=('up',))  # the cloth cover
-    m.box([3.4, 10.4, 3.4], [12.6, 12.2, 4.0], 'gingham')                # its skirt hanging down
-    m.box([3.4, 10.4, 12.0], [12.6, 12.2, 12.6], 'gingham')
-    m.box([3.4, 10.4, 4.0], [4.0, 12.2, 12.0], 'gingham')
-    m.box([12.0, 10.4, 4.0], [12.6, 12.2, 12.0], 'gingham')
-    m.box([3.3, 11.3, 3.3], [12.7, 11.7, 12.7], 'string')                # tied with string
+    octo(m, 8, 8, 3.9, 0, 0.4, 'jar_glass_solid')                        # the glass foot
+    octo(m, 8, 8, 3.7, 0.4, 9.6, 'jam')                                  # the jam, seen through the glass
+    octo(m, 8, 8, 3.9, 9.6, 10.0, 'jar_glass_solid')                     # the glass shoulder
+    octo(m, 8, 8, 3.0, 10.0, 11.2, 'jar_glass_solid')                    # the neck
+    m.box([3.6, 11.2, 3.6], [12.4, 12.0, 12.4], 'gingham', full=('up',))  # the cloth cover over the lid
+    m.box([3.6, 9.6, 3.0], [12.4, 12.0, 3.6], 'gingham')                 # its skirt hanging down
+    m.box([3.6, 9.6, 12.4], [12.4, 12.0, 13.0], 'gingham')
+    m.box([3.0, 9.6, 3.0], [3.6, 12.0, 13.0], 'gingham')
+    m.box([12.4, 9.6, 3.0], [13.0, 12.0, 13.0], 'gingham')
+    m.box([3.0, 10.4, 2.6], [13.0, 10.8, 3.0], 'string')                 # tied with string
+    m.box([3.0, 10.4, 13.0], [13.0, 10.8, 13.4], 'string')
+    m.box([2.6, 10.4, 2.6], [3.0, 10.8, 13.4], 'string')
+    m.box([13.0, 10.4, 2.6], [13.4, 10.8, 13.4], 'string')
     return done(m, 'jam', object_display(0.85, 0.5))
 
 
 def bottled_water():
     m = model()
-    round_body(m, 8, 8, 2.8, 0, 12, 'water')
-    round_body(m, 8, 8, 3.0, 0.2, 12, 'jar_glass')
-    for y in (2.5, 5, 7.5):
-        m.box([4.8, y, 6.2], [11.2, y + 0.4, 9.8], 'jar_glass')
-    round_body(m, 8, 8, 2.0, 12, 13.2, 'water')                          # shoulder and neck, the water filled to the top
-    m.box([7, 13.2, 7], [9, 14.2, 9], 'water')
-    round_body(m, 8, 8, 1.3, 14.2, 15.6, 'cap_white')
+    y = 0
+    for y1, rr in ((2.6, 2.9), (3.0, 3.15), (5.6, 2.9), (6.0, 3.15), (8.6, 2.9), (9.0, 3.15), (11, 2.9)):
+        octo(m, 8, 8, rr, y, y1, 'water')                                # the body, moulded ribs standing proud
+        y = y1
+    octo(m, 8, 8, 2.0, 11, 12.6, 'water')                                # shoulder
+    octo(m, 8, 8, 1.1, 12.6, 13.6, 'water')                              # neck
+    octo(m, 8, 8, 1.4, 13.6, 15.4, 'cap_white')
     return done(m, 'water', object_display(0.85, 0))
 
 
@@ -555,16 +702,14 @@ def chocolate_bar():
     m.box([3, 0, 5], [10, 1.8, 11], 'choc_wrap')                         # the wrapper, half pulled back
     m.box([10, 0.1, 5.1], [11.6, 1.9, 10.9], 'silver_foil')              # torn foil
     m.box([11.6, 0.2, 5.3], [15, 1.6, 10.7], 'choc', full=('up',))       # the chocolate showing
-    m.box([14.2, 0.2, 9.2], [15, 1.6, 10.7], 'choc', faces=('up',))
     return done(m, 'choc_wrap', object_display(1.0, 3, (40, -30, 0)))
 
 
 def noodle_brick():
     m = model()
     m.box([3.2, 0.2, 4.2], [12.8, 4.2, 11.8], 'noodle', full=('up',))
-    m.box([3, 0, 4], [13, 4.4, 12], 'cellophane')                        # the wrap over it
-    m.box([1.8, 1.4, 6.5], [3, 3.2, 9.5], 'cellophane')                  # twisted ends
-    m.box([13, 1.4, 6.5], [14.2, 3.2, 9.5], 'cellophane')
+    m.box([1.8, 1.4, 6.5], [3.2, 3.2, 9.5], 'cellophane')                # the wrap's twisted ends
+    m.box([12.8, 1.4, 6.5], [14.2, 3.2, 9.5], 'cellophane')
     return done(m, 'noodle', object_display(1.0, 2.5, (35, -30, 0)))
 
 
@@ -572,84 +717,77 @@ def noodle_brick():
 
 def rag_strip():
     m = model()
-    m.box([2, 0, 6], [10, 0.8, 10], 'rag', full=('up',))
-    m.box([9, 0.5, 6.4], [14, 1.3, 9.6], 'rag', rot=('y', -22.5, [9, 1, 8]))   # folded over and twisted
-    m.box([1, 0, 6.6], [2.2, 0.6, 9.2], 'rag')                                # frayed end
+    m.box([2, 0, 6], [9, 0.8, 10], 'rag', full=('up',))
+    m.box([9.4, 0.8, 6.4], [14, 1.6, 9.6], 'rag', rot=('y', -22.5, [9.4, 1.2, 8]))   # folded over and twisted
+    m.box([1, 0, 6.6], [2, 0.6, 9.2], 'rag')                                  # frayed end
     return done(m, 'rag', object_display(1.0, 3, (45, -30, 0)))
 
 
 def bandage_roll():
     m = model()
-    round_x(m, 4.6, 8, 4.6, 3, 13, 'gauze', face_mat={'east': 'gauze_end', 'west': 'gauze_end'})   # the roll, on its side
-    m.box([3.5, 0, 12.4], [12.5, 0.4, 15.8], 'gauze', full=('up',))         # the loose end trailing out
-    m.box([3.5, 0.4, 11.6], [12.5, 1.6, 12.6], 'gauze')
+    octo_x(m, 4.6, 8, 4.6, 3, 13, 'gauze', ends='gauze_end')                 # the roll, on its side
+    m.box([4, 0, 12.0], [12, 0.4, 15.8], 'gauze', full=('up',))              # the loose end, off the bottom of the roll
     return done(m, 'gauze', object_display(0.95, 1.5, (30, -30, 0)))
 
 
 def field_dressing():
     m = model()
-    m.box([3, 0, 4], [13, 3.0, 12], 'olive', full=('up',))                  # the sealed packet
-    m.box([2.4, 0.6, 4.4], [3, 2.4, 11.6], 'olive_foil')                     # crimped seam
+    m.box([3, 0, 4], [13, 3.0, 12], 'olive', face_mat={'up': 'dressing_top'}, full=('up',))   # the sealed packet
+    m.box([2.4, 0.6, 4.4], [3, 2.4, 11.6], 'olive_foil')                     # crimped seams
     m.box([13, 0.6, 4.4], [13.6, 2.4, 11.6], 'olive_foil')
-    m.box([5, 3.0, 6], [11, 3.1, 10], 'plain_label', faces=('up',), full=('up',))
-    m.box([12.2, 2.0, 3.0], [13.6, 3.2, 4.4], 'olive_foil')                  # a tear-notch tab
+    m.box([13.6, 1.0, 4.6], [14.6, 2.0, 5.8], 'olive_foil')                  # a tear-notch tab
     return done(m, 'olive', object_display(1.0, 2.5, (35, -30, 0)))
 
 
 def antiseptic():
     m = model()
-    round_body(m, 8, 8, 3.0, 0, 9, 'brown_glass')
-    round_body(m, 8, 8, 2.0, 9, 10.4, 'brown_glass')
-    m.box([7, 10.4, 7], [9, 11.6, 9], 'brown_glass')
-    round_body(m, 8, 8, 1.4, 11.6, 13.4, 'cap_black')
-    label_plates(m, 5.4, 10.6, 2, 7, 4.9, 11.1, 'plain_label')
+    octo(m, 8, 8, 3.0, 0, 9, 'wrap_antiseptic')
+    octo(m, 8, 8, 2.0, 9, 10.4, 'brown_glass')
+    octo(m, 8, 8, 1.0, 10.4, 11.6, 'brown_glass')
+    octo(m, 8, 8, 1.4, 11.6, 13.4, 'cap_black')
     return done(m, 'brown_glass', object_display(0.9, 0.5))
 
 
 def painkillers():
     m = model()
-    m.box([3, 0, 4], [13, 0.4, 12], 'blister', full=('up', 'down'))           # the foil card
-    for i, (x, z) in enumerate((x, z) for z in (5.2, 8.6) for x in (4, 6.5, 9, 11.5)):
-        if i == 6:
-            m.box([x, 0.4, z], [x + 1.6, 0.5, z + 2.2], 'tin_dark', faces=('up',))   # one popped
-            continue
-        m.box([x, 0.4, z], [x + 1.6, 1.4, z + 2.2], 'cellophane')
-        m.box([x + 0.3, 0.4, z + 0.4], [x + 1.3, 1.1, z + 1.8], 'pill')
-    m.box([13.4, 0, 12.4], [14.6, 0.7, 14.0], 'pill')                        # the popped pill
+    m.box([3, 0, 4], [13, 0.4, 12], 'blister', full=('up', 'down'))          # the foil card
+    for x in (3.6, 6.1, 8.6, 11.1):                                          # two rows of bubbles, clear of each other
+        for z in (4.8, 8.4):
+            if (x, z) == (11.1, 8.4):
+                continue                                                     # one already popped
+            m.box([x, 0.4, z], [x + 1.4, 1.2, z + 2.8], 'bubble', full=('up',))
+    m.box([13.6, 0, 12.6], [14.6, 0.6, 14.4], 'pill')                        # the popped pill
     return done(m, 'blister', object_display(1.0, 3, (55, -25, 0)))
 
 
 def antifungal_capsules():
     m = model()
-    round_body(m, 7, 8, 2.8, 0, 8.2, 'amber_plastic')
-    round_body(m, 7, 8, 3.0, 8.2, 10.2, 'cap_white')
-    label_plates(m, 4.6, 9.4, 1.4, 6.6, 5.1, 10.9, 'plain_label')
-    for x, z, rot in ((10.6, 10.8, 22.5), (12, 8.2, -22.5)):                 # two capsules out
+    octo(m, 7, 8, 2.8, 0, 8.2, 'wrap_capsules')
+    octo(m, 7, 8, 3.1, 8.2, 10.2, 'cap_white')
+    for x, z, rot in ((10.8, 11.6, 22.5), (12.2, 8.6, -22.5)):               # two capsules out
         m.box([x, 0, z], [x + 2.6, 1.1, z + 1.1], 'capsule', rot=('y', rot, [x + 1.3, 0.5, z + 0.5]))
     return done(m, 'amber_plastic', object_display(0.95, 1, (30, -35, 0)))
 
 
 def charcoal_tablets():
     m = model()
-    round_body(m, 8, 8, 4.6, 0, 2.2, 'tin')
-    round_body(m, 8, 8, 4.8, 2.0, 2.6, 'tin_dark')
-    m.box([4.4, 2.6, 4.4], [11.6, 2.7, 11.6], 'charcoal', faces=('up',))     # lid off: the tablets
-    for x, z in ((5, 5.2), (7.6, 5.6), (9.8, 6), (5.6, 8.2), (8.2, 8.6), (10.2, 9.2), (6.8, 10.6)):
-        m.box([x, 2.6, z], [x + 1.8, 3.2, z + 1.8], 'charcoal')
-    m.box([10.6, 0, 11.4], [15.4, 0.8, 15.4], 'tin_top', rot=('y', 22.5, [13, 0.4, 13.4]))   # the lid, beside
+    octo(m, 8, 7, 4.6, 0, 2.0, 'tin', up='charcoal')                         # the open tin, full of tablets
+    octo(m, 8, 7, 4.8, 2.0, 2.6, 'tin_dark', up='tin_dark')                  # its rim
+    for x, z in ((5.4, 4.4), (7.4, 4.0), (9.4, 4.4), (4.8, 6.4), (6.8, 6.2), (8.8, 6.4), (10.6, 6.6), (5.6, 8.4),
+                 (7.6, 8.2), (9.6, 8.6)):                                    # tablets heaped above the rim
+        m.box([x, 2.6, z], [x + 1.6, 3.2, z + 1.6], 'charcoal')
+    m.box([10.4, 0, 11.8], [15.0, 0.6, 15.6], 'tin_top', rot=('y', 22.5, [12.7, 0.3, 13.7]))   # the lid, beside
     return done(m, 'tin', object_display(1.0, 2.5, (40, -30, 0)))
 
 
 def suture_kit():
     m = model()
-    m.box([2.5, 0, 4], [13.5, 1.6, 12], 'green_tin')                         # the open case's base
-    m.box([3, 1.6, 4.5], [13, 1.7, 11.5], 'gauze', faces=('up',))
-    m.box([2.5, 0, 12], [13.5, 0.8, 19], 'green_tin', rot=('x', -22.5, [8, 0.4, 12]))   # its lid laid open behind
-    m.box([3.2, 0.8, 12.6], [12.8, 0.9, 18.4], 'gauze', faces=('up',), rot=('x', -22.5, [8, 0.4, 12]))
-    round_body(m, 6, 7.5, 1.4, 1.7, 3.1, 'thread')                           # a spool of thread
-    m.box([4.6, 1.7, 7.3], [9.2, 1.95, 7.7], 'steel')                        # the needle, curved in three
-    m.box([9.2, 1.7, 7.3], [10.6, 1.95, 7.7], 'steel', rot=('y', 45, [9.2, 1.8, 7.5]))
-    m.box([8.2, 1.7, 9.2], [12.4, 2.2, 10.0], 'steel')                       # forceps
+    m.box([2.5, 0, 4], [13.5, 1.6, 12], 'green_tin', face_mat={'up': 'gauze'})   # the open case, lined
+    m.box([2.7, 0, 12], [13.3, 0.8, 19], 'green_tin', face_mat={'up': 'gauze'}, rot=('x', -22.5, [8, 0.4, 12]))   # its lid
+    octo(m, 5.6, 6.6, 1.3, 1.6, 2.8, 'thread')                               # a spool of thread
+    m.box([7.6, 1.6, 6.6], [11.4, 1.9, 7.0], 'steel')                        # the needle
+    m.box([11.4, 1.65, 6.65], [12.4, 1.85, 6.95], 'steel', rot=('y', 45, [11.4, 1.75, 6.8]))
+    m.box([4.4, 1.6, 9.4], [11.6, 2.1, 10.2], 'steel')                       # forceps
     return done(m, 'green_tin', object_display(0.95, 1.5, (30, -30, 0)))
 
 
@@ -688,57 +826,69 @@ def cloth_scraps():
 def scrap_metal():
     m = model()
     m.box([2, 0, 4], [9, 1, 13], 'scrap', full=('up',))                      # a bent sheet
-    m.box([8.4, 0.4, 4], [14.4, 1.4, 13], 'scrap', full=('up',), rot=('z', 22.5, [9, 1, 8.5]))
+    m.box([9.2, 0.6, 4], [14.6, 1.6, 13], 'scrap', full=('up',), rot=('z', 22.5, [9.2, 1.1, 8.5]))
     for x, z in ((3.4, 5.2), (3.4, 11.2), (6.8, 5.2)):                       # rivets
-        m.box([x, 1, z], [x + 0.8, 1.3, z + 0.8], 'tin_dark')
+        m.box([x, 1, z], [x + 0.8, 1.4, z + 0.8], 'tin_dark')
     m.box([4, 1.0, 8.4], [7.6, 1.8, 9.2], 'rust_tin')                        # a bent strap
     return done(m, 'scrap', object_display(1.0, 2.5, (40, -30, 0)))
 
 
 def copper_wire():
     m = model()
-    round_body(m, 8, 8, 4.6, 0, 3.4, 'copper', face_mat={'up': 'copper_top', 'down': 'copper_top'})   # the coil, flat
-    m.box([12.4, 1.4, 7.6], [15.4, 1.8, 8.0], 'copper')                      # a loose end
-    m.box([15.0, 1.4, 8.0], [15.4, 1.8, 10.4], 'copper')
-    return done(m, 'copper', object_display(1.0, 2.5, (40, -30, 0)))
+    octo(m, 8, 8, 5.2, 0, 0.8, 'wood_flange', up='wood_flange', down='wood_flange')   # a wooden spool's flanges
+    octo(m, 8, 8, 4.4, 0.8, 4.4, 'copper', up='copper_top')                  # the wire wound on it
+    octo(m, 8, 8, 5.2, 4.4, 5.2, 'wood_flange', up='wood_flange')
+    return done(m, 'copper', object_display(1.0, 2, (35, -30, 0)))
 
 
 def clockwork_salvage():
     m = model()
-    round_body(m, 6.5, 7.5, 4.2, 0, 0.8, 'brass_gear')                       # a big gear
-    for a in range(8):                                                       # its teeth
-        x = 6.5 + 4.6 * math.cos(a * math.pi / 4)
-        z = 7.5 + 4.6 * math.sin(a * math.pi / 4)
-        m.box([x - 0.5, 0, z - 0.5], [x + 0.5, 0.8, z + 0.5], 'brass_gear')
-    round_body(m, 6.5, 7.5, 1.0, 0.8, 1.4, 'tin_dark')                       # its arbor
-    round_body(m, 11.5, 11.5, 2.2, 0.8, 1.6, 'brass_gear')                   # a small gear on top
-    for i in range(4):                                                       # a coil spring
-        m.box([10.4 + i * 0.1, 0, 2.2 + i * 1.1], [14.4 - i * 0.1, 2.6, 2.8 + i * 1.1], 'steel')
+    gx, gz, r = 6.5, 7.0, 3.6
+    octo(m, gx, gz, r, 0, 0.8, 'brass_gear')                                 # a big gear, lying flat
+    c, k = r * 0.62, r * 0.86
+    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):                        # teeth on the arms
+        if sx:
+            x0, x1 = sorted((gx + sx * r, gx + sx * (r + 0.9)))
+            m.box([x0, 0, gz - 0.5], [x1, 0.8, gz + 0.5], 'brass_gear')
+        else:
+            z0, z1 = sorted((gz + sz * r, gz + sz * (r + 0.9)))
+            m.box([gx - 0.5, 0, z0], [gx + 0.5, 0.8, z1], 'brass_gear')
+    for sx in (-1, 1):                                                       # teeth off the corner steps
+        for sz in (-1, 1):
+            x0, x1 = sorted((gx + sx * k, gx + sx * (k + 0.8)))
+            z0, z1 = sorted((gz + sz * (k - 0.8), gz + sz * k))
+            m.box([x0, 0, z0], [x1, 0.8, z1], 'brass_gear')
+    octo(m, gx, gz, 1.0, 0.8, 1.6, 'tin_dark')                               # its arbor
+    octo(m, 12.6, 12.4, 1.8, 0, 0.6, 'brass_gear')                           # a small gear beside it
+    spiral(m, 13.2, 3.0, 2.4, 0.5, 0.6, 'steel')                             # a mainspring, uncoiled flat
     return done(m, 'brass_gear', object_display(1.0, 2.5, (40, -30, 0)))
+
+
+def spiral(m, cx, cz, r, t, h, mat, step=0.9):
+    """A square spiral of flat bars (a watch's mainspring) lying on y = 0, no bar overlapping the next."""
+    x0, z0, x1, z1 = cx - r, cz - r, cx + r, cz + r
+    side = 0
+    while x1 - x0 > 2 * t and z1 - z0 > 2 * t:
+        if side == 0:   m.box([x0, 0, z0], [x1 - t, h, z0 + t], mat); z0 += step       # along the top, inward
+        elif side == 1: m.box([x1 - t, 0, z0 - step], [x1, h, z1 - t], mat); x1 -= step   # down the right
+        elif side == 2: m.box([x0 + t, 0, z1 - t], [x1 + step, h, z1], mat); z1 -= step   # back along the bottom
+        else:           m.box([x0, 0, z0 + t - step], [x0 + t, h, z1 + step], mat); x0 += step  # up the left
+        side = (side + 1) % 4
 
 
 def duct_tape():
     m = model()
-    round_body(m, 8, 8, 5.0, 0, 3.4, 'tape', face_mat={'up': 'tape_top', 'down': 'tape_top'})
-    m.box([12.6, 0, 6.4], [15.6, 0.2, 9.6], 'tape', full=('up',))             # a tongue of tape pulled out
+    octo(m, 8, 9, 5.0, 0, 3.4, 'tape', up='tape_top', down='tape_top')
+    m.box([8, 0, 3.7], [14.4, 3.4, 4.0], 'tape')                             # a length peeled off the roll, its full width
     return done(m, 'tape', object_display(1.0, 2.5, (35, -30, 0)))
 
 
 def rubber_tubing():
     m = model()
-    for i, (r, y) in enumerate(((4.4, 0), (3.8, 1.2), (4.2, 2.4))):         # loose loops of hose
-        mat = 'rubber_red' if i == 1 else 'rubber_black'
-        c = r * 0.62
-        m.box([8 - r, y, 8 - c], [8 - r + 1.2, y + 1.2, 8 + c], mat)
-        m.box([8 + r - 1.2, y, 8 - c], [8 + r, y + 1.2, 8 + c], mat)
-        m.box([8 - c, y, 8 - r], [8 + c, y + 1.2, 8 - r + 1.2], mat)
-        m.box([8 - c, y, 8 + r - 1.2], [8 + c, y + 1.2, 8 + r], mat)
-        for sx in (-1, 1):                                                   # the bends, so a loop reads round
-            for sz in (-1, 1):
-                cx, cz = 8 + sx * r * 0.72, 8 + sz * r * 0.72
-                m.box([cx - 0.9, y, cz - 0.6], [cx + 0.9, y + 1.2, cz + 0.6], mat, rot=('y', 45 * sx * sz, [cx, y, cz]))
-    m.box([12.2, 0, 7.4], [15.6, 1.2, 8.6], 'rubber_black')                  # the end trailing off
-    return done(m, 'rubber_black', object_display(1.0, 2.5, (40, -30, 0)))
+    for i, (y, dx) in enumerate(((0, 0), (1.2, 0.4), (2.4, -0.2))):          # three loops, coiled loosely
+        ring(m, 8 + dx, 8, 5.0, 1.2, y, y + 1.2, 'rubber_hose', c=2.4)
+    m.box([6.9, 3.6, 2.9], [8.5, 4.2, 4.3], 'brass_gear')                    # a brass coupling clamped on the top loop
+    return done(m, 'rubber_hose', object_display(1.0, 2.5, (40, -30, 0)))
 
 
 def lamp_oil():
@@ -756,13 +906,15 @@ def lamp_oil():
 
 def box_of_nails():
     m = model()
-    m.box([3, 0, 4], [11, 5, 12], 'cardboard')                               # the box, its flaps open
-    m.box([3, 5, 4], [11, 5.1, 12], 'nail', faces=('up',))                    # nails heaped inside
-    m.box([2, 4.6, 4], [3, 8.4, 12], 'cardboard', rot=('z', 22.5, [3, 5, 8]))
-    m.box([3, 4.6, 12], [11, 8.0, 13], 'cardboard', rot=('x', 22.5, [7, 5, 12]))
-    for x, z, rot in ((12, 5, 22.5), (12.6, 9, -22.5), (11.6, 12.8, 45)):    # spilled nails
-        m.box([x, 0, z], [x + 3.2, 0.4, z + 0.4], 'nail', rot=('y', rot, [x + 1.6, 0.2, z + 0.2]))
-        m.box([x, 0, z - 0.3], [x + 0.4, 0.6, z + 0.7], 'nail', rot=('y', rot, [x + 1.6, 0.2, z + 0.2]))
+    m.box([4, 0, 5], [12, 5, 11], 'cardboard', face_mat={'up': 'nails_heap'})   # the box, heaped with nails
+    m.box([4.4, 4.6, 11.6], [11.6, 5.0, 15.2], 'cardboard', rot=('x', 45, [8, 5, 11]))    # four flaps folded open
+    m.box([4.4, 4.6, 0.8], [11.6, 5.0, 4.4], 'cardboard', rot=('x', -45, [8, 5, 5]))
+    m.box([12.6, 4.6, 5.4], [16.0, 5.0, 10.6], 'cardboard', rot=('z', -45, [12, 5, 8]))
+    m.box([0.0, 4.6, 5.4], [3.4, 5.0, 10.6], 'cardboard', rot=('z', 45, [4, 5, 8]))
+    for x, z, rot in ((12.4, 12.4, 22.5), (1.6, 12.8, -22.5)):              # nails spilled beside it
+        o = [x + 1.6, 0.2, z + 0.2]
+        m.box([x, 0.1, z], [x + 3.2, 0.4, z + 0.4], 'nail', rot=('y', rot, o))
+        m.box([x - 0.4, 0, z - 0.3], [x, 0.6, z + 0.7], 'nail', rot=('y', rot, o))
     return done(m, 'cardboard', object_display(0.95, 1.5, (35, -30, 0)))
 
 
@@ -787,6 +939,18 @@ SALVAGE = {
     'lamp_oil': lamp_oil, 'box_of_nails': box_of_nails,
 }
 ITEMS = {**FOOD, **BLOATED, **MEDICINE, **SALVAGE}
+
+
+def overlaps(model_json, tol=0.01):
+    """Pairs of unrotated boxes in a model that share space (deeper than tol): rev 2 allows none."""
+    els = [(i, e) for i, e in enumerate(model_json['elements']) if 'rotation' not in e]
+    out = []
+    for a in range(len(els)):
+        for b in range(a + 1, len(els)):
+            (i, ea), (j, eb) = els[a], els[b]
+            if all(min(ea['to'][k], eb['to'][k]) - max(ea['from'][k], eb['from'][k]) > tol for k in range(3)):
+                out.append((i, j))
+    return out
 
 
 def main():
