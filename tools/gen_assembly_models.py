@@ -686,6 +686,42 @@ def actions(m):
     out['forend'] = Part(fore, (0, 0, 0))
     return out
 
+# ---- rounds (Jams 2026-12-15, mockups/rounds/models.png approved): the case a gun throws (was a gold nugget) and the
+# live round the hand carries in when loading singles. Drawn along +x, rim at x=0, in model px; centred in the model.
+# Kinds follow the gun's report class: compact -> pistol, rifle/marksman -> rifle, heavy, shotgun -> shell (coil: none).
+# copper.png and hull.png are the brass and wood textures put onto a copper and a red ramp.
+
+def _sq(x0, x1, r, mat):
+    return ((x0, -r, -r), (x1, r, r), mat)
+
+def round_rifle(live, k=1.0):
+    b = [_sq(0, 0.5, 1.2, 'brass'), _sq(0.5, 0.8, 0.95, 'brass'), _sq(0.8, 5.0, 1.2, 'brass'), _sq(5.0, 5.6, 0.9, 'brass'),
+         _sq(5.6, 6.8, 0.65, 'brass'), _sq(-0.05, 0, 0.45, 'metal' if live else 'dark')]
+    if live: b += [_sq(6.8, 8.0, 0.6, 'copper'), _sq(8.0, 8.8, 0.4, 'copper'), _sq(8.8, 9.2, 0.2, 'copper')]
+    else: b += [_sq(6.8, 6.85, 0.4, 'port')]
+    return [((a[0] * k, a[1] * k, a[2] * k), (c[0] * k, c[1] * k, c[2] * k), m) for a, c, m in b]
+
+def round_pistol(live):
+    b = [_sq(0, 0.5, 1.1, 'brass'), _sq(0.5, 0.8, 0.9, 'brass'), _sq(0.8, 3.6, 1.05, 'brass'),
+         _sq(-0.05, 0, 0.45, 'metal' if live else 'dark')]
+    b += [_sq(3.6, 4.8, 0.95, 'copper'), _sq(4.8, 5.5, 0.6, 'copper')] if live else [_sq(3.6, 3.65, 0.75, 'port')]
+    return b
+
+def round_shell(live):
+    b = [_sq(0, 0.4, 1.75, 'brass'), _sq(0.4, 1.8, 1.6, 'brass'), _sq(1.8, 6.6, 1.5, 'hull'),
+         _sq(-0.05, 0, 0.5, 'metal' if live else 'dark')]
+    if live: b += [_sq(6.6, 7.0, 1.3, 'hull'), _sq(7.0, 7.05, 0.5, 'port')]   # folded crimp, its star centre
+    else: b += [_sq(6.6, 7.2, 1.55, 'hull'), _sq(7.2, 7.25, 1.2, 'port')]    # fired: crimp opened, mouth flared
+    return b
+
+ROUNDS = {'pistol': round_pistol, 'rifle': round_rifle, 'heavy': lambda live: round_rifle(live, 1.35), 'shell': round_shell}
+
+def round_part(kind, live):
+    px = ROUNDS[kind](live)
+    xs = [a[0] for a, c, m in px] + [c[0] for a, c, m in px]
+    mid = (min(xs) + max(xs)) / 2
+    return Part([((a[0] / K, a[1] / K, a[2] / K), (c[0] / K, c[1] / K, c[2] / K), m) for a, c, m in px], (mid / K, 0, 0))
+
 # ---- touch points (Jams 2026-12-13): where a hand's upper corner meets a part meant to be held -------------------
 # (point, into): where the tip of the fist meets the part (part-local gun units) and the way from the hand into the
 # part. The client sets each fist's tip there along its arm's own line, so no part needs a hand posed for it. Main hand on the grip, from the gun's right; off hand on the foregrip, handguard,
@@ -839,6 +875,12 @@ def main():
             write(name, p.model())
             moving.append(name)
             if role == 'forend': touches[name] = touch_entry(touch('forend', m, ''))
+    rounds = []
+    for kind in ROUNDS:
+        for live in (False, True):
+            name = f'round_{kind}_{"live" if live else "spent"}'
+            write(name, round_part(kind, live).model())
+            rounds.append(name)
     frames = {}
     for m in ALL:
         frames[f'frame_lockwork_{SIZE_OF[m]}'] = frame_lockwork(m)
@@ -915,6 +957,11 @@ def main():
     lines.append('    public static final List<String> ACTIONS = List.of(')
     for i, n in enumerate(moving):
         lines.append(f'            "{n}"{"," if i < len(moving) - 1 else ");"}')
+    lines.append('')
+    lines.append('    /** Spent cases thrown from the port and live rounds carried in by the hand: round_<kind>_<spent|live>. */')
+    lines.append('    public static final List<String> ROUNDS = List.of(')
+    for i, n in enumerate(rounds):
+        lines.append(f'            "{n}"{"," if i < len(rounds) - 1 else ");"}')
     lines.append('}')
     with open(JAVA, 'w') as f:
         f.write('\n'.join(lines) + '\n')

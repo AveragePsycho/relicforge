@@ -12,8 +12,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.Items;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +27,9 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * Assemblies step 4c, reworked after Jams's first playtest (2026-12-10): how a gun sits in the hands, from the parts
@@ -312,7 +313,7 @@ public final class GunPoses {
         if (player.isInvisible()) return;
         boolean working = singles ? singlesEase > 0.01f : r >= 0;
         Vector3f off = fore;
-        if (singles && working) off = singlesHand(ps, buffers, light, g, m, fore, r);
+        if (singles && working) off = singlesHand(ps, buffers, light, g, m, fore, r, GunCases.kindOf(stack));
         else if (working) off = reloadHand(ps, buffers, light, stack, g, m, fore, r);
         // the palm under the handguard, not through it (Jams 2026-12-10 shots): the hand's middle set below the gun's
         // underside by half the arm's breadth, along the gun's own down
@@ -404,7 +405,7 @@ public final class GunPoses {
      * as long as rounds go in; it eases in and back out with the gun's roll.
      */
     private static Vector3f singlesHand(PoseStack ps, MultiBufferSource buffers, int light, GunModels.GunModel g, Matrix4f m,
-                                        Vector3f fore, float r) {
+                                        Vector3f fore, float r, @Nullable String kind) {
         GunModels.Bounds f = g.feed;
         Vector3f well = f == null
                 ? g.firstPerson(m, new double[]{g.hold[0] + 3, g.hold[1] - 1, g.hold[2]})
@@ -413,7 +414,7 @@ public final class GunPoses {
         if (r >= 0) {
             float down = -0.2f * (float) (Math.cos(r * Math.PI * 2) + 1) / 2;
             hand.add(0, down, 0.02f);
-            if (r < 0.55f) shell(ps, buffers, light, hand);
+            if (r < 0.55f && kind != null) shell(ps, buffers, light, g, m, hand, kind);
         }
         return new Vector3f(fore).lerp(hand, smooth(singlesEase));
     }
@@ -437,16 +438,23 @@ public final class GunPoses {
         ps.popPose();
     }
 
-    private static final ItemStack ROUND = new ItemStack(Items.GOLD_NUGGET);
-
-    /** A round in the hand, small, as it's pushed into a tube. */
-    private static void shell(PoseStack ps, MultiBufferSource buffers, int light, Vector3f at) {
-        Minecraft mc = Minecraft.getInstance();
+    /**
+     * A live round in the hand as it's pushed into a tube (Jams 2026-12-15: was a gold nugget): the gun's own kind, laid
+     * along the gun nose first, at the gun's scale (a round px is a quarter of a gun model px).
+     */
+    private static void shell(PoseStack ps, MultiBufferSource buffers, int light, GunModels.GunModel g, Matrix4f m,
+                              Vector3f at, String kind) {
+        List<BakedQuad> quads = GunModels.roundQuads(kind, true);
+        if (quads.isEmpty()) return;
+        Matrix4f f = new Matrix4f(m).rotateY((float) Math.toRadians(90));
+        f.setTranslation(at.x, at.y + 0.03f, at.z);
+        float k = (float) (g.scale() * 16 * 0.25);
         ps.pushPose();
-        ps.translate(at.x, at.y + 0.03, at.z);
-        ps.mulPose(Axis.ZP.rotationDegrees(90));
-        ps.scale(0.18f, 0.18f, 0.18f);
-        mc.getItemRenderer().renderStatic(ROUND, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, ps, buffers, mc.level, 0);
+        ps.mulPoseMatrix(f);
+        ps.scale(k, k, k);
+        ps.translate(-0.5, -0.5, -0.5);
+        var vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        for (BakedQuad q : quads) vc.putBulkData(ps.last(), q, 1, 1, 1, light, OverlayTexture.NO_OVERLAY);
         ps.popPose();
     }
 

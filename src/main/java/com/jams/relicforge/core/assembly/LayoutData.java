@@ -470,4 +470,15 @@ public final class LayoutData {
             "act_handle_heavy",
             "act_charger_heavy",
             "act_forend_heavy");
+
+    /** Spent cases thrown from the port and live rounds carried in by the hand: round_<kind>_<spent|live>. */
+    public static final List<String> ROUNDS = List.of(
+            "round_pistol_spent",
+            "round_pistol_live",
+            "round_rifle_spent",
+            "round_rifle_live",
+            "round_heavy_spent",
+            "round_heavy_live",
+            "round_shell_spent",
+            "round_shell_live");
 }
