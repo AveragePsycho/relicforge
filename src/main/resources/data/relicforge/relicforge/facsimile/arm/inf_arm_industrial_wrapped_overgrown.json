@@ -1,0 +1,147 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    -0.0,
+    0
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      2.0,
+      2.0
+     ],
+     "mat": "inf_workshirt"
+    },
+    {
+     "from": [
+      -2.15,
+      -4.5,
+      -2.15
+     ],
+     "to": [
+      2.15,
+      -3.5,
+      2.15
+     ],
+     "mat": "inf_fibre_overgrown"
+    },
+    {
+     "from": [
+      -2.15,
+      -2,
+      -2.15
+     ],
+     "to": [
+      2.15,
+      -1,
+      2.15
+     ],
+     "mat": "inf_fibre_overgrown"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -5,
+    0
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -4.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      -2.0,
+      2.0
+     ],
+     "mat": "inf_fibre2_overgrown"
+    },
+    {
+     "from": [
+      -2.0,
+      -2.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      0.0,
+      2.0
+     ],
+     "mat": "inf_workshirt"
+    },
+    {
+     "from": [
+      -2.15,
+      -3.6,
+      -2.15
+     ],
+     "to": [
+      2.15,
+      -2.6,
+      2.15
+     ],
+     "mat": "inf_fibre_overgrown"
+    },
+    {
+     "from": [
+      -2.15,
+      -1.6,
+      -2.15
+     ],
+     "to": [
+      2.15,
+      -0.6,
+      2.15
+     ],
+     "mat": "inf_fibre_overgrown"
+    }
+   ]
+  },
+  {
+   "name": "hand",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -4,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -1.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      0.0,
+      2.0
+     ],
+     "mat": "skin"
+    }
+   ]
+  }
+ ]
+}

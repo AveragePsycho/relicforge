@@ -1,0 +1,79 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_t4"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    -1.8,
+    4.6,
+    -2.5
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      -1,
+      0
+     ],
+     "to": [
+      2,
+      2,
+      1
+     ],
+     "mat": "inf_sac_overgrown"
+    },
+    {
+     "from": [
+      0,
+      -1,
+      1
+     ],
+     "to": [
+      1,
+      2,
+      2
+     ],
+     "mat": "inf_sac_overgrown"
+    },
+    {
+     "from": [
+      -1,
+      0,
+      1
+     ],
+     "to": [
+      0,
+      1,
+      2
+     ],
+     "mat": "inf_sac_overgrown"
+    },
+    {
+     "from": [
+      1,
+      0,
+      1
+     ],
+     "to": [
+      2,
+      1,
+      2
+     ],
+     "mat": "inf_sac_overgrown"
+    }
+   ]
+  }
+ ]
+}

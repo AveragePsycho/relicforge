@@ -18,7 +18,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.Mob;
+import com.jams.relicforge.entity.BloomedFacsimile;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
@@ -70,7 +71,7 @@ public final class HordeService {
 
     public static void stop(ServerLevel level) {
         Instance in = LEVELS.remove(level.dimension());
-        if (in != null) for (Zombie z : in.live) z.discard();
+        if (in != null) for (Mob z : in.live) z.discard();
     }
 
     /**
@@ -135,7 +136,7 @@ public final class HordeService {
         final LevelTerrain terrain;
         public final HordeDirector director;
         final AABB bounds;
-        final List<Zombie> live = new ArrayList<>();
+        final List<Mob> live = new ArrayList<>();
         final WallBreaker breaker = new WallBreaker();
         private final Map<UUID, Viewer> viewers = new HashMap<>();
         private final HordeWire wire = new HordeWire();
@@ -224,13 +225,16 @@ public final class HordeService {
 
         @Override
         public boolean promote(float x, float y, float z, long seed, float hp, int player) {
-            Zombie zb = EntityType.ZOMBIE.create(level);
+            BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;
             zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
             zb.addTag(TAG);
             zb.getPersistentData().putLong("rfHordeSeed", seed);
             zb.setPersistenceRequired();
-            zb.setHealth(Math.max(1, Math.min(hp, zb.getMaxHealth())));
+            zb.bloom(seed);
+            // An agent's health is out of the tuning's (a plain body's); a Bloomed's own is its kind's.
+            float share = Math.min(1f, hp / director.tune.health);
+            zb.setHealth(Math.max(1, share * zb.getMaxHealth()));
             if (player < players.size()) zb.setTarget(players.get(player));
             if (!level.addFreshEntity(zb)) return false;
             live.add(zb);
@@ -238,11 +242,18 @@ public final class HordeService {
         }
 
         @Override
+        public long bodySeed(int x, int y, int z, long raw) {
+            BlockPos at = new BlockPos(x, y, z);
+            return com.jams.relicforge.city.CityBiomes.city(level, at) ? com.jams.relicforge.bloom.BloomSites.stamp(level, at, raw)
+                    : BloomedFacsimile.anyKind(raw).stamp(raw);
+        }
+
+        @Override
         public int entitiesNear(int player) {
             if (player >= players.size()) return 0;
             ServerPlayer p = players.get(player);
             int n = 0;
-            for (Zombie z : live) if (z.isAlive() && z.distanceToSqr(p) < 48 * 48) n++;
+            for (Mob z : live) if (z.isAlive() && z.distanceToSqr(p) < 48 * 48) n++;
             return n;
         }
 
@@ -256,12 +267,12 @@ public final class HordeService {
         private void entities() {
             live.removeIf(z -> z.isRemoved() || !z.isAlive());
             for (int i = live.size() - 1; i >= 0; i--) {
-                Zombie z = live.get(i);
+                Mob z = live.get(i);
                 double near = Double.MAX_VALUE;
                 for (ServerPlayer p : players) near = Math.min(near, z.distanceToSqr(p));
                 if (near > 32 * 32 && (z.getTarget() == null || near > 48 * 48)) {
                     director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(),
-                            z.getPersistentData().getLong("rfHordeSeed"), z.getHealth());
+                            z.getPersistentData().getLong("rfHordeSeed"), z.getHealth() / z.getMaxHealth() * director.tune.health);
                     z.discard();
                     live.remove(i);
                 }

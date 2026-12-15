@@ -58,6 +58,13 @@ public final class ModEntities {
                     .clientTrackingRange(12)
                     .build(RelicForge.id("department_head").toString()));
 
+    /** One of the Bloomed (outbreak thread A): a city body the Bloom took, built from the kind in its seed (BloomedFacsimile). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BloomedFacsimile>> BLOOMED = ENTITIES.register("bloomed",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BloomedFacsimile>of(com.jams.relicforge.entity.BloomedFacsimile::new, MobCategory.MONSTER)
+                    .sized(0.7f, 2.0f)
+                    .clientTrackingRange(10)
+                    .build(RelicForge.id("bloomed").toString()));
+
     /** A Facsimile that sits still as a few blocks copied from around it, and comes out when you get close (MimicFacsimile). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.MimicFacsimile>> MIMIC_FACSIMILE = ENTITIES.register("mimic_facsimile",
             () -> EntityType.Builder.<com.jams.relicforge.entity.MimicFacsimile>of(com.jams.relicforge.entity.MimicFacsimile::new, MobCategory.MONSTER)
@@ -265,6 +272,7 @@ public final class ModEntities {
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());
             event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(BLOOMED.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(HEGEMON_BUD.get(), com.jams.relicforge.entity.HegemonBud.createAttributes().build());
             event.put(BLIGHT_COPY.get(), com.jams.relicforge.entity.BlightCopy.createAttributes().build());

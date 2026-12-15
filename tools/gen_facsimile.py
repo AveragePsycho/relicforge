@@ -2806,6 +2806,10 @@ TILED = {"skin_waxy", "skin_mannequin", "skin_flayed", "skin_mottled", "skin_wal
          "cloth", "muscle", "teeth", "skin_waterlogged", "membrane", "pustule",
          "skin_shark_hide", "skin_scaled", "skin_tiger", "skin_spotted", "skin_abyss", "skin_pallid", "skin_drowned_flesh",
          "fish_belly", "fin_ray", "glow", "fang", "skin_torn_hide", "skin_patchwork", "skin_biomass"}
+# The Bloomed's skins, clothes and fungus (tools/gen_infected.py, free area x 256-512, y 0-256).
+import gen_infected  # noqa: E402
+REGIONS.update(gen_infected.REGIONS)
+TILED |= gen_infected.TILED
 
 rng = random.Random(1307)
 
@@ -3218,6 +3222,7 @@ def paint_atlas():
             return (96, 84, 70, 255)
         return blend((250, 246, 230), (220, 210, 180), y / 8 + s2(x * 3, y * 3) * 0.3) + (255,)
     fill(img, REGIONS["fang"], fang)
+    gen_infected.paint(img)
     return img
 
 
@@ -3286,6 +3291,7 @@ def main():
             json.dump(p, f, indent=1)
             f.write("\n")
     os.makedirs(os.path.dirname(TEXTURE), exist_ok=True)
+    gen_infected.write_parts()
     paint_atlas().save(TEXTURE)
     write_atlas_java()
     print(f"{len(PARTS)} parts, atlas {TEXTURE}")

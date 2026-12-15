@@ -1,0 +1,152 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_t1"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      3.8,
+      5.94,
+      -2.1
+     ],
+     "to": [
+      4.35,
+      8.94,
+      2.1
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -3.072,
+      5.466,
+      2.0
+     ],
+     "to": [
+      -0.072,
+      9.466,
+      2.15
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -4.15,
+      7.615,
+      -1.29
+     ],
+     "to": [
+      -4.0,
+      10.615,
+      1.71
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -3.773,
+      4.016,
+      -2.15
+     ],
+     "to": [
+      2.227,
+      8.016,
+      -2.0
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      4.0,
+      7.448,
+      -2.0
+     ],
+     "to": [
+      4.15,
+      11.448,
+      2.0
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -4.15,
+      2.12,
+      -2.0
+     ],
+     "to": [
+      -4.0,
+      7.12,
+      2.0
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      3.9,
+      2.508,
+      -1.809
+     ],
+     "to": [
+      4.25,
+      7.508,
+      1.191
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      3.7,
+      6.055,
+      -2.2
+     ],
+     "to": [
+      4.45,
+      8.055,
+      2.2
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -4.25,
+      3.075,
+      -2.1
+     ],
+     "to": [
+      -3.9,
+      5.075,
+      2.1
+     ],
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      -1.667,
+      5.692,
+      1.9
+     ],
+     "to": [
+      0.333,
+      9.692,
+      2.25
+     ],
+     "mat": "inf_mould_overgrown"
+    }
+   ]
+  }
+ ]
+}
