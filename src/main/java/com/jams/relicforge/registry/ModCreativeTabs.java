@@ -31,7 +31,7 @@ public final class ModCreativeTabs {
     /** The mod's spawn eggs: in its own tab and in vanilla's Spawn Eggs tab (ModTabContents). */
     public static final java.util.List<RegistryObject<? extends net.minecraft.world.item.Item>> SPAWN_EGGS = java.util.List.of(
             ModItems.FACSIMILE_SPAWN_EGG, ModItems.SUNKEN_FACSIMILE_SPAWN_EGG, ModItems.WINGED_FACSIMILE_SPAWN_EGG,
-            ModItems.MIMIC_FACSIMILE_SPAWN_EGG, ModItems.MUTANT_FACSIMILE_SPAWN_EGG, ModItems.DEPARTMENT_HEAD_SPAWN_EGG,
+            ModItems.MIMIC_FACSIMILE_SPAWN_EGG, ModItems.BLOOMED_SPAWN_EGG, ModItems.MUTANT_FACSIMILE_SPAWN_EGG, ModItems.DEPARTMENT_HEAD_SPAWN_EGG,
             ModItems.BLIGHT_TENDER_SPAWN_EGG, ModItems.BLIGHT_CONSTRUCT_SPAWN_EGG, ModItems.BLIGHT_SENTRY_SPAWN_EGG,
             ModItems.BLIGHT_SOVEREIGN_SPAWN_EGG, ModItems.BLIGHT_HEGEMON_SPAWN_EGG, ModItems.ANNEX_CONSTRUCT_SPAWN_EGG,
             ModItems.BARGAINER_SPAWN_EGG, ModItems.DOPPELGANGER_SPAWN_EGG);

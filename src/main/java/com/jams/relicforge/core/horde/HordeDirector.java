@@ -20,6 +20,11 @@ public final class HordeDirector {
         /** Makes a real entity for agent data; false if it can't (then the agent stays an agent). */
         boolean promote(float x, float y, float z, long seed, float hp, int player);
 
+        /** The body seed for an agent first made at a spot, from a random one (the Bloom stamps its kind in it there). */
+        default long bodySeed(int x, int y, int z, long raw) {
+            return raw;
+        }
+
         /** Live horde entities currently counted against player p. */
         int entitiesNear(int player);
 
@@ -234,7 +239,7 @@ public final class HordeDirector {
                 }, rng);
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
-                if (horde.add(h, rng.nextLong()) < 0) { city.add(k, 1); break; }
+                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong())) < 0) { city.add(k, 1); break; }
                 local[who[0]]++;
                 materializedTotal++;
             }

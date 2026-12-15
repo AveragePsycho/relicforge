@@ -8,6 +8,8 @@ import com.jams.relicforge.core.facsimile.BodyPool;
 import com.jams.relicforge.core.facsimile.FacsimileAtlas;
 import com.jams.relicforge.core.infected.BloomBodies;
 import com.jams.relicforge.core.infected.BloomKind;
+import com.jams.relicforge.core.infected.BloomStage;
+import com.jams.relicforge.core.infected.BloomStats;
 import com.jams.relicforge.core.infected.BloomStrain;
 import org.junit.jupiter.api.Test;
 
@@ -61,5 +63,25 @@ class BloomBodiesTest {
                                 assertTrue(c.mat().equals("skin") || FacsimileAtlas.has(c.mat()), id + " " + c.mat());
                         assertEquals(g.growths(), BodyGenome.fromJson(g.toJson()).growths(), id + " survives sync");
                     }
+    }
+
+    @Test
+    void stagesDeepenIntoTheCity() {
+        assertEquals(1, BloomStage.at(10, 0.5));
+        assertEquals(2, BloomStage.at(80, 0.5));
+        assertEquals(3, BloomStage.at(300, 0.5));
+        assertEquals(2, BloomStage.at(300, 0.01), "a few a stage behind");
+        assertEquals(3, BloomStage.at(80, 0.99), "a few a stage ahead");
+        assertEquals(1, BloomStage.at(0, 0.01));
+    }
+
+    @Test
+    void laterStagesAreSlowerAndTougher() {
+        for (BloomStrain s : BloomStrain.values()) {
+            BloomStats a = BloomStats.of(new BloomKind(s, 1, 0)), c = BloomStats.of(new BloomKind(s, 3, 0));
+            assertTrue(c.health() > a.health() && c.attack() > a.attack(), s.toString());
+            assertTrue(c.speed() <= a.speed(), s.toString());
+        }
+        assertTrue(BloomStats.of(new BloomKind(BloomStrain.BULWARK, 3, 0)).armor() > BloomStats.of(new BloomKind(BloomStrain.WARD, 3, 0)).armor());
     }
 }

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "groundzero:ashen_city",
+      "required": false
+    }
+  ]
+}
