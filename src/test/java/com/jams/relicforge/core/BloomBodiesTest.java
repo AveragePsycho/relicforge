@@ -133,4 +133,16 @@ class BloomBodiesTest {
                 }
             }
     }
+
+    @Test
+    void aQuarterSprintByDayAndAllAtNight() {
+        int sprint = 0, n = 20000;
+        java.util.Random r = new java.util.Random(3);
+        for (int i = 0; i < n; i++) {
+            long seed = r.nextLong();
+            if (com.jams.relicforge.core.infected.BloomPace.sprinter(seed)) sprint++;
+            assertTrue(com.jams.relicforge.core.infected.BloomPace.sprints(seed, true));
+        }
+        assertEquals(0.25, sprint / (double) n, 0.02);
+    }
 }

@@ -67,6 +67,11 @@ public final class Horde {
     /** Day rest (brief question 9 A): agents out of wake range stand still in place. */
     public void setResting(boolean r) { resting = r; }
 
+    /** Night: every agent chasing runs (by day only the sprinters do). */
+    private boolean night;
+
+    public void setNight(boolean n) { night = n; }
+
     // ---------------------------------------------------------------- agents in and out
 
     /** Adds an agent standing on node h; returns its id (or -1 if h is gone). */
@@ -86,7 +91,9 @@ public final class Horde {
         hp[i] = health;
         seed[i] = s;
         Random r = new Random(s);
-        speed[i] = (float) (r.nextDouble() < tune.runnerShare ? tune.runSpeed
+        // Sprinters by day are the Bloom's own (core.infected.BloomPace: the same first draw); the rest walk, and at
+        // night everyone runs (see night).
+        speed[i] = (float) (r.nextDouble() < com.jams.relicforge.core.infected.BloomPace.DAY_SPRINTERS ? tune.runSpeed
                 : tune.walkMin + (tune.walkMax - tune.walkMin) * r.nextDouble());
         heading[i] = (float) (r.nextDouble() * Math.PI * 2);
         node[i] = h;
@@ -369,8 +376,9 @@ public final class Horde {
                 double lean = (hash01(seed[i] * 13 + (tick + (seed[i] & 63)) / 64) - 0.5) * 0.7;
                 double cs = Math.cos(lean), sn = Math.sin(lean);
                 double ux = wx / l, uz = wz / l;
-                wx = (ux * cs - uz * sn) * speed[i];
-                wz = (ux * sn + uz * cs) * speed[i];
+                double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
+                wx = (ux * cs - uz * sn) * sp;
+                wz = (ux * sn + uz * cs) * sp;
             }
             heading[i] = (float) Math.atan2(wz, wx);
         } else if (resting) {

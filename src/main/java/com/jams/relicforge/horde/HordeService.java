@@ -57,6 +57,12 @@ public final class HordeService {
     public static final String TAG = "relicforge_horde";
     private static final Map<ResourceKey<Level>, Instance> LEVELS = new HashMap<>();
 
+    /** Whether the Bloom runs as by night here now: it is night, or a horde test yard keeps it night. */
+    public static boolean night(ServerLevel level) {
+        Instance in = get(level);
+        return level.isNight() || (in != null && in.alwaysNight);
+    }
+
     public static Instance get(ServerLevel level) {
         return LEVELS.get(level.dimension());
     }

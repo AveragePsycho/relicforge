@@ -3,7 +3,7 @@ package com.jams.relicforge.core.horde;
 /** Every number the crowd runs on, in one place (blocks and ticks). Tuned in the offline sim (tools/horde_sim). */
 public final class HordeTuning {
     /** Walking speed range (blocks per tick); a share of the crowd are runners. */
-    public double walkMin = 0.07, walkMax = 0.11, runSpeed = 0.17, runnerShare = 0.15;
+    public double walkMin = 0.07, walkMax = 0.11, runSpeed = 0.17;   // (who runs by day: core.infected.BloomPace)
     /** Wanderers and resters move at this fraction of their speed. */
     public double wanderFactor = 0.35;
     /** How fast velocity turns toward the wanted one (0..1 per tick). */
