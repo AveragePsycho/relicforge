@@ -104,6 +104,7 @@ public final class HordeDirector {
         upkeepField();
         long t2 = System.nanoTime();
         horde.setResting(night < 0.5);
+        horde.setNight(night >= 0.5);
         horde.tick();
         long t3 = System.nanoTime();
         if (tick % 20 == 0) { fold(); materialize(); }

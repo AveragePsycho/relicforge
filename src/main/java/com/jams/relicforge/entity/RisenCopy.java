@@ -117,6 +117,13 @@ public class RisenCopy extends Monster {
         this.epoch = epoch;
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        // (A copy's own pace: by its id, as it has no body seed.)
+        BloomedFacsimile.pace(this, getUUID().getLeastSignificantBits());
+    }
+
     public BloomKind kind() {
         return BloomKind.of((long) entityData.get(KIND) << 56);
     }

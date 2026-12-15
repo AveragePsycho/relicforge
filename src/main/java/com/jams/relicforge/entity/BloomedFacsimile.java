@@ -39,6 +39,27 @@ public class BloomedFacsimile extends Facsimile {
         RelicBearer.get(this).ifPresent(RelicBearer::markRolled);
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        pace(this, bodySeed());
+    }
+
+    // --- sprinters and shamblers (core.infected.BloomPace) --------------------------------------------------------
+
+    private static final java.util.UUID SHAMBLE_ID = java.util.UUID.fromString("6f1c2a5e-8b3d-4e71-9a0c-5d2b7e4f1a36");
+
+    /** By day most shamble at half their speed; at night all of them sprint. Checked once a second. */
+    static void pace(net.minecraft.world.entity.LivingEntity e, long seed) {
+        if (!(e.level() instanceof ServerLevel sl) || e.tickCount % 20 != 0) return;
+        boolean shamble = !com.jams.relicforge.core.infected.BloomPace.sprints(seed, com.jams.relicforge.horde.HordeService.night(sl));
+        net.minecraft.world.entity.ai.attributes.AttributeInstance a = e.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (a == null || (a.getModifier(SHAMBLE_ID) != null) == shamble) return;
+        a.removeModifier(SHAMBLE_ID);
+        if (shamble) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SHAMBLE_ID, "Bloom shamble",
+                com.jams.relicforge.core.infected.BloomPace.SHAMBLE - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
+    }
+
     /** What it is: from its body's seed. */
     public BloomKind kind() {
         BodyGenome g = genome();
