@@ -487,6 +487,10 @@ public class Phagocyte extends Guardian {
         caughtAt = p.position();
         hits = 0;
         setMove(HOLD, HOLD_T);
+        // mash the struggle key (core.struggle); nucleus hits and a friend's blows on the open iris fill the same ring
+        com.jams.relicforge.struggle.Struggles.start(p, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.PHAGOCYTE, () -> {
+            if (held == p && level() instanceof ServerLevel l) burstOut(l);
+        });
         level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 3f, 0.4f);
         level.playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 2f, 0.5f);
         PhagocyteCues.swallow(level, p.position().add(0, 0.9, 0));
@@ -513,9 +517,6 @@ public class Phagocyte extends Guardian {
             PhagocyteCues.digest(level, p.position().add(0, 0.9, 0));
             level.playSound(null, blockPosition(), ArchivistSounds.INK, SoundSource.HOSTILE, 1.5f, 0.5f);
         }
-        if (moveAge % 20 == 10 && p.isAlive())
-            p.displayClientMessage(Component.translatable("message.relicforge.inside.phagocyte_nucleus",
-                    (int) Math.ceil(NUCLEUS_HITS - hits - 1e-4f), Math.max(0, (moveLen - moveAge) / 20)), true);
         if (moveAge >= moveLen) {
             release(level, Out.SPIT);
             setMove(RECOVER, RECOVER_T);
@@ -529,10 +530,14 @@ public class Phagocyte extends Guardian {
     /** How whoever it holds gets out: spat (hurt, thrown), burst out (they fought free), or just let go (it died or went). */
     enum Out { SPIT, BURST, DROP }
 
+    /** Its hold, on the shared struggle (core.struggle). */
+    static final String STRUGGLE = "phagocyte";
+
     /** Lets whoever it holds go, out of its front. */
     private void release(ServerLevel level, Out how) {
         ServerPlayer p = held;
         held = null;
+        if (p != null) com.jams.relicforge.struggle.Struggles.end(p, STRUGGLE);
         entityData.set(HELD, -1);
         hits = 0;
         swallowCooldown = SWALLOW_COOLDOWN;
@@ -666,10 +671,11 @@ public class Phagocyte extends Guardian {
             boolean hit = super.hurt(source, amount);
             if (hit && isAlive() && held == h) {
                 hits += 1;
+                com.jams.relicforge.struggle.Struggles.add(h, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.PHAGOCYTE / NUCLEUS_HITS);
                 PhagocyteCues.nucleusHit(level, nucleusAt(), hits / NUCLEUS_HITS);
                 level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_HIT, SoundSource.HOSTILE, 2f, 0.5f + 0.1f * hits);
                 level.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 2f, 0.5f + 0.1f * hits);
-                if (PhagocyteMoves.burst(hits)) burstOut(level);
+                if (held == h && PhagocyteMoves.burst(hits)) burstOut(level);
             }
             return hit;
         }
@@ -690,7 +696,8 @@ public class Phagocyte extends Guardian {
         if (hit && open && h != null && by instanceof Player && isAlive() && held == h) {
             // a friend strikes its open iris: it loosens its hold on whoever's inside
             hits += HELP;
-            if (PhagocyteMoves.burst(hits)) burstOut(level);
+            com.jams.relicforge.struggle.Struggles.add(h, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.PHAGOCYTE * HELP / NUCLEUS_HITS);
+            if (held == h && PhagocyteMoves.burst(hits)) burstOut(level);
         }
         return hit;
     }

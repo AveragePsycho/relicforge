@@ -155,6 +155,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     static final int DIGEST_TICKS = 220, HOLD_AIR = 40;
     static final float HOLD_DAMAGE = 2, DIGEST = 60;
     static final double SPIT_INSIDE = 0.06, SPIT_OUTSIDE = 0.05;
+    /** Its swallow's hold, on the shared struggle (core.struggle). */
+    static final String STRUGGLE = "leviathan";
     /** Its stages: at two thirds it goes home, at a third it swallows. */
     static final double HOME_AT = 2 / 3.0, SWALLOW_AT = 1 / 3.0;
     /** Reset after nobody's been in its hunting ground this long; let a target go after this long out of it. */
@@ -1276,7 +1278,11 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         outside = 0;
         act(SWALLOWING);
         cue("abyss.swallow", 1.5f);
-        if (e instanceof ServerPlayer p) p.displayClientMessage(Component.translatable("message.relicforge.leviathan.inside").withStyle(ChatFormatting.DARK_RED), true);
+        // mash the struggle key to be let out (core.struggle); blows from inside fill the same ring
+        if (e instanceof ServerPlayer p)
+            com.jams.relicforge.struggle.Struggles.start(p, STRUGGLE, com.jams.relicforge.core.struggle.StruggleRules.LEVIATHAN, () -> {
+                if (entityData.get(HELD) == p.getId() && level() instanceof ServerLevel s) release(s, false);
+            });
     }
 
     private void tickHeld(ServerLevel sl) {
@@ -1287,6 +1293,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         Entity e = sl.getEntity(id);
         if (!(e instanceof LivingEntity v) || !v.isAlive() || v.getVehicle() != this) {
             entityData.set(HELD, -1);
+            if (e instanceof ServerPlayer p) com.jams.relicforge.struggle.Struggles.end(p, STRUGGLE);
             return;
         }
         heldTicks++;
@@ -1319,6 +1326,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         Entity e = held();
         entityData.set(HELD, -1);
         if (e == null) return;
+        if (e instanceof ServerPlayer p) com.jams.relicforge.struggle.Struggles.end(p, STRUGGLE);
         e.stopRiding();
         Vec3 h = headAt().add(heading.scale(LeviathanBody.reach(0, links()) + 2.5));
         e.teleportTo(h.x, h.y, h.z);
@@ -1560,7 +1568,13 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         float before = getHealth();
         boolean hit = super.hurt(source, amount);
         float dealt = Math.max(0, before - getHealth());
-        if (fromInside) inside += Math.max(dealt, amount * 0.5f);
+        if (fromInside) {
+            float add = Math.max(dealt, amount * 0.5f);
+            inside += add;
+            if (held instanceof ServerPlayer p)
+                com.jams.relicforge.struggle.Struggles.add(p, STRUGGLE,
+                        com.jams.relicforge.core.struggle.StruggleRules.LEVIATHAN * add / (getMaxHealth() * SPIT_INSIDE));
+        }
         else if (held != null && link == LeviathanPart.HEAD) outside += Math.max(dealt, amount * 0.5f);
         return hit;
     }

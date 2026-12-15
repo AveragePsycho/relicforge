@@ -2793,6 +2793,7 @@ public class Facsimile extends Monster {
             hurtSinceTick = true;
             climber().onHurt();
             combat().onHurt(amount);
+            combat().onHurtBy(source.getEntity());
             // A blow can burst a blister (not too often: there are only so many).
             if (traits().blistered() && amount >= 2 && blisterCooldown <= 0 && isAlive() && getRandom().nextFloat() < 0.4f) {
                 blisterCooldown = 30;

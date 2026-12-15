@@ -58,6 +58,9 @@ final class FacsimileCombat {
     @Nullable
     private LivingEntity pinned;
     private float hurtSinceGrab;
+    /** The held player mashed free (core.struggle), or (a Bloomed's hold) a friend of theirs struck it. */
+    private boolean struggledFree;
+    static final String GRASP = "grasp";
     private final List<UUID> brood = new ArrayList<>();
     /** How many it has birthed in all: a sac is spent after a while, whatever became of them. */
     private int births;
@@ -85,6 +88,19 @@ final class FacsimileCombat {
 
     void onHurt(float amount) {
         hurtSinceGrab += amount;
+    }
+
+    /**
+     * Struck by {@code by} while it holds someone: the held player's own blows count toward their struggle; and a
+     * Bloomed lets go at once when anyone else lands a blow (outbreak E6: a teammate frees you).
+     */
+    void onHurtBy(@Nullable Entity by) {
+        if (pinned == null || by == null) return;
+        if (by == pinned && pinned instanceof ServerPlayer sp) {
+            com.jams.relicforge.struggle.Struggles.add(sp, GRASP, com.jams.relicforge.core.struggle.StruggleRules.OWN_HIT);
+        } else if (f instanceof BloomedFacsimile && by instanceof Player) {
+            struggledFree = true;
+        }
     }
 
     /** It died: its brood goes with it. */
@@ -178,6 +194,8 @@ final class FacsimileCombat {
 
     private void release() {
         if (pinned != null) {
+            if (pinned instanceof ServerPlayer sp) com.jams.relicforge.struggle.Struggles.end(sp, GRASP);
+            struggledFree = false;
             // (Its slowness wears off by itself in a moment: never strip one the victim had anyway.)
             GRASPED.put(pinned, f.level().getGameTime() + GRAB_GRACE);
             pinned = null;
@@ -363,6 +381,10 @@ final class FacsimileCombat {
                     dragFrom = f.position();
                     GRASPED.put(victim, f.level().getGameTime() + move.active + 5);
                     hurtSinceGrab = 0;
+                    struggledFree = false;
+                    if (victim instanceof ServerPlayer sp)
+                        com.jams.relicforge.struggle.Struggles.start(sp, GRASP, com.jams.relicforge.core.struggle.StruggleRules.GRASP,
+                                () -> struggledFree = true);
                     f.swing(InteractionHand.MAIN_HAND);
                     f.sounds().play(FacsimileSounds.Cue.GRAB_HOLD);
                     return true;
@@ -576,7 +598,7 @@ final class FacsimileCombat {
                     LivingEntity v = pinned;
                     if (v == null || !v.isAlive()) return false;
                     double breakFree = Math.min(24, Math.max(4, f.getMaxHealth() * 0.12));
-                    if (hurtSinceGrab >= breakFree || f.distanceTo(v) > 4.5 * f.rangeScale()
+                    if (hurtSinceGrab >= breakFree || struggledFree || f.distanceTo(v) > 4.5 * f.rangeScale()
                             || (move == Move.DROWN && !(f.isInWater() && v.isInWater()))) {
                         f.sounds().play(FacsimileSounds.Cue.GRAB_LET_GO);
                         return false;
