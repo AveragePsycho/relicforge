@@ -1,0 +1,46 @@
+package com.jams.relicforge.core.horde;
+
+/** Every number the crowd runs on, in one place (blocks and ticks). Tuned in the offline sim (tools/horde_sim). */
+public final class HordeTuning {
+    /** Walking speed range (blocks per tick); a share of the crowd are runners. */
+    public double walkMin = 0.07, walkMax = 0.11, runSpeed = 0.17, runnerShare = 0.15;
+    /** Wanderers and resters move at this fraction of their speed. */
+    public double wanderFactor = 0.35;
+    /** How fast velocity turns toward the wanted one (0..1 per tick). */
+    public double accel = 0.25;
+    /** Crowd pressure: push per agent of density difference between neighbouring cells. */
+    public double pressure = 0.03, pressureMax = 0.22;
+    /** Body separation (personal space radius and push). */
+    public double radius = 0.42, separation = 0.06;
+    /** Agents a 1x1 cell holds standing before they start to heap up, and pile height per agent past that. */
+    public double cellCap = 1.2, pilePerAgent = 0.7;
+    /** Pile growth/decay rate toward its target per tick, and the steepest step a pile keeps between cells. */
+    public double pileRate = 0.15, pileDecay = 0.03, pileSlope = 1.5;
+    /** Gravity and climb speed (blocks per tick). */
+    public double gravity = 0.08, climbSpeed = 0.2;
+    /** Agents within this field distance (blocks) wake from rest. */
+    public double wakeRange = 24;
+    // ---- tiers (HordeDirector)
+    /** Flow tier: city counts become agents within this of a player, and fold back past foldRadius. */
+    public double flowRadius = 96, foldRadius = 112;
+    /** New agents appear at least this far from every player (out of plain sight). */
+    public double appearMinDist = 40;
+    /** Entity tier: agents this close to a player become real entities, up to entityCap per player. */
+    public double promoteRadius = 24;
+    public int entityCap = 40;
+    /** Flow agents allowed within flowRadius of one player, and server-wide. */
+    public int localCap = 300, globalCap = 1000;
+    /** Most agents one city cell lets out per materialize pass (every 20 ticks). */
+    public int cellBatch = 24;
+    /** Nav: chunks kept round each player; building and rebuilding stop for the tick once navBudgetMs is spent. */
+    public int navRadiusChunks = 7;
+    public double navBudgetMs = 0.8;
+    /** Field: a fresh build starts every fieldEvery ticks and is worked on for fieldBudgetMs a tick; reach in tenths. */
+    public int fieldEvery = 20, fieldMaxCost = 1100;
+    public double fieldBudgetMs = 1.2;
+    /** Head start (tenths of a block) a full-strength noise gets against a player; weaker noise less. */
+    public int noiseLead = 300;
+
+    /** Health of a flow-tier agent (one unit = one heart of damage, like vanilla). */
+    public float health = 20;
+}
