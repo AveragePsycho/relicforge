@@ -187,7 +187,10 @@ public final class GunActions {
             if (c == null) return null;
             var b = c.box();
             w[0] = pose.chargerHand();
-            return g.firstPerson(m, new double[]{b.min[0] + 0.2 - pose.charger(), b.max[1] - 0.2, (b.min[2] + b.max[2]) / 2 + 0.4});
+            // Jams 2026-12-15 shot: a hand on the T's middle sent the off arm up through the gun. The off hand takes the
+            // T's wing on its own side, the fist just outside the receiver's left face, so the arm stays outside the gun.
+            double out = 0.07 / Math.max(1e-4, g.scale());
+            return g.firstPerson(m, new double[]{b.min[0] + 0.2 - pose.charger(), b.max[1] - 0.2, b.min[2] - out});
         }
         return null;
     }

@@ -43,7 +43,7 @@ jobs:
         run: |
           mkdir -p run-booth
           cp tools/photo_booth/options.txt run-booth/options.txt
-          timeout 25m xvfb-run -a -s "-screen 0 1280x720x24" bash ./gradlew runPhotoBooth -PnoJei --stacktrace || echo "client exited with $?"
+          timeout 25m xvfb-run -a -s "-screen 0 1280x720x24" bash ./gradlew runPhotoBooth -PnoJei -PnoDevMods --stacktrace || echo "client exited with $?"
       - name: Pictures branch
         if: always()
         env:

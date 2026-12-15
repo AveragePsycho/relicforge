@@ -207,7 +207,7 @@ public final class GunClient {
                     // only when it's worked (the rack)
                     String lock = lockOf(shooter);
                     if (lock.equals("pump")) casingLater(shooter, from, aim, compact, (int) (GunActions.PUMP_DELAY + 0.3f * GunActions.PUMP_TICKS));
-                    else if (!lock.equals("bolt")) GunFx.casing(level, port(shooter, from, aim, compact), aim, right(shooter));
+                    else if (!lock.equals("bolt")) GunFx.casing(level, GunCases.kindOf(shooter), port(shooter, from, aim, compact), aim, right(shooter));
                 }
                 if (self && msg.kick() > 0) {
                     kickPitch += msg.kick();
@@ -452,7 +452,7 @@ public final class GunClient {
             it.remove();
             Entity who = mc.level.getEntity(c.shooter);
             if (who == null) continue;
-            GunFx.casing(mc.level, who.position().add(c.offset), c.aim, right(who));
+            GunFx.casing(mc.level, GunCases.kindOf(who), who.position().add(c.offset), c.aim, right(who));
         }
     }
 
