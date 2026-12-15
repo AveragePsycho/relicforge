@@ -68,6 +68,8 @@ public final class Dresser {
                     colonies.add(new int[]{bx, yy, bz});
                 }
         int[] heroes = {DressRules.MAX_HEROES[stage]};
+        // 0. Halls (v3): big pieces where a room opens up, traps in room middles and doorways.
+        features += halls(v, v0, sx, sy, sz, stage, seed, taken, out);
         for (int[] c : colonies) {
             if (features >= maxF) break;
             if (c[0] < sx || c[1] < sy || c[2] < sz || c[0] >= sx + 16 || c[1] >= sy + 16 || c[2] >= sz + 16) continue;
@@ -133,6 +135,36 @@ public final class Dresser {
             int tier = depth > 0.32 ? Math.max(2, stage) : depth > 0.12 ? Math.max(1, stage - 1) : Math.max(1, stage - 2);
             if (near > 0.6 && depth > 0.2) tier = Math.min(3, stage + 1);
             out.add(new Placement(x, y, z, Growth.FILM, mask, tier));
+        }
+        // 5. Fringe (v3): open faces beside film on the same plane get the thinnest film (tier 0), so a patch thins into
+        //    loose specks across the next block instead of stopping at a block edge (the model blends the corners).
+        it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap film = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        for (Placement p : out) if (p.growth() == Growth.FILM) film.put(key(p.x(), p.y(), p.z()), p.data());
+        it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap fringe = new it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap();
+        int fringeCap = maxFilm / 2;
+        for (Placement p : out) {
+            if (p.growth() != Growth.FILM || p.tier() < 1) continue;
+            for (int f = 0; f < 6; f++) {
+                if ((p.data() & 1 << f) == 0) continue;
+                int[] ax = FilmPattern.axes(f);
+                for (int db = -1; db <= 1; db++) for (int da = -1; da <= 1; da++) {
+                    if (da == 0 && db == 0) continue;
+                    int[] c = {p.x(), p.y(), p.z()};
+                    c[ax[0]] += da;
+                    c[ax[1]] += db;
+                    long k = key(c[0], c[1], c[2]);
+                    if (film.containsKey(k) || taken.contains(k)) continue;
+                    int have = fringe.get(k);
+                    if ((have & 1 << f) != 0) continue;
+                    if (!open(v, c[0], c[1], c[2]) || (sides(v, c[0], c[1], c[2]) & 1 << f) == 0) continue;
+                    if (have == 0 && fringe.size() >= fringeCap) continue;
+                    fringe.put(k, have | 1 << f);
+                }
+            }
+        }
+        for (var e : fringe.long2IntEntrySet()) {
+            long k = e.getLongKey();
+            out.add(new Placement(unX(k), unY(k), unZ(k), Growth.FILM, e.getIntValue(), 0));
         }
         return out;
     }
@@ -206,6 +238,140 @@ public final class Dresser {
         return placed;
     }
 
+    // ------------------------------------------------------------------------------------------ halls (v3)
+
+    /**
+     * Big pieces and traps (thread G v3, Jams V4 A). Candidates sit on a {@link DressRules#HALL_STEP}-block jittered
+     * grid over every floor in the section; a candidate with clear floor round it and headroom over it may grow a
+     * towering cap, a stipe pillar, lanterns over it or a cap stand, kept {@link DressRules#HALL_SPACING} apart. Room
+     * middles may get a spore mine, a snare mat or a crier cap; doorways a tripstrand. More of all of it deeper in.
+     * Returns the features placed.
+     */
+    static int halls(DressView v, DressView v0, int sx, int sy, int sz, int stage, long seed, LongOpenHashSet taken, List<Placement> out) {
+        int placed = 0, big = 0, traps = 0;
+        int maxBig = DressRules.MAX_HALL[stage], maxTraps = DressRules.MAX_TRAPS[stage];
+        List<int[]> bigs = new ArrayList<>();
+        int hs = DressRules.HALL_STEP;
+        for (int i = 0; i < 16; i += hs) for (int k = 0; k < 16; k += hs) {
+            int x = sx + i + (int) (h(seed, sx + i, 0, sz + k, 71) * hs), z = sz + k + (int) (h(seed, sx + i, 0, sz + k, 72) * hs);
+            for (int y = sy; y < sy + 16; y++) {
+                if (!open(v, x, y, z) || !v.solid(x, y - 1, z) || v.guarded(x, y - 1, z) || taken.contains(key(x, y, z))) continue;
+                if (!clearFloor(v0, x, y, z, DressRules.HALL_CLEAR)) continue;
+                int head = 0;
+                while (head < DressRules.PILLAR_MAX + 1 && v0.air(x, y + head, z)) head++;
+                double r = h(seed, x, y, z, 73);
+                // a trap in the room's middle
+                if (traps < maxTraps && r < DressRules.TRAP_RATE[stage]) {
+                    double t = h(seed, x, y, z, 74);
+                    Growth g = stage >= 2 && t < 0.3 ? Growth.CRIER_CAP : t < 0.65 ? Growth.SPORE_MINE : Growth.SNARE_MAT;
+                    take(taken, x, y, z);
+                    out.add(new Placement(x, y, z, g, 0, stage));
+                    traps++;
+                    placed++;
+                    continue;
+                }
+                if (big >= maxBig || head < DressRules.HALL_HEADROOM || h(seed, x, y, z, 75) >= DressRules.HALL_KEEP[stage]) continue;
+                if (tooClose(bigs, x, y, z)) continue;
+                Placement p = bigPiece(v, v0, x, y, z, head, stage, seed, taken);
+                if (p == null) continue;
+                for (int[] c : cells(p)) take(taken, c[0], c[1], c[2]);
+                if (p.growth() == Growth.TOWERING_CAP)   // nothing tall grows up into the cap's overhang
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int dy = 1; dy <= 2; dy++) take(taken, x + dx, y + dy, z + dz);
+                out.add(p);
+                bigs.add(new int[]{x, y, z});
+                big++;
+                placed++;
+            }
+        }
+        // tripstrands across doorways: a floor cell walled on one axis, open both ways on the other, with room overhead
+        for (int y = sy; y < sy + 16 && traps < maxTraps; y++) for (int x = sx; x < sx + 16 && traps < maxTraps; x++) for (int z = sz; z < sz + 16; z++) {
+            if (traps >= maxTraps) break;
+            if (h(seed, x, y, z, 76) >= DressRules.TRIP_RATE[stage] * 0.25) continue;   // most cells aren't doorways: test cheap first
+            if (!open(v, x, y, z) || !v.solid(x, y - 1, z) || taken.contains(key(x, y, z)) || !v0.air(x, y + 1, z)) continue;
+            int axis;
+            if (v0.solid(x - 1, y, z) && v0.solid(x + 1, y, z) && v0.air(x, y, z - 1) && v0.air(x, y, z + 1)) axis = 0;
+            else if (v0.solid(x, y, z - 1) && v0.solid(x, y, z + 1) && v0.air(x - 1, y, z) && v0.air(x + 1, y, z)) axis = 1;
+            else continue;
+            take(taken, x, y, z);
+            out.add(new Placement(x, y, z, Growth.TRIPSTRAND, axis, stage));
+            traps++;
+            placed++;
+        }
+        return placed;
+    }
+
+    /** One big piece for a hall spot with {@code head} blocks of air over it, or null if nothing fits. */
+    private static Placement bigPiece(DressView v, DressView v0, int x, int y, int z, int head, int stage, long seed, LongOpenHashSet taken) {
+        int turn = (int) (h(seed, x, y, z, 77) * 4);
+        double r = h(seed, x, y, z, 78);
+        // a ceiling over it (not open air above a roofless yard) for pillars and lanterns
+        boolean ceiling = head <= DressRules.PILLAR_MAX && v0.solid(x, y + head, z);
+        // Turned: stands only; Rooted adds towering caps, pillars and lanterns; Fruiting mostly those
+        double tower = stage >= 2 ? (stage >= 3 ? 0.40 : 0.28) : 0;
+        double pillar = stage >= 2 && ceiling ? 0.20 : 0;
+        double lantern = stage >= 2 && ceiling ? 0.22 : 0;
+        if (r < tower && head >= 4 && capRoom(v0, x, y + 2, z) && allOpen(v, taken, x, y, z, 3)) {
+            return new Placement(x, y, z, Growth.TOWERING_CAP, turn, stage);
+        }
+        r -= tower;
+        if (r < pillar && head >= 2 && allOpen(v, taken, x, y, z, head)) {
+            return new Placement(x, y, z, Growth.STIPE_PILLAR, head, stage);
+        }
+        r -= pillar;
+        if (r < lantern) {
+            int ly = y + head - 1;
+            if (open(v, x, ly, z) && !taken.contains(key(x, ly, z))) return new Placement(x, ly, z, Growth.LANTERNS, turn, stage);
+            return null;
+        }
+        if (allOpen(v, taken, x, y, z, 2)) return new Placement(x, y, z, Growth.CAP_STAND, turn, stage);
+        return null;
+    }
+
+    /** Every cell of {@code n} up from (x, y, z) is open (in this section) and free. */
+    private static boolean allOpen(DressView v, LongOpenHashSet taken, int x, int y, int z, int n) {
+        for (int k = 0; k < n; k++) if (!open(v, x, y + k, z) || taken.contains(key(x, y + k, z))) return false;
+        return true;
+    }
+
+    /** The square of floor {@code r} round (x, y, z) is all clear air over something to stand on. */
+    static boolean clearFloor(DressView v0, int x, int y, int z, int r) {
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            if (!v0.air(x + dx, y, z + dz) || !v0.air(x + dx, y + 1, z + dz) || !v0.solid(x + dx, y - 1, z + dz)) return false;
+        }
+        return true;
+    }
+
+    /** Air for a towering cap's overhang: the 3x3 round its top block. */
+    private static boolean capRoom(DressView v0, int x, int y, int z) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!v0.air(x + dx, y, z + dz)) return false;
+        return true;
+    }
+
+    private static boolean tooClose(List<int[]> bigs, int x, int y, int z) {
+        for (int[] b : bigs) {
+            if (Math.abs(b[0] - x) <= DressRules.HALL_SPACING && Math.abs(b[2] - z) <= DressRules.HALL_SPACING && Math.abs(b[1] - y) < 4) return true;
+        }
+        return false;
+    }
+
+    /** Every cell a placement fills (the first is its own spot). */
+    public static int[][] cells(Placement p) {
+        int x = p.x(), y = p.y(), z = p.z();
+        return switch (p.growth()) {
+            case STALK -> new int[][]{{x, y, z}, {x, y + 1, z}};
+            case NEST -> p.data() == 0 ? new int[][]{{x, y, z}, {x + 1, y, z}} : new int[][]{{x, y, z}, {x, y, z + 1}};
+            case TOWERING_CAP -> new int[][]{{x, y, z}, {x, y + 1, z}, {x, y + 2, z}};
+            case CAP_STAND -> new int[][]{{x, y, z}, {x, y + 1, z}};
+            case VEIL -> new int[][]{{x, y, z}, {x, y - 1, z}};
+            case STIPE_PILLAR -> {
+                int[][] c = new int[Math.max(1, p.data())][];
+                for (int k = 0; k < c.length; k++) c[k] = new int[]{x, y + k, z};
+                yield c;
+            }
+            default -> new int[][]{{x, y, z}};
+        };
+    }
+
     // ------------------------------------------------------------------------------------------ features
 
     private static int feature(DressView v, int x, int y, int z, int sides, CitySite site, int stage, int tier, boolean noHero,
@@ -224,10 +390,11 @@ public final class Dresser {
                 case FLOOR -> floor;
                 case WALL -> walls != 0;
                 case CEILING -> g == Growth.SAC ? ceil || (floor && DressRules.kind(site) == DressRules.Kind.HOSPITAL)
-                        : ceil && (DressRules.curtainsAnywhere(site) || doorway(v, x, y, z));
+                        : ceil && !g.hall() && (DressRules.curtainsAnywhere(site) || doorway(v, x, y, z));
                 case ANY -> false;
             };
-            if (g == Growth.STALK && !open(v, x, y + 1, z)) ok = false;
+            if ((g == Growth.STALK || g == Growth.CAP_STAND) && (!open(v, x, y + 1, z) || taken.contains(key(x, y + 1, z)))) ok = false;
+            if (g == Growth.VEIL && (!open(v, x, y - 1, z) || taken.contains(key(x, y - 1, z)) || v.solid(x, y - 2, z))) ok = false;
             if (ok) {
                 w[g.ordinal()] = wt;
                 total += wt;
@@ -278,6 +445,17 @@ public final class Dresser {
                 take(taken, x, y, z);
                 take(taken, x, y + 1, z);
                 out.add(new Placement(x, y, z, Growth.STALK, 0, stage));
+                return 1;
+            }
+            case CAP_STAND, VEIL -> {
+                Placement p = new Placement(x, y, z, pick, (int) (h(seed, x, y, z, 6) * 4), tier);
+                for (int[] c : cells(p)) take(taken, c[0], c[1], c[2]);
+                out.add(p);
+                return 1;
+            }
+            case MOUND -> {
+                take(taken, x, y, z);
+                out.add(new Placement(x, y, z, pick, (int) (h(seed, x, y, z, 6) * 4), tier));
                 return 1;
             }
             case SAC -> {

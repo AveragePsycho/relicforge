@@ -316,7 +316,7 @@ def simple_boxes(cells):
     out = []
     for b in boxes[:MAX_SIMPLE]:
         sub = [coarse[(x, y, z)] for x in range(b[0], b[3]) for y in range(b[1], b[4]) for z in range(b[2], b[5])]
-        out.append(b[:6] + (max(set(sub), key=sub.count),))
+        out.append(b[:6] + (max(sorted(set(sub)), key=sub.count),))   # sorted: ties never follow the hash seed
     return out
 
 
@@ -401,9 +401,9 @@ def film_state():
     parts = []
     rots = {'north': {}, 'south': {'y': 180}, 'east': {'y': 90}, 'west': {'y': 270}, 'up': {'x': 270}, 'down': {'x': 90}}
     for ash in ('false', 'true'):
-        for t in (1, 2, 3):
+        for t in (0, 1, 2, 3):   # tier 0 = a patch's loose fringe (drawn by client/bloom/FilmModel; fallback film_1)
             for face, rot in rots.items():
-                apply = {'model': f'relicforge:block/bloom/film_{t}{"_ashen" if ash == "true" else ""}', 'uvlock': True}
+                apply = {'model': f'relicforge:block/bloom/film_{max(1, t)}{"_ashen" if ash == "true" else ""}', 'uvlock': True}
                 apply.update(rot)
                 parts.append({'when': {face: 'true', 'ashen': ash, 'tier': str(t)}, 'apply': apply})
     return {'multipart': parts}
@@ -428,9 +428,7 @@ def main():
     os.makedirs(tex, exist_ok=True)
     paint_materials('overgrown').save(f'{tex}/growth.png')
     paint_materials('ashen').save(f'{tex}/growth_ashen.png')
-    for t in (1, 2, 3):
-        paint_film('overgrown', t).save(f'{tex}/film_{t}.png')
-        paint_film('ashen', t).save(f'{tex}/film_ashen_{t}.png')
+    # film textures (the particulate field and the 16 px fallbacks): tools/gen_bloom_film.py
     counts = {}
     for name, cells in shapes().items():
         assert all(0 <= x < G and 0 <= y < G and 0 <= z < G for x, y, z in cells), name

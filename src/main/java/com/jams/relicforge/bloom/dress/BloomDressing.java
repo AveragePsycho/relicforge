@@ -9,6 +9,7 @@ import com.jams.relicforge.core.city.CitySite;
 import com.jams.relicforge.core.dressing.DressRules;
 import com.jams.relicforge.core.dressing.DressView;
 import com.jams.relicforge.core.dressing.Dresser;
+import com.jams.relicforge.core.dressing.Growth;
 import com.jams.relicforge.core.dressing.Placement;
 import com.jams.relicforge.realm.PlacedBlocks;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
@@ -70,9 +71,24 @@ public final class BloomDressing extends SavedData {
     private static final Map<ServerLevel, ArrayDeque<Write>> WRITES = new HashMap<>();
 
     /** One growth to put down: a block, and for two-block growth its second block one step on. */
-    record Write(long pos, BlockState state, long pos2, BlockState state2, int defers) {
+    /** One growth to put down: its block, maybe a second, and for longer pieces (v3) the rest in {@code more}. */
+    record Write(long pos, BlockState state, long pos2, BlockState state2, int defers, long[] morePos, BlockState[] more) {
+        Write(long pos, BlockState state, long pos2, BlockState state2, int defers) {
+            this(pos, state, pos2, state2, defers, null, null);
+        }
+
         Write deferred() {
-            return new Write(pos, state, pos2, state2, defers + 1);
+            return new Write(pos, state, pos2, state2, defers + 1, morePos, more);
+        }
+
+        /** A piece of {@code states.length} blocks at {@code cells} (the first is its own spot). */
+        static Write of(int[][] cells, BlockState[] states) {
+            long[] ps = new long[cells.length];
+            for (int i = 0; i < cells.length; i++) ps[i] = BlockPos.asLong(cells[i][0], cells[i][1], cells[i][2]);
+            if (ps.length == 1) return new Write(ps[0], states[0], 0, null, 0);
+            if (ps.length == 2) return new Write(ps[0], states[0], ps[1], states[1], 0);
+            return new Write(ps[0], states[0], ps[1], states[1], 0, java.util.Arrays.copyOfRange(ps, 2, ps.length),
+                    java.util.Arrays.copyOfRange(states, 2, states.length));
         }
     }
 
@@ -182,7 +198,8 @@ public final class BloomDressing extends SavedData {
         int tier = Math.max(1, Math.min(3, p.tier()));
         switch (p.growth()) {
             case FILM -> {
-                BlockState s = BloomBlocks.FILM.get().defaultBlockState().setValue(GrowthBlock.ASHEN, ashen).setValue(GrowthBlock.TIER, tier);
+                BlockState s = BloomBlocks.FILM.get().defaultBlockState().setValue(GrowthBlock.ASHEN, ashen)
+                        .setValue(BloomFilmBlock.LEVEL, Math.max(0, Math.min(3, p.tier())));
                 boolean any = false;
                 for (int f = 0; f < 6; f++) {
                     if ((p.data() & 1 << f) == 0) continue;
@@ -222,6 +239,30 @@ public final class BloomDressing extends SavedData {
                         .setValue(NestBlock.AXIS, x ? Direction.Axis.X : Direction.Axis.Z);
                 long head = x ? BlockPos.asLong(p.x() + 1, p.y(), p.z()) : BlockPos.asLong(p.x(), p.y(), p.z() + 1);
                 return new Write(pos, foot, head, foot.setValue(NestBlock.PART, BedPart.HEAD), 0);
+            }
+            case TOWERING_CAP, STIPE_PILLAR, CAP_STAND, VEIL -> {
+                StackedGrowthBlock b = (StackedGrowthBlock) (switch (p.growth()) {
+                    case TOWERING_CAP -> BloomBlocks.TOWERING_CAP;
+                    case STIPE_PILLAR -> BloomBlocks.STIPE_PILLAR;
+                    case CAP_STAND -> BloomBlocks.CAP_STAND;
+                    default -> BloomBlocks.VEIL;
+                }).get();
+                int[][] cells = Dresser.cells(p);
+                Direction turn = p.growth() == Growth.STIPE_PILLAR ? Direction.NORTH : Direction.from2DDataValue(p.data() & 3);
+                return Write.of(cells, b.piece(cells.length, ashen, turn));
+            }
+            case LANTERNS, MOUND -> {
+                Block b = (p.growth() == Growth.LANTERNS ? BloomBlocks.LANTERNS : BloomBlocks.MOUND).get();
+                return new Write(pos, b.defaultBlockState().setValue(GrowthBlock.ASHEN, ashen)
+                        .setValue(StackedGrowthBlock.FACING, Direction.from2DDataValue(p.data() & 3)), 0, null, 0);
+            }
+            case TRIPSTRAND -> {
+                return new Write(pos, BloomBlocks.TRIPSTRAND.get().defaultBlockState().setValue(GrowthBlock.ASHEN, ashen)
+                        .setValue(TripstrandBlock.AXIS, p.data() == 1 ? Direction.Axis.Z : Direction.Axis.X), 0, null, 0);
+            }
+            case SPORE_MINE, SNARE_MAT, CRIER_CAP -> {
+                Block b = (p.growth() == Growth.SPORE_MINE ? BloomBlocks.SPORE_MINE : p.growth() == Growth.SNARE_MAT ? BloomBlocks.SNARE_MAT : BloomBlocks.CRIER_CAP).get();
+                return new Write(pos, b.defaultBlockState().setValue(GrowthBlock.ASHEN, ashen), 0, null, 0);
             }
         }
         return null;
@@ -266,9 +307,15 @@ public final class BloomDressing extends SavedData {
         if (!level.hasChunkAt(m) || !level.getBlockState(m).isAir()) return false;
         BlockPos m2 = w.state2() == null ? null : BlockPos.of(w.pos2());
         if (m2 != null && (!level.hasChunkAt(m2) || !level.getBlockState(m2).isAir())) return false;
+        if (w.morePos() != null) for (long q : w.morePos()) {
+            BlockPos b = BlockPos.of(q);
+            if (!level.hasChunkAt(b) || !level.getBlockState(b).isAir()) return false;
+        }
         if (!w.state().canSurvive(level, m)) return false;
         level.setBlock(m, w.state(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         if (m2 != null) level.setBlock(m2, w.state2(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        if (w.morePos() != null) for (int i = 0; i < w.morePos().length; i++)
+            level.setBlock(BlockPos.of(w.morePos()[i]), w.more()[i], Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         return true;
     }
 

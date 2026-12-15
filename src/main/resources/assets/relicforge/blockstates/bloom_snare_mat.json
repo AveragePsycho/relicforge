@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ashen=false": {
+      "model": "relicforge:block/bloom/snare_mat"
+    },
+    "ashen=true": {
+      "model": "relicforge:block/bloom/snare_mat_ashen"
+    }
+  }
+}

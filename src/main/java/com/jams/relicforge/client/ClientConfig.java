@@ -118,6 +118,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.cornerHudOffset")
             .defineInRange("cornerHudOffset", 0, 0, 256);
 
+    public static final ForgeConfigSpec.BooleanValue BLOOM_FILM_DETAIL = BUILDER
+            .comment("The Bloom's mould close by (within about 12 blocks): raised specks on it and spores drifting off it.",
+                    "Off, the mould is drawn flat everywhere, which costs less. Far off it is always flat.")
+            .translation("relicforge.configgui.client.bloomFilmDetail")
+            .define("bloomFilmDetail", true);
+
     public static final ForgeConfigSpec.DoubleValue BACKROOMS_HUM = BUILDER
             .comment("Accessibility: volume of the Backrooms' constant hum, the buzz of the fluorescent lights and the room tone under",
                     "it, on every level (1 = as designed, 0 = silent). Changes take effect at once. Distant noises and music are unaffected.")
@@ -369,6 +375,7 @@ public final class ClientConfig {
                 slider(SHADER_SKY_CONTRAST, sky, times, 0.05),
                 slider(SHADER_SKY_BRIGHTNESS, sky, times, 0.05),
                 toggle(WALL_LOD, sky),
+                toggle(BLOOM_FILM_DETAIL, sky),
                 slider(INTERSTICE_RIPPLES, sky, percent, 0.05),
                 toggle(INTERSTICE_SWAY, sky),
                 toggle(LOOKING_GLASS_FLIP, sky),
@@ -556,6 +563,15 @@ public final class ClientConfig {
             return INTERSTICE_HUM.get().floatValue();
         } catch (IllegalStateException notLoadedYet) {
             return 1.0f;
+        }
+    }
+
+    /** Bloom v3: raised specks and drifting spores on the mould close by (off: flat only). */
+    public static boolean bloomFilmDetail() {
+        try {
+            return BLOOM_FILM_DETAIL.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
         }
     }
 

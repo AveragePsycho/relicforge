@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/crier_cap_swell",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

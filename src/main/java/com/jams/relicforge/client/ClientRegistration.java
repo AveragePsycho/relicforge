@@ -137,6 +137,13 @@ public final class ClientRegistration {
         // Assemblies step 3b: a forged piece draws from its core and the fittings it carries.
         com.jams.relicforge.client.workshop.ComposedModels.wrap(event);
         com.jams.relicforge.client.gun.GunModels.wrap(event); // Assemblies 4c: guns drawn from their parts
+        // Bloom v3: the particulate film, drawn from one world-wide speck field blended across its neighbours.
+        var films = new java.util.IdentityHashMap<net.minecraft.client.resources.model.BakedModel, net.minecraft.client.resources.model.BakedModel>();
+        for (var state : com.jams.relicforge.bloom.dress.BloomBlocks.FILM.get().getStateDefinition().getPossibleStates()) {
+            var key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+            var model = event.getModels().get(key);
+            if (model != null) event.getModels().put(key, films.computeIfAbsent(model, com.jams.relicforge.client.bloom.FilmModel::new));
+        }
     }
 
     private static void tile(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,

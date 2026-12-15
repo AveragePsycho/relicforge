@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/cap_stand_mid",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

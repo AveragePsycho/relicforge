@@ -1,0 +1,147 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth",
+    "particle": "relicforge:block/bloom/growth"
+  },
+  "elements": [
+    {
+      "from": [
+        8.0,
+        12.0,
+        4.0
+      ],
+      "to": [
+        20.0,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "east": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            8.0
+          ]
+        },
+        "down": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            8.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.0,
+        8.0,
+        8.0
+      ],
+      "to": [
+        8.0,
+        12.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "east": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            8.0
+          ]
+        },
+        "down": {
+          "texture": "#mat",
+          "uv": [
+            8,
+            4,
+            12.0,
+            8.0
+          ]
+        }
+      }
+    }
+  ]
+}

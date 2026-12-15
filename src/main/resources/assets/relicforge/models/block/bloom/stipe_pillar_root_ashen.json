@@ -1,0 +1,7 @@
+{
+  "parent": "relicforge:block/bloom/stipe_pillar_root",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth_ashen",
+    "particle": "relicforge:block/bloom/growth_ashen"
+  }
+}

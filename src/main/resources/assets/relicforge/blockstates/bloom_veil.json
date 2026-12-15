@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "ashen=false,facing=north,part=root": {
+      "model": "relicforge:block/bloom/veil_root"
+    },
+    "ashen=false,facing=north,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid"
+    },
+    "ashen=false,facing=north,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip"
+    },
+    "ashen=false,facing=east,part=root": {
+      "model": "relicforge:block/bloom/veil_root",
+      "y": 90
+    },
+    "ashen=false,facing=east,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid",
+      "y": 90
+    },
+    "ashen=false,facing=east,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip",
+      "y": 90
+    },
+    "ashen=false,facing=south,part=root": {
+      "model": "relicforge:block/bloom/veil_root",
+      "y": 180
+    },
+    "ashen=false,facing=south,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid",
+      "y": 180
+    },
+    "ashen=false,facing=south,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip",
+      "y": 180
+    },
+    "ashen=false,facing=west,part=root": {
+      "model": "relicforge:block/bloom/veil_root",
+      "y": 270
+    },
+    "ashen=false,facing=west,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid",
+      "y": 270
+    },
+    "ashen=false,facing=west,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip",
+      "y": 270
+    },
+    "ashen=true,facing=north,part=root": {
+      "model": "relicforge:block/bloom/veil_root_ashen"
+    },
+    "ashen=true,facing=north,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid_ashen"
+    },
+    "ashen=true,facing=north,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip_ashen"
+    },
+    "ashen=true,facing=east,part=root": {
+      "model": "relicforge:block/bloom/veil_root_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=east,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=east,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south,part=root": {
+      "model": "relicforge:block/bloom/veil_root_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=south,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=south,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west,part=root": {
+      "model": "relicforge:block/bloom/veil_root_ashen",
+      "y": 270
+    },
+    "ashen=true,facing=west,part=mid": {
+      "model": "relicforge:block/bloom/veil_mid_ashen",
+      "y": 270
+    },
+    "ashen=true,facing=west,part=tip": {
+      "model": "relicforge:block/bloom/veil_tip_ashen",
+      "y": 270
+    }
+  }
+}
