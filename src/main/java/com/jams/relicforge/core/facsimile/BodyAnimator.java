@@ -120,6 +120,8 @@ public final class BodyAnimator {
     public static final double WING_FOLD = 116, FINGER_FOLD = 130;
 
     private static final double DEG = 180 / Math.PI;
+    /** The most a running body leans forward, its build's own hunch included, degrees. */
+    public static final double SPRINT_LEAN = 28;
 
     public static double[][] pose(BodyAssembly.Assembled body, Input in) {
         List<BodyAssembly.Placed> bones = body.bones();
@@ -144,6 +146,8 @@ public final class BodyAnimator {
         boolean sprint = gait.equals("sprint");
         // Legs gone (gore), down on its front (Facsimile#crawlPitch tips it): it hauls itself along hand over hand.
         boolean goreCrawl = gait.equals("gore_crawl");
+        // How far the trunk turns for the run (nose up +), its legs turned back by as much so they still hang down.
+        double sprintTurn = sprint ? (body.pitch() - Math.min(body.pitch() + 16, SPRINT_LEAN)) * Math.min(1, in.amount() * 1.5) : 0;
         double tempo = tempo(body.scale());
         double age = (stutter ? Math.floor(in.age() / 3) * 3 : in.age()) * tempo;
         double swing = in.limbSwing() * tempo;
@@ -201,7 +205,7 @@ public final class BodyAnimator {
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
                     if (sprint) {
                         // Running (the Bloom's sprint): long strides with the knee driven up and the heel kicked back.
-                        if (b.chain() == 0) o[0] += a * 1.15 * Math.cos(phi) * DEG;
+                        if (b.chain() == 0) o[0] += a * 1.15 * Math.cos(phi) * DEG - (b.parent() >= 0 && body.bones().get(b.parent()).kind() == BodyAssembly.Kind.TORSO ? sprintTurn : 0);
                         else if (b.chain() == 1) o[0] -= a * (0.35 + 1.1 * Math.max(0, Math.sin(phi))) * DEG;
                     } else if (b.chain() == 0) o[0] += a * wave(servo, Math.cos(phi)) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, wave(servo, Math.sin(phi))) * 0.9 * DEG;
@@ -272,7 +276,11 @@ public final class BodyAnimator {
                     if (gait.equals("limp") && b.parent() < 0) o[2] += Math.sin(phase) * 7 * Math.min(1, in.amount() * 2);
                     // A shamble rolls side to side over each foot; a sprint pitches forward into the run.
                     if (gait.equals("shamble") && b.parent() < 0) o[2] += Math.sin(phase) * 5 * Math.min(1, in.amount() * 2);
-                    if (sprint && b.parent() < 0) o[0] -= 16 * Math.min(1, in.amount() * 1.5);
+                    if (sprint && b.parent() < 0) {
+                        // Leaning into the run, its own hunch and all, never past SPRINT_LEAN (Jams 2026-12-16: hunched
+                        // ones ran near flat): a deeply hunched body straightens up to run.
+                        o[0] += sprintTurn;
+                    }
                     if (goreCrawl && b.parent() < 0) o[1] += Math.sin(phase * 0.8) * 8 * Math.min(1, in.amount() * 2);   // writhing on
                     if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
                     // Swimming, an upright body lies down along its way, and undulates.
