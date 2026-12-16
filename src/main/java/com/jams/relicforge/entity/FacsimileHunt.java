@@ -262,6 +262,8 @@ final class FacsimileHunt {
             return;
         }
         if (bps <= 0) return;
+        // Down on its front with its legs gone, nothing hurries it past a crawl (Jams 2026-12-16: crawlers sped off).
+        if (f.goreDown()) return;
         double own = speed.getValue(), need = Chase.speedFor(bps);
         if (own <= 1e-4 || need <= own * 1.01) return;
         speed.addTransientModifier(new AttributeModifier(PACE_ID, "Facsimile pace", need / own - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
@@ -425,7 +427,9 @@ final class FacsimileHunt {
         }
         if (escapeRolled || f.getHealth() > f.getMaxHealth() * ESCAPE_HEALTH || !f.isAlive()) return;
         escapeRolled = true;
-        if (!ranges() || f.isMinion() || f.isMutant() || f instanceof MimicFacsimile || f.getRandom().nextDouble() >= ESCAPE_CHANCE) return;
+        // (The Bloomed never run off to heal: nothing is left in there to be afraid. Nor does anything with its legs gone.)
+        if (!ranges() || f.isMinion() || f.isMutant() || f instanceof MimicFacsimile || f instanceof BloomedFacsimile || f.goreDown()
+                || f.getRandom().nextDouble() >= ESCAPE_CHANCE) return;
         escape = Escape.FLEEING;
         escapeTicks = 0;
         unseenFor = 0;

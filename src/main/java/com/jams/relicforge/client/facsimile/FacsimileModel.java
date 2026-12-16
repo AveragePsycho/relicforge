@@ -75,6 +75,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             blightHidden = null;
             blightExtras = java.util.List.of();
             goreMarks = java.util.List.of();
+            goreCubes = java.util.Map.of();
         }
     }
 
@@ -118,6 +119,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         double[] off = clear == null ? new double[3] : clear.offset(partial);
         off[1] -= entity.stoopDrop(partial);
         double[] shift = BodyClearance.toBody(off, frame, tilt);
+        // Down on its front with its legs gone, its trunk lies over its box, not out ahead of it.
+        shift[2] += entity.lieShift(partial);
         frames = BodyPose.pose(body, anim, entity.rigging(), frame, partial, shift, entity.crawlPitch(partial),
                 clear == null ? 0 : clear.duck(partial));
         if (clear != null) clear.drawn(frames, tilt, frame, partial);
@@ -130,10 +133,13 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // Gore: pieces that have come off aren't drawn.
         blightHidden = com.jams.relicforge.client.gore.ClientGore.facsimileHidden(entity, body, blightHidden);
         goreMarks = com.jams.relicforge.client.gore.ClientGore.facsimileMarks(entity, body);
+        goreCubes = com.jams.relicforge.client.gore.ClientGore.facsimileCubes(entity, body);
     }
 
     /** Gore's wounds and stumps this frame, each on a bone's frame. */
     private java.util.List<com.jams.relicforge.client.gore.ClientGore.FacsMark> goreMarks = java.util.List.of();
+    /** Gore: bones drawn with wounds cut into them (a Bloomed's), by bone. */
+    private java.util.Map<Integer, List<BodyPart.Cube>> goreCubes = java.util.Map.of();
 
     /** The Blight's shards and copies this frame (drawn with the body, so the rot and seam passes have them too). */
     private java.util.List<com.jams.relicforge.core.blight.FacsimileBlight.Extra> blightExtras = java.util.List.of();
@@ -361,7 +367,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 }
                 continue;
             }
-            for (BodyPart.Cube cube : p.cubes()) {
+            List<BodyPart.Cube> own = goreCubes.isEmpty() ? p.cubes() : goreCubes.getOrDefault(i, p.cubes());
+            for (BodyPart.Cube cube : own) {
                 boolean special = FacsimileAtlas.special(cube.mat());
                 if (borrowed) {
                     if (special) playerCube(vc, cm, n, cube, p.stretch(), light, overlay);

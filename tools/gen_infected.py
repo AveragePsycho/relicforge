@@ -409,7 +409,8 @@ def dweller(st, rng):
         g.add("head", shelf_pts(4, 3, 2, "cap", "gill"), (6, 5, 2))
         g.add("head", shelf_pts(3, 3, 2, "cap2", "gill"), (7, 2, 3))
         g.add("body", shelf_pts(4, 3, 2, "cap", "gill"), (6, 10, 0))
-        g.add("head", strand_pts(5, "fibre", rng, 5, 5), (1.5, 0, 7), role="sway")
+        # drool from the mouth: held still (as "sway" it swung free of the face, Jams 2026-12-16)
+        g.add("head", strand_pts(5, "fibre", rng, 5, 5), (1.5, 0, 7), role="growth")
     if st == 3:
         g.add("head", cap_pts(8, "cap", "gill", "spot", rng, 3), (4, 8, 4))
         skirt = {}

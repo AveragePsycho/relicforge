@@ -166,7 +166,7 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
 
     /** A Bloomed that loses a leg goes down and drags itself on by its arms. */
     @Override
-    protected boolean crawlsWhenLegless() {
+    protected boolean crawlsOnOneLeg() {
         return true;
     }
 

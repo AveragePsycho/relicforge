@@ -244,7 +244,9 @@ public class Facsimile extends Monster {
             partsWanted = (t != null && t.isAlive()) || hurtTime > 0
                     || level().hasNearbyAlivePlayer(getX(), getY(), getZ(), PARTS_NEAR + getBbWidth());
         }
-        boolean whole = body == null || pieces.isEmpty() || !partsWanted || squeezing() || stilled() || deathTime > 0 || isPassenger()
+        // Down on its front with its legs gone, its pieces lie where it lies (Jams 2026-12-16).
+        boolean lying = body != null && lyingDown();
+        boolean whole = body == null || pieces.isEmpty() || !partsWanted || (squeezing() && !lying) || stilled() || deathTime > 0 || isPassenger()
                 || (!level().isClientSide() && (climbing() || clinging()));
         BodyFrame frame = whole ? null : level().isClientSide() ? bodyFrame(1f) : new BodyFrame(getX(), getY(), getZ(), yBodyRot, body.scale());
         BodyStats s = whole ? null : stats();
@@ -262,7 +264,8 @@ public class Facsimile extends Monster {
             java.util.Arrays.fill(lo, Double.MAX_VALUE);
             java.util.Arrays.fill(hi, -Double.MAX_VALUE);
             for (double[] c : pieceCorners[i]) {
-                double[] w = frame.toWorld(c[0], c[1] * squash, c[2]);
+                double[] at = lying ? lying(c[0], c[1], c[2], level().isClientSide() ? squish(1f) : 1) : null;
+                double[] w = lying ? frame.toWorld(at[0], at[1], at[2]) : frame.toWorld(c[0], c[1] * squash, c[2]);
                 for (int k = 0; k < 3; k++) {
                     lo[k] = Math.min(lo[k], w[k]);
                     hi[k] = Math.max(hi[k], w[k]);
@@ -1517,7 +1520,7 @@ public class Facsimile extends Monster {
             int every = Math.max(1, footingEvery);
             String gait = footGait(g.gait(), Math.sqrt(mx * mx + mz * mz) / every);
             // Down on its front with its legs gone, it hauls itself along by its arms (BodyAnimator's gore_crawl).
-            if (goreDown()) gait = "gore_crawl";
+            if (lyingDown()) gait = "gore_crawl";
             movingGait = gait;
             // Running or crawling, the feet let go of their footholds and the legs swing (or trail) free.
             if (gait.equals("sprint") || gait.equals("gore_crawl")) grounded = false;
@@ -1857,21 +1860,55 @@ public class Facsimile extends Monster {
     }
 
     /**
-     * Whether a body that has lost its legs gets down and crawls (the Bloomed: Jams 2026-12-16, legless ones stayed
-     * upright); any other Facsimile just sags toward its stumps.
+     * Whether it goes down and crawls with one leg gone, not only with no leg left to stand on (the Bloomed: Jams
+     * 2026-12-16, legless ones stayed upright; a hop reads wrong on them).
      */
-    protected boolean crawlsWhenLegless() {
+    protected boolean crawlsOnOneLeg() {
         return false;
     }
 
-    /** Down on its front for good: no leg left to stand on (or, crawling when legless, one gone), so it crawls. */
+    /**
+     * Down on its front for good (gore): no leg left to stand on (Jams 2026-12-16: every Facsimile, once both legs are
+     * gone), or for a kind that {@link #crawlsOnOneLeg}, one gone. It crawls, at the gore's own slowed pace.
+     */
     public boolean goreDown() {
-        if (!crawlsWhenLegless()) return false;
         com.jams.relicforge.gore.Limbs l = com.jams.relicforge.gore.Limbs.get(this);
         if (l == null || l.state() == 0 || l.plan() == null) return false;
         com.jams.relicforge.core.gore.GaitPick g = com.jams.relicforge.core.gore.GaitPick.of(l.plan(), l.state());
         return g == com.jams.relicforge.core.gore.GaitPick.CRAWL || g == com.jams.relicforge.core.gore.GaitPick.FALLEN
-                || g == com.jams.relicforge.core.gore.GaitPick.HOP;
+                || (g == com.jams.relicforge.core.gore.GaitPick.HOP && crawlsOnOneLeg());
+    }
+
+    /** Down on its front with its legs gone and lying full length (an upright body tipped onto its front): see {@link #lying}. */
+    private boolean lyingDown() {
+        Squeeze q = squeeze();
+        return q != null && q.prone() && squeezing() && goreDown();
+    }
+
+    /**
+     * Where a point of its body at rest (body pixels) is while it lies down crawling on its legs' stumps: tipped onto
+     * its front about its feet, and moved back so its trunk lies over its box (Jams 2026-12-16: it lay ahead of its
+     * hitbox, its own box out where its feet had been). {@code amount} 0 to 1, how far down it is.
+     */
+    public double[] lying(double x, double y, double z, double amount) {
+        double a = Math.toRadians(-70 * amount), c = Math.cos(a), sn = Math.sin(a);
+        double ly = y * c - z * sn, lz = y * sn + z * c;
+        return new double[]{x, ly, lz + lieBack() * amount};
+    }
+
+    /** How far back a body lying on its front is moved, body pixels: half its height past its hips, tipped. */
+    private double lieBack() {
+        BodyAssembly.Assembled b = body();
+        BodyStats st = b == null ? null : stats();
+        if (st == null) return 0;
+        double full = st.height() * 16 / b.scale(), hips = 0;
+        for (HitParts.Part p : b == partsBody ? pieces : HitParts.of(b)) if (p.piece() == HitParts.Piece.TORSO) hips = Math.max(0, p.min()[1]);
+        return Math.sin(Math.toRadians(70)) * (hips + full) / 2;
+    }
+
+    /** Client: how far back its drawn body is moved lying down crawling (body pixels), this frame. */
+    public double lieShift(float partial) {
+        return lyingDown() ? lieBack() * squish(partial) : 0;
     }
 
     /** Back to standing (0), stooping (1) or crawling (2), and its pace with it. */
@@ -2975,6 +3012,7 @@ public class Facsimile extends Monster {
     private void setRush(boolean on) {
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
+        on &= !goreDown();   // no rushing on its stumps
         boolean has = speed.getModifier(RUSH_ID) != null;
         if (on && !has) speed.addTransientModifier(new AttributeModifier(RUSH_ID, "Facsimile rush", 0.45, AttributeModifier.Operation.MULTIPLY_BASE));
         else if (!on && has) speed.removeModifier(RUSH_ID);
