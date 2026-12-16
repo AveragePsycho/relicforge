@@ -23,7 +23,7 @@ import java.util.Map;
  * box by box and clashed with every other mob's). Each blow that landed (Limbs.hits, with its weapon's style) is cut by
  * core.gore.Carve into the whole piece at once: the boxes of a limb, the trunk or the head that sit the same way round
  * at rest are laid on one voxel grid (Carve.meshPiece), so a wound is one chunk out of the body whatever boxes it
- * crosses. The quads go back onto the bone each belongs to (so an elbow still bends), the skin keeping the atlas spot its
+ * crosses. Each bone is a grid of its own (its joints move), and the skin keeps the atlas spot its
  * box drew from, the inside in the body's own materials (a Bloomed's fungal pith and mould).
  *
  * <p>No game classes: offline previews (tools/bloom_preview) carve with it too. Only cubes on whole pixels are carved;
@@ -90,9 +90,11 @@ public final class FacsCarve {
             BodyAssembly.Placed p = bones.get(b);
             if (slots[b] != slot || p.cubes().isEmpty() || p.role().equals("growth") || p.role().equals("sway")) continue;
             if (Math.abs(p.stretch() - 1) > 1e-3) continue;
-            List<Integer> into = null;
-            for (List<Integer> g : groups) if (sameTurn(rest[g.get(0)], rest[b])) { into = g; break; }
-            if (into == null) groups.add(into = new ArrayList<>());
+            // Each bone is its own grid: bones move apart (an elbow, a knee, the chest over the hips), and where two
+            // bones' boxes met on one grid that face was inside, so a bent joint opened onto a hollow (Jams
+            // 2026-12-16: limbs looked split down the middle).
+            List<Integer> into = new ArrayList<>();
+            groups.add(into);
             into.add(b);
         }
         if (groups.isEmpty()) return;
@@ -239,12 +241,6 @@ public final class FacsCarve {
             if (Math.abs(c.from()[k] - Math.round(c.from()[k])) > 1e-3 || Math.abs(c.to()[k] - Math.round(c.to()[k])) > 1e-3) return false;
             if (c.to()[k] - c.from()[k] < 0.999) return false;
         }
-        return true;
-    }
-
-    private static boolean sameTurn(Mat4 a, Mat4 b) {
-        double[] ra = a.rotation(), rb = b.rotation();
-        for (int i = 0; i < 9; i++) if (Math.abs(ra[i] - rb[i]) > 1e-3) return false;
         return true;
     }
 
