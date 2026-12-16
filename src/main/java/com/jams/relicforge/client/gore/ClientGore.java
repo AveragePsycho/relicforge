@@ -486,39 +486,19 @@ public final class ClientGore {
     /** One gore mark on a Facsimile: drawn on bone {@code bone}'s frame as one of its own cubes. */
     public record FacsMark(int bone, com.jams.relicforge.core.facsimile.BodyPart.Cube cube) {}
 
-    private record FacsCache(long state, BodyAssembly.Assembled body, boolean near, List<FacsMark> marks,
-                             Map<Integer, List<com.jams.relicforge.core.facsimile.BodyPart.Cube>> cubes) {}
+    private record FacsCache(long state, int hits, BodyAssembly.Assembled body, boolean near, List<FacsMark> marks,
+                             Map<Integer, FacsCarve.Carved> carved) {}
 
     private static final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<FacsCache> FACS = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
     private static final String[] FACE_NAMES = {"west", "east", "down", "up", "north", "south"};
 
-    /** A wound mark's atlas material on a Bloomed of the given city biome: fungal pith and mould where flesh would be. */
+    /** A wound mark's atlas material (on a Bloomed of the given city biome, fungal pith and mould where flesh would be). */
     static String atlas(com.jams.relicforge.core.gore.WoundMarks.Mat m, String bloom) {
-        if (bloom != null) {
-            switch (m) {
-                case FLESH -> { return "inf_fibre2_" + bloom; }
-                case DARK, ROT -> { return "inf_mould2_" + bloom; }
-                case SPROUT -> { return "inf_spot_" + bloom; }
-                default -> { }
-            }
-        }
-        return atlas(m);
+        return FacsCarve.atlas(m, bloom);
     }
 
     static String atlas(com.jams.relicforge.core.gore.WoundMarks.Mat m) {
-        return switch (m) {
-            case SKIN -> "skin";
-            case FLESH -> "muscle";
-            case DARK -> "dark";
-            case BONE -> "bone";
-            case CHAR -> "skin_ashen";
-            case ICE -> "skin_pallid";
-            case ROT -> "skin_biomass";
-            case SPROUT -> "membrane";
-            case GLOW -> "glow";
-            case SHAFT -> "cloth";
-            case METAL -> "bone";
-        };
+        return FacsCarve.atlas(m, null);
     }
 
     /**
@@ -527,37 +507,76 @@ public final class ClientGore {
      */
     public static List<FacsMark> facsimileMarks(Facsimile f, BodyAssembly.Assembled body) {
         Limbs l = Limbs.get(f);
-        if (l == null || l.state() == 0 || body == null) {
+        if (l == null || body == null || (l.state() == 0 && !anyHits(l))) {
             if (!FACS.isEmpty()) FACS.remove(f.getId());
             return List.of();
         }
         boolean near = distance(f) <= GoreLayer.MARK_RANGE;
+        int hits = java.util.Arrays.hashCode(l.hitsVersion) * 31 + l.fluid().ordinal();
         FacsCache c = FACS.get(f.getId());
-        if (c != null && c.state == l.state() && c.body == body && c.near == near) return c.marks;
+        if (c != null && c.state == l.state() && c.hits == hits && c.body == body && c.near == near) return c.marks;
         if (FACS.size() > 512) FACS.clear();
-        Map<Integer, List<com.jams.relicforge.core.facsimile.BodyPart.Cube>> cubes = new java.util.HashMap<>();
-        List<FacsMark> out = buildMarks(f.getId(), body, l.state(), l.fluid(), near,
-                f instanceof com.jams.relicforge.entity.BloomedFacsimile bf ? bf.kind().biomeId() : null, cubes);
-        FACS.put(f.getId(), new FacsCache(l.state(), body, near, out, Map.copyOf(cubes)));
+        String bloom = f instanceof com.jams.relicforge.entity.BloomedFacsimile bf ? bf.kind().biomeId() : null;
+        List<FacsMark> out = buildMarks(f.getId(), body, l.state(), l.fluid(), bloom);
+        Map<Integer, FacsCarve.Carved> carved = Map.of();
+        if (near) {
+            int[] slots = BONE_SLOTS.computeIfAbsent(body, HitParts::boneSlots);
+            com.jams.relicforge.core.facsimile.Mat4[] rest = com.jams.relicforge.core.facsimile.BodyPose.fk(body, null).world();
+            com.jams.relicforge.core.facsimile.BodyGenome g = f.genome();
+            String skin = g == null ? "skin_waxy" : com.jams.relicforge.RelicContent.bodies().get(com.jams.relicforge.core.facsimile.BodyPart.Slot.SKIN, g.skin())
+                    .map(p -> p.skin().material()).orElse("skin_waxy");
+            try {
+                carved = Map.copyOf(FacsCarve.carve(body.bones(), rest, slots, l.plan(), blows(l, f.level().getGameTime()), l.state(), l.fluid(), bloom, skin,
+                        g == null ? 0 : g.seed()));
+            } catch (RuntimeException e) {
+                carved = Map.of();   // (a body the carver can't read is drawn whole rather than not at all)
+            }
+        }
+        FACS.put(f.getId(), new FacsCache(l.state(), hits, body, near, out, carved));
+        return out;
+    }
+
+    private static boolean anyHits(Limbs l) {
+        for (List<Limbs.Hit> h : l.hits) if (h != null && !h.isEmpty()) return true;
+        return false;
+    }
+
+    /** A limb's blows as the carver takes them (the element's surface looked up, a bore still glowing for a while). */
+    @SuppressWarnings("unchecked")
+    private static List<FacsCarve.Blow>[] blows(Limbs l, long now) {
+        List<FacsCarve.Blow>[] out = new List[l.hits.length];
+        for (int i = 0; i < l.hits.length; i++) {
+            List<Limbs.Hit> hs = l.hits[i];
+            if (hs == null || hs.isEmpty()) continue;
+            List<FacsCarve.Blow> bs = new java.util.ArrayList<>(hs.size());
+            for (Limbs.Hit h : hs) {
+                String el = h.element() > 0 && h.element() < com.jams.relicforge.cast.ElementStyle.INDEXED.size()
+                        ? com.jams.relicforge.cast.ElementStyle.INDEXED.get(h.element()) : "";
+                bs.add(new FacsCarve.Blow(h.face(), h.fx(), h.fy(), h.fz(), h.share(), com.jams.relicforge.core.gore.WoundStyle.of(h.style()),
+                        WoundFamily.of(h.family()), com.jams.relicforge.core.gore.WoundStyle.elementMat(el), h.broken(), h.angle(),
+                        now - h.tick() < GoreCarve.GLOW_TICKS, h.seed()));
+            }
+            out[i] = bs;
+        }
         return out;
     }
 
     /**
-     * Bones of a Facsimile drawn with other cubes than their own this frame (a Bloomed's wounds carved into it: see
-     * FacsCarve), by bone; empty for none. Read after {@link #facsimileMarks} for the same body.
+     * A Facsimile's carved wounds by bone (FacsCarve: each blow cut into the whole piece, as on a vanilla mob); empty for
+     * none. Read after {@link #facsimileMarks} for the same body.
      */
-    public static Map<Integer, List<com.jams.relicforge.core.facsimile.BodyPart.Cube>> facsimileCubes(Facsimile f, BodyAssembly.Assembled body) {
+    public static Map<Integer, FacsCarve.Carved> facsimileCarved(Facsimile f, BodyAssembly.Assembled body) {
         FacsCache c = FACS.get(f.getId());
-        return c == null || c.body != body ? Map.of() : c.cubes;
+        return c == null || c.body != body ? Map.of() : c.carved;
     }
 
     /**
-     * @param bloom a Bloomed's city biome (null for any other Facsimile): its wounds go on the piece's whole outside, not
-     *              its root bone's first cube (a body built of many small boxes with clothes and mould over them had its
-     *              wounds drawn inside, under the clothes, Jams 2026-12-16), and open onto fungus, not pink flesh
+     * The stumps of a Facsimile's gone pieces (its wounds are carved: FacsCarve).
+     *
+     * @param bloom a Bloomed's city biome (null for any other Facsimile): its stump goes on the piece's whole outside
+     *              and is fungal, not pink flesh
      */
-    private static List<FacsMark> buildMarks(int id, BodyAssembly.Assembled body, long state, GoreFluid fluid, boolean near, String bloom,
-                                             Map<Integer, List<com.jams.relicforge.core.facsimile.BodyPart.Cube>> cubes) {
+    private static List<FacsMark> buildMarks(int id, BodyAssembly.Assembled body, long state, GoreFluid fluid, String bloom) {
         boolean outer = bloom != null;
         int[] slots = BONE_SLOTS.computeIfAbsent(body, HitParts::boneSlots);
         List<BodyAssembly.Placed> bones = body.bones();
@@ -565,8 +584,7 @@ public final class ClientGore {
         List<FacsMark> out = new java.util.ArrayList<>();
         List<com.jams.relicforge.core.gore.WoundMarks.Mark> marks = new java.util.ArrayList<>();
         for (int slot = 0; slot < LimbState.MAX; slot++) {
-            int stage = LimbState.stage(state, slot);
-            if (stage == LimbState.WHOLE || (stage != LimbState.GONE && !near)) continue;
+            if (LimbState.stage(state, slot) != LimbState.GONE) continue;
             int root = -1;
             for (int b = 0; b < bones.size() && root < 0; b++) {
                 if (slots[b] != slot || bones.get(b).cubes().isEmpty()) continue;
@@ -576,9 +594,7 @@ public final class ClientGore {
             if (root < 0) continue;
             com.jams.relicforge.core.facsimile.BodyPart.Cube cube = bones.get(root).cubes().get(0);
             double[] min = cube.from(), max = cube.to();
-            double[][] bare = null;
             if (outer) {
-                bare = outside(bones, rest, slots, slot, root, 0);
                 double[][] box = outside(bones, rest, slots, slot, root, OUTER_PAD);
                 min = box[0];
                 max = box[1];
@@ -586,41 +602,26 @@ public final class ClientGore {
             WoundFamily fam = LimbState.family(state, slot);
             long seed = id * 341873128712L + slot * 132897987541L;
             marks.clear();
-            if (stage == LimbState.GONE) {
-                int axis = 0;
-                for (int k = 1; k < 3; k++) if (max[k] - min[k] > max[axis] - min[axis]) axis = k;
-                boolean atMin = Math.abs(min[axis]) <= Math.abs(max[axis]);
-                if (outer) {
-                    // The stump is where the piece joined on: the face of its box nearest its bone's pivot (a head's
-                    // neck, underneath), not along its longest side (Jams 2026-12-16: heads came off sideways).
-                    double best = Double.MAX_VALUE;
-                    for (int k = 0; k < 3; k++) {
-                        for (int end = 0; end < 2; end++) {
-                            double d = Math.abs(end == 0 ? min[k] : max[k]);
-                            if (d < best) {
-                                best = d;
-                                axis = k;
-                                atMin = end == 0;
-                            }
+            int axis = 0;
+            for (int k = 1; k < 3; k++) if (max[k] - min[k] > max[axis] - min[axis]) axis = k;
+            boolean atMin = Math.abs(min[axis]) <= Math.abs(max[axis]);
+            if (outer) {
+                // The stump is where the piece joined on: the face of its box nearest its bone's pivot (a head's
+                // neck, underneath), not along its longest side (Jams 2026-12-16: heads came off sideways).
+                double best = Double.MAX_VALUE;
+                for (int k = 0; k < 3; k++) {
+                    for (int end = 0; end < 2; end++) {
+                        double d = Math.abs(end == 0 ? min[k] : max[k]);
+                        if (d < best) {
+                            best = d;
+                            axis = k;
+                            atMin = end == 0;
                         }
                     }
                 }
-                double len = Math.max(1.5, Math.min(3, (max[axis] - min[axis]) * 0.3));
-                com.jams.relicforge.core.gore.WoundMarks.stump(min, max, axis, atMin, len, fam, fluid, seed, marks);
-            } else {
-                // The face toward where the blow came from, in the bone's own turn at rest.
-                int side = LimbState.side(state, slot);
-                double dx = side == LimbState.RIGHT ? 1 : side == LimbState.LEFT ? -1 : 0, dz = side == LimbState.BACK ? 1 : side == LimbState.FRONT ? -1 : 0;
-                double[] r = rest[root].rotation();
-                double[] local = {r[0] * dx + r[6] * dz, r[1] * dx + r[7] * dz, r[2] * dx + r[8] * dz};
-                int axis = 0;
-                for (int k = 1; k < 3; k++) if (Math.abs(local[k]) > Math.abs(local[axis])) axis = k;
-                int face = axis * 2 + (local[axis] > 0 ? 1 : 0);
-                boolean trunk = bones.get(root).kind() == BodyAssembly.Kind.TORSO;
-                // A Bloomed is cut into: a hole into the piece, lined with fungus (Jams 2026-12-16: no chunks showed).
-                if (outer) FacsCarve.hole(bones, rest, slots, slot, root, bare[0], bare[1], face, stage, seed, bloom, cubes);
-                else com.jams.relicforge.core.gore.WoundMarks.wound(min, max, face, stage, fam, trunk, seed, marks);
             }
+            double len = Math.max(1.5, Math.min(3, (max[axis] - min[axis]) * 0.3));
+            com.jams.relicforge.core.gore.WoundMarks.stump(min, max, axis, atMin, len, fam, fluid, seed, marks);
             for (com.jams.relicforge.core.gore.WoundMarks.Mark m : marks) {
                 java.util.Map<String, String> faces = new java.util.HashMap<>();
                 if (m.face() >= 0) faces.put(FACE_NAMES[m.face()], atlas(m.faceMat(), bloom));

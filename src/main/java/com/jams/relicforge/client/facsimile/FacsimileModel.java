@@ -75,7 +75,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             blightHidden = null;
             blightExtras = java.util.List.of();
             goreMarks = java.util.List.of();
-            goreCubes = java.util.Map.of();
+            goreCarved = java.util.Map.of();
         }
     }
 
@@ -133,13 +133,13 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         // Gore: pieces that have come off aren't drawn.
         blightHidden = com.jams.relicforge.client.gore.ClientGore.facsimileHidden(entity, body, blightHidden);
         goreMarks = com.jams.relicforge.client.gore.ClientGore.facsimileMarks(entity, body);
-        goreCubes = com.jams.relicforge.client.gore.ClientGore.facsimileCubes(entity, body);
+        goreCarved = com.jams.relicforge.client.gore.ClientGore.facsimileCarved(entity, body);
     }
 
     /** Gore's wounds and stumps this frame, each on a bone's frame. */
     private java.util.List<com.jams.relicforge.client.gore.ClientGore.FacsMark> goreMarks = java.util.List.of();
-    /** Gore: bones drawn with wounds cut into them (a Bloomed's), by bone. */
-    private java.util.Map<Integer, List<BodyPart.Cube>> goreCubes = java.util.Map.of();
+    /** Gore: bones with wounds carved into them (client.gore.FacsCarve), by bone. */
+    private java.util.Map<Integer, com.jams.relicforge.client.gore.FacsCarve.Carved> goreCarved = java.util.Map.of();
 
     /** The Blight's shards and copies this frame (drawn with the body, so the rot and seam passes have them too). */
     private java.util.List<com.jams.relicforge.core.blight.FacsimileBlight.Extra> blightExtras = java.util.List.of();
@@ -369,8 +369,14 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 }
                 continue;
             }
-            List<BodyPart.Cube> own = goreCubes.isEmpty() ? p.cubes() : goreCubes.getOrDefault(i, p.cubes());
-            for (BodyPart.Cube cube : own) {
+            com.jams.relicforge.client.gore.FacsCarve.Carved carved = goreCarved.isEmpty() || borrowed ? null : goreCarved.get(i);
+            if (carved != null)
+                for (com.jams.relicforge.client.gore.FacsCarve.CQuad q : carved.quads()) carvedQuad(vc, cm, n, q, lit(q.mat(), light), overlay, r * tr, g * tg, b * tb, r, g, b, a);
+            for (BodyPart.Cube cube : p.cubes()) {
+                if (carved != null && c < carved.replaced().length && carved.replaced()[c]) {
+                    c++;
+                    continue;
+                }
                 boolean special = FacsimileAtlas.special(cube.mat());
                 if (borrowed) {
                     if (special) playerCube(vc, cm, n, cube, p.stretch(), light, overlay);
@@ -408,6 +414,37 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
         DYES = null;
         pose.popPose();
+    }
+
+    private static int lit(String mat, int light) {
+        return mat.equals("glow") ? net.minecraft.client.renderer.LightTexture.FULL_BRIGHT : light;
+    }
+
+    /** One carved wound quad (client.gore.FacsCarve), coloured as a cube face of its material would be. */
+    private static void carvedQuad(VertexConsumer vc, Matrix4f m, Matrix3f n, com.jams.relicforge.client.gore.FacsCarve.CQuad q, int light, int overlay,
+                                   float sr, float sg, float sb, float r, float g, float b, float a) {
+        String mat = q.mat();
+        boolean skin = mat.equals("skin") || !FacsimileAtlas.has(mat);
+        float cr = skin ? sr : r, cg = skin ? sg : g, cb = skin ? sb : b;
+        if (!skin && DYES != null) {
+            int ds = com.jams.relicforge.core.infected.BloomDress.slot(mat);
+            if (ds >= 0) {
+                int d = DYES[ds];
+                cr *= ((d >> 16) & 255) / 255f;
+                cg *= ((d >> 8) & 255) / 255f;
+                cb *= (d & 255) / 255f;
+            }
+        }
+        cr *= q.shade();
+        cg *= q.shade();
+        cb *= q.shade();
+        int ax = q.face() / 2;
+        float sign = (q.face() & 1) == 1 ? 1 : -1;
+        float[] p = q.pos(), uv = q.uv();
+        com.jams.relicforge.client.FastVertex.normal(n, ax == 0 ? sign : 0, ax == 1 ? sign : 0, ax == 2 ? sign : 0);
+        float tx = com.jams.relicforge.client.FastVertex.nx(), ty = com.jams.relicforge.client.FastVertex.ny(), tz = com.jams.relicforge.client.FastVertex.nz();
+        for (int k = 0; k < 4; k++)
+            com.jams.relicforge.client.FastVertex.put(vc, m, p[k * 3], p[k * 3 + 1], p[k * 3 + 2], cr, cg, cb, a, uv[k * 2], uv[k * 2 + 1], overlay, light, tx, ty, tz);
     }
 
     /** The dye colours of the body being drawn (by BloomDress slot), or null: only set inside draw (render thread). */
@@ -479,35 +516,14 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             if (textured && c.texOf(face) != null) continue;
             String mat = c.faces().getOrDefault(face, c.mat());
             boolean skin = mat.equals("skin") || !FacsimileAtlas.has(mat);
-            FacsimileAtlas.Region reg = FacsimileAtlas.get(skin ? skinMaterial : mat);
-            if (reg == null) reg = FacsimileAtlas.get("skin_waxy");
             float w, h;
             switch (f) {
                 case 0, 1 -> { w = dx; h = dy; }
                 case 2, 3 -> { w = dz; h = dy; }
                 default -> { w = dx; h = dz; }
             }
-            float u0, v0, u1, v1;
-            if (reg.tiled()) {
-                int tw = Math.max(1, Math.min(reg.w(), Math.round(w))), th = Math.max(1, Math.min(reg.h(), Math.round(h)));
-                long hsh = com.jams.relicforge.core.random.Seeds.mix(salt * 7 + f);
-                int ox = (int) Math.floorMod(hsh, (long) (reg.w() - tw + 1));
-                int oy = (int) Math.floorMod(hsh >>> 20, (long) (reg.h() - th + 1));
-                u0 = reg.x() + ox;
-                v0 = reg.y() + oy;
-                u1 = u0 + tw;
-                v1 = v0 + th;
-            } else {
-                u0 = reg.x();
-                v0 = reg.y();
-                u1 = reg.x() + reg.w();
-                v1 = reg.y() + reg.h();
-            }
-            float inv = 1f / FacsimileAtlas.SIZE;
-            u0 *= inv;
-            v0 *= inv;
-            u1 *= inv;
-            v1 *= inv;
+            float[] uvr = com.jams.relicforge.core.facsimile.FaceUv.rect(com.jams.relicforge.core.facsimile.FaceUv.region(skinMaterial, mat), f, w, h, salt);
+            float u0 = uvr[0], v0 = uvr[1], u1 = uvr[2], v1 = uvr[3];
             float cr = skin ? sr : r, cg = skin ? sg : g, cb = skin ? sb : b;
             if (!skin && DYES != null) {
                 int ds = com.jams.relicforge.core.infected.BloomDress.slot(mat);

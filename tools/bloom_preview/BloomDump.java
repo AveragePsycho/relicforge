@@ -24,7 +24,7 @@ public class BloomDump {
         StringBuilder out = new StringBuilder("[");
         for (int k = 1; k < a.length; k++) {
             String[] spec = a[k].split(":");
-            // strain:stage:biome[:seed[:age[:gait[:face]]]] (face 0-5: a Broken wound cut into the trunk and head, client.gore.FacsCarve) (gait sprint: legs swinging at a run; gore_crawl: down on its front)
+            // strain:stage:biome[:seed[:age[:gait[:face]]]] (face 0-5, Carve numbering, 4 front: a Broken blow cut into every piece, client.gore.FacsCarve; then a WoundStyle name) (gait sprint: legs swinging at a run; gore_crawl: down on its front)
             com.jams.relicforge.core.infected.BloomStrain strain = com.jams.relicforge.core.infected.BloomStrain.valueOf(spec[0].toUpperCase());
             com.jams.relicforge.core.infected.BloomKind kind = new com.jams.relicforge.core.infected.BloomKind(strain,
                     Integer.parseInt(spec[1]), Integer.parseInt(spec[2]));
@@ -38,9 +38,9 @@ public class BloomDump {
                     0, false, false, null, FacsimileKit.Phase.NONE, 0);
             double[][] off = BodyAnimator.pose(body, in);
             BodyPose.Frames fr = gait.equals("gore_crawl") ? BodyPose.fk(body, off, com.jams.relicforge.core.facsimile.Mat4.identity().rotate(-70, 0, 0)) : BodyPose.fk(body, off);
-            java.util.Map<Integer, java.util.List<BodyPart.Cube>> carved = new java.util.HashMap<>();
-            if (spec.length > 6) carve(body, Integer.parseInt(spec[6]), kind.biomeId(), carved);
             String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+            java.util.Map<Integer, com.jams.relicforge.client.gore.FacsCarve.Carved> carved = spec.length > 6
+                    ? carve(body, g, Integer.parseInt(spec[6]), spec.length > 7 ? spec[7] : "FAMILY", kind.biomeId(), skin) : java.util.Map.of();
             if (k > 1) out.append(',');
             out.append("{\"title\":\"").append(kind.key()).append(" (").append(g.head()).append(", x")
                     .append(String.format("%.1f", g.scale())).append(")\",\"skin\":\"").append(skin).append("\",\"tint\":").append(g.tint())
@@ -54,16 +54,27 @@ public class BloomDump {
                 out.append("{\"m\":[");
                 for (int rr = 0; rr < 4; rr++) for (int c = 0; c < 4; c++) out.append(rr + c > 0 ? "," : "").append(m.get(rr, c));
                 out.append("],\"stretch\":").append(p.stretch()).append(",\"cubes\":[");
-                java.util.List<BodyPart.Cube> cl = carved.getOrDefault(i, p.cubes());
+                com.jams.relicforge.client.gore.FacsCarve.Carved cv = carved.get(i);
+                java.util.List<BodyPart.Cube> cl = p.cubes();
+                boolean first = true;
                 for (int c = 0; c < cl.size(); c++) {
                     BodyPart.Cube cu = cl.get(c);
-                    if (c > 0) out.append(',');
+                    if (cv != null && cv.replaced()[c]) continue;
+                    if (!first) out.append(',');
+                    first = false;
                     out.append("{\"from\":").append(Arrays.toString(cu.from())).append(",\"to\":").append(Arrays.toString(cu.to()))
                             .append(",\"mat\":\"").append(cu.mat()).append("\",\"faces\":{");
                     int f = 0;
                     for (Map.Entry<String, String> e : cu.faces().entrySet())
                         out.append(f++ > 0 ? "," : "").append('"').append(e.getKey()).append("\":\"").append(e.getValue()).append('"');
                     out.append("}}");
+                }
+                out.append("],\"quads\":[");
+                if (cv != null) for (int q = 0; q < cv.quads().size(); q++) {
+                    var cq = cv.quads().get(q);
+                    if (q > 0) out.append(',');
+                    out.append("{\"pos\":").append(Arrays.toString(cq.pos())).append(",\"uv\":").append(Arrays.toString(cq.uv()))
+                            .append(",\"mat\":\"").append(cq.mat()).append("\",\"shade\":").append(cq.shade()).append(",\"face\":").append(cq.face()).append("}");
                 }
                 out.append("]}");
             }
@@ -72,37 +83,30 @@ public class BloomDump {
         Files.writeString(Paths.get(a[0]), out.append("]").toString());
     }
 
-    /** A Broken wound on the given face of every trunk and head piece, as the game cuts it (client.gore.FacsCarve). */
-    static void carve(BodyAssembly.Assembled body, int face, String biome, java.util.Map<Integer, java.util.List<BodyPart.Cube>> out) throws Exception {
+    /**
+     * A Broken blow on the given body face (Carve numbering: 4 front) of every piece, cut as the game cuts it
+     * (client.gore.FacsCarve), the style by name (e.g. CLEAVE, STAB, CRATER; FAMILY = the family's own wound).
+     */
+    static java.util.Map<Integer, com.jams.relicforge.client.gore.FacsCarve.Carved> carve(BodyAssembly.Assembled body, BodyGenome g, int face, String style, String biome, String skin) {
         int[] slots = com.jams.relicforge.core.facsimile.HitParts.boneSlots(body);
         Mat4[] rest = BodyPose.fk(body, null).world();
-        java.util.List<BodyAssembly.Placed> bones = body.bones();
-        java.lang.reflect.Method hole = Class.forName("com.jams.relicforge.client.gore.FacsCarve").getDeclaredMethod("hole", java.util.List.class,
-                Mat4[].class, int[].class, int.class, int.class, double[].class, double[].class, int.class, int.class, long.class, String.class, java.util.Map.class);
-        hole.setAccessible(true);
-        for (int slot = 0; slot < 8; slot++) {
-            int root = -1;
-            for (int b = 0; b < bones.size() && root < 0; b++) {
-                if (slots[b] != slot || bones.get(b).cubes().isEmpty()) continue;
-                int parent = bones.get(b).parent();
-                if (parent < 0 || slots[parent] != slot) root = b;
-            }
-            if (root < 0 || (bones.get(root).kind() != BodyAssembly.Kind.TORSO && bones.get(root).kind() != BodyAssembly.Kind.HEAD)) continue;
-            double[] min = {1e9, 1e9, 1e9}, max = {-1e9, -1e9, -1e9};
-            double[] o = rest[root].origin(), r = rest[root].rotation();
-            for (int b = 0; b < bones.size(); b++) {
-                BodyAssembly.Placed p = bones.get(b);
-                if (slots[b] != slot || p.role().equals("growth") || p.role().equals("sway")) continue;
-                for (BodyPart.Cube c : p.cubes()) for (int k = 0; k < 8; k++) {
-                    double[] w = rest[b].apply((k & 1) == 0 ? c.from()[0] : c.to()[0], (k & 2) == 0 ? c.from()[1] : c.to()[1], (k & 4) == 0 ? c.from()[2] : c.to()[2]);
-                    for (int j = 0; j < 3; j++) {
-                        double v = r[j] * (w[0] - o[0]) + r[3 + j] * (w[1] - o[1]) + r[6 + j] * (w[2] - o[2]);
-                        min[j] = Math.min(min[j], v);
-                        max[j] = Math.max(max[j], v);
-                    }
-                }
-            }
-            hole.invoke(null, bones, rest, slots, slot, root, min, max, face, 2, 99L + slot, biome, out);
+        com.jams.relicforge.core.gore.BodyPlan plan = com.jams.relicforge.core.gore.BodyPlan.fromHitParts("facsimile",
+                com.jams.relicforge.core.facsimile.HitParts.of(body), true);
+        @SuppressWarnings("unchecked")
+        java.util.List<com.jams.relicforge.client.gore.FacsCarve.Blow>[] blows = new java.util.List[plan.size()];
+        com.jams.relicforge.core.gore.WoundStyle ws = com.jams.relicforge.core.gore.WoundStyle.valueOf(style);
+        com.jams.relicforge.core.gore.WoundFamily fam = switch (ws) {
+            case STAB, PUNCTURE, ARROW, BOLT, SPIKE -> com.jams.relicforge.core.gore.WoundFamily.PIERCE;
+            case CRATER, BRUISE, DENTS -> com.jams.relicforge.core.gore.WoundFamily.CRUSH;
+            default -> com.jams.relicforge.core.gore.WoundFamily.CUT;
+        };
+        for (int i = 0; i < plan.size(); i++) {
+            float[] f = {0.5f, 0.6f, 0.5f};
+            f[face / 2] = (face & 1) == 1 ? 1 : 0;
+            blows[i] = java.util.List.of(new com.jams.relicforge.client.gore.FacsCarve.Blow(face, f[0], f[1], f[2], 0.45, ws, fam, null,
+                    true, 40, false, 99L + i));
         }
+        return com.jams.relicforge.client.gore.FacsCarve.carve(body.bones(), rest, slots, plan, blows, 0, com.jams.relicforge.core.gore.GoreFluid.SPORE,
+                biome, skin, g.seed());
     }
 }

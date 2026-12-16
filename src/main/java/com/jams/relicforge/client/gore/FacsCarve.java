@@ -2,167 +2,292 @@ package com.jams.relicforge.client.gore;
 
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyPart;
+import com.jams.relicforge.core.facsimile.FaceUv;
+import com.jams.relicforge.core.facsimile.FacsimileAtlas;
 import com.jams.relicforge.core.facsimile.Mat4;
+import com.jams.relicforge.core.gore.BodyPlan;
+import com.jams.relicforge.core.gore.Carve;
+import com.jams.relicforge.core.gore.GoreFluid;
 import com.jams.relicforge.core.gore.LimbState;
+import com.jams.relicforge.core.gore.WoundFamily;
+import com.jams.relicforge.core.gore.WoundMarks;
+import com.jams.relicforge.core.gore.WoundStyle;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 
 /**
- * Wounds cut into a Bloomed (Jams 2026-12-16: its wounds showed no chunk taken out). Its body is built of plain boxes
- * (tools/gen_infected.py), so a wound is a box-shaped hole cut out of them: every box of the piece loses what lies in
- * the hole, and the hole is lined with fungus where the body was (fibre walls, dark mould at the bottom, a cap budding
- * in a Broken one). The boxes left keep their own materials. Client only; worked out when its limbs change.
+ * A Facsimile's wounds carved into its body the way a vanilla mob's are (Jams 2026-12-16: a Bloomed's chunk gore was cut
+ * box by box and clashed with every other mob's). Each blow that landed (Limbs.hits, with its weapon's style) is cut by
+ * core.gore.Carve into the whole piece at once: the boxes of a limb, the trunk or the head that sit the same way round
+ * at rest are laid on one voxel grid (Carve.meshPiece), so a wound is one chunk out of the body whatever boxes it
+ * crosses. The quads go back onto the bone each belongs to (so an elbow still bends), the skin keeping the atlas spot its
+ * box drew from, the inside in the body's own materials (a Bloomed's fungal pith and mould).
+ *
+ * <p>No game classes: offline previews (tools/bloom_preview) carve with it too. Only cubes on whole pixels are carved;
+ * thin things laid over a body (rings, pads, block-textured fixtures) are drawn as they are.
  */
-final class FacsCarve {
+public final class FacsCarve {
     private FacsCarve() {}
 
-    /** Thickness of the lining, pixels. */
-    private static final double LINE = 0.4;
+    /** One blow on a piece: {@code face} and {@code fx..fz} as Limbs.Hit (the plan limb's box, body rest space). */
+    public record Blow(int face, float fx, float fy, float fz, double share, WoundStyle style, WoundFamily family, WoundMarks.Mat elem,
+                       boolean broken, int angle, boolean fresh, long seed) {}
 
     /**
-     * Cuts one wound into a piece, adding each changed bone's cubes to {@code cubes}.
-     *
-     * @param min, max the piece's outside at rest, in its root bone's frame, unpadded
-     * @param face     the face struck (axis * 2, +1 for the positive side)
+     * A carved quad on one bone: {@code pos} its 4 corners in the bone's frame (pixels), {@code uv} theirs on the atlas,
+     * {@code mat} the material it is drawn as (a skin face's own material, so a skin or dyed face is tinted as the cube's
+     * was), {@code shade} for an inside wall, {@code face} its facing (Carve: axis * 2 + 1 if positive).
      */
-    static void hole(List<BodyAssembly.Placed> bones, Mat4[] rest, int[] slots, int slot, int root, double[] min, double[] max,
-                     int face, int stage, long seed, String bloom, Map<Integer, List<BodyPart.Cube>> cubes) {
-        int axis = face / 2;
-        boolean pos = (face & 1) == 1;
-        int u = (axis + 1) % 3, v = (axis + 2) % 3;
-        boolean broken = stage >= LimbState.BROKEN;
-        Random r = new Random(seed);
-        double ext = max[axis] - min[axis];
-        double depth = Math.min(broken ? 3 : 1.5, ext * 0.45);
-        if (depth < 0.5) return;
-        double[] lo = new double[3], hi = new double[3];
-        for (int a : new int[]{u, v}) {
-            double w = max[a] - min[a];
-            double size = Math.max(1.5, Math.min(w - 1, w * (broken ? 0.55 : 0.35)));
-            double mid = (min[a] + max[a]) / 2 + (r.nextDouble() - 0.5) * Math.max(0, w - size - 1) * 0.6;
-            lo[a] = mid - size / 2;
-            hi[a] = mid + size / 2;
-        }
-        // The hole runs out past the surface, so it cuts cleanly through whatever is flush with it.
-        if (pos) {
-            lo[axis] = max[axis] - depth;
-            hi[axis] = max[axis] + 1;
-        } else {
-            lo[axis] = min[axis] - 1;
-            hi[axis] = min[axis] + depth;
-        }
-        // Cut out with room for its lining: wider, and deeper.
-        double[] clo = lo.clone(), chi = hi.clone();
-        clo[u] -= LINE;
-        chi[u] += LINE;
-        clo[v] -= LINE;
-        chi[v] += LINE;
-        if (pos) clo[axis] -= LINE;
-        else chi[axis] += LINE;
-        // The lining: (cut - hole), floor and four walls, each only where the body was.
-        double surfLo = pos ? lo[axis] : min[axis], surfHi = pos ? max[axis] : hi[axis];
-        List<double[][]> walls = new ArrayList<>();
-        walls.add(box(axis, u, v, pos ? clo[axis] : hi[axis], pos ? lo[axis] : chi[axis], clo[u], chi[u], clo[v], chi[v]));   // floor
-        walls.add(box(axis, u, v, surfLo, surfHi, clo[u], lo[u], clo[v], chi[v]));
-        walls.add(box(axis, u, v, surfLo, surfHi, hi[u], chi[u], clo[v], chi[v]));
-        walls.add(box(axis, u, v, surfLo, surfHi, lo[u], hi[u], clo[v], lo[v]));
-        walls.add(box(axis, u, v, surfLo, surfHi, lo[u], hi[u], hi[v], chi[v]));
-        String wallMat = "inf_fibre2_" + bloom, floorMat = "inf_mould2_" + bloom;
+    public record CQuad(float[] pos, float[] uv, String mat, float shade, int face) {}
 
-        double[] o = rest[root].origin(), rr = rest[root].rotation();
+    /** A bone's carving: which of its own cubes it no longer draws, and what it draws instead. */
+    public record Carved(boolean[] replaced, List<CQuad> quads) {}
+
+    /** Carve face to FacsimileModel's face order (north, south, west, east, up, down). */
+    private static final int[] TO_MODEL_FACE = {2, 3, 5, 4, 0, 1};
+
+    /**
+     * Carves every piece that was struck.
+     *
+     * @param blows by limb slot (null or empty for none); a Hurt or Broken piece with none gets one blow on the side it
+     *              was struck from (a body met already wounded)
+     */
+    public static Map<Integer, Carved> carve(List<BodyAssembly.Placed> bones, Mat4[] rest, int[] slots, BodyPlan plan, List<Blow>[] blows,
+                                             long state, GoreFluid fluid, String bloom, String skinMaterial, long seed) {
+        Map<Integer, Carved> out = new HashMap<>();
+        if (plan == null) return out;
+        for (int slot = 0; slot < Math.min(LimbState.MAX, plan.size()); slot++) {
+            int stage = LimbState.stage(state, slot);
+            if (stage == LimbState.GONE) continue;
+            List<Blow> bs = blows != null && slot < blows.length && blows[slot] != null ? blows[slot] : List.of();
+            if (bs.isEmpty()) {
+                if (stage == LimbState.WHOLE) continue;
+                bs = List.of(sideBlow(state, slot, stage, seed));
+            }
+            piece(bones, rest, slots, slot, plan.limb(slot), bs, stage, fluid, bloom, skinMaterial, seed, out);
+        }
+        return out;
+    }
+
+    /** The blow a wounded piece is shown with when its own blows weren't seen: the middle of the side it was struck on. */
+    static Blow sideBlow(long state, int slot, int stage, long seed) {
+        int side = LimbState.side(state, slot);
+        int face = side == LimbState.RIGHT ? 1 : side == LimbState.LEFT ? 0 : side == LimbState.BACK ? 5 : 4;
+        float[] f = {0.5f, 0.55f, 0.5f};
+        f[face / 2] = (face & 1) == 1 ? 1 : 0;
+        return new Blow(face, f[0], f[1], f[2], stage >= LimbState.BROKEN ? 0.35 : 0.15, WoundStyle.FAMILY,
+                LimbState.family(state, slot), null, stage >= LimbState.BROKEN, 0, false, seed * 31 + slot);
+    }
+
+    private static void piece(List<BodyAssembly.Placed> bones, Mat4[] rest, int[] slots, int slot, BodyPlan.Limb limb, List<Blow> blows,
+                              int stage, GoreFluid fluid, String bloom, String skinMaterial, long seed, Map<Integer, Carved> out) {
+        // The piece's bones, grouped by how they sit at rest (each group is carved on its own grid).
+        List<List<Integer>> groups = new ArrayList<>();
         for (int b = 0; b < bones.size(); b++) {
             BodyAssembly.Placed p = bones.get(b);
             if (slots[b] != slot || p.cubes().isEmpty() || p.role().equals("growth") || p.role().equals("sway")) continue;
-            if (b != root && p.kind() != BodyAssembly.Kind.TORSO && p.kind() != BodyAssembly.Kind.HEAD) continue;
-            // Only bones turned as the root is (the trunk's, at rest): the hole is a box in both frames, one moved.
-            double[] br = rest[b].rotation();
-            boolean same = true;
-            for (int k = 0; k < 9; k++) same &= Math.abs(br[k] - rr[k]) < 1e-3;
-            if (!same) continue;
-            double[] ob = rest[b].origin();
-            double[] d = new double[3];
-            for (int j = 0; j < 3; j++) d[j] = rr[j] * (ob[0] - o[0]) + rr[3 + j] * (ob[1] - o[1]) + rr[6 + j] * (ob[2] - o[2]);
-            double[] cutLo = minus(clo, d), cutHi = minus(chi, d);
-            List<BodyPart.Cube> was = cubes.getOrDefault(b, p.cubes());
-            List<BodyPart.Cube> now = new ArrayList<>(was.size() + 8);
-            boolean changed = false;
-            for (BodyPart.Cube c : was) {
-                if (!overlaps(c.from(), c.to(), cutLo, cutHi) || c.mat().startsWith("inf_fibre2_") || c.mat().startsWith("inf_mould2_")) {
-                    now.add(c);
-                    continue;
-                }
-                changed = true;
-                for (double[][] piece : subtract(c.from(), c.to(), cutLo, cutHi)) now.add(c.with(piece[0], piece[1], c.mat(), Map.of()));
-                for (int w = 0; w < walls.size(); w++) {
-                    double[][] wb = walls.get(w);
-                    double[] ilo = new double[3], ihi = new double[3];
-                    boolean any = true;
-                    for (int j = 0; j < 3; j++) {
-                        ilo[j] = Math.max(wb[0][j] - d[j], c.from()[j]);
-                        ihi[j] = Math.min(wb[1][j] - d[j], c.to()[j]);
-                        any &= ihi[j] - ilo[j] > 1e-4;
+            if (Math.abs(p.stretch() - 1) > 1e-3) continue;
+            List<Integer> into = null;
+            for (List<Integer> g : groups) if (sameTurn(rest[g.get(0)], rest[b])) { into = g; break; }
+            if (into == null) groups.add(into = new ArrayList<>());
+            into.add(b);
+        }
+        if (groups.isEmpty()) return;
+        Carve.Role role = switch (bones.get(groups.get(0).get(0)).kind()) {
+            case TORSO -> Carve.Role.TRUNK;
+            case HEAD -> Carve.Role.HEAD;
+            default -> Carve.Role.LIMB;
+        };
+        // Each group's boxes in its root bone's frame, and who owns each.
+        List<List<float[]>> boxes = new ArrayList<>();
+        List<List<int[]>> owners = new ArrayList<>();
+        for (List<Integer> g : groups) {
+            int root = g.get(0);
+            List<float[]> bx = new ArrayList<>();
+            List<int[]> ow = new ArrayList<>();
+            for (int b : g) {
+                List<BodyPart.Cube> cs = bones.get(b).cubes();
+                for (int c = 0; c < cs.size(); c++) {
+                    BodyPart.Cube cube = cs.get(c);
+                    if (!whole(cube) || cube.textured() || FacsimileAtlas.special(cube.mat())) continue;
+                    double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+                    for (int k = 0; k < 8; k++) {
+                        double[] w = rest[b].apply((k & 1) == 0 ? cube.from()[0] : cube.to()[0], (k & 2) == 0 ? cube.from()[1] : cube.to()[1],
+                                (k & 4) == 0 ? cube.from()[2] : cube.to()[2]);
+                        double[] l = local(rest[root], w);
+                        for (int j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], l[j]); hi[j] = Math.max(hi[j], l[j]); }
                     }
-                    if (any) now.add(new BodyPart.Cube(ilo, ihi, w == 0 ? floorMat : wallMat, Map.of()));
+                    bx.add(new float[]{(float) lo[0], (float) lo[1], (float) lo[2], (float) hi[0], (float) hi[1], (float) hi[2]});
+                    ow.add(new int[]{b, c});
                 }
             }
-            if (b == root && broken) {
-                // A cap budding out of the bottom of it.
-                double[] blo = new double[3], bhi = new double[3];
-                for (int a : new int[]{u, v}) {
-                    double m = (lo[a] + hi[a]) / 2;
-                    blo[a] = m - 0.6;
-                    bhi[a] = m + 0.6;
-                }
-                blo[axis] = pos ? lo[axis] : hi[axis] - 0.9;
-                bhi[axis] = pos ? lo[axis] + 0.9 : hi[axis];
-                now.add(new BodyPart.Cube(blo, bhi, "inf_cap2_" + bloom, Map.of("up", "inf_gill_" + bloom)));
-                changed = true;
+            boxes.add(bx);
+            owners.add(ow);
+        }
+        // Each blow on the group it landed nearest.
+        List<List<Carve.Op>> ops = new ArrayList<>();
+        WoundFamily[] main = new WoundFamily[groups.size()];
+        for (int g = 0; g < groups.size(); g++) { ops.add(new ArrayList<>()); main[g] = WoundFamily.NONE; }
+        for (Blow h : blows) {
+            if (!h.family().wounds()) continue;
+            double[] pb = {limb.min()[0] + h.fx() * (limb.max()[0] - limb.min()[0]), limb.min()[1] + h.fy() * (limb.max()[1] - limb.min()[1]),
+                    limb.min()[2] + h.fz() * (limb.max()[2] - limb.min()[2])};
+            double[] nb = new double[3];
+            nb[h.face() / 2] = (h.face() & 1) == 1 ? 1 : -1;
+            int best = -1;
+            double bestD = Double.MAX_VALUE;
+            double[] at = null;
+            for (int g = 0; g < groups.size(); g++) {
+                if (boxes.get(g).isEmpty()) continue;
+                double[] l = local(rest[groups.get(g).get(0)], pb);
+                double d = outside(boxes.get(g), l);
+                if (d < bestD) { bestD = d; best = g; at = l; }
             }
-            if (changed) cubes.put(b, now);
+            if (best < 0) continue;
+            double[] nl = turn(rest[groups.get(best).get(0)], nb);
+            int axis = 0;
+            for (int k = 1; k < 3; k++) if (Math.abs(nl[k]) > Math.abs(nl[axis])) axis = k;
+            int face = axis * 2 + (nl[axis] > 0 ? 1 : 0);
+            Carve.hitPiece(boxes.get(best), at, face, Carve.scale(h.share()), h.style(), h.family(), h.elem(),
+                    h.broken() || stage >= LimbState.BROKEN, h.angle(), h.fresh(), role, h.seed(), ops.get(best));
+            main[best] = h.family();
+        }
+        for (int g = 0; g < groups.size(); g++) {
+            if (ops.get(g).isEmpty()) continue;
+            int root = groups.get(g).get(0);
+            List<float[]> bx = boxes.get(g);
+            List<int[]> ow = owners.get(g);
+            for (int[] o : ow) {
+                Carved c = out.computeIfAbsent(o[0], k -> new Carved(new boolean[bones.get(k).cubes().size()], new ArrayList<>()));
+                c.replaced()[o[1]] = true;
+            }
+            for (Carve.PieceQuad pq : Carve.meshPiece(bx, ops.get(g), role, main[g], fluid)) {
+                Carve.Quad q = pq.quad();
+                float[] pos = q.pos();
+                int bone;
+                if (pq.box() >= 0) bone = ow.get(pq.box())[0];
+                else bone = ow.get(nearest(bx, pos))[0];
+                // Into the bone's own frame.
+                float[] lp = new float[12];
+                for (int k = 0; k < 4; k++) {
+                    double[] w = rest[root].apply(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
+                    double[] l = local(rest[bone], w);
+                    lp[k * 3] = (float) l[0];
+                    lp[k * 3 + 1] = (float) l[1];
+                    lp[k * 3 + 2] = (float) l[2];
+                }
+                Carved c = out.computeIfAbsent(bone, k -> new Carved(new boolean[bones.get(k).cubes().size()], new ArrayList<>()));
+                int mf = TO_MODEL_FACE[q.face()];
+                if (pq.box() >= 0) {
+                    int ci = ow.get(pq.box())[1];
+                    BodyPart.Cube cube = bones.get(bone).cubes().get(ci);
+                    String mat = cube.faces().getOrDefault(FaceUv.FACES[mf], cube.mat());
+                    float[] sz = FaceUv.size(cube, mf, 1);
+                    float[] rect = FaceUv.rect(FaceUv.region(skinMaterial, mat), mf, sz[0], sz[1], seed + bone * 977L + ci * 131L);
+                    float[] uv = new float[8];
+                    for (int k = 0; k < 4; k++) {
+                        float[] t = FaceUv.at(cube, mf, rect, lp[k * 3], lp[k * 3 + 1], lp[k * 3 + 2]);
+                        uv[k * 2] = t[0];
+                        uv[k * 2 + 1] = t[1];
+                    }
+                    c.quads().add(new CQuad(lp, uv, mat, 1, q.face()));
+                } else {
+                    String mat = atlas(q.mat() == null ? WoundMarks.Mat.FLESH : q.mat(), bloom);
+                    int a = q.face() / 2, ua = a == 0 ? 2 : 0, va = a == 1 ? 2 : 1;
+                    float w = Math.abs(pos[3 + ua] - pos[ua]) + Math.abs(pos[6 + ua] - pos[3 + ua]);
+                    float h = Math.abs(pos[3 + va] - pos[va]) + Math.abs(pos[6 + va] - pos[3 + va]);
+                    float[] rect = FaceUv.rect(FaceUv.region(skinMaterial, mat), mf, Math.max(1, w), Math.max(1, h),
+                            seed + bone * 53L + (long) (pos[0] * 7 + pos[1] * 13 + pos[2] * 17));
+                    float[] uv = {rect[0], rect[1], rect[2], rect[1], rect[2], rect[3], rect[0], rect[3]};
+                    c.quads().add(new CQuad(lp, uv, mat, q.shade(), q.face()));
+                }
+            }
         }
     }
 
-    private static double[][] box(int axis, int u, int v, double a0, double a1, double u0, double u1, double v0, double v1) {
-        double[] lo = new double[3], hi = new double[3];
-        lo[axis] = Math.min(a0, a1);
-        hi[axis] = Math.max(a0, a1);
-        lo[u] = u0;
-        hi[u] = u1;
-        lo[v] = v0;
-        hi[v] = v1;
-        return new double[][]{lo, hi};
+    /** A wound's material on the atlas; on a Bloomed of the given city biome, fungal pith and mould where flesh would be. */
+    public static String atlas(WoundMarks.Mat m, String bloom) {
+        if (bloom != null) {
+            switch (m) {
+                case FLESH -> { return "inf_fibre2_" + bloom; }
+                case DARK, ROT -> { return "inf_mould2_" + bloom; }
+                case SPROUT -> { return "inf_spot_" + bloom; }
+                case BONE -> { return "inf_fibre_" + bloom; }
+                default -> { }
+            }
+        }
+        return switch (m) {
+            case SKIN -> "skin";
+            case FLESH -> "muscle";
+            case DARK -> "dark";
+            case BONE -> "bone";
+            case CHAR -> "skin_ashen";
+            case ICE -> "skin_pallid";
+            case ROT -> "skin_biomass";
+            case SPROUT -> "membrane";
+            case GLOW -> "glow";
+            case SHAFT -> "cloth";
+            case METAL -> "bone";
+        };
     }
 
-    private static double[] minus(double[] a, double[] d) {
-        return new double[]{a[0] - d[0], a[1] - d[1], a[2] - d[2]};
-    }
-
-    static boolean overlaps(double[] alo, double[] ahi, double[] blo, double[] bhi) {
-        for (int j = 0; j < 3; j++) if (ahi[j] <= blo[j] + 1e-4 || bhi[j] <= alo[j] + 1e-4) return false;
+    private static boolean whole(BodyPart.Cube c) {
+        for (int k = 0; k < 3; k++) {
+            if (Math.abs(c.from()[k] - Math.round(c.from()[k])) > 1e-3 || Math.abs(c.to()[k] - Math.round(c.to()[k])) > 1e-3) return false;
+            if (c.to()[k] - c.from()[k] < 0.999) return false;
+        }
         return true;
     }
 
-    /** What is left of box a with box b taken out of it: up to six boxes. */
-    static List<double[][]> subtract(double[] alo, double[] ahi, double[] blo, double[] bhi) {
-        List<double[][]> out = new ArrayList<>(6);
-        double[] lo = alo.clone(), hi = ahi.clone();
-        for (int j = 0; j < 3; j++) {
-            if (blo[j] > lo[j] + 1e-4) {
-                double[] plo = lo.clone(), phi = hi.clone();
-                phi[j] = blo[j];
-                out.add(new double[][]{plo, phi});
-                lo[j] = blo[j];
+    private static boolean sameTurn(Mat4 a, Mat4 b) {
+        double[] ra = a.rotation(), rb = b.rotation();
+        for (int i = 0; i < 9; i++) if (Math.abs(ra[i] - rb[i]) > 1e-3) return false;
+        return true;
+    }
+
+    /** A point (world rest frame) in frame {@code f}'s own axes. */
+    private static double[] local(Mat4 f, double[] w) {
+        double[] o = f.origin();
+        return turn(f, new double[]{w[0] - o[0], w[1] - o[1], w[2] - o[2]});
+    }
+
+    /** A vector into frame {@code f}'s own axes (the transpose of its rotation). */
+    private static double[] turn(Mat4 f, double[] v) {
+        double[] r = f.rotation();
+        return new double[]{r[0] * v[0] + r[3] * v[1] + r[6] * v[2], r[1] * v[0] + r[4] * v[1] + r[7] * v[2], r[2] * v[0] + r[5] * v[1] + r[8] * v[2]};
+    }
+
+    /** How far a point lies outside the nearest of the boxes (0 inside one). */
+    private static double outside(List<float[]> boxes, double[] p) {
+        double best = Double.MAX_VALUE;
+        for (float[] b : boxes) {
+            double d = 0;
+            for (int k = 0; k < 3; k++) {
+                double e = Math.max(Math.max(b[k] - p[k], p[k] - b[k + 3]), 0);
+                d += e * e;
             }
-            if (bhi[j] < hi[j] - 1e-4) {
-                double[] plo = lo.clone(), phi = hi.clone();
-                plo[j] = bhi[j];
-                out.add(new double[][]{plo, phi});
-                hi[j] = bhi[j];
-            }
+            best = Math.min(best, d);
         }
-        return out;
+        return best;
+    }
+
+    /** The box nearest a quad's middle. */
+    private static int nearest(List<float[]> boxes, float[] pos) {
+        double[] m = {(pos[0] + pos[3] + pos[6] + pos[9]) / 4, (pos[1] + pos[4] + pos[7] + pos[10]) / 4, (pos[2] + pos[5] + pos[8] + pos[11]) / 4};
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (int i = 0; i < boxes.size(); i++) {
+            float[] b = boxes.get(i);
+            double d = 0;
+            for (int k = 0; k < 3; k++) {
+                double e = Math.max(Math.max(b[k] - m[k], m[k] - b[k + 3]), 0);
+                d += e * e;
+            }
+            if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
     }
 }
