@@ -599,14 +599,12 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                              float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz,
                              float u0, float v0, float u1, float v1, float r, float g, float b, float a, int light, int overlay) {
-        vertex(vc, m, n, ax, ay, az, u0, v0, nx, ny, nz, r, g, b, a, light, overlay);
-        vertex(vc, m, n, dx, dy, dz, u0, v1, nx, ny, nz, r, g, b, a, light, overlay);
-        vertex(vc, m, n, cx, cy, cz, u1, v1, nx, ny, nz, r, g, b, a, light, overlay);
-        vertex(vc, m, n, bx, by, bz, u1, v0, nx, ny, nz, r, g, b, a, light, overlay);
-    }
-
-    private static void vertex(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float z, float u, float v,
-                               float nx, float ny, float nz, float r, float g, float b, float a, int light, int overlay) {
-        vc.vertex(m, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(n, nx, ny, nz).endVertex();
+        // One-call vertices (client.FastVertex): the chained writes were most of a crowd's render cost.
+        com.jams.relicforge.client.FastVertex.normal(n, nx, ny, nz);
+        float tx = com.jams.relicforge.client.FastVertex.nx(), ty = com.jams.relicforge.client.FastVertex.ny(), tz = com.jams.relicforge.client.FastVertex.nz();
+        com.jams.relicforge.client.FastVertex.put(vc, m, ax, ay, az, r, g, b, a, u0, v0, overlay, light, tx, ty, tz);
+        com.jams.relicforge.client.FastVertex.put(vc, m, dx, dy, dz, r, g, b, a, u0, v1, overlay, light, tx, ty, tz);
+        com.jams.relicforge.client.FastVertex.put(vc, m, cx, cy, cz, r, g, b, a, u1, v1, overlay, light, tx, ty, tz);
+        com.jams.relicforge.client.FastVertex.put(vc, m, bx, by, bz, r, g, b, a, u1, v0, overlay, light, tx, ty, tz);
     }
 }
