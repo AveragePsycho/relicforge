@@ -283,6 +283,7 @@ public final class HordeService {
                 cityHorde.tick(tick, players);
                 if (tick % 600 == 0) data.setDirty();
             }
+            director.setTime(level.getGameTime());
             director.tick(alwaysNight || level.isNight() ? 1 : 0);
             arrows();
             Horde h = director.horde;

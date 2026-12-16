@@ -33,6 +33,16 @@ public final class Horde {
     int[] node = new int[256], nodeVer = new int[256], id = new int[256];
     long[] seed = new long[256];
     byte[] state = new byte[256];
+    // Idle life (IdleLife): the activity now, its stage, a wander goal and the window it was picked in, a sound being
+    // listened to (until tick, where), and the facing drawn (turned at a capped rate, apart from the walk heading).
+    byte[] act = new byte[256], stage = new byte[256];
+    float[] goalX = new float[256], goalZ = new float[256], curX = new float[256], curZ = new float[256], face = new float[256];
+    long[] goalWin = new long[256];
+    int[] curT = new int[256];
+    /** The game clock the idle activities are read on (the full Bloomed read the same one); the crowd's tick if unset. */
+    private long time = -1;
+    /** Milling groups: per region, the sum of members' x, z and their count (from the last tick). */
+    private final java.util.HashMap<Long, double[]> mills = new java.util.HashMap<>(), millsNext = new java.util.HashMap<>();
     private final LongIntMap byId = new LongIntMap(512);
     private int nextId = 1;
     private int tick;
@@ -88,11 +98,29 @@ public final class Horde {
     /** Wakes every body within {@code r} of a spot (a noise it heard, a call): they hunt. Returns how many woke. */
     public int wake(double px, double py, double pz, double r) {
         int n = 0;
-        for (int agent : within(px, py, pz, r)) {
-            int i = byId.get(agent);
-            if (i >= 0 && state[i] != CHASE && state[i] != LEASH) { state[i] = CHASE; n++; }
+        double r2 = r * r;
+        for (int i = 0; i < size; i++) {
+            if (state[i] == CHASE || state[i] == LEASH) continue;
+            double dx = x[i] - px, dz = z[i] - pz;
+            if (dx * dx + dz * dz <= r2 && Math.abs(y[i] - py) <= r) { state[i] = CHASE; n++; }
         }
         return n;
+    }
+
+    /**
+     * A sound too far off to wake them (I5 A): bodies within {@code r} that aren't hunting turn toward it for a few
+     * seconds, and the restless ones take some steps its way, then lose interest.
+     */
+    public void stir(double px, double pz, double r) {
+        double r2 = r * r;
+        for (int i = 0; i < size; i++) {
+            if (state[i] == CHASE || state[i] == LEASH) continue;
+            double dx = x[i] - px, dz = z[i] - pz;
+            if (dx * dx + dz * dz > r2) continue;
+            curT[i] = tick + 80 + (int) (hash01(seed[i] * 5 + tick) * 120);
+            curX[i] = (float) px;
+            curZ[i] = (float) pz;
+        }
     }
 
     /** Sets one body's state by id (CHASE for a called body, LEASH for one past pursuit, WANDER to let it go). */
@@ -125,6 +153,11 @@ public final class Horde {
         speed[i] = (float) (r.nextDouble() < com.jams.relicforge.core.infected.BloomPace.DAY_SPRINTERS ? tune.runSpeed
                 : tune.walkMin + (tune.walkMax - tune.walkMin) * r.nextDouble());
         heading[i] = (float) (r.nextDouble() * Math.PI * 2);
+        face[i] = heading[i];
+        stage[i] = (byte) com.jams.relicforge.core.infected.BloomKind.of(s).stage();
+        act[i] = IdleLife.STAND;
+        goalWin[i] = Long.MIN_VALUE;
+        curT[i] = 0;
         node[i] = h;
         nodeVer[i] = nav.chunkOf(h).version;
         state[i] = WANDER;
@@ -152,6 +185,8 @@ public final class Horde {
             hp[i] = hp[last]; speed[i] = speed[last]; heading[i] = heading[last];
             node[i] = node[last]; nodeVer[i] = nodeVer[last]; id[i] = id[last]; seed[i] = seed[last];
             state[i] = state[last];
+            act[i] = act[last]; stage[i] = stage[last]; goalX[i] = goalX[last]; goalZ[i] = goalZ[last];
+            curX[i] = curX[last]; curZ[i] = curZ[last]; face[i] = face[last]; goalWin[i] = goalWin[last]; curT[i] = curT[last];
             byId.put(id[i], i);
         }
     }
@@ -165,6 +200,14 @@ public final class Horde {
     public float vz(int i) { return vz[i]; }
     public long seed(int i) { return seed[i]; }
     public byte state(int i) { return state[i]; }
+    /** The idle activity it is at (IdleLife), for drawing. */
+    public byte act(int i) { return act[i]; }
+    /** The way it faces (radians, turned at a capped rate). */
+    public float face(int i) { return face[i]; }
+
+    public void setTime(long t) { time = t; }
+
+    private long now() { return time >= 0 ? time : tick; }
     public float hp(int i) { return hp[i]; }
 
     private void grow() {
@@ -174,6 +217,9 @@ public final class Horde {
         hp = Arrays.copyOf(hp, n); speed = Arrays.copyOf(speed, n); heading = Arrays.copyOf(heading, n);
         node = Arrays.copyOf(node, n); nodeVer = Arrays.copyOf(nodeVer, n); id = Arrays.copyOf(id, n);
         seed = Arrays.copyOf(seed, n); state = Arrays.copyOf(state, n);
+        act = Arrays.copyOf(act, n); stage = Arrays.copyOf(stage, n); goalX = Arrays.copyOf(goalX, n); goalZ = Arrays.copyOf(goalZ, n);
+        curX = Arrays.copyOf(curX, n); curZ = Arrays.copyOf(curZ, n); face = Arrays.copyOf(face, n);
+        goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n);
     }
 
     // ---------------------------------------------------------------- damage
@@ -292,6 +338,10 @@ public final class Horde {
         countCells();
         updatePiles();
         freshHash();
+        // Milling groups: last tick's members per region, for drawing together.
+        mills.clear();
+        mills.putAll(millsNext);
+        millsNext.clear();
         for (int i = 0; i < size; i++) steer(i);
         for (int i = 0; i < size; i++) move(i);
         hash.build(this);
@@ -389,12 +439,103 @@ public final class Horde {
         }
     }
 
+    /** idle()'s answer: wanted velocity x, z, and a way to face when standing (NaN: keep facing). */
+    private final double[] idleV = new double[3];
+
+    /** What a body that isn't hunting does now (IdleLife activities; I4 groups, I5 listening, I6 sleepers). */
+    private void idle(int i, NavChunk c, int n, int dist) {
+        long t = now();
+        double rest = IdleLife.restless(seed[i]);
+        double base = speed[i] * tune.wanderFactor * (0.6 + 0.8 * rest);
+        idleV[0] = idleV[1] = 0;
+        idleV[2] = Double.NaN;
+        byte a = state[i] == LEASH ? IdleLife.WANDER : IdleLife.activity(seed[i], t, night, stage[i]);
+        act[i] = a;
+        // Listening: a faint sound, or a player at the edge of noticing (within curiousRange times the waking range).
+        double lx = Double.NaN, lz = 0;
+        if (curT[i] > tick) {
+            lx = curX[i] - x[i];
+            lz = curZ[i] - z[i];
+        } else if (calm && state[i] != LEASH && dist != FlowField.UNKNOWN
+                && dist <= (night ? tune.wakeNight : tune.wakeDay) * tune.curiousRange * 10) {
+            for (int d = 0; d < 8; d++) {
+                int m = c.linkNode[n * 8 + d];
+                if (m < 0) continue;
+                int md = field.dist(m);
+                if (md == FlowField.UNKNOWN || md >= dist) continue;
+                if (Double.isNaN(lx)) { lx = 0; lz = 0; }
+                lx += UX[d];
+                lz += UZ[d];
+            }
+        }
+        if (!Double.isNaN(lx)) {
+            double l = Math.sqrt(lx * lx + lz * lz);
+            if (l > 1e-3) {
+                idleV[2] = Math.atan2(lz, lx);
+                // The restless ones take some steps its way; the rest only turn their heads.
+                if (rest > 0.6 && l > 3) { idleV[0] = lx / l * base * 0.7; idleV[1] = lz / l * base * 0.7; }
+                return;
+            }
+        }
+        switch (a) {
+            case IdleLife.SHUFFLE -> {
+                int stp = IdleLife.shuffleStep(seed[i], t);
+                heading[i] += (float) ((hash01(seed[i] + t / 60) - 0.5) * 0.04);
+                idleV[0] = Math.cos(heading[i]) * stp * base * 0.6;
+                idleV[1] = Math.sin(heading[i]) * stp * base * 0.6;
+                idleV[2] = heading[i];
+            }
+            case IdleLife.WANDER -> {
+                long win = IdleLife.windowAt(seed[i], t);
+                if (goalWin[i] != win) {
+                    double[] g = IdleLife.goal(seed[i], win);
+                    goalX[i] = (float) (x[i] + g[0]);
+                    goalZ[i] = (float) (z[i] + g[1]);
+                    goalWin[i] = win;
+                }
+                double dx = goalX[i] - x[i], dz = goalZ[i] - z[i], d = Math.sqrt(dx * dx + dz * dz);
+                if (d > 1.5) { idleV[0] = dx / d * base; idleV[1] = dz / d * base; }
+            }
+            case IdleLife.MILL -> {
+                int rx = Math.floorDiv((int) Math.floor(x[i]), IdleLife.REGION), rz = Math.floorDiv((int) Math.floor(z[i]), IdleLife.REGION);
+                long rk = (long) rx << 32 | (rz & 0xFFFFFFFFL);
+                double gh = IdleLife.groupHeading(rx, rz, t);
+                double ux = Math.cos(gh), uz = Math.sin(gh);
+                double[] m = mills.get(rk);
+                if (m != null && m[2] > 1) {
+                    double cx = m[0] / m[2] - x[i], cz = m[1] / m[2] - z[i], cd = Math.sqrt(cx * cx + cz * cz);
+                    if (cd > 2) { ux += cx / cd * 0.8; uz += cz / cd * 0.8; }
+                }
+                double l = Math.sqrt(ux * ux + uz * uz);
+                idleV[0] = ux / l * base * 0.8;
+                idleV[1] = uz / l * base * 0.8;
+                double[] next = millsNext.computeIfAbsent(rk, k -> new double[3]);
+                next[0] += x[i];
+                next[1] += z[i];
+                next[2]++;
+            }
+            case IdleLife.LEAN -> {
+                // Beside a wall: stands facing it. Otherwise walks on until it meets one.
+                if (c.edge[n] != 0) {
+                    for (int d = 0; d < 8; d += 2) {
+                        if (c.linkNode[n * 8 + d] < 0 || c.linkDy[n * 8 + d] >= 2) { idleV[2] = Math.atan2(UZ[d], UX[d]); break; }
+                    }
+                } else {
+                    idleV[0] = Math.cos(heading[i]) * base * 0.7;
+                    idleV[1] = Math.sin(heading[i]) * base * 0.7;
+                    heading[i] += (float) ((hash01(seed[i] + t / 40) - 0.5) * 0.06);
+                }
+            }
+            default -> { } // STAND: sways where it is (drawn), facing as it was
+        }
+    }
+
     private void steer(int i) {
         if (node[i] < 0) return;
         int h = node[i];
         NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
         int n = h & NavWorld.IDX_MASK;
-        double wx = 0, wz = 0;
+        double wx = 0, wz = 0, lookAt = Double.NaN;
         int dist = field.dist(h);
         boolean chase;
         if (calm) {
@@ -426,15 +567,20 @@ public final class Horde {
                 wz = (ux * sn + uz * cs) * sp;
             }
             heading[i] = (float) Math.atan2(wz, wx);
-        } else if (resting && state[i] != LEASH) {
-            state[i] = REST;
+            lookAt = heading[i];
         } else {
-            if (state[i] != LEASH) state[i] = WANDER;
-            // A slow walk on a heading that drifts; walls turn it.
-            heading[i] += (float) ((hash01(seed[i] + tick / 40) - 0.5) * 0.08);
-            double s = speed[i] * tune.wanderFactor * (hash01(seed[i] * 31 + tick / 100) < 0.3 ? 0 : 1);
-            wx = Math.cos(heading[i]) * s;
-            wz = Math.sin(heading[i]) * s;
+            if (state[i] != LEASH) state[i] = resting ? REST : WANDER;
+            idle(i, c, n, dist);
+            wx = idleV[0];
+            wz = idleV[1];
+            lookAt = idleV[2];
+        }
+        // Facing (I2 A): toward where it walks, or what it looks at, turned at most turnRate a tick; never spun by
+        // the small shoves of a packed crowd.
+        double want = Math.sqrt(wx * wx + wz * wz) > 0.012 ? Math.atan2(wz, wx) : lookAt;
+        if (!Double.isNaN(want)) {
+            double d = Math.IEEEremainder(want - face[i], Math.PI * 2);
+            face[i] = (float) Math.IEEEremainder(face[i] + Math.max(-tune.turnRate, Math.min(tune.turnRate, d)), Math.PI * 2);
         }
         // Pressure: from this cell toward emptier walkable neighbours.
         int here = c.count[n];

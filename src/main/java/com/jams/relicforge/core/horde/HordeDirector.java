@@ -87,7 +87,7 @@ public final class HordeDirector {
 
     /** A loud event (gunfire, a blast, glass): hordes within radius come, it lasts {@code ticks}. */
     public void noise(double x, double y, double z, double radius, float strength, int ticks) {
-        if (calm) horde.wake(x, y, z, radius);
+        if (calm) { horde.wake(x, y, z, radius); horde.stir(x, z, radius * 2); }
         if ((noises + 1) * 5 > noise.length) noise = java.util.Arrays.copyOf(noise, Math.max(20, noise.length * 2));
         int k = noises++ * 5;
         noise[k] = x; noise[k + 1] = y; noise[k + 2] = z; noise[k + 3] = strength; noise[k + 4] = ticks;
@@ -184,6 +184,9 @@ public final class HordeDirector {
             else if (st == Horde.LEASH && city.withinReach(horde.x(i), horde.z(i), CityField.CELL)) horde.setState(horde.id(i), Horde.WANDER);
         }
     }
+
+    /** World time for idle activities (I1-I6); set before {@link #tick}. */
+    public void setTime(long t) { horde.setTime(t); }
 
     public void tick(double night) {
         tick++;
