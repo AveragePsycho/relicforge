@@ -80,6 +80,7 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             if (id != 0) clientClaim.accept(id);
         }
         super.tick();
+        if (!level().isClientSide()) pickNavigation();
         pace(this, bodySeed());
         if (!level().isClientSide()) {
             moves().tick();
@@ -116,6 +117,24 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
     @Override
     boolean climbsNow() {
         return canClimb() && getTarget() != null;
+    }
+
+    private net.minecraft.world.entity.ai.navigation.PathNavigation climbNav, walkNav;
+
+    /**
+     * Idle, it paths like anyone on foot. The climbing navigation (a spider's) walks straight at its goal once the path
+     * runs out, so an idle body whose stroll ended at a wall or a tree pressed into it, hands braced, hopping in place.
+     */
+    private void pickNavigation() {
+        if (navigation instanceof net.minecraft.world.entity.ai.navigation.WallClimberNavigation && navigation != walkNav)
+            climbNav = navigation;   // (made again whenever its body changes)
+        if (climbNav == null) return;
+        net.minecraft.world.entity.ai.navigation.PathNavigation want = getTarget() != null ? climbNav
+                : walkNav != null ? walkNav : (walkNav = createNavigation(level()));
+        if (navigation != want) {
+            navigation.stop();
+            navigation = want;
+        }
     }
 
     /** Most it turns in a tick (degrees): a body with weight to it, never a spin on the spot (I2 A). */
