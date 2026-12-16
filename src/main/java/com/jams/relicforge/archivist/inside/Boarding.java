@@ -84,6 +84,15 @@ public final class Boarding {
         ArchivistFight.gripped = Boarding::gripped;
     }
 
+    /**
+     * Whether the Return's inside piece ticked boarding in the last two seconds. activeAt starts at Long.MIN_VALUE, and
+     * {@code now - Long.MIN_VALUE} overflows negative, which read as "running" in every world that never fought it: a
+     * crouched empty-hand use of any block was then taken as a boarding call and refused (Jams 2026-12-16, doors).
+     */
+    private static boolean running(ServerLevel level) {
+        return activeAt != Long.MIN_VALUE && level.getGameTime() - activeAt <= 40;
+    }
+
     /** Loads this class (and its hook into the takings). */
     static void init() {}
 
@@ -136,7 +145,7 @@ public final class Boarding {
     public static boolean call(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         MinecraftServer server = p.server;
-        if (level.getGameTime() - activeAt > 40 || level != server.overworld()) return false;
+        if (!running(level) || level != server.overworld()) return false;
         for (int id : REACHING.keySet()) {
             FightData.Core c = FightData.of(server).core(id);
             if (c != null && !c.lifted && on(c, p)) {
@@ -163,7 +172,7 @@ public final class Boarding {
     /** Test: an arm comes down right under {@code p} now (the Return must be fought inside). */
     public static boolean boardNow(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        if (level.getGameTime() - activeAt > 40 || level != p.server.overworld()) return false;
+        if (!running(level) || level != p.server.overworld()) return false;
         int core = ArchivistFight.takeNear(level, p, 0, 3);
         if (core < 0) return false;
         REACHING.put(core, p.getUUID());
@@ -193,7 +202,7 @@ public final class Boarding {
 
     /** A taking arm has closed: everyone on its ground (while the Return is fought inside) rides up with it. */
     static void gripped(ServerLevel level, FightData.Core c) {
-        if (level.getGameTime() - activeAt > 40 || ArchivistState.of(level.getServer()).stage() != Stage.RETURN) return;
+        if (!running(level) || ArchivistState.of(level.getServer()).stage() != Stage.RETURN) return;
         REACHING.remove(c.id);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || p.isPassenger() || !on(c, p)) continue;
