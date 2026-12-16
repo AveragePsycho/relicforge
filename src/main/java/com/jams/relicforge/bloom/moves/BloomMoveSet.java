@@ -532,23 +532,29 @@ public final class BloomMoveSet {
 
         @Override
         public void tick() {
+            // A move can end under it mid-tick (a bite that kills, a hit back that frees, the goal stopped from outside);
+            // the selector only checks canContinueToUse every other tick, so a tick can come with no move (Jams crash).
+            if (move == null) return;
             ticks++;
             if (victim != null && phase == FacsimileKit.Phase.WINDUP && move != BloomMove.SMOKESTACK && move != BloomMove.MEND_BLOOM)
                 b.getLookControl().setLookAt(victim, 30, 30);
             switch (phase) {
                 case WINDUP -> {
                     windupTick();
+                    if (move == null) return;
                     int windup = move == BloomMove.GRAB_BITE && kind().strain() == BloomStrain.DWELLER && victim != null
                             && victim.distanceTo(b) <= BloomMoveRules.CORNER_REACH + 0.5 && fromSide() ? 2 : move.windup;
                     if (ticks >= windup + lag) {
                         enter(FacsimileKit.Phase.ACTIVE);
-                        if (!fire()) {
+                        if (!fire() && move != null) {
                             enter(FacsimileKit.Phase.RECOVER);
                         }
                     }
                 }
                 case ACTIVE -> {
-                    if (!during() || ticks >= move.active + (move == BloomMove.CHARGE ? 40 : 0)) {
+                    boolean going = during();
+                    if (move == null) return;
+                    if (!going || ticks >= move.active + (move == BloomMove.CHARGE ? 40 : 0)) {
                         finish();
                         enter(FacsimileKit.Phase.RECOVER);
                     }
