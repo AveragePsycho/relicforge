@@ -661,4 +661,21 @@ class HordeTest {
         for (int i = 0; i < 10; i++) d.tick(0);
         assertEquals(java.util.List.of(ahead), host.madeFrom, "made before the player gets there");
     }
+
+    @Test
+    void aChargingCrowdOnlyForcesAFewPastTheCap() {
+        VoxelTerrain t = ground(96, 64);
+        HordeTuning tune = new HordeTuning();
+        tune.entityCap = 10;
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 60.5, 32.5, -1, 0);
+        // A packed, hunting crowd right in front of the player (the yard at night).
+        Random r = new Random(9);
+        for (int k = 0; k < 120; k++) {
+            int id = d.horde.add(48 + r.nextFloat() * 10, 64, 26 + r.nextFloat() * 13, r.nextLong(), 20);
+            if (id >= 0) d.horde.setState(id, Horde.CHASE);
+        }
+        for (int i = 0; i < 40; i++) d.tick(1);
+        assertTrue(host.live.size() <= tune.entityCap + tune.forceExtra, "made " + host.live.size());
+    }
 }

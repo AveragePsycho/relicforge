@@ -43,8 +43,12 @@ public final class HordeTuning {
     public double viewBonus = 4, buildingBonus = 3;
     /** Seconds a Bloomed already made keeps over an agent (so near-equal bodies don't trade places). */
     public double keepBonus = 2;
-    /** Always a Bloomed when awake and this many path blocks or seconds from a player. */
-    public double forcePath = 6, forceSecs = 3;
+    /**
+     * Always a Bloomed when awake and this many path blocks or seconds from a player, up to forceExtra past the cap
+     * (a charging crowd at night runs ~3.4 blocks a second: seconds alone would force the whole front of it).
+     */
+    public double forcePath = 4, forceSecs = 1.2;
+    public int forceExtra = 8;
     /** Never handed back while a player can see it this close. */
     public double keepInView = 48;
     /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */

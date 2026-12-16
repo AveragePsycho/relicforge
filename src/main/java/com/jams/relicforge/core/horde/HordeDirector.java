@@ -498,12 +498,15 @@ public final class HordeDirector {
         java.util.Arrays.fill(room, tune.entityCap);
         java.util.ArrayList<Rank> in = new java.util.ArrayList<>(), out = new java.util.ArrayList<>();
         for (Rank r : all) {
-            if (r.player >= 0 && (room[r.player] > 0 || r.forced)) { room[r.player]--; in.add(r); }
+            if (r.player >= 0 && (room[r.player] > 0 || r.forced && room[r.player] > -tune.forceExtra)) { room[r.player]--; in.add(r); }
             else out.add(r);
         }
-        // Hand back the Bloomed that lost their place, out of sight only, never fresh ones.
-        for (Rank r : out) {
-            if (!r.live || r.keepSeen || r.forced || r.age < tune.settleTicks) continue;
+        // Hand back the Bloomed that lost their place, out of sight only, never fresh ones; past the hard ceiling (cap +
+        // forceExtra) the worst go back even in view.
+        for (int k = out.size() - 1; k >= 0; k--) {
+            Rank r = out.get(k);
+            boolean over = r.player >= 0 && lives[r.player] > tune.entityCap + tune.forceExtra;
+            if (!r.live || (r.keepSeen && !over) || r.forced || r.age < tune.settleTicks) continue;
             if (host.release(r.handle)) {
                 swapDemotes++;
                 if (!r.seen) swapHidden++;
@@ -517,7 +520,7 @@ public final class HordeDirector {
             if (i < 0) continue;
             Integer was = swapped.get(r.handle);
             if (!r.forced && was != null && tick - was < tune.settleTicks) continue;
-            if (!r.forced && lives[r.player] >= tune.entityCap) continue;
+            if (lives[r.player] >= tune.entityCap + (r.forced ? tune.forceExtra : 0)) continue;
             if (!r.forced && r.seen && near(i, r.player) < tune.coverRange) {
                 int since = coverSince.computeIfAbsent(r.handle, k -> tick);
                 if (tick - since < tune.coverWait) { swapWaits++; continue; }
