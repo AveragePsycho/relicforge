@@ -75,6 +75,10 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
     /** The pose it was handed (null when made any other way); {@link #handoffAge} ticks since. */
     public Handoff handoff;
 
+    /** (Client, FacsimileModel) the walk clock offset that puts its legs where the figure's were, and on which clock. */
+    public float handoffSwing = Float.NaN;
+    public boolean handoffRun;
+
     public int handoffAge() {
         return tickCount;
     }
