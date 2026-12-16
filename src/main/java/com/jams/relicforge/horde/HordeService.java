@@ -67,6 +67,12 @@ public final class HordeService {
         return level.isNight() || (in != null && in.alwaysNight);
     }
 
+    /** Whether the test yard's crowd runs here and {@code pos} is in it (thread E: the Bloomed break glass there too). */
+    public static boolean inYard(ServerLevel level, net.minecraft.core.BlockPos pos) {
+        Instance in = LEVELS.get(level.dimension());
+        return in != null && !in.cityMode && in.bounds.contains(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+    }
+
     public static Instance get(ServerLevel level) {
         return LEVELS.get(level.dimension());
     }

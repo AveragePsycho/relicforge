@@ -28,7 +28,13 @@ import java.util.Locale;
 public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.bloom.moves.BloomBody {
     public BloomedFacsimile(EntityType<? extends Facsimile> type, Level level) {
         super(type, level);
+        // A window or a wooden door is a way through when it hunts in a city (bloom.BloomBreach), at a price.
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.BREACH, com.jams.relicforge.bloom.BloomBreach.PATH_COST);
     }
+
+    /** Its bashing and its lunges through glass (bloom.BloomBreach); made on first use. */
+    @javax.annotation.Nullable
+    private com.jams.relicforge.bloom.BloomBreach.State breach;
 
     /** Makes it the body {@code seed} (already stamped with a kind) carries, before it's in the world. */
     public void bloom(long seed) {
@@ -75,7 +81,11 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         }
         super.tick();
         pace(this, bodySeed());
-        if (!level().isClientSide()) moves().tick();
+        if (!level().isClientSide()) {
+            moves().tick();
+            if (breach == null) breach = new com.jams.relicforge.bloom.BloomBreach.State();
+            com.jams.relicforge.bloom.BloomBreach.tick(this, breach);
+        }
     }
 
     // --- its moves (outbreak thread E: core.bloom, bloom.moves.BloomMoveSet) ---------------------------------------
