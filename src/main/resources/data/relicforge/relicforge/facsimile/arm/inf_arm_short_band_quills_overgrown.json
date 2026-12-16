@@ -116,7 +116,7 @@
     0.0,
     -90.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -159,7 +159,7 @@
     0.0,
     90.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -189,7 +189,7 @@
     0.0,
     -90.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [

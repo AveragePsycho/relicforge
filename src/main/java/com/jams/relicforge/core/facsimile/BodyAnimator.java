@@ -337,6 +337,9 @@ public final class BodyAnimator {
                 case GROWTH -> {
                     switch (b.role()) {
                         case "jaw" -> o[0] += jaw(age, in) * 0.5;
+                        // Grown into the body (the Bloom's growths, worn things): held still, since a growth turning
+                        // on a pivot off its middle swung in and out of the skin (Jams 2026-12-16).
+                        case "rooted" -> { }
                         case "twitch", "cord_end" -> twitch(o, age, in.seed(), i);
                         case "sway" -> {
                             o[0] += Math.sin(age * 0.12 + i) * 12;

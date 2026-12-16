@@ -643,7 +643,7 @@ public final class ClientGore {
         double[] o = rest[root].origin(), r = rest[root].rotation();
         for (int b = 0; b < bones.size(); b++) {
             BodyAssembly.Placed p = bones.get(b);
-            if (slots[b] != slot || p.role().equals("growth") || p.role().equals("sway")) continue;
+            if (slots[b] != slot || p.role().equals("growth") || p.role().equals("rooted") || p.role().equals("sway")) continue;
             // (A limb's lower bones bend away from its root, so only the trunk's and head's bones join it.)
             if (b != root && p.kind() != BodyAssembly.Kind.TORSO && p.kind() != BodyAssembly.Kind.HEAD) continue;
             for (com.jams.relicforge.core.facsimile.BodyPart.Cube c : p.cubes()) {

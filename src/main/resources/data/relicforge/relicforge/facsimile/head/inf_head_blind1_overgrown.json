@@ -1042,7 +1042,7 @@
     0.0,
     180.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -1332,7 +1332,7 @@
     -38.77,
     180.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -1401,7 +1401,7 @@
     40.04,
     180.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -1444,7 +1444,7 @@
     -12.068,
     180.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [
@@ -1487,7 +1487,7 @@
     -36.755,
     180.0
    ],
-   "role": "growth",
+   "role": "rooted",
    "cubes": [
     {
      "from": [

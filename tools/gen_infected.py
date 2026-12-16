@@ -286,7 +286,7 @@ def mat_of(key, biome):
     return f"inf_{key}_{biome}"
 
 
-def vox_bone(name, vox, G, biome, role="growth", parent=None, origin=None):
+def vox_bone(name, vox, G, biome, role="rooted", parent=None, origin=None):
     """A bone for a voxel group placed by G (group -> part frame); origin: the parent's pivot in the part frame."""
     if origin is not None:
         G = T(*(-np.asarray(origin))) @ G
@@ -398,7 +398,7 @@ class Grow:
     def __init__(self):
         self.items = []
 
-    def add(self, host, pts, local=(0, 0, 0), R=None, role="growth"):
+    def add(self, host, pts, local=(0, 0, 0), R=None, role="rooted"):
         G = T(*local) @ (R if R is not None else np.eye(4))
         self.items.append((host, G, pts, role))
         return G
@@ -417,7 +417,7 @@ def dweller(st, rng):
         g.add("head", shelf_pts(3, 3, 2, "cap2", "gill"), (7, 2, 3))
         g.add("body", shelf_pts(4, 3, 2, "cap", "gill"), (6, 10, 0))
         # drool from the mouth: held still (as "sway" it swung free of the face, Jams 2026-12-16)
-        g.add("head", strand_pts(5, "fibre", rng, 5, 5), (1.5, 0, 7), role="growth")
+        g.add("head", strand_pts(5, "fibre", rng, 5, 5), (1.5, 0, 7), role="rooted")
     if st == 3:
         g.add("head", cap_pts(8, "cap", "gill", "spot", rng, 3), (4, 8, 4))
         skirt = {}
@@ -743,7 +743,7 @@ def build_arm(cut, variant=None, biome=None, extra=()):
 
 def build_leg(cut, plated_biome=None):
     v = W.leg_vox(cut)
-    bones = limb_bones(v, C_LEG, LEG_CUTS, ("upper", "lower", "end"), ("upper", "lower", "foot"))
+    bones = limb_bones(v, C_LEG, LEG_CUTS, ("upper", "lower", "end"), ("upper", "lower", "foot"), rigid_end=True)
     if plated_biome:
         for b, rows in ((bones[0], ((-5, -3.5), (-2.5, -1))), (bones[1], ((-4, -2.5),))):
             for y0, y1 in rows:
@@ -761,33 +761,33 @@ def arm_extras(strain, st, biome, rng):
         if st == 3:
             out["r"] = ("wrapped", [])
     if strain == "ward" and st == 3:
-        out["r"] = ("sac", [(T(2, 6, 2), blob_pts(3, 3, 3, "sac", "vein", rng), "growth")])
+        out["r"] = ("sac", [(T(2, 6, 2), blob_pts(3, 3, 3, "sac", "vein", rng), "rooted")])
     if strain == "stack" and st >= 2:
         h = 3 if st == 2 else 4
         caps = cap_pts(1, "cap2", "gill", "spot", rng)
-        out["r" if st == 2 else "l"] = (f"stalk{st}", [(T(1, 9, 1 if st == 3 else 0), stalk_pts(h, 1), "growth"),
-                                                 (T(1, 9 + h, 1 if st == 3 else 0), caps, "growth")])
+        out["r" if st == 2 else "l"] = (f"stalk{st}", [(T(1, 9, 1 if st == 3 else 0), stalk_pts(h, 1), "rooted"),
+                                                 (T(1, 9 + h, 1 if st == 3 else 0), caps, "rooted")])
         if st == 3:
             out["r"] = ("wrapped", [])
     if strain == "bulwark" and st >= 2:
         club = lambda: {(x, y, z): ("plate2" if (y + x) % 3 == 0 else "plate") for x in range(6) for y in range(6) for z in range(6)}
-        out["r"] = ("club", [(T(-1, -5, -1), club(), "growth")])
+        out["r"] = ("club", [(T(-1, -5, -1), club(), "rooted")])
         if st == 3:
-            out["l"] = ("club", [(T(-1, -5, -1), club(), "growth")])
+            out["l"] = ("club", [(T(-1, -5, -1), club(), "rooted")])
     if strain == "quill":
         nq = {1: 3, 2: 5, 3: 8}[st]
         items = []
         for i in range(nq):
             q = line_pts((0, 0, 0), (rng.uniform(-1, 1), 3 + i % 2, rng.uniform(-1.5, 0.5)), "fibre", 1)
             q[(0, 0, 0)] = "fibre2"
-            items.append((T(rng.choice([-0.5, 3.5]), 2 + i * 1.2 % 10, 1 + (i % 3)) @ (Rz(90 if i % 2 else -90)), q, "growth"))
+            items.append((T(rng.choice([-0.5, 3.5]), 2 + i * 1.2 % 10, 1 + (i % 3)) @ (Rz(90 if i % 2 else -90)), q, "rooted"))
         if st >= 2:
             L = 8 if st == 2 else 15; r = 2 if st == 2 else 3
-            items.append((T(2, 2, 2), ring_tube(L, r), "growth"))
+            items.append((T(2, 2, 2), ring_tube(L, r), "rooted"))
         out["r"] = ("quills" if st == 1 else f"barrel{st}", items)
     if strain == "blind" and st == 3:
         out["r"] = ("wrapped", [])
-        out["l"] = ("shelf", [(T(4.6, 6, 2) @ Rz(-85) @ T(-1.5, 0, -1), shelf_pts(3, 2, 2, "cap", "gill"), "growth")])
+        out["l"] = ("shelf", [(T(4.6, 6, 2) @ Rz(-85) @ T(-1.5, 0, -1), shelf_pts(3, 2, 2, "cap", "gill"), "rooted")])
     return out
 
 
@@ -838,7 +838,7 @@ def build_wear():
     for name, (host, pts) in W.WEAR.items():
         C = C_HEAD if host == "head" else C_BODY
         sockets = [f"inf_h{i}" for i in range(HEAD_SOCKETS)] if host == "head" else [f"inf_t{i}" for i in range(TORSO_SOCKETS)]
-        part("growth", f"inf_wear_{name}", provides=["infected"], attach=sockets, bones=[vox_bone("g", pts, C, "_", role="growth")])
+        part("growth", f"inf_wear_{name}", provides=["infected"], attach=sockets, bones=[vox_bone("g", pts, C, "_", role="rooted")])
         WEAR_FRAMES[name] = (host, centres(pts, C))
 
 
@@ -916,7 +916,7 @@ def build_all():
                 if st >= 2:
                     cubes = [cube(a, b, mat_of("mould", biome)) for a, b in mould_patches(st, random.Random(_h(strain, st, 7)))]
                     gid = f"inf_{key}_mould"
-                    part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "growth", "cubes": cubes}])
+                    part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "rooted", "cubes": cubes}])
                     entry["growths"].append([gid, f"inf_t{nt}"])
                     nt += 1
                 arms = arm_extras(strain, st, biome, random.Random(_h(strain, st, 3)))

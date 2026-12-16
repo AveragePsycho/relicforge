@@ -88,7 +88,7 @@ public final class FacsCarve {
         List<List<Integer>> groups = new ArrayList<>();
         for (int b = 0; b < bones.size(); b++) {
             BodyAssembly.Placed p = bones.get(b);
-            if (slots[b] != slot || p.cubes().isEmpty() || p.role().equals("growth") || p.role().equals("sway")) continue;
+            if (slots[b] != slot || p.cubes().isEmpty() || p.role().equals("growth") || p.role().equals("rooted") || p.role().equals("sway")) continue;
             if (Math.abs(p.stretch() - 1) > 1e-3) continue;
             // Each bone is its own grid: bones move apart (an elbow, a knee, the chest over the hips), and where two
             // bones' boxes met on one grid that face was inside, so a bent joint opened onto a hollow (Jams
