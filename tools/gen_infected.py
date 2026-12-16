@@ -477,14 +477,20 @@ def stack(st, rng):
 
 
 def helmet(g):
+    """A helmet that sits over the whole head (head box 8x8x8 at the origin): brim, walls and crown all outside it (the
+    old shallow dome let the head's top show through, Jams 2026-12-16)."""
     h = {}
-    for x in range(10):
-        for z in range(10):
-            h[(x, 0, z)] = "helmet"
-            if 1 <= x <= 8 and 1 <= z <= 8: h[(x, 1, z)] = "helmet"
-            if 2 <= x <= 7 and 2 <= z <= 7: h[(x, 2, z)] = "helmet"
-    # only the brim and dome: the voxels inside the head are dropped by declip
-    g.add("head", h, (-1, 6, -1))
+    for x in range(-2, 10):
+        for z in range(-2, 10):
+            if not (0 <= x <= 7 and 0 <= z <= 7):
+                h[(x, 6, z)] = "helmet"                       # brim
+            if -1 <= x <= 8 and -1 <= z <= 8:
+                if not (0 <= x <= 7 and 0 <= z <= 7):
+                    h[(x, 7, z)] = "helmet"                   # wall
+                h[(x, 8, z)] = "helmet"                       # crown
+                if 0 <= x <= 7 and 0 <= z <= 7:
+                    h[(x, 9, z)] = "helmet"                   # dome
+    g.add("head", h)
 
 
 def bulwark(st, rng):
@@ -632,6 +638,7 @@ def declip(pts, G, solid_boxes):
 
 BODY_BOX = ((0, 0, 0), (8, 12, 4))
 HEAD_BOX = ((0, 0, 0), (8, 8, 8))
+ARM_BOX = ((0, 0, 0), (4, 12, 4))
 
 
 def place_boxes(vox, G, minus=(0, 0, 0), biome="_"):
@@ -903,6 +910,10 @@ def build_all():
                     entry["growths"].append([gid, f"inf_t{nt}"])
                     nt += 1
                 arms = arm_extras(strain, st, biome, random.Random(_h(strain, st, 3)))
+                # Nothing of a growth inside the arm: faces lying in the arm's own flickered (Jams 2026-12-16, puffball
+                # and barrel arms).
+                arms = {side: (v, [(G, declip(pts, G, [ARM_BOX]), role) for G, pts, role in items]) for side, (v, items) in arms.items()}
+                arms = {side: (v, [(G, pts, role) for G, pts, role in items if pts]) for side, (v, items) in arms.items()}
                 for side in ("l", "r"):
                     if side in arms:
                         variant, items = arms[side]

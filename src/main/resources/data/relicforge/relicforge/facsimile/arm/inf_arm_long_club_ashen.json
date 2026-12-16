@@ -347,7 +347,7 @@
      ],
      "to": [
       4,
-      6,
+      5,
       6
      ],
      "mat": "inf_plate_ashen"
@@ -387,7 +387,7 @@
      "to": [
       2,
       6,
-      6
+      1
      ],
      "mat": "inf_plate2_ashen"
     },
@@ -398,9 +398,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       6,
-      6
+      1
      ],
      "mat": "inf_plate_ashen"
     },
@@ -413,7 +413,7 @@
      "to": [
       5,
       6,
-      6
+      1
      ],
      "mat": "inf_plate2_ashen"
     },
@@ -429,6 +429,45 @@
       6
      ],
      "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      1,
+      5,
+      5
+     ],
+     "to": [
+      2,
+      6,
+      6
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      2,
+      5,
+      5
+     ],
+     "to": [
+      4,
+      6,
+      6
+     ],
+     "mat": "inf_plate_ashen"
+    },
+    {
+     "from": [
+      4,
+      5,
+      5
+     ],
+     "to": [
+      5,
+      6,
+      6
+     ],
+     "mat": "inf_plate2_ashen"
     }
    ]
   }

@@ -979,19 +979,6 @@
     {
      "from": [
       0,
-      0,
-      0
-     ],
-     "to": [
-      1,
-      1,
-      1
-     ],
-     "mat": "inf_fibre2_overgrown"
-    },
-    {
-     "from": [
-      0,
       1,
       0
      ],
@@ -1035,20 +1022,7 @@
     {
      "from": [
       0,
-      0,
-      0
-     ],
-     "to": [
-      1,
-      1,
-      1
-     ],
-     "mat": "inf_fibre2_overgrown"
-    },
-    {
-     "from": [
-      0,
-      1,
+      4,
       0
      ],
      "to": [
@@ -1075,19 +1049,6 @@
    ],
    "role": "growth",
    "cubes": [
-    {
-     "from": [
-      0,
-      0,
-      0
-     ],
-     "to": [
-      1,
-      1,
-      1
-     ],
-     "mat": "inf_fibre2_overgrown"
-    },
     {
      "from": [
       0,

@@ -360,7 +360,7 @@
      ],
      "to": [
       4,
-      6,
+      5,
       6
      ],
      "mat": "inf_plate_overgrown"
@@ -400,7 +400,7 @@
      "to": [
       2,
       6,
-      6
+      1
      ],
      "mat": "inf_plate2_overgrown"
     },
@@ -411,9 +411,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       6,
-      6
+      1
      ],
      "mat": "inf_plate_overgrown"
     },
@@ -426,7 +426,7 @@
      "to": [
       5,
       6,
-      6
+      1
      ],
      "mat": "inf_plate2_overgrown"
     },
@@ -442,6 +442,45 @@
       6
      ],
      "mat": "inf_plate_overgrown"
+    },
+    {
+     "from": [
+      1,
+      5,
+      5
+     ],
+     "to": [
+      2,
+      6,
+      6
+     ],
+     "mat": "inf_plate2_overgrown"
+    },
+    {
+     "from": [
+      2,
+      5,
+      5
+     ],
+     "to": [
+      4,
+      6,
+      6
+     ],
+     "mat": "inf_plate_overgrown"
+    },
+    {
+     "from": [
+      4,
+      5,
+      5
+     ],
+     "to": [
+      5,
+      6,
+      6
+     ],
+     "mat": "inf_plate2_overgrown"
     }
    ]
   }
