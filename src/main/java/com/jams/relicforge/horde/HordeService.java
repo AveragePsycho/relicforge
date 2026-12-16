@@ -234,6 +234,14 @@ public final class HordeService {
         // Players this tick.
         final List<ServerPlayer> players = new ArrayList<>();
         private double[] xyz = new double[12];
+        /** Per player: last x, z and eased velocity x, z (blocks a tick). */
+        private final Map<UUID, double[]> motion = new HashMap<>();
+        /** Agent ids just made Bloomed -> tick: kept off the "gone" list a moment, so the client draws one or the other. */
+        private final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap handedOff = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+        /** A Bloomed went back this tick: send the crowd now, so its figure arrives with the entity's removal. */
+        private boolean sendNow;
+        /** Testbench tint: crowd figures blue, Bloomed glowing. */
+        boolean tint;
 
         Instance(ServerLevel level, int minY, int maxY, AABB bounds) {
             this(level, minY, maxY, bounds, false);
@@ -273,6 +281,20 @@ public final class HordeService {
                 xyz[i * 3] = p.getX(); xyz[i * 3 + 1] = p.getY(); xyz[i * 3 + 2] = p.getZ();
             }
             director.setPlayers(xyz, players.size());
+            for (int i = 0; i < players.size(); i++) {
+                ServerPlayer p = players.get(i);
+                // Server players' motion isn't kept: velocity from how far they moved, eased over ~10 ticks.
+                double[] v = motion.computeIfAbsent(p.getUUID(), u -> new double[]{p.getX(), p.getZ(), 0, 0});
+                double mx = p.getX() - v[0], mz = p.getZ() - v[1];
+                if (mx * mx + mz * mz > 64) { mx = 0; mz = 0; } // a teleport
+                v[2] = v[2] * 0.8 + mx * 0.2;
+                v[3] = v[3] * 0.8 + mz * 0.2;
+                v[0] = p.getX();
+                v[1] = p.getZ();
+                Vec3 look = p.getLookAngle();
+                director.setView(i, look.x, look.y, look.z, v[2], v[3]);
+            }
+            if (tick % 200 == 0) motion.keySet().removeIf(u -> players.stream().noneMatch(p -> p.getUUID().equals(u)));
             if (cityMode) {
                 cityHorde.tick(tick, players);
                 if (tick % 600 == 0) data.setDirty();
@@ -363,9 +385,21 @@ public final class HordeService {
 
         @Override
         public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
+            return promote(x, y, z, seed, hp, player, awake, Float.NaN, 0);
+        }
+
+        @Override
+        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
             BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;
             zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
+            if (!Float.isNaN(face)) {
+                // The agent's facing (atan2(z, x)) as a yaw: the body keeps the way it was turned.
+                float yaw = (float) Math.toDegrees(face) - 90f;
+                zb.moveTo(x, y, z, yaw, 0);
+                zb.setYHeadRot(yaw);
+                zb.setYBodyRot(yaw);
+            }
             // Never made inside a block (a body high on a heap, or a stand the world has since filled): the push out
             // of a wall throws an entity about. It stays an agent and tries again next pass.
             if (!level.noCollision(zb, zb.getBoundingBox())) { zb.discard(); return false; }
@@ -377,8 +411,11 @@ public final class HordeService {
             float share = Math.min(1f, hp / director.tune.health);
             zb.setHealth(Math.max(1, share * zb.getMaxHealth()));
             if (awake && player < players.size()) zb.setTarget(players.get(player)); // a sleeper wakes on its own senses
+            if (agentId != 0) zb.setHordeId(agentId);
+            if (tint) zb.setGlowingTag(true);
             if (!level.addFreshEntity(zb)) return false;
             live.add(zb);
+            if (agentId != 0) handedOff.put(agentId, tick);
             return true;
         }
 
@@ -405,20 +442,62 @@ public final class HordeService {
             return bounds == null || bounds.intersects(cx * 16, bounds.minY, cz * 16, cx * 16 + 16, bounds.maxY, cz * 16 + 16);
         }
 
-        /** Forgets dead stand-ins; hands back the ones no player is near (and that aren't fighting). */
+        /** Forgets dead stand-ins (the director decides who goes back: {@link #release}). */
         private void entities() {
             live.removeIf(z -> z.isRemoved() || !z.isAlive());
+            if (tint) for (Mob z : live) z.setGlowingTag(true);
+        }
+
+        /** Testbench swap view on or off; returns the new state. */
+        public boolean toggleTint() {
+            tint = !tint;
+            for (Mob z : live) z.setGlowingTag(tint);
+            return tint;
+        }
+
+        @Override
+        public boolean reportsLive() {
+            return true;
+        }
+
+        @Override
+        public void live(HordeDirector.Host.LiveSink sink) {
+            for (Mob z : live) {
+                if (z.isRemoved() || !z.isAlive()) continue;
+                sink.add(z.getId(), z.getX(), z.getY(), z.getZ(), z.getTarget() != null, z.tickCount);
+            }
+        }
+
+        @Override
+        public boolean release(int handle) {
             for (int i = live.size() - 1; i >= 0; i--) {
                 Mob z = live.get(i);
-                double near = Double.MAX_VALUE;
-                for (ServerPlayer p : players) near = Math.min(near, z.distanceToSqr(p));
-                if (near > 32 * 32 && (z.getTarget() == null || near > 48 * 48)) {
-                    director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(),
-                            z.getPersistentData().getLong("rfHordeSeed"), z.getHealth() / z.getMaxHealth() * director.tune.health);
-                    z.discard();
-                    live.remove(i);
-                }
+                if (z.getId() != handle) continue;
+                if (z.isRemoved() || !z.isAlive()) return false;
+                // Keeps its facing and whether it hunted.
+                float face = (float) Math.toRadians(z.getYRot() + 90f);
+                director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
+                        z.getHealth() / z.getMaxHealth() * director.tune.health, face, z.getTarget() != null);
+                z.discard();
+                live.remove(i);
+                sendNow = true;
+                return true;
             }
+            return false;
+        }
+
+        @Override
+        public boolean clearLine(int player, double x, double y, double z) {
+            if (player >= players.size()) return false;
+            ServerPlayer p = players.get(player);
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), new Vec3(x, y + 1.5, z),
+                    net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+            return hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+        }
+
+        @Override
+        public boolean roofed(int x, int y, int z) {
+            return !level.canSeeSky(new BlockPos(x, y, z));
         }
 
         // ---------------------------------------------------------------- network
@@ -430,7 +509,9 @@ public final class HordeService {
         }
 
         private void send() {
-            boolean nearTick = tick % HordeWire.NEAR_EVERY == 0, farTick = tick % HordeWire.FAR_EVERY == 0;
+            boolean nearTick = tick % HordeWire.NEAR_EVERY == 0 || sendNow, farTick = tick % HordeWire.FAR_EVERY == 0;
+            sendNow = false;
+            if (!handedOff.isEmpty()) handedOff.int2IntEntrySet().removeIf(e -> tick - e.getIntValue() > 10);
             Horde h = director.horde;
             viewers.keySet().removeIf(u -> players.stream().noneMatch(p -> p.getUUID().equals(u)));
             for (ServerPlayer p : players) {
@@ -459,7 +540,7 @@ public final class HordeService {
                 }
                 Arrays.sort(ids, 0, m);
                 IntOpenHashSet goneSet = new IntOpenHashSet();
-                for (int id : v.onClient) if (!visible.contains(id)) goneSet.add(id);
+                for (int id : v.onClient) if (!visible.contains(id) && !handedOff.containsKey(id)) goneSet.add(id);
                 if (m == 0 && goneSet.isEmpty()) continue;
                 wire.reset();
                 wire.write(p.getBlockX(), p.getBlockZ(), tick, h, ids, m, v.seeded::contains);
@@ -467,7 +548,7 @@ public final class HordeService {
                 int[] gone = goneSet.toIntArray();
                 for (int id : gone) { v.onClient.remove(id); v.seeded.remove(id); }
                 byte[] bytes = wire.bytes();
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone));
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone, tint));
                 long size = bytes.length + gone.length * 3L + 6;
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] = size;
@@ -495,6 +576,12 @@ public final class HordeService {
             if (cityMode) out.add(String.format("City: %d cells, packs called %d, hordes called %d, district alert here %.1f",
                     director.city.cells(), cityHorde.packs, cityHorde.hordes,
                     players.isEmpty() ? 0f : com.jams.relicforge.bloom.dress.DistrictAlert.value(level, players.get(0).blockPosition())));
+            {
+                HordeDirector d = director;
+                double secs = Math.max(1, tick / 20.0), moves = d.swapPromotes + d.swapDemotes;
+                out.add(String.format("Swaps: %.2f promotes/s, %.2f hand-backs/s, %.0f%% out of view, %d cover waits, %d forced",
+                        d.swapPromotes / secs, d.swapDemotes / secs, moves == 0 ? 100.0 : 100.0 * d.swapHidden / moves, d.swapWaits, d.swapForced));
+            }
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
             for (ServerPlayer p : players) {

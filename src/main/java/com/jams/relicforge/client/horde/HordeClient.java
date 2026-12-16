@@ -39,6 +39,13 @@ public final class HordeClient {
 
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/misc/white.png");
     private static final Int2ObjectOpenHashMap<Ghost> GHOSTS = new Int2ObjectOpenHashMap<>();
+    /** Testbench swap view: crowd figures drawn flat blue. */
+    private static boolean tint;
+
+    static {
+        // A Bloomed made from a crowd figure takes its place: the figure goes as the body's first tick comes.
+        com.jams.relicforge.entity.BloomedFacsimile.clientClaim = GHOSTS::remove;
+    }
 
     private static final class Ghost {
         double px, py, pz, x, y, z, stride;
@@ -61,6 +68,7 @@ public final class HordeClient {
         long now = level.getGameTime();
         float pt = Minecraft.getInstance().getFrameTime();
         for (int id : msg.gone()) GHOSTS.remove(id);
+        tint = msg.tint();
         HordeWire.Snapshot s = HordeWire.read(msg.snapshot());
         Vec3 me = Minecraft.getInstance().player == null ? Vec3.ZERO : Minecraft.getInstance().player.position();
         for (int k = 0; k < s.n; k++) {
@@ -225,6 +233,7 @@ public final class HordeClient {
         Matrix3f n = pose.last().normal();
         float x0 = ax / 16, y0 = ay / 16, z0 = az / 16, x1 = bx / 16, y1 = by / 16, z1 = bz / 16;
         float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f;
+        if (tint) { r = 0.3f; g = 0.5f; b = 1f; }
         quad(vc, m, n, -1, 0, 0, r * 0.8f, g * 0.8f, b * 0.8f, light, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
         quad(vc, m, n, 1, 0, 0, r * 0.8f, g * 0.8f, b * 0.8f, light, x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1);
         quad(vc, m, n, 0, -1, 0, r * 0.6f, g * 0.6f, b * 0.6f, light, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);

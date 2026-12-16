@@ -37,6 +37,7 @@ public final class HordeCommand {
                                                 IntegerArgumentType.getInteger(c, "cap")))))
                         .then(Commands.literal("stats").executes(HordeCommand::stats))
                         .then(Commands.literal("noise").executes(HordeCommand::noise))
+                        .then(Commands.literal("tint").executes(HordeCommand::tint))
                         .then(Commands.literal("stop").executes(HordeCommand::stop)))));
     }
 
@@ -67,6 +68,19 @@ public final class HordeCommand {
             return 0;
         }
         for (String line : in.stats()) c.getSource().sendSuccess(() -> Component.literal(line), false);
+        return 1;
+    }
+
+    /** Swap view: crowd figures blue, Bloomed glowing (toggles). */
+    private static int tint(CommandContext<CommandSourceStack> c) {
+        HordeService.Instance in = HordeService.get(c.getSource().getLevel());
+        if (in == null) {
+            c.getSource().sendFailure(Component.literal("No horde running in this dimension."));
+            return 0;
+        }
+        boolean on = in.toggleTint();
+        c.getSource().sendSuccess(() -> Component.literal(on ? "Swap view on: crowd figures blue, Bloomed glowing."
+                : "Swap view off."), false);
         return 1;
     }
 

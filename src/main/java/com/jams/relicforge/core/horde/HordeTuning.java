@@ -37,6 +37,23 @@ public final class HordeTuning {
     /** Entity tier: agents this close to a player become real entities, up to entityCap per player. */
     public double promoteRadius = 24;
     public int entityCap = 40;
+    /** Swapping by sight (S1-S6): bodies within this of a player (or where they'll be) are scored for a Bloomed slot. */
+    public double swapRadius = 64;
+    /** Seconds the score takes off for a body in view, and for one in the same building as the player. */
+    public double viewBonus = 4, buildingBonus = 3;
+    /** Seconds a Bloomed already made keeps over an agent (so near-equal bodies don't trade places). */
+    public double keepBonus = 2;
+    /** Always a Bloomed when awake and this many path blocks or seconds from a player. */
+    public double forcePath = 6, forceSecs = 3;
+    /** Never handed back while a player can see it this close. */
+    public double keepInView = 48;
+    /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */
+    public int settleTicks = 100, coverWait = 20;
+    public double coverRange = 16;
+    /** Player look-ahead: seconds, at most this many blocks. */
+    public double leadSecs = 2.5, leadMax = 40;
+    /** Line-of-sight checks a swap pass (one every 5 ticks), each kept 10 ticks. */
+    public int sightBudget = 300;
     /** Flow agents allowed within flowRadius of one player, and server-wide. */
     public int localCap = 300, globalCap = 1000;
     /** Most agents one city cell lets out per materialize pass (every 20 ticks). */

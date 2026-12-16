@@ -524,4 +524,141 @@ class HordeTest {
         assertEquals(30, d.horde.size(), "nobody folded or added");
         assertTrue(facing > 20, "most turn toward it: " + facing);
     }
+
+    // --- swapping by sight (S1-S6 A) ----------------------------------------------------------------------------
+
+    /** A host holding fake Bloomed: reports them, hands them back, sees through air only. */
+    static final class SwapHost implements HordeDirector.Host {
+        final VoxelTerrain t;
+        HordeDirector d;
+        final java.util.Map<Integer, float[]> live = new java.util.HashMap<>(); // handle -> x, y, z, awake, made tick, face
+        final java.util.List<Integer> madeFrom = new java.util.ArrayList<>();
+        int next = 1;
+        double[] eye = {0, 0, 0};
+
+        SwapHost(VoxelTerrain t) { this.t = t; }
+
+        public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+
+        @Override
+        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
+            live.put(next++, new float[]{x, y, z, awake ? 1 : 0, d.tickCount(), face});
+            madeFrom.add(agentId);
+            return true;
+        }
+
+        public int entitiesNear(int player) { return live.size(); }
+        public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+        @Override public boolean reportsLive() { return true; }
+
+        @Override
+        public void live(LiveSink sink) {
+            live.forEach((h, v) -> sink.add(h, v[0], v[1], v[2], v[3] > 0, d.tickCount() - (int) v[4]));
+        }
+
+        @Override
+        public boolean release(int handle) {
+            float[] v = live.remove(handle);
+            if (v == null) return false;
+            d.demote(v[0], v[1], v[2], 1L, 20, v[5], v[3] > 0);
+            return true;
+        }
+
+        @Override
+        public boolean clearLine(int player, double x, double y, double z) {
+            double ex = eye[0], ey = eye[1], ez = eye[2], tx = x, ty = y + 1.5, tz = z;
+            int steps = (int) (Math.hypot(tx - ex, tz - ez) * 4) + 1;
+            for (int k = 1; k < steps; k++) {
+                double f = k / (double) steps;
+                if (t.solid((int) Math.floor(ex + (tx - ex) * f), (int) Math.floor(ey + (ty - ey) * f), (int) Math.floor(ez + (tz - ez) * f))) return false;
+            }
+            return true;
+        }
+    }
+
+    static HordeDirector swapDirector(VoxelTerrain t, HordeTuning tune, SwapHost host, double x, double z, double lookX, double lookZ) {
+        HordeDirector d = new HordeDirector(t, tune, host, 1);
+        host.d = d;
+        host.eye = new double[]{x, 64 + 1.62, z};
+        d.setPlayers(new double[]{x, 64, z}, 1);
+        d.setView(0, lookX, 0, lookZ, 0, 0);
+        for (int i = 0; i < 60; i++) d.tick(0); // nav and field
+        return d;
+    }
+
+    @Test
+    void aBodyInViewIsMadeBeforeOneBehindAWall() {
+        VoxelTerrain t = ground(96, 96);
+        // A long wall just east of the player: a body beyond it is near in a line but far round.
+        t.fill(52, 64, 4, 52, 70, 92, true);
+        HordeTuning tune = new HordeTuning();
+        tune.entityCap = 1;
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 48.5, 48.5, -1, 0); // looking west
+        int behind = d.horde.add(58.5f, 64, 48.5f, 1L, 20);    // 10 blocks, round the wall ~90
+        int inView = d.horde.add(20.5f, 64, 48.5f, 2L, 20);    // 28 blocks, in plain view
+        for (int i = 0; i < 10; i++) d.tick(0);
+        assertEquals(java.util.List.of(inView), host.madeFrom, "the one in view got the slot, not the one behind the wall");
+        assertTrue(d.horde.index(behind) >= 0);
+    }
+
+    @Test
+    void aHuntingBodyAtArmsLengthIsAlwaysMade() {
+        VoxelTerrain t = ground(64, 64);
+        HordeTuning tune = new HordeTuning();
+        tune.entityCap = 0;
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 32.5, 32.5, 1, 0);
+        int close = d.horde.add(28.5f, 64, 32.5f, 3L, 20);     // behind the player, 4 blocks
+        d.horde.setState(close, Horde.CHASE);
+        for (int i = 0; i < 6; i++) d.tick(0);
+        assertEquals(java.util.List.of(close), host.madeFrom, "made even with no room");
+        assertEquals(1, d.swapForced);
+    }
+
+    @Test
+    void aBloomedInViewIsKeptAndGoesBackOnceUnseen() {
+        VoxelTerrain t = ground(96, 96);
+        HordeTuning tune = new HordeTuning();
+        tune.entityCap = 0;
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 48.5, 48.5, -1, 0);
+        host.live.put(100, new float[]{28.5f, 64, 48.5f, 0, -500, 1.25f}); // 20 blocks west, in view, old
+        for (int i = 0; i < 40; i++) d.tick(0);
+        assertTrue(host.live.containsKey(100), "never handed back while watched");
+        d.setView(0, 1, 0, 0, 0, 0); // turns round
+        for (int i = 0; i < 10 && host.live.containsKey(100); i++) d.tick(0);
+        assertFalse(host.live.containsKey(100), "handed back once nobody sees it");
+        assertEquals(1, d.horde.size());
+        assertEquals(1.25f, d.horde.face(0), 0.2f, "keeps the way it faced");
+        assertEquals(1, d.swapHidden);
+    }
+
+    @Test
+    void aCloseSwapInViewWaitsForCover() {
+        VoxelTerrain t = ground(64, 64);
+        HordeTuning tune = new HordeTuning();
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 32.5, 32.5, -1, 0);
+        int agent = d.horde.add(22.5f, 64, 32.5f, 4L, 20); // asleep, 10 blocks, in view
+        for (int i = 0; i < 10; i++) d.tick(0);
+        assertTrue(host.madeFrom.isEmpty(), "waits a moment while watched");
+        d.setView(0, 1, 0, 0, 0, 0);
+        for (int i = 0; i < 10; i++) d.tick(0);
+        assertEquals(java.util.List.of(agent), host.madeFrom, "made the moment the player looks away");
+    }
+
+    @Test
+    void aFastPlayerLoadsBodiesAhead() {
+        VoxelTerrain t = ground(160, 48);
+        HordeTuning tune = new HordeTuning();
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 10.5, 24.5, 1, 0);
+        int ahead = d.horde.add(84.5f, 64, 24.5f, 5L, 20); // 74 blocks ahead: past the swap radius
+        for (int i = 0; i < 10; i++) d.tick(0);
+        assertTrue(host.madeFrom.isEmpty(), "standing still, too far to matter");
+        d.setView(0, 1, 0, 0, 0.4, 0); // sprint-flying east
+        for (int i = 0; i < 10; i++) d.tick(0);
+        assertEquals(java.util.List.of(ahead), host.madeFrom, "made before the player gets there");
+    }
 }

@@ -210,6 +210,15 @@ public final class Horde {
     private long now() { return time >= 0 ? time : tick; }
     public float hp(int i) { return hp[i]; }
 
+    /** Its walking speed (blocks a tick) as it would move now (everyone runs at night). */
+    public float pace(int i) { return night ? Math.max(speed[i], (float) tune.runSpeed) : speed[i]; }
+
+    /** Turns one body to a facing at once (a Bloomed handed back keeps the way it faced). */
+    public void setFace(int agentId, float f) {
+        int i = byId.get(agentId);
+        if (i >= 0) { face[i] = f; heading[i] = f; }
+    }
+
     private void grow() {
         int n = x.length * 2;
         x = Arrays.copyOf(x, n); y = Arrays.copyOf(y, n); z = Arrays.copyOf(z, n);

@@ -47,8 +47,32 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         if (g != null && body() == null && BloomBodies.bloomed(g)) setBody(BloomBodies.genome(g.seed()));
     }
 
+    // --- the crowd figure it was (swapping by sight, S1-S6) ------------------------------------------------------
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> HORDE_ID =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(BloomedFacsimile.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Client: called with the crowd id on its first tick, so the crowd figure is dropped as the body appears. */
+    public static java.util.function.IntConsumer clientClaim = id -> { };
+    private boolean claimed;
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(HORDE_ID, 0);
+    }
+
+    /** The crowd agent it was made from (0 if none). */
+    public void setHordeId(int id) {
+        entityData.set(HORDE_ID, id);
+    }
+
     @Override
     public void tick() {
+        if (level().isClientSide() && !claimed) {
+            claimed = true;
+            int id = entityData.get(HORDE_ID);
+            if (id != 0) clientClaim.accept(id);
+        }
         super.tick();
         pace(this, bodySeed());
         if (!level().isClientSide()) moves().tick();
