@@ -428,11 +428,12 @@ def dweller(st, rng):
                         skirt[(x, -y, z)] = "cap" if y == 1 else "cap2"
         g.add("head", skirt, (4, 8.5, 4))
         g.add("head", {(x, 0, z): "fibre2" for x in range(-2, 3) for z in range(-2, 3)}, (4, 7.5, 4))
-        g.add("head", strand_pts(14, "strand", rng, 10, 15), (-3, 8.5, -3), role="sway")
-        g.add("head", strand_pts(10, "fibre", rng, 7, 15), (-3, 8.5, 10), role="sway")
+        # (held still with the cap: swaying, they swung loose of its rim, Jams 2026-12-16)
+        g.add("head", strand_pts(14, "strand", rng, 10, 15), (-3, 8.5, -3))
+        g.add("head", strand_pts(10, "fibre", rng, 7, 15), (-3, 8.5, 10))
         side = {(0, -y, z): "strand" for z in range(-3, 11, 2) for y in range(0, 4 + (z % 3) * 2)}
-        g.add("head", dict(side), (-3.5, 8.5, 0), role="sway")
-        g.add("head", dict(side), (11.5, 8.5, 0), role="sway")
+        g.add("head", dict(side), (-3.5, 8.5, 0))
+        g.add("head", dict(side), (11.5, 8.5, 0))
         g.add("body", shelf_pts(4, 3, 2, "cap2", "gill"), (-2, 6, 0))
     return g
 
@@ -867,7 +868,9 @@ def build_all():
                 grown = {"head": [], "body": []}
                 if strain == "blind":
                     gone, hg = blind_head(st, biome, random.Random(800 + st))
-                    hv = {p: m for p, m in head_vox(st == 1).items() if not gone(p)}
+                    # What the fungus took is fungus now, not a hole: from behind or below the bloom didn't cover
+                    # it all, and the head showed missing chunks (Jams 2026-12-16).
+                    hv = {p: (m if not gone(p) else ("mould2" if (p[0] + p[1] * 2 + p[2]) % 3 else "mould")) for p, m in head_vox(st == 1).items()}
                     extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
                     big = {}
                     for G, pts, role in extra:
