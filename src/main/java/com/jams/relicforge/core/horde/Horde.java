@@ -17,7 +17,8 @@ import java.util.Random;
  * No agent ever runs a path search. Agents are kept in parallel arrays (swap-remove) and named by stable ids.
  */
 public final class Horde {
-    public static final byte WANDER = 0, CHASE = 1, REST = 2;
+    /** WANDER/REST: not hunting; CHASE: hunting down the field; LEASH: past the city's pursuit reach, gave up the chase. */
+    public static final byte WANDER = 0, CHASE = 1, REST = 2, LEASH = 3;
 
     public final NavWorld nav;
     public final FlowField field;
@@ -71,6 +72,34 @@ public final class Horde {
     private boolean night;
 
     public void setNight(boolean n) { night = n; }
+
+    /**
+     * City senses (core rules "Senses"): a calm crowd hunts only once it has noticed someone. A body notices a player
+     * within {@link HordeTuning#wakeDay} (by day, sleepers) or {@link HordeTuning#wakeNight} (at night, sight) blocks
+     * of path, or a noise that reaches it ({@link #wake}); once hunting it keeps on while the field reaches it. The
+     * rest stand (by day) or wander the streets (by night). The test yard runs un-calm: every body hunts at night.
+     */
+    private boolean calm;
+
+    public void setCalm(boolean c) { calm = c; }
+
+    public boolean calm() { return calm; }
+
+    /** Wakes every body within {@code r} of a spot (a noise it heard, a call): they hunt. Returns how many woke. */
+    public int wake(double px, double py, double pz, double r) {
+        int n = 0;
+        for (int agent : within(px, py, pz, r)) {
+            int i = byId.get(agent);
+            if (i >= 0 && state[i] != CHASE && state[i] != LEASH) { state[i] = CHASE; n++; }
+        }
+        return n;
+    }
+
+    /** Sets one body's state by id (CHASE for a called body, LEASH for one past pursuit, WANDER to let it go). */
+    public void setState(int agentId, byte st) {
+        int i = byId.get(agentId);
+        if (i >= 0) state[i] = st;
+    }
 
     // ---------------------------------------------------------------- agents in and out
 
@@ -268,7 +297,8 @@ public final class Horde {
         hash.build(this);
     }
 
-    private boolean valid(int i) {
+    /** Whether body i still stands on a live nav node (re-found after a rebuild); false once its chunk is gone. */
+    boolean valid(int i) {
         int h = node[i];
         NavChunk c = h < 0 ? null : nav.slots[h >>> NavWorld.IDX_BITS];
         if (c != null && c.version == nodeVer[i]) return true;
@@ -366,7 +396,13 @@ public final class Horde {
         int n = h & NavWorld.IDX_MASK;
         double wx = 0, wz = 0;
         int dist = field.dist(h);
-        boolean chase = dist != FlowField.UNKNOWN && (!resting || dist <= tune.wakeRange * 10 || state[i] == CHASE);
+        boolean chase;
+        if (calm) {
+            double wake = night ? tune.wakeNight : tune.wakeDay;
+            chase = dist != FlowField.UNKNOWN && state[i] != LEASH && (state[i] == CHASE || dist <= wake * 10);
+        } else {
+            chase = dist != FlowField.UNKNOWN && (!resting || dist <= tune.wakeRange * 10 || state[i] == CHASE);
+        }
         if (chase) {
             state[i] = CHASE;
             // Downhill: weight each linked neighbour by how much nearer it is.
@@ -390,10 +426,10 @@ public final class Horde {
                 wz = (ux * sn + uz * cs) * sp;
             }
             heading[i] = (float) Math.atan2(wz, wx);
-        } else if (resting) {
+        } else if (resting && state[i] != LEASH) {
             state[i] = REST;
         } else {
-            state[i] = WANDER;
+            if (state[i] != LEASH) state[i] = WANDER;
             // A slow walk on a heading that drifts; walls turn it.
             heading[i] += (float) ((hash01(seed[i] + tick / 40) - 0.5) * 0.08);
             double s = speed[i] * tune.wanderFactor * (hash01(seed[i] * 31 + tick / 100) < 0.3 ? 0 : 1);

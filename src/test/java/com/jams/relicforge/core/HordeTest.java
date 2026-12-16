@@ -183,6 +183,132 @@ class HordeTest {
         assertTrue(maxY <= 64 + 1.05, "no body stands more than a body high on open ground: " + maxY);
     }
 
+    static void cityOver(HordeDirector d, int sx, int sz) {
+        for (int cx = 0; cx * CityField.CELL < sx; cx++)
+            for (int cz = 0; cz * CityField.CELL < sz; cz++) d.city.addCell(cx, cz, 0.5f);
+    }
+
+    @Test
+    void aCalmCityCrowdHuntsOnlyOnceItHearsYou() {
+        VoxelTerrain t = ground(128, 48);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 128, 48);
+        d.setCalm(true);
+        d.setPlayers(new double[]{110.5, 64, 24.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        fill(d, new Random(7), 20, 4, 40, 44, 120);
+        for (int i = 0; i < 400; i++) d.tick(1);
+        int near = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
+        assertEquals(0, near, "night wanderers 70 blocks off never noticed the player");
+        // A gunshot among them: they wake and come down the field to the player (the noise fades, the player stays).
+        d.noise(30, 64, 24, 64, 1f, 60);
+        for (int i = 0; i < 900; i++) d.tick(1);
+        near = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
+        assertTrue(near > 60, "woken by the shot, they hunted: " + near);
+    }
+
+    @Test
+    void aCallBringsAHuntingPackOutOfTheCityCount() {
+        VoxelTerrain t = ground(192, 192);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 192, 192);
+        for (int i = 0; i < d.city.cells(); i++) d.city.add(d.city.keyOf(i), 40);
+        d.setCalm(true);
+        d.setPlayers(new double[]{96.5, 64, 96.5}, 1);
+        for (int i = 0; i < 80; i++) d.tick(0);
+        long before = d.population(0);
+        int idle = d.horde.size();
+        int answered = d.call(150, 64, 96, idle + 30);
+        assertEquals(idle + 30, answered, "woke the idle, brought the rest out of the count");
+        int hunting = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.state(k) == Horde.CHASE) hunting++;
+        assertEquals(answered, hunting, "every body answering a call hunts, and only those");
+        for (int k = idle; k < d.horde.size(); k++)
+            assertTrue(Math.hypot(d.horde.x(k) - 96.5, d.horde.z(k) - 96.5) >= new HordeTuning().appearMinDist - 1,
+                    "called bodies appear out of sight");
+        assertEquals(before, d.population(0), "a call moves bodies out of the count, it makes none");
+    }
+
+    @Test
+    void aHuntGivesUpPastTheCitysReach() {
+        VoxelTerrain t = ground(400, 32);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 64, 32); // the city ends at x 64; reach runs to about 214
+        d.setCalm(true);
+        d.setPlayers(new double[]{230.5, 64, 16.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        int far = d.horde.add(330.5f, 64, 16.5f, 1L, 20), close = d.horde.add(150.5f, 64, 16.5f, 2L, 20);
+        assertTrue(far >= 0 && close >= 0);
+        d.horde.setState(far, Horde.CHASE);
+        d.horde.setState(close, Horde.CHASE);
+        for (int i = 0; i < 20; i++) d.tick(1);
+        assertEquals(Horde.LEASH, d.horde.state(d.horde.index(far)), "past the reach: gives up");
+        assertNotEquals(Horde.LEASH, d.horde.state(d.horde.index(close)), "within the reach: still hunting");
+    }
+
+    @Test
+    void cleanedCellsGrowBackTowardTheirBase() {
+        CityField f = new CityField();
+        f.addCell(0, 0, 0);
+        f.addCell(1, 0, 0);
+        f.setBase(CityField.key(0, 0), 40);
+        f.setBase(CityField.key(1, 0), 40);
+        int grown = 0;
+        for (int i = 0; i < 100; i++) grown += f.regrow(0.01, k -> 1.0, k -> k == CityField.key(1, 0));
+        assertEquals(40, f.count(CityField.key(0, 0)), "back to base, never past it");
+        assertEquals(0, f.count(CityField.key(1, 0)), "a cell with a player near grows nothing");
+        assertEquals(40, grown);
+    }
+
+    @Test
+    void aFieldBuildSurvivesTheNavChangingUnderIt() {
+        // Jams 2026-12-16 crash: a chunk rebuilt with more stands while a field build was part way through.
+        VoxelTerrain t = ground(64, 64);
+        NavWorld nav = nav(t);
+        FlowField f = new FlowField(nav);
+        int h = nav.nodeAt(32, 64, 32);
+        f.start(new int[]{h}, new int[]{0}, 1, 1100);
+        f.run(40);
+        // A floor of stands over chunk (1,1): more nodes in that slot than the build's arrays were made for.
+        t.fill(16, 67, 16, 31, 67, 31, true);
+        nav.build(1, 1);
+        // And a slot handed to another chunk part way too.
+        nav.remove(3, 3);
+        nav.build(3, 3);
+        while (!f.run(64)) { }
+        assertNotEquals(Integer.MAX_VALUE, f.dist(nav.nodeAt(40, 64, 40)));
+        // The next build sees the whole changed nav.
+        f.buildNow(new int[]{nav.nodeAt(32, 64, 32)}, new int[]{0}, 1, 1100);
+        assertNotEquals(Integer.MAX_VALUE, f.dist(nav.nodeAt(20, 68, 20)), "the new floor is in the field");
+    }
+
+    @Test
+    void aBodyWhoseGroundIsDroppedGoesBackIntoTheCount() {
+        // Jams 2026-12-16: bodies zipping through walls. A chunk dropped from the nav had its slot handed to another
+        // chunk, and a body still holding a node there walked that other chunk's links from where it stood.
+        VoxelTerrain t = ground(96, 96);
+        boolean[] dropped = {false};
+        HordeDirector d = new HordeDirector(t, new HordeTuning(), new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+            public int entitiesNear(int player) { return 0; }
+            public boolean navAllowed(int cx, int cz) {
+                return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz && !(dropped[0] && cx == 1 && cz == 1);
+            }
+        }, 1);
+        cityOver(d, 96, 96);
+        d.setPlayers(new double[]{48.5, 64, 48.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        int agent = d.horde.add(20.5f, 64, 20.5f, 9L, 20);
+        assertTrue(agent >= 0);
+        long before = d.population(0);
+        dropped[0] = true; // its chunk unloads
+        for (int i = 0; i < 60; i++) d.tick(1);
+        assertEquals(-1, d.horde.index(agent), "folded, not left standing on a dropped chunk");
+        assertEquals(before, d.population(0));
+    }
+
     @Test
     void tiersConservePopulation() {
         VoxelTerrain t = ground(256, 256);

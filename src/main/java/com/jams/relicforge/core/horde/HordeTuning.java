@@ -23,6 +23,10 @@ public final class HordeTuning {
     public double gravity = 0.08, climbSpeed = 0.2;
     /** Agents within this field distance (blocks) wake from rest. */
     public double wakeRange = 24;
+    /** City (calm) senses: path blocks at which a body notices a player by day (sleepers) and at night (sight). */
+    public double wakeDay = 6, wakeNight = 16;
+    /** City: a hunt gives up this far (blocks) past the city's last cell, and noise wakes bodies within its radius. */
+    public double pursuitReach = 150;
     // ---- tiers (HordeDirector)
     /** Flow tier: city counts become agents within this of a player, and fold back past foldRadius. */
     public double flowRadius = 96, foldRadius = 112;

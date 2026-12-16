@@ -13,8 +13,12 @@ public final class CityField {
     private final LongIntMap index = new LongIntMap(64);
     private long[] keys = new long[64];
     private int[] count = new int[64];
-    private float[] heat = new float[64], carry = new float[64], shelter = new float[64];
+    private float[] heat = new float[64], carry = new float[64], shelter = new float[64], regrow = new float[64];
+    /** The count each cell settles back to while the outbreak is active (0: none; the yard sets none). */
+    private int[] base = new int[64];
     private int n;
+    /** withinReach answers per (cell, reach in cells), forgotten when a cell is added. */
+    private LongIntMap reach = new LongIntMap(256);
 
     public static long key(int cellX, int cellZ) {
         return (long) cellX << 32 | (cellZ & 0xffffffffL);
@@ -37,11 +41,60 @@ public final class CityField {
             i = n++;
             keys[i] = k;
             index.put(k, i);
+            reach = new LongIntMap(256);
         }
         shelter[i] = shelterShare;
     }
 
     public boolean isCity(long k) { return index.get(k) >= 0; }
+
+    /** Sets the count a cell grows back to ({@link #regrow}). */
+    public void setBase(long k, int b) {
+        int i = index.get(k);
+        if (i >= 0) base[i] = Math.max(0, b);
+    }
+
+    public int base(long k) {
+        int i = index.get(k);
+        return i < 0 ? 0 : base[i];
+    }
+
+    /**
+     * Whether (x,z) is within {@code blocks} of a city cell (pursuit: a hunt gives up past the city's reach). Answers
+     * are kept per cell, so a crowd asking every second costs a map read each.
+     */
+    public boolean withinReach(double x, double z, double blocks) {
+        int cx = Math.floorDiv((int) Math.floor(x), CELL), cz = Math.floorDiv((int) Math.floor(z), CELL);
+        int r = (int) Math.ceil(blocks / CELL);
+        long ck = key(cx, cz) * 31 + r;
+        int v = reach.get(ck);
+        if (v >= 0) return v == 1;
+        boolean found = false;
+        for (int dx = -r; dx <= r && !found; dx++)
+            for (int dz = -r; dz <= r && !found; dz++)
+                if (dx * dx + dz * dz <= r * r && index.get(key(cx + dx, cz + dz)) >= 0) found = true;
+        reach.put(ck, found ? 1 : 0);
+        return found;
+    }
+
+    /**
+     * Growth back toward each cell's base (the outbreak regrows a cleared street over days, never forever empty):
+     * {@code share} of a cell's base comes back per call, scaled by {@code weight} for the cell (deeper cells faster);
+     * cells {@code skip} rejects (a player is near) grow nothing. Returns how many came back.
+     */
+    public int regrow(double share, java.util.function.LongToDoubleFunction weight, java.util.function.LongPredicate skip) {
+        int grown = 0;
+        for (int i = 0; i < n; i++) {
+            if (count[i] >= base[i] || skip.test(keys[i])) continue;
+            regrow[i] += (float) (base[i] * share * weight.applyAsDouble(keys[i]));
+            int g = Math.min((int) regrow[i], base[i] - count[i]);
+            if (g <= 0) continue;
+            regrow[i] -= g;
+            count[i] += g;
+            grown += g;
+        }
+        return grown;
+    }
 
     public int cells() { return n; }
 
@@ -158,6 +211,7 @@ public final class CityField {
         int m = keys.length * 2;
         keys = Arrays.copyOf(keys, m); count = Arrays.copyOf(count, m); heat = Arrays.copyOf(heat, m);
         carry = Arrays.copyOf(carry, m); shelter = Arrays.copyOf(shelter, m);
+        regrow = Arrays.copyOf(regrow, m); base = Arrays.copyOf(base, m);
     }
 
     // ---------------------------------------------------------------- saving (the game stores these in SavedData)
@@ -168,10 +222,18 @@ public final class CityField {
 
     public float[] saveShelter() { return Arrays.copyOf(shelter, n); }
 
+    public int[] saveBase() { return Arrays.copyOf(base, n); }
+
     public void load(long[] k, int[] c, float[] s) {
+        load(k, c, s, null);
+    }
+
+    public void load(long[] k, int[] c, float[] s, int[] b) {
         for (int i = 0; i < k.length; i++) {
             addCell(cellX(k[i]), cellZ(k[i]), s == null ? 0 : s[i]);
-            count[index.get(k[i])] = c[i];
+            int j = index.get(k[i]);
+            count[j] = c[i];
+            if (b != null && i < b.length) base[j] = b[i];
         }
     }
 }

@@ -85,9 +85,16 @@ public final class FlowField {
         }
     }
 
-    /** Readies a slot's back arrays once per run (sizes and versions can only change between runs' first touches). */
+    /**
+     * Readies a slot's back arrays for this run. A build runs over many ticks while the nav keeps changing under it (a
+     * chunk rebuilt after a block edit, a slot freed and reused by another chunk), so the slot's version is checked
+     * every time: a changed chunk starts over in this run with fresh arrays (its old queue entries then read as stale).
+     */
     private void touch(int s) {
-        if (s < backRun.length && backRun[s] == runB) return;
+        if (s < backRun.length && backRun[s] == runB) {
+            NavChunk c = nav.slots[s];
+            if (c == null || (verB[s] == c.version && distB[s].length == c.nodes())) return;
+        }
         ensureBack(s);
         backRun[s] = runB;
     }
@@ -95,12 +102,14 @@ public final class FlowField {
     private int distBack(int h) {
         int s = h >>> NavWorld.IDX_BITS, i = h & NavWorld.IDX_MASK;
         touch(s);
+        if (i >= stampB[s].length) return UNKNOWN; // a node of the chunk as it was before a rebuild
         return stampB[s][i] == runB ? distB[s][i] : UNKNOWN;
     }
 
     private boolean relax(int h, int d) {
         int s = h >>> NavWorld.IDX_BITS, i = h & NavWorld.IDX_MASK;
         touch(s);
+        if (i >= stampB[s].length) return false;
         if (stampB[s][i] == runB && distB[s][i] <= d) return false;
         stampB[s][i] = runB;
         distB[s][i] = d;

@@ -25,6 +25,16 @@ public final class HordeDirector {
             return raw;
         }
 
+        /** As above; {@code awake} says whether the body was hunting (a sleeper close by is made without a target). */
+        default boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
+            return promote(x, y, z, seed, hp, player);
+        }
+
+        /** May a body appear standing here now? (By day the city keeps its crowd indoors: the host says which stands are.) */
+        default boolean standOk(int x, int y, int z, boolean night) {
+            return true;
+        }
+
         /** Live horde entities currently counted against player p. */
         int entitiesNear(int player);
 
@@ -72,6 +82,7 @@ public final class HordeDirector {
 
     /** A loud event (gunfire, a blast, glass): hordes within radius come, it lasts {@code ticks}. */
     public void noise(double x, double y, double z, double radius, float strength, int ticks) {
+        if (calm) horde.wake(x, y, z, radius);
         if ((noises + 1) * 5 > noise.length) noise = java.util.Arrays.copyOf(noise, Math.max(20, noise.length * 2));
         int k = noises++ * 5;
         noise[k] = x; noise[k + 1] = y; noise[k + 2] = z; noise[k + 3] = strength; noise[k + 4] = ticks;
@@ -96,8 +107,82 @@ public final class HordeDirector {
         }
     }
 
+    private boolean calm;
+    private boolean nightNow;
+
+    /** City senses (see {@link Horde#setCalm}); calm crowds also give up a hunt past {@link HordeTuning#pursuitReach}. */
+    public void setCalm(boolean c) {
+        calm = c;
+        horde.setCalm(c);
+    }
+
+    /**
+     * A call answered (a district's pack or horde): wakes up to {@code count} idle bodies nearest (x,z) within the flow
+     * tier, then brings the rest out of the nearest city cells, out of sight of every player, already hunting. Returns
+     * how many answered (fewer when the city round here has run thin).
+     */
+    public int call(double x, double y, double z, int count) {
+        int answered = 0;
+        int n = horde.size();
+        long[] idle = new long[n];
+        int in = 0;
+        for (int i = 0; i < n; i++) {
+            byte st = horde.state(i);
+            if (st == Horde.CHASE || st == Horde.LEASH) continue;
+            double d = Math.hypot(horde.x(i) - x, horde.z(i) - z);
+            if (d <= tune.flowRadius) idle[in++] = (long) (d * 16) << 32 | horde.id(i);
+        }
+        java.util.Arrays.sort(idle, 0, in);
+        for (int k = 0; k < in && answered < count; k++) {
+            horde.setState((int) idle[k], Horde.CHASE);
+            answered++;
+        }
+        if (answered >= count || players == 0) return answered;
+        // The rest from the city, nearest cells to the call first.
+        long[] order = new long[city.cells()];
+        int on = 0;
+        for (int c = 0; c < city.cells(); c++) {
+            if (city.countAt(c) == 0) continue;
+            long k = city.keyOf(c);
+            double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
+            if (nearestPlayer(cx, cz, null) > tune.flowRadius) continue;
+            order[on++] = (long) Math.hypot(cx - x, cz - z) << 32 | c;
+        }
+        java.util.Arrays.sort(order, 0, on);
+        for (int o = 0; o < on && answered < count && horde.size() < tune.globalCap; o++) {
+            int c = (int) order[o];
+            long k = city.keyOf(c);
+            int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
+            while (answered < count && horde.size() < tune.globalCap) {
+                int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
+                    double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
+                    return dd >= tune.appearMinDist && dd <= tune.flowRadius;
+                }, rng);
+                if (h < 0 || city.take(k, 1) == 0) break;
+                int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
+                if (agent < 0) { city.add(k, 1); break; }
+                horde.setState(agent, Horde.CHASE);
+                materializedTotal++;
+                answered++;
+            }
+        }
+        return answered;
+    }
+
+    /** Calm crowds: a hunt that runs past the city's pursuit reach gives up; back inside, the body is free again. */
+    private void leash() {
+        for (int i = 0; i < horde.size(); i++) {
+            byte st = horde.state(i);
+            if (st != Horde.CHASE && st != Horde.LEASH) continue;
+            boolean inReach = city.withinReach(horde.x(i), horde.z(i), tune.pursuitReach);
+            if (st == Horde.CHASE && !inReach) horde.setState(horde.id(i), Horde.LEASH);
+            else if (st == Horde.LEASH && city.withinReach(horde.x(i), horde.z(i), CityField.CELL)) horde.setState(horde.id(i), Horde.WANDER);
+        }
+    }
+
     public void tick(double night) {
         tick++;
+        nightNow = night >= 0.5;
         long t0 = System.nanoTime();
         upkeepNav();
         long t1 = System.nanoTime();
@@ -107,7 +192,7 @@ public final class HordeDirector {
         horde.setNight(night >= 0.5);
         horde.tick();
         long t3 = System.nanoTime();
-        if (tick % 20 == 0) { fold(); materialize(); }
+        if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
         if (tick % 5 == 0) promote();
         if (tick % 100 == 0) city.drift(night, rng);
         for (int k = 0; k < noises; k++) {
@@ -197,7 +282,9 @@ public final class HordeDirector {
 
     private void fold() {
         for (int i = horde.size() - 1; i >= 0; i--) {
-            if (nearestPlayer(horde.x(i), horde.z(i), null) > tune.foldRadius) {
+            // Past the fold radius, or standing where the nav has gone (its chunk unloaded or left the city's reach):
+            // a body with no ground under it can't move, so it goes back into the count rather than hang there.
+            if (nearestPlayer(horde.x(i), horde.z(i), null) > tune.foldRadius || !horde.valid(i)) {
                 city.add(CityField.keyAt(horde.x(i), horde.z(i)), 1);
                 horde.remove(horde.id(i));
                 foldedTotal++;
@@ -236,7 +323,8 @@ public final class HordeDirector {
             for (int m = 0; m < want; m++) {
                 int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
                     double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
-                    return dd >= tune.appearMinDist && dd <= tune.flowRadius;
+                    return dd >= tune.appearMinDist && dd <= tune.flowRadius
+                            && host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow);
                 }, rng);
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
@@ -268,7 +356,7 @@ public final class HordeDirector {
             if (i < 0) continue;
             nearestPlayer(horde.x(i), horde.z(i), who);
             if (room[who[0]] <= 0) continue;
-            if (host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), who[0])) {
+            if (host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), who[0], horde.state(i) == Horde.CHASE)) {
                 horde.remove(agent);
                 room[who[0]]--;
                 promotedTotal++;
