@@ -29,25 +29,34 @@ public final class HordeCommand {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("testbench").then(Commands.literal("horde")
-                        .executes(c -> yard(c, 400))
+                        .executes(c -> yard(c, 400, 0))
                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 20000))
-                                .executes(c -> yard(c, IntegerArgumentType.getInteger(c, "count"))))
+                                .executes(c -> yard(c, IntegerArgumentType.getInteger(c, "count"), 0))
+                                .then(Commands.argument("cap", IntegerArgumentType.integer(1, 5000))
+                                        .executes(c -> yard(c, IntegerArgumentType.getInteger(c, "count"),
+                                                IntegerArgumentType.getInteger(c, "cap")))))
                         .then(Commands.literal("stats").executes(HordeCommand::stats))
                         .then(Commands.literal("noise").executes(HordeCommand::noise))
                         .then(Commands.literal("stop").executes(HordeCommand::stop)))));
     }
 
-    private static int yard(CommandContext<CommandSourceStack> c, int count) throws CommandSyntaxException {
+    /** cap 0 keeps the tuning's walking-crowd cap (300 round one player); a stress test raises it. */
+    private static int yard(CommandContext<CommandSourceStack> c, int count, int cap) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         ServerLevel level = p.serverLevel();
         if (p.blockPosition().getY() + HordeYard.HIGH >= level.getMaxBuildHeight() || p.blockPosition().getY() - 4 < level.getMinBuildHeight()) {
             c.getSource().sendFailure(Component.literal("No room for the horde yard at this height."));
             return 0;
         }
-        HordeYard.build(level, p.blockPosition(), count);
+        HordeService.Instance in = HordeYard.build(level, p.blockPosition(), count);
+        if (cap > 0) {
+            in.director.tune.localCap = cap;
+            in.director.tune.globalCap = Math.max(in.director.tune.globalCap, cap);
+        }
+        int walking = in.director.tune.localCap;
         p.teleportTo(level, p.getBlockX() + 0.5, p.getBlockY() + 1, p.getBlockZ() + 0.5, 90, 10); // face west
         c.getSource().sendSuccess(() -> Component.literal("Horde yard built with " + count
-                + " Bloomed at its west end. Read the cost with /relicforge testbench horde stats."), true);
+                + " Bloomed at its west end, at most " + walking + " walking at once. Read the cost with /relicforge testbench horde stats."), true);
         return 1;
     }
 
