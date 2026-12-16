@@ -251,7 +251,8 @@ public final class FilmDetail {
             hi[n] = Math.max(base, top);
             boolean spot = FilmPattern.spot(u, v);
             // the growth texture's light mould (m3) or pale spot cell, sampled at its middle
-            float su = spot ? 14 : 10, sv = 2;
+            // half-texel centres: on a texel edge nearest filtering flips between the two neighbours pixel by pixel (shimmer)
+            float su = spot ? 14.5f : 10.5f, sv = 2.5f;
             box(b, pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ(), lo, hi, support,
                     sprite.getU(su), sprite.getV(sv), light);
             count++;
