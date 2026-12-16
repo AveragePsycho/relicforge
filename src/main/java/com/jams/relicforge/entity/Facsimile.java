@@ -1516,9 +1516,11 @@ public class Facsimile extends Monster {
             long hive = com.jams.relicforge.blight.Blight.clientHive.applyAsLong(this);
             int every = Math.max(1, footingEvery);
             String gait = footGait(g.gait(), Math.sqrt(mx * mx + mz * mz) / every);
+            // Down on its front with its legs gone, it hauls itself along by its arms (BodyAnimator's gore_crawl).
+            if (goreDown()) gait = "gore_crawl";
             movingGait = gait;
-            // Running, the feet let go of their footholds and the legs swing through (BodyAnimator's sprint).
-            if (gait.equals("sprint")) grounded = false;
+            // Running or crawling, the feet let go of their footholds and the legs swing (or trail) free.
+            if (gait.equals("sprint") || gait.equals("gore_crawl")) grounded = false;
             if (hive != Long.MIN_VALUE) {
                 gait = "hive";
                 rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,
@@ -1804,6 +1806,11 @@ public class Facsimile extends Monster {
             if (level > 0 && (q == null || fitsAs(Pose.STANDING, here))) setStoop(0);
             return;
         }
+        if (goreDown()) {
+            // Nothing to stand on: down on its front, whatever room there is.
+            if (level < 2) setStoop(2);
+            return;
+        }
         // Each look is up to a dozen collision checks: stooped or crawling it looks every other tick, walking
         // somewhere every third, standing about every tenth.
         net.minecraft.world.level.pathfinder.Path going = getNavigation().getPath();
@@ -1849,6 +1856,24 @@ public class Facsimile extends Monster {
         }
     }
 
+    /**
+     * Whether a body that has lost its legs gets down and crawls (the Bloomed: Jams 2026-12-16, legless ones stayed
+     * upright); any other Facsimile just sags toward its stumps.
+     */
+    protected boolean crawlsWhenLegless() {
+        return false;
+    }
+
+    /** Down on its front for good: no leg left to stand on (or, crawling when legless, one gone), so it crawls. */
+    public boolean goreDown() {
+        if (!crawlsWhenLegless()) return false;
+        com.jams.relicforge.gore.Limbs l = com.jams.relicforge.gore.Limbs.get(this);
+        if (l == null || l.state() == 0 || l.plan() == null) return false;
+        com.jams.relicforge.core.gore.GaitPick g = com.jams.relicforge.core.gore.GaitPick.of(l.plan(), l.state());
+        return g == com.jams.relicforge.core.gore.GaitPick.CRAWL || g == com.jams.relicforge.core.gore.GaitPick.FALLEN
+                || g == com.jams.relicforge.core.gore.GaitPick.HOP;
+    }
+
     /** Back to standing (0), stooping (1) or crawling (2), and its pace with it. */
     void setStoop(int level) {
         roomy = 0;
@@ -1856,7 +1881,8 @@ public class Facsimile extends Monster {
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         if (speed.getModifier(SQUEEZE_ID) != null) speed.removeModifier(SQUEEZE_ID);
-        double pace = level == 2 ? CRAWL_SPEED : level == 1 ? STOOP_SPEED : 1;
+        // (Crawling because its legs are gone, the gore's own slowing is its pace: gore.GoreEvents.)
+        double pace = level == 2 ? (goreDown() ? 1 : CRAWL_SPEED) : level == 1 ? STOOP_SPEED : 1;
         if (pace < 1) speed.addTransientModifier(new AttributeModifier(SQUEEZE_ID, "Facsimile stoop", pace - 1, AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 

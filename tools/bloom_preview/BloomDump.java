@@ -24,7 +24,7 @@ public class BloomDump {
         StringBuilder out = new StringBuilder("[");
         for (int k = 1; k < a.length; k++) {
             String[] spec = a[k].split(":");
-            // strain:stage:biome[:seed[:age[:gait]]] (gait sprint: legs swinging at a run)
+            // strain:stage:biome[:seed[:age[:gait]]] (gait sprint: legs swinging at a run; gore_crawl: down on its front)
             com.jams.relicforge.core.infected.BloomStrain strain = com.jams.relicforge.core.infected.BloomStrain.valueOf(spec[0].toUpperCase());
             com.jams.relicforge.core.infected.BloomKind kind = new com.jams.relicforge.core.infected.BloomKind(strain,
                     Integer.parseInt(spec[1]), Integer.parseInt(spec[2]));
@@ -37,7 +37,7 @@ public class BloomDump {
             BodyAnimator.Input in = new BodyAnimator.Input(age * (run ? 0.9f : 0.4f), run ? 0.9f : 0.3f, age, 0, 0, false, false, false, false, 0, seed, gait, false,
                     0, false, false, null, FacsimileKit.Phase.NONE, 0);
             double[][] off = BodyAnimator.pose(body, in);
-            BodyPose.Frames fr = BodyPose.fk(body, off);
+            BodyPose.Frames fr = gait.equals("gore_crawl") ? BodyPose.fk(body, off, com.jams.relicforge.core.facsimile.Mat4.identity().rotate(-70, 0, 0)) : BodyPose.fk(body, off);
             String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
             if (k > 1) out.append(',');
             out.append("{\"title\":\"").append(kind.key()).append(" (").append(g.head()).append(", x")

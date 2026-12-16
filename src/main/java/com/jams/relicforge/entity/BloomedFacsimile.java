@@ -164,6 +164,12 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
                 com.jams.relicforge.core.infected.BloomPace.SHAMBLE - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
+    /** A Bloomed that loses a leg goes down and drags itself on by its arms. */
+    @Override
+    protected boolean crawlsWhenLegless() {
+        return true;
+    }
+
     /** Whether it was running last tick (client): it keeps running till it has slowed well down. */
     private boolean running;
 

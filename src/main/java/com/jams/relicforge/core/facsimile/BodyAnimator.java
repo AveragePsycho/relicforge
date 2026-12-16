@@ -142,6 +142,8 @@ public final class BodyAnimator {
         boolean servo = gait.equals("servo");
         // The Bloom's run: its feet let go of their footholds (LimbRig) and the legs swing through like a runner's.
         boolean sprint = gait.equals("sprint");
+        // Legs gone (gore), down on its front (Facsimile#crawlPitch tips it): it hauls itself along hand over hand.
+        boolean goreCrawl = gait.equals("gore_crawl");
         double tempo = tempo(body.scale());
         double age = (stutter ? Math.floor(in.age() / 3) * 3 : in.age()) * tempo;
         double swing = in.limbSwing() * tempo;
@@ -230,6 +232,18 @@ public final class BodyAnimator {
                         o[0] += a * Math.max(0, wave(servo, Math.sin(phi))) * (walksOnIt ? -0.9 : 0.6) * DEG;
                         if (sprint && !walksOnIt) o[0] += 55 * Math.min(1, in.amount() * 1.5);   // elbows bent, pumping
                     }
+                    if (goreCrawl && !walksOnIt) {
+                        // Reached out past its head and dragged back under it, one arm then the other.
+                        double pull = Math.sin(phase * 0.8 + (s < 0 ? 0 : Math.PI));
+                        double go = Math.min(1, in.amount() * 2);
+                        if (b.chain() == 0) {
+                            // (Its own: no reaching up for you from down there, only a swipe.)
+                            o[0] = 140 + pull * 35 * go + Math.sin(in.attack() * Math.PI) * 30;
+                            o[2] = -s * 12;
+                        } else if (b.chain() == 1) {
+                            o[0] += 20 + Math.max(0, -pull) * 45 * go;
+                        }
+                    }
                     if (flying) {
                         if (walksOnIt) {
                             // Forelegs in flight: reached forward a little and folded, swaying with the beat.
@@ -259,6 +273,7 @@ public final class BodyAnimator {
                     // A shamble rolls side to side over each foot; a sprint pitches forward into the run.
                     if (gait.equals("shamble") && b.parent() < 0) o[2] += Math.sin(phase) * 5 * Math.min(1, in.amount() * 2);
                     if (sprint && b.parent() < 0) o[0] -= 16 * Math.min(1, in.amount() * 1.5);
+                    if (goreCrawl && b.parent() < 0) o[1] += Math.sin(phase * 0.8) * 8 * Math.min(1, in.amount() * 2);   // writhing on
                     if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
                     // Swimming, an upright body lies down along its way, and undulates.
                     if (in.swimming() && b.parent() < 0 && family.equals("biped")) o[0] -= 65 * Math.min(1, in.amount() * 3);
@@ -280,6 +295,7 @@ public final class BodyAnimator {
                         // from ours, so both turns change sign here.
                         o[1] -= yawLook * (1 - neckShare);
                         o[0] += -in.headPitch() * 0.85 + (in.windup() ? 25 : 0);
+                        if (goreCrawl) o[0] += 55;   // down on its front, it cranes up to see you
                         // A slow tilt, as if puzzling over you.
                         double tilt = Math.sin(age * 0.013 + (in.seed() & 63));
                         o[2] += tilt * tilt * tilt * 16;
