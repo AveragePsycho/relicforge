@@ -69,6 +69,66 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.addGoal(2, moves().goal());
+        // Idle life (I3-I6 A): the Facsimile's random stroll and look-around made them spin and pace like clockwork.
+        goalSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal
+                || g instanceof net.minecraft.world.entity.ai.goal.LookAtPlayerGoal
+                || g instanceof net.minecraft.world.entity.ai.goal.RandomLookAroundGoal);
+        goalSelector.addGoal(5, new BloomIdleGoal(this));
+    }
+
+    // --- how it moves (I1-I2 A) -------------------------------------------------------------------------------------
+
+    /** Up walls only after prey: idle, it walks round them like anyone (I1 A). */
+    @Override
+    boolean climbsNow() {
+        return canClimb() && getTarget() != null;
+    }
+
+    /** Most it turns in a tick (degrees): a body with weight to it, never a spin on the spot (I2 A). */
+    float turnCap() {
+        if (getTarget() != null) return 14f;
+        return getAttributeValue(Attributes.MOVEMENT_SPEED) < 0.2 ? 6f : 10f;
+    }
+
+    private float yawFrom;
+    private int yawFromTick = -1;
+
+    /** Server: each tick's turning is capped round the facing it started the tick with, whoever turns it. */
+    @Override
+    public void setYRot(float yaw) {
+        if (level() != null && !level().isClientSide() && tickCount > 2 && isAlive() && !isPassenger()) {
+            if (yawFromTick != tickCount) {
+                yawFromTick = tickCount;
+                yawFrom = getYRot();
+            }
+            float cap = turnCap();
+            yaw = yawFrom + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(yaw - yawFrom), -cap, cap);
+        }
+        super.setYRot(yaw);
+    }
+
+    /**
+     * Server: speed eases up over about ten ticks and down over three, and drops while the way it wants to go is well off
+     * the way it faces, so it slows into a sharp turn and swings round it instead of pivoting.
+     */
+    @Override
+    public void setSpeed(float speed) {
+        if (level() == null || level().isClientSide() || tickCount <= 2) {
+            super.setSpeed(speed);
+            return;
+        }
+        if (speed > 0 && getMoveControl().hasWanted()) {
+            double wx = getMoveControl().getWantedX() - getX(), wz = getMoveControl().getWantedZ() - getZ();
+            if (wx * wx + wz * wz > 0.04) {
+                float want = (float) (net.minecraft.util.Mth.atan2(wz, wx) * (180 / Math.PI)) - 90f;
+                float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(want - getYRot()));
+                if (off > 60) speed *= 0.35f;
+                else if (off > 30) speed *= 0.7f;
+            }
+        }
+        float max = (float) Math.max(0.05, getAttributeValue(Attributes.MOVEMENT_SPEED));
+        float cur = getSpeed();
+        super.setSpeed(speed > cur ? Math.min(speed, cur + max * 0.1f) : Math.max(speed, cur - max * 0.34f));
     }
 
     /** Shows one of its moves on the body (a Facsimile pose the client already draws), or none. */

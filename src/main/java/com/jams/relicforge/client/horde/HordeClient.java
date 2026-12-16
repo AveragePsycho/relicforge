@@ -46,6 +46,8 @@ public final class HordeClient {
         long t0, seenAt;
         int dur = 4;
         long seed;
+        byte state, act;
+        int stage = 1;
         com.jams.relicforge.core.infected.BloomLod lod;
     }
 
@@ -75,12 +77,15 @@ public final class HordeClient {
                 g.pyaw = lerpAngle(f, g.pyaw, g.yaw);
                 g.stride += Math.hypot(s.x[k] - g.px, s.z[k] - g.pz);
                 g.x = s.x[k]; g.y = s.y[k]; g.z = s.z[k];
-                if (Math.hypot(s.x[k] - g.px, s.z[k] - g.pz) > 0.02) g.yaw = s.yaw[k];
+                g.yaw = s.yaw[k]; // the server's facing is already turned smoothly (capped a tick)
             }
             if (s.hasSeed[k] && (g.lod == null || g.seed != s.seed[k])) {
                 g.seed = s.seed[k];
                 g.lod = com.jams.relicforge.core.infected.BloomLod.of(g.seed);
+                g.stage = com.jams.relicforge.core.infected.BloomKind.of(g.seed).stage();
             }
+            g.state = s.state[k];
+            g.act = s.act[k];
             g.t0 = now;
             g.seenAt = now;
             g.dur = Math.hypot(s.x[k] - me.x, s.z[k] - me.z) < HordeWire.NEAR ? HordeWire.NEAR_EVERY : HordeWire.FAR_EVERY;
@@ -128,43 +133,72 @@ public final class HordeClient {
             pose.pushPose();
             pose.translate(dx, dy, dz);
             pose.mulPose(Axis.YP.rotation((float) (Math.PI / 2 - yaw)));
-            body(pose, vc, g.seed, g.lod != null ? g.lod : (g.lod = com.jams.relicforge.core.infected.BloomLod.of(g.seed)), stride, t, light);
+            double moving = Math.min(1, Math.hypot(g.x - g.px, g.z - g.pz) / g.dur * 12);
+            body(pose, vc, g, g.lod != null ? g.lod : (g.lod = com.jams.relicforge.core.infected.BloomLod.of(g.seed)), stride, moving, t, light);
             pose.popPose();
         }
         buffers.endBatch(RenderType.entityCutoutNoCull(WHITE));
     }
 
     /**
-     * The far body, in pixels (16 = a block), facing +z: legs, torso stooped as its plan stoops, arms held forward, head,
-     * each drawn as its BloomLod boxes (clothes, skin, hair, a bag, the biggest growths). (Its parts face -z: boxes are
-     * turned half round.)
+     * The far body, in pixels (16 = a block), facing +z: legs, torso stooped as its plan stoops, arms, head, each drawn
+     * as its BloomLod boxes (clothes, skin, hair, a bag, the biggest growths). (Its parts face -z: boxes are turned half
+     * round.) Idle life (I5 A), all from the seed and the activity the server sends, nothing extra on the wire: weight
+     * shifts and sway while standing, a jerk of the head or an arm now and then, a slumped lean with hanging arms, day
+     * sleepers' drooped heads and slow sway, and a limp for some Rooted and Fruiting bodies.
      */
-    private static void body(PoseStack pose, VertexConsumer vc, long seed, com.jams.relicforge.core.infected.BloomLod lod,
-                             double stride, float t, int light) {
-        float swing = (float) Math.sin(stride * 1.6) * 0.6f;
-        float sway = (float) Math.sin(t * 0.07 + (seed & 31)) * 0.06f;
-        // Legs (hip at y 12), swinging opposite.
+    private static void body(PoseStack pose, VertexConsumer vc, Ghost g, com.jams.relicforge.core.infected.BloomLod lod,
+                             double stride, double moving, float t, int light) {
+        long seed = g.seed;
+        int ph = (int) (seed & 63);
+        boolean chase = g.state == com.jams.relicforge.core.horde.Horde.CHASE;
+        boolean sleeper = g.state == com.jams.relicforge.core.horde.Horde.REST;
+        boolean lean = !chase && g.act == com.jams.relicforge.core.horde.IdleLife.LEAN && moving < 0.3;
+        boolean limp = g.stage >= 2 && (seed >>> 8 & 3) == 0;
+        float swing = (float) Math.sin(stride * 1.6) * 0.6f * (float) Math.max(moving, 0.15);
+        // Standing life: slow sway, weight shifting side to side, bigger and slower for sleepers.
+        float still = (float) (1 - moving);
+        float sway = (float) Math.sin(t * (sleeper ? 0.035 : 0.07) + ph) * (sleeper ? 0.12f : 0.06f);
+        float shift = (float) Math.sin(t * 0.021 + ph * 0.37) * 0.07f * still;
+        // Twitches: one window in a few, a short jerk (head) or a flick (arm).
+        long win = ((long) t + ph * 7) / 37;
+        long h = com.jams.relicforge.core.horde.IdleLife.mix(seed ^ win * 0x9E3779B97F4A7C15L);
+        float jerkT = (float) (((t + ph * 7) % 37) / 37.0);
+        float jerk = (h & 7) == 0 && !chase ? (float) Math.sin(Math.min(1, jerkT * 5) * Math.PI) : 0;
+        int jerkArm = (h >>> 3 & 7) == 1 && !chase ? (int) (h >>> 6 & 1) : -1;
+        float limpDip = limp ? (float) Math.max(0, Math.sin(stride * 1.6)) * 0.08f * (float) moving : 0;
+        pose.pushPose();
+        pose.translate(0, -limpDip * 1.5f / 16f, 0);
+        pose.mulPose(Axis.ZP.rotation(shift + (limp ? limpDip : 0)));
+        // Legs (hip at y 12), swinging opposite; a limping body drags its right leg.
         limb(pose, vc, lod, -2, 12, 0, swing, light);
-        limb(pose, vc, lod, 2, 12, 0, -swing, light);
-        // Torso, stooped.
+        limb(pose, vc, lod, 2, 12, 0, limp ? -swing * 0.35f : -swing, light);
+        // Torso, stooped; leaning bodies and sleepers slump further.
+        float slump = lean ? 0.45f : sleeper ? 0.3f * still : 0;
         pose.pushPose();
         pose.translate(0, 12 / 16f, 0);
-        pose.mulPose(Axis.XP.rotation((float) Math.toRadians(lod.lean()) + sway));
+        pose.mulPose(Axis.XP.rotation((float) Math.toRadians(lod.lean()) + sway + slump));
         boxes(pose, vc, lod, 0, light);
-        // Arms out in front, bobbing with the stride (the parts' left arm is drawn at +x here).
+        // Arms: out in front on a hunt, lower when walking idle, hanging when still or slumped.
+        float raise = chase ? 1f : lean || sleeper ? 0.05f : 0.15f + 0.45f * (float) moving;
         for (int side = 0; side < 2; side++) {
             float bob = side == 0 ? swing : -swing;
+            float flick = jerkArm == side ? jerk * 0.9f : 0;
             pose.pushPose();
             pose.translate((side == 0 ? 6 : -6) / 16f, 10 / 16f, 0);
-            pose.mulPose(Axis.XP.rotation((float) (-Math.PI / 2 + 0.15 + bob * 0.25)));
+            pose.mulPose(Axis.XP.rotation((float) (-(Math.PI / 2 - 0.15) * raise + bob * 0.25 - flick - slump * 0.6 + sway * 0.5)));
             boxes(pose, vc, lod, 2 + side, light);
             pose.popPose();
         }
-        // Head, lolling, looking ahead again.
+        // Head, lolling: looking ahead again unless asleep or slumped; a jerk snaps it aside.
+        float droop = sleeper ? 0.55f * still : lean ? 0.35f : 0;
         pose.translate(0, 12 / 16f, 0);
-        pose.mulPose(Axis.XP.rotation((float) -Math.toRadians(lod.lean() * 0.6)));
-        pose.mulPose(Axis.ZP.rotation(sway * 2));
+        pose.mulPose(Axis.XP.rotation((float) -Math.toRadians(lod.lean() * 0.6) - slump * 0.6f + droop));
+        float jerkTurn = jerkArm < 0 ? jerk * ((h >>> 9 & 1) == 0 ? 0.5f : -0.5f) : 0;
+        pose.mulPose(Axis.YP.rotation(jerkTurn));
+        pose.mulPose(Axis.ZP.rotation(sway * 2 + jerk * 0.25f * (jerkArm < 0 ? 1 : 0)));
         boxes(pose, vc, lod, 1, light);
+        pose.popPose();
         pose.popPose();
     }
 

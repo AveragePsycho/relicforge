@@ -27,6 +27,8 @@ public final class HordeTuning {
     public double wakeDay = 6, wakeNight = 16;
     /** City: a hunt gives up this far (blocks) past the city's last cell, and noise wakes bodies within its radius. */
     public double pursuitReach = 150;
+    /** Turning (radians a tick, about 10 degrees), and how far past the waking range a body still turns to listen. */
+    public double turnRate = 0.17, curiousRange = 2.5;
     // ---- tiers (HordeDirector)
     /** Flow tier: city counts become agents within this of a player, and fold back past foldRadius. */
     public double flowRadius = 96, foldRadius = 112;

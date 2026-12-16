@@ -8,7 +8,7 @@ import java.util.Arrays;
  * and sent as gaps (one byte for most). An agent's body seed goes only the first time that player sees it. Near
  * agents are sent every {@link #NEAR_EVERY} ticks, far ones every {@link #FAR_EVERY}; the client interpolates.
  *
- * <p>Per agent: id gap (varint, usually 1 byte), x and z (2 bytes each), y (2 bytes), yaw (1), state+pile flag (1),
+ * <p>Per agent: id gap (varint, usually 1 byte), x and z (2 bytes each), y (2 bytes), facing (1), state + idle activity + seed flag (1),
  * plus 8 seed bytes once. About 9 bytes steady.
  */
 public final class HordeWire {
@@ -53,10 +53,10 @@ public final class HordeWire {
             s16(Math.round((h.x(i) - anchorX) * 16));
             s16(Math.round((h.z(i) - anchorZ) * 16));
             s16(Math.round(h.y(i) * 16));
-            double yaw = Math.atan2(h.vz(i), h.vx(i));
+            double yaw = h.face(i);
             put((int) Math.round(yaw / (Math.PI * 2) * 256) & 0xFF);
             boolean sendSeed = !known.test(ids[k]);
-            put(h.state(i) | (sendSeed ? FLAG_SEED : 0));
+            put(h.state(i) & 3 | (h.act(i) & 7) << 2 | (sendSeed ? FLAG_SEED : 0));
             if (sendSeed) {
                 long s = h.seed(i);
                 for (int b = 7; b >= 0; b--) put((int) (s >>> (b * 8)));
@@ -70,6 +70,8 @@ public final class HordeWire {
         public int[] id;
         public float[] x, y, z, yaw;
         public byte[] state;
+        /** Idle activity ({@link IdleLife}), meaningful only while not chasing. */
+        public byte[] act;
         public long[] seed;
         public boolean[] hasSeed;
     }
@@ -83,7 +85,7 @@ public final class HordeWire {
         s.tick = readVar(b, p);
         int n = s.n = readVar(b, p);
         s.id = new int[n]; s.x = new float[n]; s.y = new float[n]; s.z = new float[n]; s.yaw = new float[n];
-        s.state = new byte[n]; s.seed = new long[n]; s.hasSeed = new boolean[n];
+        s.state = new byte[n]; s.act = new byte[n]; s.seed = new long[n]; s.hasSeed = new boolean[n];
         int prev = 0;
         for (int k = 0; k < n; k++) {
             prev += readVar(b, p);
@@ -93,7 +95,8 @@ public final class HordeWire {
             s.y[k] = readS16(b, p) / 16f;
             s.yaw[k] = (float) ((b[p[0]++] & 0xFF) / 256.0 * Math.PI * 2);
             int st = b[p[0]++] & 0xFF;
-            s.state[k] = (byte) (st & 0x7F);
+            s.state[k] = (byte) (st & 3);
+            s.act[k] = (byte) (st >> 2 & 7);
             if ((st & FLAG_SEED) != 0) {
                 long v = 0;
                 for (int q = 0; q < 8; q++) v = v << 8 | (b[p[0]++] & 0xFF);

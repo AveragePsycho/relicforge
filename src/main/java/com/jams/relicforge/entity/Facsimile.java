@@ -1229,6 +1229,11 @@ public class Facsimile extends Monster {
         return hasArms || b.family().equals("many");
     }
 
+    /** Whether it goes up walls right now if it can climb at all (the Bloomed climb only while hunting). */
+    boolean climbsNow() {
+        return canClimb();
+    }
+
     /** A centipede: it climbs on all its legs, and clings to ceilings. */
     boolean isCentipede() {
         BodyAssembly.Assembled b = body();
@@ -2246,7 +2251,7 @@ public class Facsimile extends Monster {
 
     /** Whether it goes up walls instead of jumping at them right now (on land, able to climb). */
     private boolean climbs() {
-        return canClimb() && !isInWater() && !isInLava() && !isPassenger();
+        return climbsNow() && !isInWater() && !isInLava() && !isPassenger();
     }
 
     /** In water, a swimmer steers straight for where it's going, up and down too; on land it walks. */

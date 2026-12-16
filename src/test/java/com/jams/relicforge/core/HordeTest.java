@@ -437,4 +437,91 @@ class HordeTest {
         assertEquals(Integer.MAX_VALUE, f.dist(n.find(2, 64, 8)));
         assertTrue(n.rebuilds > 2);
     }
+
+    // --- idle life (I1-I6 A) ------------------------------------------------------------------------------------
+
+    @Test
+    void idleActivitiesComeFromTheSeedAndTheClock() {
+        Random r = new Random(3);
+        int[] night = new int[com.jams.relicforge.core.horde.IdleLife.COUNT], day = new int[night.length];
+        for (int k = 0; k < 4000; k++) {
+            long seed = r.nextLong(), time = r.nextInt(1_000_000);
+            byte a = com.jams.relicforge.core.horde.IdleLife.activity(seed, time, true, 1);
+            assertEquals(a, com.jams.relicforge.core.horde.IdleLife.activity(seed, time, true, 1), "same seed, same time, same activity");
+            night[a]++;
+            day[com.jams.relicforge.core.horde.IdleLife.activity(seed, time, false, 1)]++;
+        }
+        for (int k = 0; k < night.length; k++) assertTrue(night[k] > 80, "every activity shows up at night: " + java.util.Arrays.toString(night));
+        assertEquals(0, day[com.jams.relicforge.core.horde.IdleLife.MILL], "no milling groups by day");
+        assertTrue(day[com.jams.relicforge.core.horde.IdleLife.STAND] > night[com.jams.relicforge.core.horde.IdleLife.STAND] * 2,
+                "by day most stand where they sleep");
+        // One body changes what it does over a long stretch.
+        java.util.Set<Byte> seen = new java.util.HashSet<>();
+        for (long t = 0; t < 48_000; t += 600) seen.add(com.jams.relicforge.core.horde.IdleLife.activity(99, t, true, 1));
+        assertTrue(seen.size() >= 3, "a body does different things through the night: " + seen);
+    }
+
+    @Test
+    void aCalmCrowdLivesWithoutHuntingAndNeverSpins() {
+        VoxelTerrain t = ground(128, 128);
+        HordeTuning tune = new HordeTuning();
+        HordeDirector d = director(t, tune, null);
+        cityOver(d, 128, 128);
+        d.setCalm(true);
+        d.setPlayers(new double[]{84.5, 64, 84.5}, 1);
+        for (int i = 0; i < 40; i++) d.tick(1);
+        fill(d, new Random(11), 8, 8, 50, 50, 120);
+        java.util.Map<Integer, float[]> at = new java.util.HashMap<>();
+        long time = 12_000;
+        for (int i = 0; i < 600; i++) {
+            java.util.Map<Integer, Float> face = new java.util.HashMap<>();
+            for (int k = 0; k < d.horde.size(); k++) face.put(d.horde.id(k), d.horde.face(k));
+            if (i == 100) for (int k = 0; k < d.horde.size(); k++) at.put(d.horde.id(k), new float[]{d.horde.x(k), d.horde.z(k)});
+            d.setTime(time++);
+            d.tick(1);
+            for (int k = 0; k < d.horde.size(); k++) {
+                Float was = face.get(d.horde.id(k));
+                if (was == null) continue;
+                double turn = Math.abs(Math.IEEEremainder(d.horde.face(k) - was, Math.PI * 2));
+                assertTrue(turn <= tune.turnRate + 1e-4, "turned " + turn + " in a tick");
+            }
+        }
+        assertTrue(d.horde.size() > 100, "few strayed far enough to fold: " + d.horde.size());
+        int moved = 0, still = 0, hunting = 0;
+        for (int k = 0; k < d.horde.size(); k++) {
+            float[] p = at.get(d.horde.id(k));
+            if (p == null) continue;
+            double m = Math.hypot(d.horde.x(k) - p[0], d.horde.z(k) - p[1]);
+            if (m > 3) moved++;
+            if (m < 1) still++;
+            if (d.horde.state(k) == Horde.CHASE) hunting++;
+        }
+        assertEquals(0, hunting, "nobody heard or saw the player");
+        assertTrue(moved > 20, "some wander or mill: " + moved);
+        assertTrue(still > 5, "some just stand: " + still);
+    }
+
+    @Test
+    void aFaintSoundTurnsHeadsWithoutWakingThem() {
+        VoxelTerrain t = ground(128, 64);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 128, 64);
+        d.setCalm(true);
+        d.setPlayers(new double[]{96.5, 64, 60.5}, 1);
+        for (int i = 0; i < 40; i++) d.tick(0);
+        fill(d, new Random(5), 10, 28, 16, 34, 30);
+        for (int i = 0; i < 20; i++) d.tick(0);
+        // A noise 30 blocks east, heard to 20: too far to wake them, near enough to turn heads.
+        d.noise(43, 64, 31, 20, 0.5f, 40);
+        for (int i = 0; i < 30; i++) d.tick(0);
+        int facing = 0, hunting = 0;
+        for (int k = 0; k < d.horde.size(); k++) {
+            double want = Math.atan2(31 - d.horde.z(k), 43 - d.horde.x(k));
+            if (Math.abs(Math.IEEEremainder(d.horde.face(k) - want, Math.PI * 2)) < 0.6) facing++;
+            if (d.horde.state(k) == Horde.CHASE) hunting++;
+        }
+        assertEquals(0, hunting, "a faint sound wakes nobody");
+        assertEquals(30, d.horde.size(), "nobody folded or added");
+        assertTrue(facing > 20, "most turn toward it: " + facing);
+    }
 }
