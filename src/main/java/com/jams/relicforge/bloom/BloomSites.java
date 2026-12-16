@@ -34,16 +34,21 @@ public final class BloomSites {
 
     /** The kind for a body taken at {@code pos}; {@code roll} is a random long (the body's own seed will do). */
     public static BloomKind kindAt(ServerLevel level, BlockPos pos, long roll) {
-        CitySite site = CitySites.at(level, pos);
+        return kindAt(level, pos, CitySites.at(level, pos), roll);
+    }
+
+    private static BloomKind kindAt(ServerLevel level, BlockPos pos, CitySite site, long roll) {
         BloomStrain strain = BloomStrain.forSite(site, roll >>> 7);
         int biome = level.getBiome(pos).is(ASHEN) ? 1 : 0;
         double r = ((roll >>> 20) & 0xFFFF) / 65536.0;
         return new BloomKind(strain, BloomStage.at(edge(level, pos), r), biome);
     }
 
-    /** The body seed {@code raw} stamped with the kind for {@code pos}. */
+    /** The body seed {@code raw} stamped with the kind for {@code pos} and its building (BloomSiteHint, bits 48-55). */
     public static long stamp(ServerLevel level, BlockPos pos, long raw) {
-        return kindAt(level, pos, raw).stamp(raw);
+        CitySite site = CitySites.at(level, pos);
+        // The kind reads the raw seed's own bits; the site hint (clothes follow the building) goes in after.
+        return com.jams.relicforge.core.infected.BloomSiteHint.stamp(kindAt(level, pos, site, raw).stamp(raw), site);
     }
 
     /** Blocks from {@code pos} to the nearest spot outside the city, looking eight ways (0 outside a city). */
