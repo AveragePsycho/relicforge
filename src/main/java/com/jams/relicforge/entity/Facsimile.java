@@ -1373,7 +1373,10 @@ public class Facsimile extends Monster {
             roll = (float) Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 5, -60, 60);
             if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.ACTIVE) pitch = (float) Math.max(pitch, flatOut + 55);
         }
-        if (!traits().winged() || onGround()) {
+        // Its running stride (the Bloom's sprint): a clock that runs with the ground covered, so feet don't slide.
+        runStrideO = runStride;
+        runStride += Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)) * RUN_STRIDE;
+        if ((!traits().winged() || onGround()) && leansIntoChase()) {
             // The chase shows: bounding low and forward, crouched lower still to pounce, winded with its head hung.
             switch (chaseState()) {
                 case BURST -> pitch = 22;
@@ -1430,6 +1433,20 @@ public class Facsimile extends Monster {
     private float stoop, stoopO;
 
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
+    /** Stride clock per block run: a full stride (two steps) about every 1.6 blocks (BodyAnimator's sprint swing). */
+    private static final double RUN_STRIDE = 5.9;
+    private double runStride, runStrideO;
+
+    /** The running stride clock (client), to swing a sprinter's legs by the ground it covers, not vanilla's capped walk. */
+    public float runStride(float partial) {
+        return (float) Mth.lerp(partial, runStrideO, runStride);
+    }
+
+    /** Whether the chase tips its whole body (a burst, a crouch to pounce). A body with its own run lean says no. */
+    protected boolean leansIntoChase() {
+        return true;
+    }
+
     public float leanPitch(float partial) {
         return Mth.lerp(partial, leanPitchO, leanPitch);
     }

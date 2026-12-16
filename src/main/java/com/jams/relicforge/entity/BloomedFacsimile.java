@@ -186,6 +186,13 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
      * shambles otherwise. (Jams 2026-12-16: the old stutter and offbeat gaits read as hopping.)
      */
     @Override
+    protected boolean leansIntoChase() {
+        // (Its sprint has its own capped lean, BodyAnimator.SPRINT_LEAN: the chase's burst/crouch tip on top of it laid
+        // runners out at oblique angles, Jams 2026-12-16.)
+        return false;
+    }
+
+    @Override
     protected String footGait(String genomeGait, double speed) {
         net.minecraft.world.entity.ai.attributes.AttributeInstance a = getAttribute(Attributes.MOVEMENT_SPEED);
         boolean shambler = a != null && a.getModifier(SHAMBLE_ID) != null;

@@ -121,7 +121,7 @@ public final class BodyAnimator {
 
     private static final double DEG = 180 / Math.PI;
     /** The most a running body leans forward, its build's own hunch included, degrees. */
-    public static final double SPRINT_LEAN = 28;
+    public static final double SPRINT_LEAN = 20;
 
     public static double[][] pose(BodyAssembly.Assembled body, Input in) {
         List<BodyAssembly.Placed> bones = body.bones();

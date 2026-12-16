@@ -14,6 +14,7 @@ import com.jams.relicforge.entity.Facsimile;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
@@ -90,6 +91,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             // Hanging from a ceiling, its own left and up are the world's right and down.
             netHeadYaw = -netHeadYaw;
             headPitch = -headPitch;
+        }
+        if (entity.gait().equals("sprint")) {
+            // A runner's legs keep time with the ground it covers (vanilla's walk clock tops out at a walk: they slid).
+            limbSwing = entity.runStride(Minecraft.getInstance().getFrameTime());
+            limbSwingAmount = 1;
         }
         BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
