@@ -44,6 +44,11 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.gore")
             .defineEnum("gore", com.jams.relicforge.core.gore.GoreSetting.FULL);
 
+    public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.horde.FarCrowdSetting> FAR_BLOOM_CROWDS = BUILDER
+            .comment("Far Bloom crowds (L7): FULL draws every far body a Bloom city holds out to 256 blocks, SOME a quarter of them, OFF none.")
+            .translation("relicforge.configgui.client.farBloomCrowds")
+            .defineEnum("farBloomCrowds", com.jams.relicforge.core.horde.FarCrowdSetting.FULL);
+
     public static final ForgeConfigSpec.BooleanValue GORE_SPATTER = BUILDER
             .comment("Gore impact pass: a few flecks at the edge of the screen when blood gushes within 2 blocks of you. Off by default.")
             .translation("relicforge.configgui.client.goreSpatter")
@@ -358,6 +363,7 @@ public final class ClientConfig {
                 slider(PAIN_FEEDBACK, fx, percent, 0.05),
                 new Option(GORE, fx, times, 1),
                 toggle(GORE_SPATTER, fx),
+                new Option(FAR_BLOOM_CROWDS, fx, times, 1),
                 toggle(HIT_FEEDBACK, fx),
                 toggle(HIT_STOP, fx),
                 toggle(DROP_BEAMS, fx),
@@ -718,6 +724,15 @@ public final class ClientConfig {
             return GORE_SPATTER.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
+        }
+    }
+
+    /** How many far Bloom crowd figures to draw. */
+    public static com.jams.relicforge.core.horde.FarCrowdSetting farBloomCrowds() {
+        try {
+            return FAR_BLOOM_CROWDS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return com.jams.relicforge.core.horde.FarCrowdSetting.FULL;
         }
     }
 

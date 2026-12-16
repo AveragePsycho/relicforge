@@ -50,6 +50,12 @@ public final class CityHordeData extends SavedData {
             if (at < 0) at = nearest(k);
             if (at >= 0) counts[at]++;
         }
+        for (var m : in.director.marches()) {
+            long k = CityField.keyAt(m.x, m.z);
+            int at = at0.get(k);
+            if (at < 0) at = nearest(k);
+            if (at >= 0) counts[at] += m.count;
+        }
         setDirty();
     }
 

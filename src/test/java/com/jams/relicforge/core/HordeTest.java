@@ -243,6 +243,35 @@ class HordeTest {
     }
 
     @Test
+    void aCallFromFarMarchesInAndStepsOutAsAgents() {
+        VoxelTerrain t = ground(448, 64);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 448, 64);
+        for (int i = 0; i < d.city.cells(); i++)
+            if (CityField.cellX(d.city.keyOf(i)) >= 5) d.city.add(d.city.keyOf(i), 15);
+        d.setCalm(true);
+        d.setPlayers(new double[]{20.5, 64, 32.5}, 1);
+        for (int i = 0; i < 80; i++) d.tick(1);
+        long before = d.population(0);
+        assertEquals(0, d.horde.size(), "nobody near to begin with");
+        int answered = d.call(40, 64, 32, 50, true);
+        assertEquals(50, answered, "the far city answered");
+        assertEquals(50, d.marching(), "all of it on the march, from cells past the flow tier");
+        for (var m : d.marches()) assertTrue(m.x > 20.5 + d.tune.flowRadius, "marches start out of the flow tier");
+        assertEquals(before, d.population(0));
+        int maxAgents = 0;
+        for (int i = 0; i < 2400 && d.marching() > 0; i++) {
+            d.tick(1);
+            assertEquals(before, d.population(0), "a march makes and loses nobody");
+            maxAgents = Math.max(maxAgents, d.horde.size());
+        }
+        assertEquals(0, d.marching(), "every march arrived");
+        assertTrue(maxAgents >= 40, "they stepped out as agents near the player: " + maxAgents);
+        for (int k = 0; k < d.horde.size(); k++)
+            assertTrue(Math.hypot(d.horde.x(k) - 20.5, d.horde.z(k) - 32.5) <= d.tune.foldRadius);
+    }
+
+    @Test
     void aHuntGivesUpPastTheCitysReach() {
         VoxelTerrain t = ground(400, 32);
         HordeDirector d = director(t, new HordeTuning(), null);

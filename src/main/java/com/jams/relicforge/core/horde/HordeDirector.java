@@ -156,7 +156,7 @@ public final class HordeDirector {
 
     /** Total population: city + agents + host entities (the conservation check). */
     public long population(int hostEntities) {
-        return city.total() + horde.size() + hostEntities;
+        return city.total() + horde.size() + marching() + hostEntities;
     }
 
     /** An entity the host lets go (no players near, out of combat) becomes an agent again, or a city count. */
@@ -180,6 +180,8 @@ public final class HordeDirector {
             city.add(CityField.keyAt(horde.x(i), horde.z(i)), 1);
             horde.remove(horde.id(i));
         }
+        for (March m : marches) city.add(CityField.keyAt(m.x, m.z), m.count);
+        marches.clear();
     }
 
     private boolean calm;
@@ -251,7 +253,99 @@ public final class HordeDirector {
                 answered++;
             }
         }
+        if (answered < count) answered += march(x, z, count - answered, sweep);
         return answered;
+    }
+
+    // ---------------------------------------------------------------- marching groups (L5)
+
+    /** A group on its way across the far tier: a count at a point, walking to a call. */
+    public static final class March {
+        public final int id;
+        public int count;
+        public double x, z;
+        public final double tx, tz;
+        final boolean sweep;
+
+        March(int id, int count, double x, double z, double tx, double tz, boolean sweep) {
+            this.id = id; this.count = count; this.x = x; this.z = z; this.tx = tx; this.tz = tz; this.sweep = sweep;
+        }
+
+        /** Heading, radians atan2(z, x). */
+        public double heading() { return Math.atan2(tz - z, tx - x); }
+    }
+
+    private final java.util.ArrayList<March> marches = new java.util.ArrayList<>();
+    private int marchIds;
+
+    public java.util.List<March> marches() { return marches; }
+
+    /** Bodies on the march (counted in neither the city nor the flow tier). */
+    public long marching() {
+        long t = 0;
+        for (March m : marches) t += m.count;
+        return t;
+    }
+
+    /** Sends up to {@code want} from city cells past the flow tier (nearest the call first, within marchReach) to (x, z). */
+    private int march(double x, double z, int want, boolean sweep) {
+        long[] order = new long[city.cells()];
+        int on = 0;
+        for (int c = 0; c < city.cells(); c++) {
+            if (city.countAt(c) == 0) continue;
+            long k = city.keyOf(c);
+            double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
+            double d = Math.hypot(cx - x, cz - z);
+            if (d > tune.marchReach || nearestPlayer(cx, cz, null) <= tune.flowRadius) continue;
+            order[on++] = (long) d << 32 | c;
+        }
+        java.util.Arrays.sort(order, 0, on);
+        int sent = 0;
+        for (int o = 0; o < on && sent < want; o++) {
+            long k = city.keyOf((int) order[o]);
+            int got = city.take(k, want - sent);
+            if (got == 0) continue;
+            marches.add(new March(++marchIds, got, CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0,
+                    CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0, x, z, sweep));
+            sent += got;
+        }
+        return sent;
+    }
+
+    /**
+     * Marches walk straight at their call (they are counts: walls don't stop what nobody sees); short of the flow
+     * radius they step out as agents, a few at a time, out of sight; one that arrives, or runs out of players, settles
+     * into the cell it stands in.
+     */
+    private void tickMarches() {
+        if (marches.isEmpty()) return;
+        double speed = nightNow ? tune.runSpeed * 0.8 : tune.walkMax;
+        for (int i = marches.size() - 1; i >= 0; i--) {
+            March m = marches.get(i);
+            double dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz);
+            if (d > 1e-3) { double s = Math.min(d, speed); m.x += dx / d * s; m.z += dz / d * s; }
+            if (tick % tune.marchEvery == 0 && players > 0 && horde.size() < tune.globalCap
+                    && nearestPlayer(m.x, m.z, null) <= tune.flowRadius - tune.marchRelease) {
+                for (int b = 0; b < tune.marchBatch && m.count > 0 && horde.size() < tune.globalCap; b++) {
+                    int h = nav.anyStand((int) Math.floor(m.x) - 12, (int) Math.floor(m.z) - 12, 24, hh -> {
+                        double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
+                        return dd >= tune.appearMinDist && dd <= tune.flowRadius && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
+                    }, rng);
+                    if (h < 0) break;
+                    int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
+                    if (agent < 0) break;
+                    if (m.sweep) horde.setAlert(agent, m.tx, m.tz);
+                    else horde.setState(agent, Horde.CHASE);
+                    m.count--;
+                    materializedTotal++;
+                }
+            }
+            if (m.count <= 0) { marches.remove(i); continue; }
+            if (d < 6 || players == 0) {
+                city.add(CityField.keyAt(m.x, m.z), m.count);
+                marches.remove(i);
+            }
+        }
     }
 
     /** Calm crowds: a hunt that runs past the city's pursuit reach gives up; back inside, the body is free again. */
@@ -283,6 +377,7 @@ public final class HordeDirector {
         horde.setSenses(players, senseXyz, sightMul, hearR);
         horde.tick();
         long t3 = System.nanoTime();
+        tickMarches();
         if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
         if (tick % 5 == 0) promote();
         if (tick % 100 == 0) city.drift(night, rng);

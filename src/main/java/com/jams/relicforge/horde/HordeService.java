@@ -11,6 +11,7 @@ import com.jams.relicforge.core.horde.HordeTuning;
 import com.jams.relicforge.core.horde.HordeWire;
 import com.jams.relicforge.core.horde.WallBreaker;
 import com.jams.relicforge.network.HordePacket;
+import com.jams.relicforge.network.FarCrowdPacket;
 import com.jams.relicforge.network.ModNetwork;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -427,7 +428,7 @@ public final class HordeService {
                 Vec3 eye = p.getEyePosition();
                 Vec3 to = head.subtract(eye);
                 double len = to.length();
-                if (len > 112 || len < 1e-3) continue;
+                if (len > 130 || len < 1e-3) continue;
                 if (p.getLookAngle().dot(to) / len < 0.34) continue;
                 var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.VISUAL,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, p));
@@ -566,6 +567,9 @@ public final class HordeService {
 
         private static final class Viewer {
             final IntOpenHashSet onClient = new IntOpenHashSet(), seeded = new IntOpenHashSet();
+            /** Far crowd (L1): cell counts this player was last sent, and whether it had any marches. */
+            final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap farSent = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+            boolean farStarted, hadMarches;
             long bytes;
             final long[] perTick = new long[400];
         }
@@ -615,6 +619,59 @@ public final class HordeService {
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] = size;
             }
+            far();
+        }
+
+        /**
+         * The far crowd (L1, L5): each player's city cells within farRadius, as changed counts every 2 seconds (all of
+         * them the first time), and the marches near them every half second. The client draws them as far figures.
+         */
+        private void far() {
+            boolean cellTick = tick % 40 == 0, marchTick = tick % 10 == 0;
+            if (!cellTick && !marchTick) return;
+            CityField f = director.city;
+            double r = director.tune.farRadius;
+            boolean night = alwaysNight || level.isNight();
+            for (ServerPlayer p : players) {
+                Viewer v = viewers.get(p.getUUID());
+                if (v == null) continue;
+                int[] cells = new int[0];
+                boolean full = false;
+                if (cellTick || !v.farStarted) {
+                    full = !v.farStarted;
+                    v.farStarted = true;
+                    it.unimi.dsi.fastutil.ints.IntArrayList out = new it.unimi.dsi.fastutil.ints.IntArrayList();
+                    it.unimi.dsi.fastutil.longs.LongOpenHashSet inRange = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                    for (int c = 0; c < f.cells(); c++) {
+                        long k = f.keyOf(c);
+                        double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
+                        double dx = cx - p.getX(), dz = cz - p.getZ();
+                        if (dx * dx + dz * dz > (r + 24) * (r + 24)) continue;
+                        inRange.add(k);
+                        int n = f.countAt(c);
+                        if (!full && v.farSent.containsKey(k) && v.farSent.get(k) == n) continue;
+                        v.farSent.put(k, n);
+                        out.add(CityField.cellX(k)); out.add(CityField.cellZ(k)); out.add(n);
+                        if (out.size() >= 3 * 1000) break;
+                    }
+                    v.farSent.keySet().removeIf(k -> !inRange.contains(k));
+                    cells = out.toIntArray();
+                }
+                it.unimi.dsi.fastutil.ints.IntArrayList ms = new it.unimi.dsi.fastutil.ints.IntArrayList();
+                for (HordeDirector.March m : director.marches()) {
+                    double dx = m.x - p.getX(), dz = m.z - p.getZ();
+                    if (dx * dx + dz * dz > (r + 48) * (r + 48) || ms.size() >= 5 * 250) continue;
+                    ms.add(m.id); ms.add((int) Math.floor(m.x)); ms.add((int) Math.floor(m.z)); ms.add(m.count);
+                    ms.add((int) Math.round(m.heading() * 1000));
+                }
+                if (!cellTick && ms.isEmpty() && !v.hadMarches) continue;
+                v.hadMarches = !ms.isEmpty();
+                int[] marchArr = ms.toIntArray();
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new FarCrowdPacket(night, full, cells, marchArr));
+                long size = 4 + cells.length * 2L + marchArr.length * 2L;
+                v.bytes += size;
+                v.perTick[tick % v.perTick.length] += size;
+            }
         }
 
         // ---------------------------------------------------------------- readout
@@ -644,6 +701,7 @@ public final class HordeService {
                 out.add(String.format("Swaps: %.2f promotes/s, %.2f hand-backs/s, %.0f%% out of view, %d cover waits, %d forced",
                         d.swapPromotes / secs, d.swapDemotes / secs, moves == 0 ? 100.0 : 100.0 * d.swapHidden / moves, d.swapWaits, d.swapForced));
             }
+            out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
             for (ServerPlayer p : players) {

@@ -43,7 +43,16 @@ public final class HordeTuning {
     public int noiseNodes = 30000;
     // ---- tiers (HordeDirector)
     /** Flow tier: city counts become agents within this of a player, and fold back past foldRadius. */
-    public double flowRadius = 96, foldRadius = 112;
+    public double flowRadius = 112, foldRadius = 128;
+    /**
+     * Marching groups (L5): a call the near city can't fill brings groups from cells out to marchReach blocks; they
+     * cross the far tier as counts (drawn by clients as far figures) and become agents marchRelease short of the flow
+     * radius, a few every marchEvery ticks.
+     */
+    public double marchReach = 256, marchRelease = 8;
+    public int marchEvery = 2, marchBatch = 3;
+    /** Far crowd sent to clients (L1): cells within this of a player. */
+    public double farRadius = 256;
     /** New agents appear at least this far from every player (out of plain sight). */
     public double appearMinDist = 40;
     /** Entity tier: agents this close to a player become real entities, up to entityCap per player. */
@@ -75,10 +84,10 @@ public final class HordeTuning {
     /** Most agents one city cell lets out per materialize pass (every 20 ticks). */
     public int cellBatch = 24;
     /** Nav: chunks kept round each player; building and rebuilding stop for the tick once navBudgetMs is spent. */
-    public int navRadiusChunks = 7;
+    public int navRadiusChunks = 8;
     public double navBudgetMs = 0.8;
     /** Field: a fresh build starts every fieldEvery ticks and is worked on for fieldBudgetMs a tick; reach in tenths. */
-    public int fieldEvery = 20, fieldMaxCost = 1100;
+    public int fieldEvery = 20, fieldMaxCost = 1300;
     public double fieldBudgetMs = 1.2;
     /** Head start (tenths of a block) a full-strength noise gets against a player; weaker noise less. */
     public int noiseLead = 300;

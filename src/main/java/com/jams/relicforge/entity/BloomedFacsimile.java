@@ -59,10 +59,25 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             net.minecraft.network.syncher.SynchedEntityData.defineId(BloomedFacsimile.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /**
      * Client: called with the crowd id on its first tick, so the crowd figure is dropped as the body appears; answers
-     * the yaw (degrees, entity convention) the figure was drawn at that frame, or NaN if it had none.
+     * how the figure was drawn that frame ({@link Handoff}), or null if it had none.
      */
-    public static java.util.function.IntToDoubleFunction clientClaim = id -> Double.NaN;
+    public static java.util.function.IntFunction<Handoff> clientClaim = id -> null;
     private boolean claimed;
+
+    /**
+     * The crowd figure's pose as it became this body (L6), client only, for the body's first frames to start from:
+     * {@code yaw} degrees (entity convention); {@code stride} the walk cycle's phase in radians (legs swing as
+     * sin(stride): 0 legs together going forward with the left, pi/2 left leg furthest forward); {@code raise} the arms'
+     * lift, 0 hanging to 1 held straight out in front; {@code moving} 0 standing to 1 walking at full stride.
+     */
+    public record Handoff(float yaw, float stride, float raise, float moving) {}
+
+    /** The pose it was handed (null when made any other way); {@link #handoffAge} ticks since. */
+    public Handoff handoff;
+
+    public int handoffAge() {
+        return tickCount;
+    }
 
     @Override
     protected void defineSynchedData() {
@@ -82,9 +97,9 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             int id = entityData.get(HORDE_ID);
             if (id != 0) {
                 // Pick up exactly where the crowd figure was turned (it lags the server a few ticks), and ease on from there.
-                double drawn = clientClaim.applyAsDouble(id);
-                if (!Double.isNaN(drawn)) {
-                    float y = (float) drawn;
+                handoff = clientClaim.apply(id);
+                if (handoff != null) {
+                    float y = handoff.yaw();
                     setYRot(y);
                     yRotO = y;
                     yBodyRot = yBodyRotO = y;
