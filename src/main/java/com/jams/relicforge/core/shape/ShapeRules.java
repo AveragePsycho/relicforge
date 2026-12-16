@@ -37,6 +37,9 @@ public final class ShapeRules {
             case WHIPFIST -> new Arms(6, -2.4, 5.0, 0.4, "lash", 70);
             // Grasping; sneak-cast seizes a creature, squeezes it and hurls it.
             case TENDRILS -> new Arms(4, -2.0, 1.5, 0.35, "seize", 120);
+            // The Bloom: club fists stagger and slam like a hammerfist, a touch quicker; the spore barrel bursts.
+            case CLUB_FISTS -> new Arms(9, -2.8, 0.5, 0.7, "slam", 100);
+            case SPORE_BARREL -> new Arms(5, -2.4, 0.5, 0.4, "barrel", 90);
             default -> new Arms(0, 0, 0, 0, "", 0);
         };
     }
@@ -87,6 +90,16 @@ public final class ShapeRules {
     /** Musclemass: harder blows, knockback resistance, higher jumps, thrown things fly further; grafts swell. */
     public static final double MUSCLE_DAMAGE = 0.35, MUSCLE_KNOCKBACK = 0.2, MUSCLE_THROW = 1.5, MUSCLE_GRAFT = 1.2;
 
+    /** Bracket shell (the Bloom): blows from behind or above land at this share; this much slower. */
+    public static final double SHELL_SHARE = 0.3, SHELL_SPEED = -0.15;
+    /** A blow is "from behind" past this (the dot of your facing and the way to the attacker), "from above" this much higher. */
+    public static final double SHELL_BEHIND_DOT = -0.2, SHELL_ABOVE = 2;
+    /** Spore barrel: this many quills in a cone this wide (degrees) and this long, each this times your blow; puffballs. */
+    public static final int BARREL_QUILLS = 6, BARREL_PUFFBALLS = 5;
+    public static final double BARREL_CONE = 30, BARREL_RANGE = 16, BARREL_DAMAGE = 0.6;
+    /** Bloom crown: moving creatures within this many blocks show through walls. */
+    public static final double CROWN_RANGE = 32;
+
     /** What a blow that reached you through spurs does back: a little, plus a share of it. */
     public static double spurs(double damageTaken) {
         return SPURS_FLAT + SPURS_SHARE * damageTaken;
@@ -124,7 +137,7 @@ public final class ShapeRules {
     public static float impact(Shape arms) {
         if (arms == null) return 0.5f;
         return switch (arms) {
-            case HAMMERFIST -> 1f;
+            case HAMMERFIST, CLUB_FISTS -> 1f;
             case MUSCLEMASS -> 0.75f;
             case BLADE -> 0.6f;
             case WHIPFIST, TENDRILS -> 0.5f;

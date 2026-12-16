@@ -15,7 +15,11 @@ public final class GraftPlace {
     public enum Mount { HEAD, BODY, ARM_L, ARM_R }
 
     /** @param mirror the right side's place: its growth is drawn mirrored, so a part made for the left reads the same there */
-    public record Place(Mount mount, double[] at, double[] rot, boolean mirror) {
+    public record Place(Mount mount, double[] at, double[] rot, boolean mirror, double scale) {
+        public Place(Mount mount, double[] at, double[] rot, boolean mirror) {
+            this(mount, at, rot, mirror, 1);
+        }
+
         public Place(Mount mount, double[] at, double[] rot) {
             this(mount, at, rot, false);
         }
@@ -48,6 +52,10 @@ public final class GraftPlace {
             // (rf137) The top of the arm, straight up: a pauldron caps it and drops down its outer side.
             case "shoulder_cap_l" -> new Place(Mount.ARM_L, new double[]{1, -2, 0}, new double[]{0, 0, 0});
             case "shoulder_cap_r" -> new Place(Mount.ARM_R, new double[]{-1, -2, 0}, new double[]{0, 0, 0}, true);
+            // The Bloom's growths (zombie outbreak thread E) keep the frame they were made in on a Bloomed's head, so a cap
+            // hood rests on the crown; a Bulwark's back shell sits flush on the back at three quarters its size.
+            case "crown" -> new Place(Mount.HEAD, new double[]{0, 0, 0}, new double[]{0, 0, 0});
+            case "shell" -> new Place(Mount.BODY, new double[]{-0.375, 12.5, -0.625}, new double[]{0, 0, 0}, false, 0.75);
             default -> throw new IllegalArgumentException("no graft place " + where);
         };
     }
@@ -68,6 +76,6 @@ public final class GraftPlace {
      */
     public static Mat4 root(Place p, double width, double length) {
         return Mat4.identity().translate(p.at()[0], p.at()[1], p.at()[2]).mul(TO_MODEL)
-                .rotate(p.rot()[0], p.rot()[1], p.rot()[2]).scale(width, length, width);
+                .rotate(p.rot()[0], p.rot()[1], p.rot()[2]).scale(width * p.scale(), length * p.scale(), width * p.scale());
     }
 }

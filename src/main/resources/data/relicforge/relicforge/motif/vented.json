@@ -1,0 +1,16 @@
+{
+  "order": 685,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "words": ["Vented", "of the Hiss"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"cooldown": 3},
+      "do": [
+        {"type": "bloom", "move": "vent", "radius": 3, "seconds": 4}
+      ]
+    }
+  ],
+  "origin": "relicforge:bloom/stack"
+}

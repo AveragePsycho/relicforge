@@ -277,12 +277,19 @@ public final class ShapeService {
         s.sneaking = sneaking;
         tickMoves(player, s, now);
         // Many eyes: the dark is no hindrance (the living show through walls on the client, ClientShapes).
-        if (s.wears(Shape.MANY_EYES) && player.tickCount % 20 == 0) {
+        boolean seeing = s.wears(Shape.MANY_EYES) || s.wears(Shape.BLOOM_CROWN);
+        if (seeing && player.tickCount % 20 == 0) {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, false, false, false));
             s.nightVision = true;
-        } else if (!s.wears(Shape.MANY_EYES) && s.nightVision) {
+        } else if (!seeing && s.nightVision) {
             player.removeEffect(MobEffects.NIGHT_VISION);
             s.nightVision = false;
+        }
+        // The Bloom's crown: the dark is no hindrance at all, and what moves near you shows through walls.
+        if (s.wears(Shape.BLOOM_CROWN)) {
+            player.removeEffect(MobEffects.DARKNESS);
+            player.removeEffect(MobEffects.BLINDNESS);
+            if (player.tickCount % 20 == 0) crownHears(player);
         }
         if (s.slamUntil > 0 || s.pounceUntil > now || s.apex()) player.fallDistance = 0;
         // Clingers on a wall aren't falling, however they got up there (the client climbs; the server only sees it rise).
@@ -296,7 +303,7 @@ public final class ShapeService {
     }
 
     private static State start(ServerPlayer player, int slot, RelicGenome g) {
-        List<Shape> carried = ShapeRoll.roll(g, RelicContent.bodies());
+        List<Shape> carried = ShapeRoll.roll(g, RelicContent.bodies(), bloomShapes(g));
         Worn worn = saved(player, g.seed()).within(carried);
         if (worn.empty() && !player.getPersistentData().getCompound(WORN_TAG).contains(key(g.seed()))) worn = Worn.firstOfEach(carried);
         State s = new State(slot, g, carried, worn);
@@ -329,7 +336,8 @@ public final class ShapeService {
         set(player, HIDE_ARMOR, carapace ? ShapeRules.CARAPACE_ARMOR : 0);
         set(player, HIDE_TOUGHNESS, carapace ? ShapeRules.CARAPACE_TOUGHNESS : 0);
         set(player, HIDE_KNOCKBACK, (carapace ? ShapeRules.CARAPACE_KNOCKBACK : 0) + (muscle ? ShapeRules.MUSCLE_KNOCKBACK : 0));
-        set(player, HIDE_SPEED, carapace && !s.apex() ? ShapeRules.CARAPACE_SPEED : 0);
+        set(player, HIDE_SPEED, s.apex() ? 0 : (carapace ? ShapeRules.CARAPACE_SPEED : 0)
+                + (s.wears(Shape.BRACKET_SHELL) ? ShapeRules.SHELL_SPEED : 0));
         set(player, MUSCLE_DAMAGE, muscle ? ShapeRules.MUSCLE_DAMAGE : 0);
         set(player, APEX_ARMOR, s.apex() ? ShapeRules.APEX_ARMOR : 0);
         set(player, APEX_DAMAGE, s.apex() ? ShapeRules.APEX_DAMAGE : 0);
@@ -366,7 +374,7 @@ public final class ShapeService {
             return;
         }
         Shape shape = Shape.byId(id).orElse(null);
-        List<Shape> carried = s != null && s.genome.seed() == g.seed() ? s.carried : ShapeRoll.roll(g, RelicContent.bodies());
+        List<Shape> carried = s != null && s.genome.seed() == g.seed() ? s.carried : ShapeRoll.roll(g, RelicContent.bodies(), bloomShapes(g));
         if (shape == null || !carried.contains(shape)) return;
         if (s != null && s.genome.seed() == g.seed()) {
             if (s.apex()) return; // the body is whole: nothing to pick until it ends
@@ -471,6 +479,7 @@ public final class ShapeService {
                     event.setAmount(event.getAmount() * (float) ShapeRules.SHIELD_SHARE);
                     ShapeCues.play(p, ShapeCues.SHIELD);
                 }
+                if (s.wears(Shape.BRACKET_SHELL) && shelled(p, source)) event.setAmount(event.getAmount() * (float) ShapeRules.SHELL_SHARE);
                 if (s.wears(Shape.CARAPACE) && source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
                         && attacker != p && attacker.distanceTo(p) < 5 && !source.is(DamageTypes.THORNS)) {
                     float back = (float) ShapeRules.spurs(event.getAmount());
@@ -500,17 +509,80 @@ public final class ShapeService {
         switch (arms) {
             case CLAWS -> ShapeCues.play(p, ShapeCues.CLAWS);
             case BLADE -> ShapeCues.play(p, ShapeCues.BLADE);
-            case HAMMERFIST -> ShapeCues.play(p, ShapeCues.HAMMER);
+            case HAMMERFIST, CLUB_FISTS -> ShapeCues.play(p, ShapeCues.HAMMER);
             case WHIPFIST -> ShapeCues.play(p, ShapeCues.WHIP);
             default -> ShapeCues.play(p, ShapeCues.STRIKE);
         }
         switch (arms) {
             case CLAWS -> bleed(target, p);
             case BLADE -> sweep(p, s, target, amount);
-            case HAMMERFIST -> stagger(target, ShapeRules.STAGGER_TICKS, p);
+            case HAMMERFIST, CLUB_FISTS -> stagger(target, ShapeRules.STAGGER_TICKS, p);
+            case SPORE_BARREL -> com.jams.relicforge.bloom.relic.BloomRelicFx.spore(ctx, target);
             default -> {}
         }
         payloads(ctx, List.of(target));
+    }
+
+    /** Whether a relic's shapes may include the Bloom's: it carries one of a Bloom strain's entries. */
+    public static boolean bloomShapes(com.jams.relicforge.core.relic.RelicGenome g) {
+        for (String o : com.jams.relicforge.core.axis.Provenance.originsOf(g, RelicContent.pool())) {
+            if (com.jams.relicforge.core.axis.Provenance.isBloom(o)) return true;
+        }
+        return false;
+    }
+
+    /** Bracket shell: whether the blow comes from behind you or from well above you. */
+    private static boolean shelled(ServerPlayer p, DamageSource source) {
+        Vec3 from = source.getSourcePosition();
+        if (from == null) return false;
+        if (from.y - p.getEyeY() > ShapeRules.SHELL_ABOVE) return true;
+        Vec3 to = from.subtract(p.position()).multiply(1, 0, 1);
+        Vec3 facing = Vec3.directionFromRotation(0, p.yBodyRot);
+        return to.lengthSqr() > 1e-4 && to.normalize().dot(facing) < ShapeRules.SHELL_BEHIND_DOT;
+    }
+
+    /** Bloom crown: everything moving within range shows through walls for you a moment. */
+    private static void crownHears(ServerPlayer p) {
+        double r = ShapeRules.CROWN_RANGE;
+        List<LivingEntity> moving = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
+                e -> e != p && e.isAlive() && e.distanceToSqr(p) <= r * r && com.jams.relicforge.bloom.relic.BloomRelicFx.heard(e));
+        com.jams.relicforge.effect.Illusions.mark(p, moving, 30, 0xE8DCC0);
+    }
+
+    /** Spore barrel: a cone of quills, then puffballs lobbed after them that burst into spores where they land. */
+    private static boolean barrel(ServerPlayer p, State s) {
+        CastContext ctx = context(p, s, ShapeRules.arms(Shape.SPORE_BARREL).share());
+        if (ctx == null) return false;
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        double cos = Math.cos(Math.toRadians(ShapeRules.BARREL_CONE / 2));
+        float dmg = (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * ShapeRules.BARREL_DAMAGE);
+        List<LivingEntity> hit = new java.util.ArrayList<>();
+        for (LivingEntity e : Targeting.around(ctx, eye, ShapeRules.BARREL_RANGE)) {
+            Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
+            if (to.lengthSqr() < 1e-4 || to.normalize().dot(look) < cos || !p.hasLineOfSight(e)) continue;
+            hit.add(e);
+            if (hit.size() >= ShapeRules.BARREL_QUILLS) break;
+        }
+        for (LivingEntity e : hit) {
+            deal(p, e, dmg);
+            e.setArrowCount(e.getArrowCount() + 1);
+            com.jams.relicforge.bloom.relic.BloomRelicFx.spore(ctx, e);
+        }
+        payloads(ctx, hit);
+        ServerLevel level = p.serverLevel();
+        for (int i = 0; i < ShapeRules.BARREL_QUILLS; i++) {
+            Vec3 d = look.add((p.getRandom().nextDouble() - 0.5) * 0.4, (p.getRandom().nextDouble() - 0.5) * 0.3,
+                    (p.getRandom().nextDouble() - 0.5) * 0.4).normalize();
+            for (double t = 1; t < ShapeRules.BARREL_RANGE; t += 1.5) {
+                Vec3 at = eye.add(d.scale(t));
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            }
+        }
+        Vec3 aim = Targeting.blockEnd(ctx, eye, look, ShapeRules.BARREL_RANGE);
+        com.jams.relicforge.bloom.relic.BloomRelicFx.puffballs(ctx, aim, ShapeRules.BARREL_PUFFBALLS);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.CROSSBOW_SHOOT,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.6f);
+        return true;
     }
 
     /** Whether a bone shield, raised by sneaking, faces the blow. */
@@ -682,6 +754,7 @@ public final class ShapeService {
             case "slam" -> slam(player, s, now);
             case "lash" -> lash(player, s);
             case "seize" -> seize(player, s, now);
+            case "barrel" -> barrel(player, s);
             default -> false;
         };
         if (done) s.moveReady = now + (s.apex() ? a.cooldown() / 2 : a.cooldown());

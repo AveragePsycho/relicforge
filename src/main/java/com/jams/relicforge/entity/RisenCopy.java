@@ -36,7 +36,7 @@ import java.util.UUID;
  * It carries nothing (its armour is only a look: nothing drops) and stays in the city like any Bloomed. The infection
  * thread decides when one rises and what killing your own does ({@link RisenCopies}).
  */
-public class RisenCopy extends Monster {
+public class RisenCopy extends Monster implements com.jams.relicforge.bloom.moves.BloomBody {
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(RisenCopy.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(RisenCopy.class, EntityDataSerializers.STRING);
     /** The kind (strain, biome; always Rooted) as a stamped seed's top byte, split in two ints (no long serializer). */
@@ -65,6 +65,8 @@ public class RisenCopy extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        // E8 A: the Rooted move of the strain whose district it rose in, beside its weapon habit.
+        goalSelector.addGoal(1, moves().goal());
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12f));
@@ -117,9 +119,50 @@ public class RisenCopy extends Monster {
         this.epoch = epoch;
     }
 
+    // --- its move (outbreak thread E, E8 A) ---------------------------------------------------------------------------
+
+    @javax.annotation.Nullable
+    private com.jams.relicforge.bloom.moves.BloomMoveSet moves;
+
+    public com.jams.relicforge.bloom.moves.BloomMoveSet moves() {
+        if (moves == null) moves = new com.jams.relicforge.bloom.moves.BloomMoveSet(this,
+                m -> m.strain != null && m.stage == 2 && m.strain == kind().strain());
+        return moves;
+    }
+
+    @Override
+    public com.jams.relicforge.core.bloom.BloomMoves.Body moveBody() {
+        int[] start = com.jams.relicforge.core.infected.BloomGrowths.grown(kind());
+        return com.jams.relicforge.core.bloom.BloomMoves.Body.whole(start[0], start[1]);
+    }
+
+    @Override
+    public int grownArms() {
+        var s = kind().strain();
+        return s == com.jams.relicforge.core.infected.BloomStrain.BULWARK || s == com.jams.relicforge.core.infected.BloomStrain.QUILLGUNNER ? 1 : 0;
+    }
+
+    @Override
+    public double rangeScale() {
+        return 1;
+    }
+
+    @Override
+    public void showMove(@javax.annotation.Nullable com.jams.relicforge.core.facsimile.FacsimileKit.Move pose,
+                         com.jams.relicforge.core.facsimile.FacsimileKit.Phase phase) {
+        // A player's shape has no Facsimile poses: its tells are its sounds and growths.
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide()) amount = moves().hurt(source, amount);
+        return super.hurt(source, amount);
+    }
+
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide()) moves().tick();
         // (A copy's own pace: by its id, as it has no body seed.)
         BloomedFacsimile.pace(this, getUUID().getLeastSignificantBits());
     }
@@ -149,6 +192,7 @@ public class RisenCopy extends Monster {
 
     @Override
     public void die(DamageSource source) {
+        if (!level().isClientSide()) moves().died(source);
         super.die(source);
         if (!level().isClientSide() && source.getEntity() instanceof ServerPlayer killer
                 && owner().map(killer.getUUID()::equals).orElse(false)) {

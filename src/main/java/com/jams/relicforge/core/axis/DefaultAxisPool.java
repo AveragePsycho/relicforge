@@ -1295,6 +1295,7 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.withheld.AblativeEntries.add(pool);  // S6 (the Decommissioned Line)
         com.jams.relicforge.core.withheld.RefilingEntries.add(pool);  // S7 (Cell Zero)
         com.jams.relicforge.core.withheld.ExtrudeEntries.add(pool);   // S8 (the Unfiled Drawer)
+        BloomEntries.add(pool);   // the Bloom's strain moves as relics (zombie outbreak thread E); last
         return pool;
     }
 

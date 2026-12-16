@@ -739,6 +739,8 @@ public final class PowerExplainer {
                     String.valueOf(com.jams.relicforge.core.martial.MartialRules.DANCE_TARGETS + cp.extraTargets() - 2),
                     num(com.jams.relicforge.core.martial.MartialRules.DANCE_REACH)));
             case SEVERANCE -> out.add(Line.of(Section.DELIVERY, key, num(com.jams.relicforge.core.martial.MartialRules.severLength(cp.range()))));
+            case LURCH -> out.add(Line.of(Section.DELIVERY, key));
+            case SHOULDER_SHOVE -> out.add(Line.of(Section.DELIVERY, key));
             case THOUSAND_CUTS -> out.add(Line.of(Section.DELIVERY, key,
                     num(com.jams.relicforge.core.martial.MartialRules.CUTS_RADIUS * cp.radius() / 4.0),
                     secs(com.jams.relicforge.core.martial.MartialRules.CUTS_TICKS)));
@@ -1638,6 +1640,19 @@ public final class PowerExplainer {
             case "devour" -> Key.of("effect.devour", pct(e.num("below", 0.2)));
             case "anoint" -> Key.of("effect.anoint", secs(e.num("seconds", 60) * 20));
             case "starmark" -> Key.of("effect.starmark", secs(e.num("seconds", 10) * 20), pct(0.5));
+            // The Bloom's (core.axis.BloomEntries).
+            case "bloom" -> switch (e.str("move", "")) {
+                case "spore", "bite" -> Key.of("effect.bloom." + e.str("move", ""));
+                case "call" -> Key.of("effect.bloom.call", num(e.num("radius", 16)), secs(e.num("seconds", 6) * 20));
+                case "puddle" -> Key.of("effect.bloom.puddle", num(e.num("radius", 2.5)), secs(e.num("seconds", 6) * 20));
+                case "mend" -> Key.of("effect.bloom.mend", secs(e.num("seconds", 10) * 20));
+                case "lockjaw" -> Key.of("effect.bloom.lockjaw", secs(e.num("seconds", 3) * 20), secs(e.num("boss_seconds", 1) * 20));
+                case "knock" -> Key.of("effect.bloom.knock", num(e.num("radius", 32)), secs(e.num("seconds", 5) * 20));
+                case "last_breath" -> Key.of("effect.bloom.last_breath", num(e.num("radius", 4)), secs(e.num("seconds", 8) * 20));
+                case "vent" -> Key.of("effect.bloom.vent", num(e.num("radius", 3)), secs(e.num("seconds", 4) * 20));
+                case "host_rising" -> Key.of("effect.bloom.host_rising", secs(e.num("seconds", 30) * 20));
+                default -> Key.of("effect.unknown", new Literal(e.type()));
+            };
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }

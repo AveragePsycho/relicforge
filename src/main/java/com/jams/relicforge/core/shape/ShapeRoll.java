@@ -65,6 +65,14 @@ public final class ShapeRoll {
 
     /** The relic's shapes in the order rolled (first is arms). Empty for any other delivery. */
     public static List<Shape> roll(RelicGenome g, BodyPool pool) {
+        return roll(g, pool, false);
+    }
+
+    /**
+     * As {@link #roll(RelicGenome, BodyPool)}; {@code bloom} (the relic carries a Bloom strain's entry) lets the Bloom's
+     * four shapes in too, three times as likely as any other.
+     */
+    public static List<Shape> roll(RelicGenome g, BodyPool pool, boolean bloom) {
         if (!g.delivery().equals(DELIVERY)) return List.of();
         SeededRandom r = new SeededRandom(Seeds.combine(g.seed(), Seeds.ofString("metamorph/shapes")));
         Set<String> keys = keys(g);
@@ -74,13 +82,14 @@ public final class ShapeRoll {
         for (int i = 0; i < n; i++) {
             List<Shape> options = new ArrayList<>();
             for (Shape s : Shape.values()) {
-                if (out.contains(s) || (i == 0 && s.slot != Shape.Slot.ARMS)) continue;
+                if (out.contains(s) || (i == 0 && s.slot != Shape.Slot.ARMS) || (s.bloom() && !bloom)) continue;
                 options.add(s);
             }
             if (options.isEmpty()) break;
             boolean first = i == 0;
             Shape pick = r.pickWeighted(options, s -> {
                 int w = 4 + 6 * matches(s, keys, pool);
+                if (s.bloom()) w *= 3;
                 if (!first && !have.contains(s.slot)) w = w * 3 / 2;
                 // Only one way of seeing so far: it shouldn't crowd out the rest.
                 if (s.slot == Shape.Slot.SENSES) w = Math.max(1, w * 2 / 3);

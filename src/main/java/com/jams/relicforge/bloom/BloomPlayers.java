@@ -131,6 +131,7 @@ public final class BloomPlayers extends SavedData {
         }
         if (p.isAlive()) b.pass(now, 20, CitySpawns.inCity(level, p.blockPosition()));
         if (p.isAlive() && !p.isSpectator() && b.coughDue(now, p.getRandom().nextDouble())) cough(level, p, b.level());
+        if (b.level() == Level.ROOTING) com.jams.relicforge.bloom.relic.BloomTaken.rooting(p);
         of(p.server).setDirty();
         changed(p, b);
     }
@@ -251,7 +252,9 @@ public final class BloomPlayers extends SavedData {
 
         @Override
         public void cure(ServerPlayer p) {
+            boolean rooting = of(p).level() == Level.ROOTING;
             BloomPlayers.cure(p);
+            if (rooting) com.jams.relicforge.bloom.relic.BloomTaken.serum(p);
         }
 
         @Override

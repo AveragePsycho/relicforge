@@ -1,0 +1,9 @@
+{
+  "order": 167,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["heavy", "mobility"],
+  "words": ["Charge", "Bull Rush", "Battering"],
+  "settings": {"shape": "dash", "range": 12, "cooldown": 8, "look": "shell"},
+  "origin": "relicforge:bloom/bulwark"
+}

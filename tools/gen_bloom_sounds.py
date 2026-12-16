@@ -201,6 +201,68 @@ def blocks():
     out('bloom.stalk_vent', [write('block/stalk_vent', dry(x, seed=41), -17)], 'subtitles.relicforge.bloom.stalk_vent')
 
 
+def traps():
+    """v3 (Jams V3 A): the traps and lantern caps. Deepened and unsynthed like the voices (Jams 2026-12-15):
+    throats are the source-filter voices of bloom_voice, everything else physical (fibre creak, sacs, bubbles)."""
+    files = []
+    for i in range(2):   # tripstrand: a taut fibre snaps, the host it was rooted in lets out a strained throat cry, beads rattle after
+        rng = np.random.default_rng(50 + i)
+        p = rng.uniform(0.92, 1.08)
+        snap = filt(V.creak(rng, 0.09, (260, 700, 1900), (400, 900), dry=0.5), 120, 6000) * np.linspace(1, 0.2, n_(0.09))
+        cry = V.voice(rng, 1.1, [(0, 170 * p), (0.2, 260 * p), (0.55, 290 * p), (1.1, 140 * p)],
+                      [(0, 520, 900, 2300), (0.3, 650, 1050, 2400), (1.1, 430, 780, 2200)],
+                      breath=0.9, jitter=0.12, fry=0.3, breaks=0.2, rough=0.8)
+        x = mix(snap * 0.9, np.pad(cry * 0.75, (n_(0.05), 0)), np.pad(pod_rattle(rng, 0.6) * 0.3, (n_(0.25), 0)))
+        files.append(write(f'block/tripstrand_{i}', dry(x, seed=50 + i), -16))
+    out('bloom.tripstrand', files, 'subtitles.relicforge.bloom.tripstrand')
+
+    files = []
+    for i in range(2):   # spore mine: a dull underfoot thump, then a sac's long heavy exhale with wet pops
+        rng = np.random.default_rng(60 + i)
+        ex = filt(V.wet_breath(rng, 1.8, inhale=0.06, depth=1.0), 60, 2200)
+        x = mix(thud(rng, 0.5, 55, 10) * 0.8, squish(rng, 0.3, 260) * 0.6, np.pad(ex * 0.9, (n_(0.04), 0)),
+                np.pad(filt(V.bubbles(rng, 1.0, 7), 150, 2500) * np.linspace(1, 0, n_(1.0)) * 0.35, (n_(0.3), 0)))
+        files.append(write(f'block/spore_mine_{i}', dry(x, seed=60 + i), -15))
+    out('bloom.spore_mine', files, 'subtitles.relicforge.bloom.spore_mine')
+
+    files = []
+    for i in range(2):   # snare: root loops cinch: fibre drawn tight, a slow wet creak
+        rng = np.random.default_rng(70 + i)
+        k = rng.uniform(0.9, 1.1)
+        cr = filt(V.creak(rng, 0.7, (140 * k, 330 * k, 800 * k), (25, 70), dry=0.05), 60, 3000)
+        x = mix(cr * 0.75, squish(rng, 0.45, 220) * 0.6, filt(rustle(rng, 0.5, 90), None, 2200) * 0.3)
+        files.append(write(f'block/snare_{i}', dry(x, seed=70 + i), -18))
+    out('bloom.snare', files, 'subtitles.relicforge.bloom.snare')
+
+    rng = np.random.default_rng(80)   # crier swell: flesh stretching, a low throat filling with air
+    d = 1.0
+    hum = V.voice(rng, d, [(0, 48), (1, 78)], [(0, 320, 650, 2000), (1, 420, 760, 2100)],
+                  breath=0.7, jitter=0.1, fry=0.6, rough=0.5) * np.linspace(0.15, 1, n_(d))
+    inh = filt(V.wet_breath(rng, d, inhale=0.95, depth=1.0), 60, 1800)
+    x = mix(hum * 0.6, inh * 0.5, squish(rng, d, 240) * 0.45, gurgle(rng, d, 8) * 0.2)
+    out('bloom.crier_swell', [write('block/crier_swell', dry(x, seed=80), -19)], 'subtitles.relicforge.bloom.crier_swell')
+
+    files = []
+    for i in range(2):   # crier cry: a wavering howl from a swollen throat that breaks into a wet rattle; carries far
+        rng = np.random.default_rng(90 + i)
+        p = rng.uniform(0.94, 1.06)
+        pts = [(0, 95 * p), (0.25, 200 * p), (0.8, 180 * p), (1.3, 215 * p), (2.2, 90 * p)]
+        v = V.voice(rng, 2.2, pts, [(0, 520, 880, 2300), (0.4, 700, 1100, 2450), (1.4, 640, 1000, 2400), (2.2, 420, 760, 2150)],
+                    breath=0.8, jitter=0.09, shimmer=0.35, fry=0.35, breaks=0.15, rough=0.7, wet=0.12)
+        r = np.pad(gurgle(rng, 0.8, 16) * np.linspace(0, 1, n_(0.8)) * 0.4, (n_(1.5), 0))
+        x = mix(v, r)
+        files.append(write(f'block/crier_cry_{i}', dry(x, room=1.4, wet=0.3, seed=90 + i), -14))
+    out('bloom.crier_cry', files, 'subtitles.relicforge.bloom.crier_cry')
+
+    files = []
+    for i in range(2):   # lantern pop: a soft wet sac pop, a drop and a few sinking bubbles of glowing spores
+        rng = np.random.default_rng(100 + i)
+        x = mix(squish(rng, 0.12, 420) * 0.7, thud(rng, 0.15, 400, 140) * 0.4, np.pad(V.drip(rng) * 0.4, (n_(0.03), 0)),
+                np.pad(filt(V.bubbles(rng, 0.7, 12), 200, 3000) * np.linspace(1, 0, n_(0.7)) * 0.3, (n_(0.06), 0)))
+        files.append(write(f'block/lantern_pop_{i}', dry(x, seed=100 + i), -20))
+    out('bloom.lantern_pop', files, 'subtitles.relicforge.bloom.lantern_pop')
+
+
 # ------------------------------------------------------------------------------------------------ ambience
 # Loops, stereo, played by the client where the player stands (G6 A: in place of the cave ambience).
 
@@ -540,7 +602,13 @@ def sounds_json():
 
 
 def main():
+    if sys.argv[1:] == ['traps']:   # only the v3 traps (leaves every other file as it is)
+        traps()
+        sounds_json()
+        print(len(OUT), 'events')
+        return
     blocks()
+    traps()
     ambience()
     voices()
     calls()

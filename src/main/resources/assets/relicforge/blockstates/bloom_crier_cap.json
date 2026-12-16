@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "ashen=false,swell=false": {
+      "model": "relicforge:block/bloom/crier_cap"
+    },
+    "ashen=false,swell=true": {
+      "model": "relicforge:block/bloom/crier_cap_swell"
+    },
+    "ashen=true,swell=false": {
+      "model": "relicforge:block/bloom/crier_cap_ashen"
+    },
+    "ashen=true,swell=true": {
+      "model": "relicforge:block/bloom/crier_cap_swell_ashen"
+    }
+  }
+}

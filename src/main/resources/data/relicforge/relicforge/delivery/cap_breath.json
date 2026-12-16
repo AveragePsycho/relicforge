@@ -1,0 +1,9 @@
+{
+  "order": 163,
+  "weight": 2,
+  "min_rarity": "fabled",
+  "provides": ["angled", "area", "zone"],
+  "words": ["Cap Breath", "Spore Breath", "Gill Cloud"],
+  "settings": {"shape": "cone", "range": 6, "cooldown": 10, "angle": 70, "look": "spores"},
+  "origin": "relicforge:bloom/dweller"
+}

@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "ashen=false,axis=x": {
+      "model": "relicforge:block/bloom/tripstrand"
+    },
+    "ashen=false,axis=z": {
+      "model": "relicforge:block/bloom/tripstrand",
+      "y": 90
+    },
+    "ashen=true,axis=x": {
+      "model": "relicforge:block/bloom/tripstrand_ashen"
+    },
+    "ashen=true,axis=z": {
+      "model": "relicforge:block/bloom/tripstrand_ashen",
+      "y": 90
+    }
+  }
+}

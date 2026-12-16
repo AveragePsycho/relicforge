@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ashen=false": {
+      "model": "relicforge:block/bloom/spore_mine"
+    },
+    "ashen=true": {
+      "model": "relicforge:block/bloom/spore_mine_ashen"
+    }
+  }
+}

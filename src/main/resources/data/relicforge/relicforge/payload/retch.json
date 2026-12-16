@@ -1,0 +1,14 @@
+{
+  "order": 473,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["debuff", "zone"],
+  "requires_any": ["area", "ground", "missile", "projectile", "zone"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "words": ["Retching", "Bilious"],
+  "effects": [
+    {"type": "damage", "share": 0.25},
+    {"type": "bloom", "move": "puddle", "radius": 2.5, "seconds": 6}
+  ],
+  "origin": "relicforge:bloom/ward"
+}

@@ -203,8 +203,11 @@ public final class HordeClient {
 
     private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, float nx, float ny, float nz, float r, float g, float b,
                              int light, float... p) {
+        // One-call vertices (client.FastVertex): the chained writes cost ~4x as much per vertex.
+        com.jams.relicforge.client.FastVertex.normal(n, nx, ny, nz);
+        float tx = com.jams.relicforge.client.FastVertex.nx(), ty = com.jams.relicforge.client.FastVertex.ny(), tz = com.jams.relicforge.client.FastVertex.nz();
         for (int i = 0; i < 4; i++)
-            vc.vertex(m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).color(r, g, b, 1f).uv(0.5f, 0.5f)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+            com.jams.relicforge.client.FastVertex.put(vc, m, p[i * 3], p[i * 3 + 1], p[i * 3 + 2], r, g, b, 1f, 0.5f, 0.5f,
+                    OverlayTexture.NO_OVERLAY, light, tx, ty, tz);
     }
 }

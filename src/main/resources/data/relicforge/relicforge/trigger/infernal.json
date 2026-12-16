@@ -1,5 +1,5 @@
 {
-  "order": 912,
+  "order": 933,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["trigger:infernal"],

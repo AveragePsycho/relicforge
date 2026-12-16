@@ -89,7 +89,10 @@ class ShapeTest {
         // Every shape turns up somewhere.
         Set<Shape> all = new HashSet<>();
         seen.values().forEach(m -> all.addAll(m.keySet()));
-        assertEquals(Set.of(Shape.values()), all);
+        // (The Bloom's four only on a relic with a strain's entry.)
+        Set<Shape> ordinary = new HashSet<>();
+        for (Shape s : Shape.values()) if (!s.bloom()) ordinary.add(s);
+        assertEquals(ordinary, all);
     }
 
     @Test

@@ -350,6 +350,8 @@ public class RelicItem extends Item {
         Object[] args = new Object[0];
         if (com.jams.relicforge.core.rank.Evolutions.unpicked(g)) {
             line = "tooltip.relicforge.evolution." + kind + ".unpicked";
+        } else if (kind.equals(com.jams.relicforge.core.rank.Evolutions.BLOOM_TAKEN)) {
+            line = "tooltip.relicforge.evolution.bloom_taken";
         } else if (!ashen) {
             line = "tooltip.relicforge.evolution.knotted";
             args = new Object[]{com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.Evolutions.KNOT_SHARE)};
@@ -547,7 +549,7 @@ public class RelicItem extends Item {
         // rf122: the shapes a metamorph relic can grow (and a Mythic one's full body).
         if (delivery.equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) {
             net.minecraft.network.chat.MutableComponent shapes = Component.empty();
-            List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies());
+            List<com.jams.relicforge.core.shape.Shape> rolled = com.jams.relicforge.core.shape.ShapeRoll.roll(g, RelicContent.bodies(), com.jams.relicforge.shape.ShapeService.bloomShapes(g));
             for (int i = 0; i < rolled.size(); i++) {
                 if (i > 0) shapes.append(", ");
                 shapes.append(Component.translatable("shape.relicforge." + rolled.get(i).id));

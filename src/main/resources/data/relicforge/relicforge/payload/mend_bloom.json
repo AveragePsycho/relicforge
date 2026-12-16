@@ -1,0 +1,13 @@
+{
+  "order": 474,
+  "weight": 2,
+  "min_rarity": "fabled",
+  "provides": ["support"],
+  "excludes": ["channel", "toggle"],
+  "words": ["Mending", "Rebloomed"],
+  "effects": [
+    {"type": "heal", "share": 0.1, "target": "self"},
+    {"type": "bloom", "move": "mend", "target": "self", "seconds": 10}
+  ],
+  "origin": "relicforge:bloom/ward"
+}

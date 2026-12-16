@@ -88,6 +88,8 @@ public final class Martial {
             case WARCRY -> Footwork.warcry(s);
             case BLADE_DANCE -> Footwork.bladeDance(s);
             case THOUSAND_CUTS -> Footwork.thousandCuts(s);
+            case LURCH -> BloomArts.lurch(s);
+            case SHOULDER_SHOVE -> BloomArts.shoulderShove(s);
         }
         return Targeting.Hit.none();
     }

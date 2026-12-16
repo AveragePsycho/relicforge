@@ -1,0 +1,10 @@
+{
+  "order": 860,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["bulwark"],
+  "requires_any": ["placeable"],
+  "words": ["Fibre Curtain", "Strand Curtain", "Veil"],
+  "settings": {"like": "barricade", "block": "relicforge:bloom_curtain"},
+  "origin": "relicforge:bloom/dweller"
+}

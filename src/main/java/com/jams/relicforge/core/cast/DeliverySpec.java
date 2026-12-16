@@ -62,7 +62,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // Withheld Index S1, Rigging: a line from above, a sandbag falling
             "flyline", "sandbag",
             // Withheld Index S4, Cat's Cradle: a guy line's post
-            "guy_post");
+            "guy_post",
+            // The Bloom's (core.axis.BloomEntries): Cap Breath, Smokestack, Pod Volley, the Bulwark's Charge
+            "spores", "smokestack", "pods", "shell");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
@@ -96,7 +98,12 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // there up; sandbag, a weight let go from up there, landing a moment later and harder the further it fell.
             Map.entry("flyline", List.of("area")), Map.entry("sandbag", List.of("area")),
             // Withheld Index S4: a post planted where you aim; two make a line that lands on what crosses it.
-            Map.entry("guy_post", List.of("area")));
+            Map.entry("guy_post", List.of("area")),
+            // The Bloom: spores, a cone of gill spores that hangs as a cloud; smokestack, a plume going up off you that
+            // drifts downwind as haze; pods, seed pods lobbed high that burst where they come down; shell, a charge
+            // behind a bracket shell that bursts weak blocks in a Bloom city.
+            Map.entry("spores", List.of("cone")), Map.entry("smokestack", List.of("around")), Map.entry("pods", List.of("area")),
+            Map.entry("shell", List.of("dash")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

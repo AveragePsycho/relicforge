@@ -1,5 +1,5 @@
 {
-  "order": 163,
+  "order": 169,
   "weight": 12,
   "provides": ["damage", "lingering"]
 }

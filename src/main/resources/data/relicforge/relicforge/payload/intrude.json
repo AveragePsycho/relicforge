@@ -1,5 +1,5 @@
 {
-  "order": 405,
+  "order": 411,
   "weight": 3,
   "provides": ["control", "exotic", "mind_intrude", "mindlink", "rite:mindlink"],
   "excludes": ["self_only"],

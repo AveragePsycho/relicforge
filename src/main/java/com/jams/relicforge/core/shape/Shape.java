@@ -35,7 +35,14 @@ public enum Shape {
     // rf147: metamorphic legs. Hindlegs run and leap; pillars won't be moved and land like a meteor; clingers climb walls.
     HINDLEGS("hindlegs", Slot.LEGS, "backward_knee", List.of("sinew_roots@hip_l", "sinew_roots@hip_r"), 1.3, 0),
     PILLARS("pillars", Slot.LEGS, "stumps", List.of("sinew_roots@hip_l", "sinew_roots@hip_r"), 0.9, 0),
-    CLINGERS("clingers", Slot.LEGS, "hand_feet", List.of("sinew_roots@hip_l", "sinew_roots@hip_r"), 1.3, 0);
+    CLINGERS("clingers", Slot.LEGS, "hand_feet", List.of("sinew_roots@hip_l", "sinew_roots@hip_r"), 1.3, 0),
+    // The Bloom's (zombie outbreak thread E): only on a relic carrying one of its strains' entries (ShapeRoll).
+    // A Bulwark's club fists slam; a Quillgunner's spore barrel bursts quills and puffballs; a Bulwark's bracket shell on
+    // the back; a cap hood on the head that hears in the dark.
+    CLUB_FISTS("club_fists", Slot.ARMS, "inf_arm_military_club_overgrown", Roots.ARMS, 1.2, 0.7),
+    SPORE_BARREL("spore_barrel", Slot.ARMS, "inf_arm_military_barrel2_overgrown", Roots.ARMS, 1.2, 0.7),
+    BRACKET_SHELL("bracket_shell", Slot.HIDE, "", List.of("inf_bulwark2_overgrown_t0@shell"), 1, 1),
+    BLOOM_CROWN("bloom_crown", Slot.SENSES, "", List.of("inf_dweller3_overgrown_h0@crown", "inf_dweller3_overgrown_h1@crown"), 1, 1);
 
     public enum Slot { ARMS, HIDE, SENSES, LEGS }
 
@@ -87,6 +94,11 @@ public enum Shape {
     /** The Facsimile part slot its limb comes from: "leg" for legs, else "arm". */
     public String limbSlot() {
         return slot == Slot.LEGS ? "leg" : "arm";
+    }
+
+    /** The Bloom's shapes: rolled only on a relic with a Bloom strain's entry. */
+    public boolean bloom() {
+        return this == CLUB_FISTS || this == SPORE_BARREL || this == BRACKET_SHELL || this == BLOOM_CROWN;
     }
 
     /** Whether this hide lives on your off arm alone (the bone shield), so it is drawn there and not over arms. */

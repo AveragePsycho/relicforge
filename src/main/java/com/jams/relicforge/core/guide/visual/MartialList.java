@@ -14,7 +14,7 @@ import java.util.Locale;
 public final class MartialList extends Anim {
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
-        MartialArt[] arts = MartialArt.values();
+        MartialArt[] arts = java.util.Arrays.stream(MartialArt.values()).filter(a -> !a.bloom()).toArray(MartialArt[]::new);   // the Bloom's come out of its cities
         MartialArt picked = null;
         int cols = 3, rows = (arts.length + cols - 1) / cols, rowH = 13;
         // Columns sized to their longest names.

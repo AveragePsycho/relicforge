@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "mat": "relicforge:block/bloom/growth",
+    "particle": "relicforge:block/bloom/growth"
+  },
+  "elements": []
+}

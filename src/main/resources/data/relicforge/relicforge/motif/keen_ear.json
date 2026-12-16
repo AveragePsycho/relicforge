@@ -1,0 +1,17 @@
+{
+  "order": 686,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "words": ["of the Keen Ear", "Listening"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "heard"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.25}
+      ]
+    }
+  ],
+  "origin": "relicforge:bloom/blind"
+}

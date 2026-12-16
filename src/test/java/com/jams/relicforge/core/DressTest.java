@@ -52,8 +52,11 @@ class DressTest {
             LongOpenHashSet cells = new LongOpenHashSet();
             for (int sx = 0; sx < 96; sx += 16) for (int sz = 0; sz < 96; sz += 16) for (int sy = -16; sy < 32; sy += 16)
                 for (Placement p : plan(sx, sy, sz, s, st)) {
-                    assertTrue(CITY.air(p.x(), p.y(), p.z()) && CITY.covered(p.x(), p.y(), p.z()), p.toString());
-                    assertTrue(cells.add(Dresser.key(p.x(), p.y(), p.z())), "two growths in one cell " + p);
+                    for (int[] c : Dresser.cells(p)) {
+                        assertTrue(CITY.air(c[0], c[1], c[2]) && CITY.covered(c[0], c[1], c[2]), p.toString());
+                        assertTrue(c[0] >= sx && c[0] < sx + 16 && c[1] >= sy && c[1] < sy + 16 && c[2] >= sz && c[2] < sz + 16, "left its section " + p);
+                        assertTrue(cells.add(Dresser.key(c[0], c[1], c[2])), "two growths in one cell " + p);
+                    }
                     switch (p.growth()) {
                         case FILM -> {
                             for (int f = 0; f < 6; f++) if ((p.data() & 1 << f) != 0) {
@@ -61,8 +64,9 @@ class DressTest {
                                 assertTrue(CITY.solid(p.x() + d[0], p.y() + d[1], p.z() + d[2]), "film on air " + p);
                             }
                         }
-                        case CAPS, PUFFBALL, STALK, NEST -> assertTrue(CITY.solid(p.x(), p.y() - 1, p.z()), p.toString());
-                        case CURTAIN -> assertTrue(CITY.solid(p.x(), p.y() + 1, p.z()), p.toString());
+                        case CAPS, PUFFBALL, STALK, NEST, MOUND, CAP_STAND, TOWERING_CAP, STIPE_PILLAR, SPORE_MINE, SNARE_MAT, CRIER_CAP, TRIPSTRAND ->
+                                assertTrue(CITY.solid(p.x(), p.y() - 1, p.z()), p.toString());
+                        case CURTAIN, VEIL, LANTERNS -> assertTrue(CITY.solid(p.x(), p.y() + 1, p.z()), p.toString());
                         case BRACKET, GILLS -> {
                             int[] d = Placement.DIR[p.data()];
                             assertTrue(CITY.solid(p.x() + d[0], p.y(), p.z() + d[2]), p.toString());
@@ -99,6 +103,54 @@ class DressTest {
         assertFalse(before.isEmpty());
         for (int x = -1; x < 18; x++) for (int y = -2; y < 18; y++) for (int z = -1; z < 18; z++) city.guarded.add(Dresser.key(x, y, z));
         assertTrue(Dresser.plan(city, 0, 0, 0, CitySite.HOME, 3, 5).isEmpty());
+    }
+
+    @Test
+    void hallsGrowBigPiecesAndTraps() {
+        // the test city's lobby (an open hall 7 high at its first plot) and its storeys, deep in the city
+        Map<Growth, Integer> fruiting = new EnumMap<>(Growth.class), turned = new EnumMap<>(Growth.class);
+        for (long seed = 1; seed <= 6; seed++)
+            for (int sx = 0; sx < 96; sx += 16) for (int sz = 0; sz < 96; sz += 16) for (int sy = -16; sy < 32; sy += 16) {
+                for (Placement p : Dresser.plan(CITY, sx, sy, sz, CitySite.OFFICE, 3, seed)) fruiting.merge(p.growth(), 1, Integer::sum);
+                for (Placement p : Dresser.plan(CITY, sx, sy, sz, CitySite.OFFICE, 1, seed)) turned.merge(p.growth(), 1, Integer::sum);
+            }
+        for (Growth g : new Growth[]{Growth.TOWERING_CAP, Growth.STIPE_PILLAR, Growth.LANTERNS, Growth.CAP_STAND, Growth.MOUND,
+                Growth.TRIPSTRAND, Growth.SPORE_MINE, Growth.SNARE_MAT, Growth.CRIER_CAP})
+            assertTrue(fruiting.getOrDefault(g, 0) > 0, "no " + g + " at Fruiting: " + fruiting);
+        assertEquals(0, turned.getOrDefault(Growth.TOWERING_CAP, 0) + turned.getOrDefault(Growth.STIPE_PILLAR, 0)
+                + turned.getOrDefault(Growth.LANTERNS, 0) + turned.getOrDefault(Growth.CRIER_CAP, 0), "Turned: stands and mounds only " + turned);
+        int trapsLate = 0, trapsEarly = 0;
+        for (Growth g : Growth.values()) if (g.trap()) {
+            trapsLate += fruiting.getOrDefault(g, 0);
+            trapsEarly += turned.getOrDefault(g, 0);
+        }
+        assertTrue(trapsLate > trapsEarly * 2, "more traps deeper in: " + trapsEarly + " -> " + trapsLate);
+    }
+
+    @Test
+    void bigPiecesStandInOpenRoomsAndTrapsHoldTheirCaps() {
+        for (int st = 1; st <= 3; st++)
+            for (int sx = 0; sx < 96; sx += 16) for (int sz = 0; sz < 96; sz += 16) for (int sy = -16; sy < 32; sy += 16) {
+                List<Placement> p = Dresser.plan(CITY, sx, sy, sz, CitySite.HOME, st, 77);
+                int traps = 0;
+                for (Placement q : p) {
+                    if (q.growth().trap()) traps++;
+                    switch (q.growth()) {
+                        case TOWERING_CAP, STIPE_PILLAR -> {
+                            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                                assertTrue(CITY.air(q.x() + dx, q.y(), q.z() + dz), "crowded " + q);
+                            if (q.growth() == Growth.STIPE_PILLAR) assertTrue(CITY.solid(q.x(), q.y() + q.data(), q.z()), "pillar short of the ceiling " + q);
+                        }
+                        case TRIPSTRAND -> {
+                            boolean x = CITY.solid(q.x() - 1, q.y(), q.z()) && CITY.solid(q.x() + 1, q.y(), q.z());
+                            boolean z = CITY.solid(q.x(), q.y(), q.z() - 1) && CITY.solid(q.x(), q.y(), q.z() + 1);
+                            assertTrue(q.data() == 0 ? x : z, "tripstrand not across a doorway " + q);
+                        }
+                        default -> {}
+                    }
+                }
+                assertTrue(traps <= DressRules.MAX_TRAPS[st], "traps " + traps);
+            }
     }
 
     @Test

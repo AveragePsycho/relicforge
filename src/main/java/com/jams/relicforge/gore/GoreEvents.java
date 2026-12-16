@@ -290,6 +290,22 @@ public final class GoreEvents {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
     }
 
+    /**
+     * Outbreak thread E (Mend Bloom, E7 A): every broken or lost limb grows back whole (as fibre: the body's look is its
+     * own). Its gait, reach and hitboxes come back with them.
+     */
+    public static void regrowLimbs(LivingEntity e) {
+        Limbs l = Limbs.get(e);
+        if (l == null || l.state == 0) return;
+        l.state = 0;
+        java.util.Arrays.fill(l.health, 1f);
+        applyEffects(e, l);
+        Dazed.update(e);
+        GoreBehaviour.update(e);
+        e.refreshDimensions();
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new LimbStatePacket(e.getId(), l.state, l.fluid.ordinal(), true));
+    }
+
     /** The struck creature's health as the blow lands (read by hit; the server thread only). */
     private static double hitHealth;
 

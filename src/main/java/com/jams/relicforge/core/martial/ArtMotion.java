@@ -223,6 +223,13 @@ public final class ArtMotion {
             }
             case CRESCENT_WAVE -> new B().k(0, p(-150, 70, 40, -40, 0, -10, 40, -5))
                     .cut(5, p(-50, -80, 20, -30, 0, -10, -45, 10)).k(14, Pose.REST).once();
+            // The Bloom's: both arms thrown out ahead at the lunge's end; a shoulder dropped and driven in.
+            case LURCH -> new B().k(0, new Pose(-40, 0, 10, -40, 0, -10, 0, 10, 0, 0, 0))
+                    .cut(4, new Pose(-95, 10, 15, -95, -10, -15, 0, 25, 0, 0, 0))
+                    .k(14, Pose.REST).once();
+            case SHOULDER_SHOVE -> new B().k(0, new Pose(-20, 0, 30, -20, 0, -10, 0, 5, -30, 0, 0))
+                    .cut(4, new Pose(-10, 0, 50, -30, 0, -10, 0, 18, 35, 0, 0))
+                    .k(12, Pose.REST).once();
             case SHOVE -> new B().k(0, new Pose(-60, 10, 20, -60, -10, -20, 0, -10, 0, -30, 0))
                     .cut(4, new Pose(-40, 30, 40, -40, -30, -40, 0, -14, 0, 95, 0))
                     .k(12, Pose.REST).once();

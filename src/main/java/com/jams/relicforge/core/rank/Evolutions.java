@@ -28,6 +28,8 @@ public final class Evolutions {
 
     public static final String ASHEN = "ashen";
     public static final String KNOTTED = "knotted";
+    /** The Bloom (E2 A): a serum through Rooting turned its first motif to a strain's (bloom.relic.BloomTaken). */
+    public static final String BLOOM_TAKEN = "bloom_taken";
     /** The payload a burnt entry becomes (core.axis.DefaultAxisPool, origin "relicforge:ashen"). */
     public static final String ASH_ENTRY = "ashen_edge";
     public static final String BARGAIN = "bargain";
@@ -54,7 +56,7 @@ public final class Evolutions {
 
     /** Whether a saved evolution reads as one ("ashen", "ashen:bargain", "knotted:-123"...). */
     public static boolean known(String evolution) {
-        if (evolution.isEmpty()) return true;
+        if (evolution.isEmpty() || evolution.equals(BLOOM_TAKEN)) return true;
         String[] p = evolution.split(":", 3);
         if (p[0].equals(ASHEN)) {
             if (p.length == 1) return true;

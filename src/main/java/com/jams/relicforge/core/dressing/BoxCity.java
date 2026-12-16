@@ -22,6 +22,12 @@ public final class BoxCity implements DressView {
         for (int bx = 0; bx + 24 <= size; bx += 32) for (int bz = 0; bz + 24 <= size; bz += 32) {
             int w = 16 + r.nextInt(9), d = 16 + r.nextInt(9), storeys = 1 + r.nextInt(5);
             int x0 = bx + 4, z0 = bz + 4, x1 = x0 + w, z1 = z0 + d;
+            if (bx == 0 && bz == 0) {   // a lobby: one open hall, 7 high (the v3 hall pieces' test bed)
+                t.fill(x0, 1, z0, x1, 8, z1, true);
+                t.fill(x0 + 1, 1, z0 + 1, x1 - 1, 7, z1 - 1, false);
+                t.fill(x0 + 2, 1, z1, x0 + 3, 2, z1, false);
+                continue;
+            }
             for (int s = 0; s < storeys; s++) {
                 int y0 = 1 + s * 5;
                 t.fill(x0, y0, z0, x1, y0 + 4, z1, true);

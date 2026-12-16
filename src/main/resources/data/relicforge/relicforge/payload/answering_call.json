@@ -1,0 +1,12 @@
+{
+  "order": 472,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Calling", "Answered"],
+  "effects": [
+    {"type": "bloom", "move": "call", "radius": 16, "seconds": 6}
+  ],
+  "origin": "relicforge:bloom"
+}

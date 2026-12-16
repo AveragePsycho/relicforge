@@ -261,6 +261,8 @@ public final class Targeting {
                 Vec3 coneMid = feet.add(look.multiply(1, 0, 1).scale(r * 0.6));
                 // P7b: a burst pipe's steam hangs where it vented a moment, scalding what walks into it.
                 if (set.look().equals("steam") && !ctx.sustained()) steamCloud(ctx, coneMid);
+                // The Bloom's Cap Breath: the gill spores hang where they were breathed.
+                if (set.look().equals("spores")) com.jams.relicforge.bloom.relic.BloomRelicFx.spores(ctx, coneMid, r);
                 // Withheld Index S6: spall is a cone of shrapnel.
                 if (delivery.equals("spall")) com.jams.relicforge.withheld.ablative.AblativeFx.spall(ctx, hits, eye, look, r);
                 yield new Hit(hits, coneMid, 1.0, false);
@@ -294,6 +296,11 @@ public final class Targeting {
                     com.jams.relicforge.withheld.rigging.RiggingLooks.sandbag(ctx, point, radius);
                     yield Hit.none();
                 }
+                // The Bloom's Pod Volley: the pods burst as they come down, a moment on.
+                if (set.look().equals("pods")) {
+                    com.jams.relicforge.bloom.relic.BloomRelicFx.pods(ctx, point, radius);
+                    yield Hit.none();
+                }
                 if (set.look().equals("wave")) yield wave(ctx, point, radius, false);
                 if (set.look().equals("tannoy")) {
                     tannoy(ctx, point, radius, false);
@@ -314,6 +321,11 @@ public final class Targeting {
                     // rf89: the constructs hit what they pass through themselves, tick by tick (Orbits).
                     Orbits.pulse(ctx);
                     yield new Hit(List.of(), feet, 1.0, true);
+                }
+                // The Bloom's Smokestack: the plume and its haze do the work.
+                if (set.look().equals("smokestack")) {
+                    if (!ctx.sustained()) com.jams.relicforge.bloom.relic.BloomRelicFx.smokestack(ctx, feet, radius);
+                    yield new Hit(List.of(), null, 1.0, true);
                 }
                 if (set.look().equals("wave")) yield wave(ctx, feet, radius, true);
                 if (set.look().equals("tannoy")) {

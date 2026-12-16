@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "ashen=false,facing=north": {
+      "model": "relicforge:block/bloom/mound"
+    },
+    "ashen=false,facing=east": {
+      "model": "relicforge:block/bloom/mound",
+      "y": 90
+    },
+    "ashen=false,facing=south": {
+      "model": "relicforge:block/bloom/mound",
+      "y": 180
+    },
+    "ashen=false,facing=west": {
+      "model": "relicforge:block/bloom/mound",
+      "y": 270
+    },
+    "ashen=true,facing=north": {
+      "model": "relicforge:block/bloom/mound_ashen"
+    },
+    "ashen=true,facing=east": {
+      "model": "relicforge:block/bloom/mound_ashen",
+      "y": 90
+    },
+    "ashen=true,facing=south": {
+      "model": "relicforge:block/bloom/mound_ashen",
+      "y": 180
+    },
+    "ashen=true,facing=west": {
+      "model": "relicforge:block/bloom/mound_ashen",
+      "y": 270
+    }
+  }
+}

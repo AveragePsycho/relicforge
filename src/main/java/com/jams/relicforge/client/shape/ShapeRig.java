@@ -127,7 +127,7 @@ final class ShapeRig {
     private static double strikeWeight(@Nullable Shape s) {
         if (s == null) return 0.5;
         return switch (s) {
-            case HAMMERFIST -> 1;
+            case HAMMERFIST, CLUB_FISTS -> 1;
             case BLADE, MUSCLEMASS -> 0.6;
             case CLAWS -> 0.45;
             default -> 0.4;

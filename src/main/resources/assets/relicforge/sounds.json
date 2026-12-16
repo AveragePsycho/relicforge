@@ -1837,5 +1837,11 @@
   "bloom.call.stir": {"subtitle": "subtitles.relicforge.bloom.call.stir", "sounds": [{"name": "relicforge:bloom/call/stir_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/stir_1", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/stir_2", "attenuation_distance": 64}]},
   "bloom.call.answer": {"subtitle": "subtitles.relicforge.bloom.call.answer", "sounds": [{"name": "relicforge:bloom/call/answer_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/answer_1", "attenuation_distance": 64}]},
   "bloom.call.horde": {"subtitle": "subtitles.relicforge.bloom.call.horde", "sounds": [{"name": "relicforge:bloom/call/horde_0", "attenuation_distance": 64}, {"name": "relicforge:bloom/call/horde_1", "attenuation_distance": 64}]},
-  "bloom.cough": {"subtitle": "subtitles.relicforge.bloom.cough", "sounds": [{"name": "relicforge:bloom/cough_0"}, {"name": "relicforge:bloom/cough_1"}, {"name": "relicforge:bloom/cough_2"}, {"name": "relicforge:bloom/cough_3"}]}
+  "bloom.cough": {"subtitle": "subtitles.relicforge.bloom.cough", "sounds": [{"name": "relicforge:bloom/cough_0"}, {"name": "relicforge:bloom/cough_1"}, {"name": "relicforge:bloom/cough_2"}, {"name": "relicforge:bloom/cough_3"}]},
+  "bloom.tripstrand": {"subtitle": "subtitles.relicforge.bloom.tripstrand", "sounds": [{"name": "relicforge:bloom/block/tripstrand_0"}, {"name": "relicforge:bloom/block/tripstrand_1"}]},
+  "bloom.spore_mine": {"subtitle": "subtitles.relicforge.bloom.spore_mine", "sounds": [{"name": "relicforge:bloom/block/spore_mine_0"}, {"name": "relicforge:bloom/block/spore_mine_1"}]},
+  "bloom.snare": {"subtitle": "subtitles.relicforge.bloom.snare", "sounds": [{"name": "relicforge:bloom/block/snare_0"}, {"name": "relicforge:bloom/block/snare_1"}]},
+  "bloom.crier_swell": {"subtitle": "subtitles.relicforge.bloom.crier_swell", "sounds": [{"name": "relicforge:bloom/block/crier_swell"}]},
+  "bloom.crier_cry": {"subtitle": "subtitles.relicforge.bloom.crier_cry", "sounds": [{"name": "relicforge:bloom/block/crier_cry_0"}, {"name": "relicforge:bloom/block/crier_cry_1"}]},
+  "bloom.lantern_pop": {"subtitle": "subtitles.relicforge.bloom.lantern_pop", "sounds": [{"name": "relicforge:bloom/block/lantern_pop_0"}, {"name": "relicforge:bloom/block/lantern_pop_1"}]}
 }

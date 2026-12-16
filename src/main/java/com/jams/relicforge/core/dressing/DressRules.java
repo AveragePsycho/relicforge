@@ -40,6 +40,26 @@ public final class DressRules {
     /** Film round a colony: how far the thickening reaches and how much it adds to the cover. */
     static final double COLONY_FILM_REACH = 5.0, COLONY_FILM_BOOST = 0.45;
 
+    // v3 (Jams V4 A, 2026-12-15): big pieces only where a room opens up, traps by doorways and in room middles.
+    /** Hall candidates: one per this many blocks each way of a section's floor. */
+    public static final int HALL_STEP = 4;
+    /** Clear floor a big piece needs round it: (2 * HALL_CLEAR + 1) square. */
+    public static final int HALL_CLEAR = 2;
+    /** Headroom a big piece needs over its floor. */
+    public static final int HALL_HEADROOM = 4;
+    /** Chance a hall candidate grows a big piece, by stage. */
+    static final double[] HALL_KEEP = {0, 0.30, 0.55, 0.75};
+    /** Big hall pieces (towering caps, pillars, lanterns, stands placed by the hall pass) a section may hold. */
+    public static final int[] MAX_HALL = {0, 1, 3, 5};
+    /** Big pieces keep this far apart (blocks, each way). */
+    public static final int HALL_SPACING = 4;
+    /** Traps a section may hold, and the chance a room middle or a doorway gets one, by stage. */
+    public static final int[] MAX_TRAPS = {0, 1, 2, 4};
+    static final double[] TRAP_RATE = {0, 0.05, 0.12, 0.22};
+    static final double[] TRIP_RATE = {0, 0.08, 0.18, 0.30};
+    /** Tallest stipe pillar. */
+    public static final int PILLAR_MAX = 8;
+
     /** Rooted and Fruiting growth start this far into a city (blocks from its edge): sooner than the Bloomed's stages. */
     public static final double ROOTED_FROM = 24, FRUITING_FROM = 80;
 
@@ -77,6 +97,10 @@ public final class DressRules {
             case PUFFBALL -> !rooted ? 0 : k == Kind.MILITARY ? 4 : 0;
             case STALK -> !rooted ? 0 : k == Kind.INDUSTRIAL ? 4 : 0;
             case GILLS -> !rooted ? 0 : k == Kind.UNDERGROUND ? 4 : 0;
+            case MOUND -> 2;
+            case CAP_STAND -> k == Kind.INDUSTRIAL ? 0 : 1;
+            case VEIL -> !rooted ? 0 : k == Kind.UNDERGROUND ? 2 : 1;
+            case TOWERING_CAP, STIPE_PILLAR, LANTERNS, TRIPSTRAND, SPORE_MINE, SNARE_MAT, CRIER_CAP -> 0;   // hall pass
         };
     }
 
