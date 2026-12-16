@@ -13,16 +13,14 @@ import java.util.EnumSet;
  * What a full Bloomed does with no prey (I3-I6 A): the same activities its horde agent had, picked from its seed and the
  * clock ({@link IdleLife}), so a body keeps on doing what it was doing as it crosses between the crowd and the world.
  * Standing (sways, the odd look round), shuffling a step or two, wandering to a spot and back, milling along with others
- * near it at night, leaning on a wall. A player in sight it only turns its head to; a restless one takes a few steps
- * toward them. It wakes (hunts) by the usual senses, not here.
+ * near it at night, leaning on a wall; or, having heard something, going to see (N1). Noticing players is
+ * {@link BloomSenseGoal}'s work.
  */
 final class BloomIdleGoal extends Goal {
     private final BloomedFacsimile f;
     private double homeX, homeZ;
     private long window = Long.MIN_VALUE;
     private int next;
-    private Player watched;
-    private int watchCheck;
     private Vec3 crowd;
 
     BloomIdleGoal(BloomedFacsimile f) {
@@ -72,25 +70,23 @@ final class BloomIdleGoal extends Goal {
             next = 0;
         }
         double restless = IdleLife.restless(seed);
-        if (--watchCheck <= 0) {
-            watchCheck = 20;
-            Player p = level.getNearestPlayer(f, 32);
-            watched = p != null && !p.isSpectator() && !p.isCreative() && f.hasLineOfSight(p) ? p : null;
-        }
-        if (watched != null) {
-            // Something moving out there: the head turns to it; a restless one shuffles closer, slowly.
-            f.getLookControl().setLookAt(watched, 10f, 30f);
-            if (restless > 0.6 && --next <= 0) {
-                next = 80 + (int) ((1 - restless) * 120);
-                Vec3 to = watched.position().subtract(f.position());
-                double d = to.horizontalDistance();
-                if (d > 8) {
-                    Vec3 step = f.position().add(to.scale(Math.min(4, d - 6) / d));
-                    f.getNavigation().moveTo(step.x, step.y, step.z, 0.5);
-                }
+        double[] ap = f.alertPoint();
+        if (ap != null) {
+            // Heard something (N1): to the spot, then poking about round it until it gives up.
+            if (--next > 0) return;
+            double dx = ap[0] - f.getX(), dz = ap[1] - f.getZ();
+            boolean searching = dx * dx + dz * dz < 9 || time - f.alertStart > 600;
+            if (!searching) {
+                f.getNavigation().moveTo(ap[0], f.getY(), ap[1], 0.7);
+                next = 20;
+            } else {
+                double a = f.getRandom().nextDouble() * Math.PI * 2, r = 2 + f.getRandom().nextDouble() * 5;
+                f.getNavigation().moveTo(ap[0] + Math.cos(a) * r, f.getY(), ap[1] + Math.sin(a) * r, 0.5);
+                next = 50 + f.getRandom().nextInt(30);
             }
             return;
         }
+        // (Noticing players is the senses' work: BloomSenseGoal turns its head over the suspicion beat.)
         if (--next > 0) return;
         switch (act) {
             case IdleLife.STAND -> {

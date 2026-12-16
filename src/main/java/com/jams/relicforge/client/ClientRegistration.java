@@ -59,6 +59,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BARGAINER.get(), com.jams.relicforge.client.blight.BargainerRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_FILAMENT.get(), com.jams.relicforge.client.blight.FilamentRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.THROWN_NOISEMAKER.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_SUNDRY.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
         event.registerEntityRenderer(ModEntities.MANIFEST_SPIRIT.get(), com.jams.relicforge.client.ManifestSpiritRenderer::new);

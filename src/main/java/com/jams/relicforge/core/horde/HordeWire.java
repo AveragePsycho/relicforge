@@ -56,7 +56,7 @@ public final class HordeWire {
             double yaw = h.face(i);
             put((int) Math.round(yaw / (Math.PI * 2) * 256) & 0xFF);
             boolean sendSeed = !known.test(ids[k]);
-            put(h.state(i) & 3 | (h.act(i) & 7) << 2 | (sendSeed ? FLAG_SEED : 0));
+            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0));
             if (sendSeed) {
                 long s = h.seed(i);
                 for (int b = 7; b >= 0; b--) put((int) (s >>> (b * 8)));
@@ -95,8 +95,8 @@ public final class HordeWire {
             s.y[k] = readS16(b, p) / 16f;
             s.yaw[k] = (float) ((b[p[0]++] & 0xFF) / 256.0 * Math.PI * 2);
             int st = b[p[0]++] & 0xFF;
-            s.state[k] = (byte) (st & 3);
-            s.act[k] = (byte) (st >> 2 & 7);
+            s.state[k] = (byte) (st & 7);
+            s.act[k] = (byte) (st >> 3 & 7);
             if ((st & FLAG_SEED) != 0) {
                 long v = 0;
                 for (int q = 0; q < 8; q++) v = v << 8 | (b[p[0]++] & 0xFF);

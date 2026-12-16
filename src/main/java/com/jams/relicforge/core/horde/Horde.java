@@ -17,8 +17,11 @@ import java.util.Random;
  * No agent ever runs a path search. Agents are kept in parallel arrays (swap-remove) and named by stable ids.
  */
 public final class Horde {
-    /** WANDER/REST: not hunting; CHASE: hunting down the field; LEASH: past the city's pursuit reach, gave up the chase. */
-    public static final byte WANDER = 0, CHASE = 1, REST = 2, LEASH = 3;
+    /**
+     * WANDER/REST: not hunting; CHASE: hunting down the field; LEASH: past the city's pursuit reach, gave up the chase;
+     * ALERT: heard something, going to see (then searching round it), not hunting anyone yet (N1).
+     */
+    public static final byte WANDER = 0, CHASE = 1, REST = 2, LEASH = 3, ALERT = 4;
 
     public final NavWorld nav;
     public final FlowField field;
@@ -39,6 +42,9 @@ public final class Horde {
     float[] goalX = new float[256], goalZ = new float[256], curX = new float[256], curZ = new float[256], face = new float[256];
     long[] goalWin = new long[256];
     int[] curT = new int[256];
+    // Senses (N1-N5): suspicion 0..1; where an alert leads, until when, when its search began (0 travelling); last saw prey.
+    float[] sus = new float[256], alertX = new float[256], alertZ = new float[256];
+    int[] alertUntil = new int[256], alertStart = new int[256], searchFrom = new int[256], seenT = new int[256];
     /** The game clock the idle activities are read on (the full Bloomed read the same one); the crowd's tick if unset. */
     private long time = -1;
     /** Milling groups: per region, the sum of members' x, z and their count (from the last tick). */
@@ -123,6 +129,244 @@ public final class Horde {
         }
     }
 
+    // ---------------------------------------------------------------- senses (N1-N5, N9)
+
+    // Players as the calm crowd senses them: where, sight range multiplier (stance, light), how far their steps carry.
+    private double[] spx = new double[0], spy = new double[0], spz = new double[0];
+    private float[] sSight = new float[0], sHear = new float[0];
+    private int sN;
+    /** Per 24-block region: tick prey was last seen there by a hunter, and where (x, z): a group's shared knowledge. */
+    private final java.util.HashMap<Long, double[]> sightings = new java.util.HashMap<>();
+
+    /** The players the calm crowd senses this tick: xyz triples, sight multipliers, step-noise radii. */
+    public void setSenses(int n, double[] xyz, float[] sight, float[] hear) {
+        if (spx.length < n) { spx = new double[n]; spy = new double[n]; spz = new double[n]; sSight = new float[n]; sHear = new float[n]; }
+        for (int p = 0; p < n; p++) {
+            spx[p] = xyz[p * 3]; spy[p] = xyz[p * 3 + 1]; spz[p] = xyz[p * 3 + 2];
+            sSight[p] = sight[p]; sHear[p] = hear[p];
+        }
+        sN = n;
+    }
+
+    /** Sends a body to see what made a noise at (px, pz): it walks there, searches, then settles (N1). */
+    public void setAlert(int agentId, double px, double pz) {
+        int i = byId.get(agentId);
+        if (i >= 0) alert(i, px, pz, tune.alertTravel);
+    }
+
+    private void alert(int i, double px, double pz, int travel) {
+        if (state[i] == CHASE || state[i] == LEASH) return;
+        state[i] = ALERT;
+        alertX[i] = (float) px;
+        alertZ[i] = (float) pz;
+        alertStart[i] = tick;
+        searchFrom[i] = 0;
+        int search = tune.searchMin + (int) (hash01(seed[i] * 11 + tick) * (tune.searchMax - tune.searchMin));
+        alertUntil[i] = tick + travel + search;
+    }
+
+    /** Where an alerted body is headed (x, z), or null when it isn't alerted. */
+    public float[] alertPoint(int i) {
+        return state[i] == ALERT ? new float[]{alertX[i], alertZ[i]} : null;
+    }
+
+    /** Suspicion 0..1 (how near it is to noticing someone). */
+    public float suspicion(int i) { return sus[i]; }
+
+    /**
+     * A noise (N3): bodies it reaches along walkable paths within {@code r} (the noise's radius times its strength:
+     * walls muffle, as the way round is longer) go to see. Returns how many it sent.
+     */
+    public int hear(double px, double py, double pz, double r) {
+        if (r <= 0 || size == 0) return 0;
+        LongIntMap reach = carry(px, py, pz, r);
+        int n = 0;
+        double r2 = r * r;
+        for (int i = 0; i < size; i++) {
+            if (state[i] == CHASE || state[i] == LEASH) continue;
+            double dx = x[i] - px, dz = z[i] - pz;
+            if (dx * dx + dz * dz > r2 || node[i] < 0) continue;
+            int d = reach.get(node[i]);
+            if (d < 0 || d > r * 10) continue;
+            alert(i, px, pz, tune.alertTravel);
+            n++;
+        }
+        return n;
+    }
+
+    // The last noise's reach, kept a second for noises close behind it (a burst of shots).
+    private LongIntMap lastReach;
+    private double lastRx, lastRz, lastRr;
+    private int lastRtick = -100;
+
+    /** Path distance (tenths) from a noise to every node within r of it, bounded by tune.noiseNodes. */
+    private LongIntMap carry(double px, double py, double pz, double r) {
+        if (lastReach != null && tick - lastRtick < 20 && r <= lastRr && Math.hypot(px - lastRx, pz - lastRz) < 4) return lastReach;
+        LongIntMap dist = new LongIntMap(1024);
+        int start = nav.nodeAt((int) Math.floor(px), py, (int) Math.floor(pz));
+        if (start < 0) start = nav.nodeAt((int) Math.floor(px), py + 2, (int) Math.floor(pz));
+        if (start >= 0) {
+            java.util.PriorityQueue<long[]> q = new java.util.PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+            dist.put(start, 0);
+            q.add(new long[]{0, start});
+            int limit = (int) (r * 10), visited = 0;
+            while (!q.isEmpty() && visited < tune.noiseNodes) {
+                long[] e = q.poll();
+                int h = (int) e[1], d = (int) e[0];
+                if (dist.get(h) < d) continue;
+                visited++;
+                NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
+                if (c == null) continue;
+                int n = h & NavWorld.IDX_MASK;
+                for (int k = 0; k < 8; k++) {
+                    int m = c.linkNode[n * 8 + k];
+                    if (m < 0) continue;
+                    int nd = d + FlowField.cost(c.linkDy[n * 8 + k], k);
+                    if (nd > limit) continue;
+                    int old = dist.get(m);
+                    if (old >= 0 && old <= nd) continue;
+                    dist.put(m, nd);
+                    q.add(new long[]{nd, m});
+                }
+            }
+        }
+        lastReach = dist; lastRx = px; lastRz = pz; lastRr = r; lastRtick = tick;
+        return dist;
+    }
+
+    private static long region(double x, double z) {
+        return (long) Math.floorDiv((int) Math.floor(x), 24) << 32 | (Math.floorDiv((int) Math.floor(z), 24) & 0xFFFFFFFFL);
+    }
+
+    /** Line of sight from a body's eyes to a point, by the terrain's opaque blocks (half-block steps). */
+    private boolean clearSight(double ax, double ay, double az, double bx, double by, double bz) {
+        HordeTerrain t = nav.terrainView();
+        double dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        int steps = (int) (l * 2);
+        for (int k = 1; k < steps; k++) {
+            double f = k / (double) steps;
+            if (t.opaque((int) Math.floor(ax + dx * f), (int) Math.floor(ay + dy * f), (int) Math.floor(az + dz * f))) return false;
+        }
+        return true;
+    }
+
+    /**
+     * One body's senses, every few ticks (N2, N9): sight in front (a cone, a clear line, its range by day or night times
+     * the player's stance and light), steps heard close by. What it senses fills its suspicion over a second or two,
+     * while it stops and turns to look; full, a sight starts a hunt and a sound sends it to see. By day a sleeper only
+     * hears, at half range and half as fast. A hunter keeps the group's sighting fresh, or loses its prey (N5).
+     */
+    private void sense(int i) {
+        if (sN == 0 || (id[i] + tick) % tune.senseEvery != 0) return;
+        boolean hunting = state[i] == CHASE, sleeper = !night && (state[i] == REST || state[i] == WANDER);
+        double fx = Math.cos(face[i]), fz = Math.sin(face[i]);
+        double gain = 0, sx = 0, sz = 0;
+        boolean saw = false;
+        for (int p = 0; p < sN; p++) {
+            double dx = spx[p] - x[i], dy = spy[p] - y[i], dz = spz[p] - z[i];
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > 48 || Math.abs(dy) > 24) continue;
+            double range = sleeper ? 0 : (night ? tune.sightNight : tune.sightDay) * sSight[p] * (hunting ? 1.5 : 1);
+            if (d <= range) {
+                boolean inCone = d < 2.5 || (dx * fx + dz * fz) / Math.max(d, 1e-3) >= 0.5 || hunting && d < 6;
+                if (inCone && clearSight(x[i], y[i] + 1.6, z[i], spx[p], spy[p] + 1.5, spz[p])) {
+                    double g = tune.susSight + tune.susSightNear * (1 - d / range);
+                    if (state[i] == ALERT) g *= 1.5;
+                    if (g > gain || !saw) { gain = Math.max(gain, g); sx = spx[p]; sz = spz[p]; }
+                    saw = true;
+                    continue;
+                }
+            }
+            double hearR = sHear[p] * (sleeper ? 0.5 : 1);
+            if (!saw && d <= hearR) {
+                double g = tune.susHear * (sleeper ? 0.5 : 1);
+                if (g > gain) { gain = g; sx = spx[p]; sz = spz[p]; }
+            }
+        }
+        if (hunting) {
+            if (saw) {
+                seenT[i] = tick;
+                sightings.put(region(x[i], z[i]), new double[]{tick, sx, sz});
+            }
+            return;
+        }
+        if (gain <= 0) {
+            sus[i] = (float) Math.max(0, sus[i] - tune.susDrain);
+            return;
+        }
+        sus[i] = (float) Math.min(1, sus[i] + gain);
+        // The warning beat: it stops and turns to what it sensed.
+        curT[i] = tick + tune.senseEvery * 3;
+        curX[i] = (float) sx;
+        curZ[i] = (float) sz;
+        if (sus[i] < 1) return;
+        if (saw) {
+            state[i] = CHASE;
+            seenT[i] = tick;
+            sightings.put(region(x[i], z[i]), new double[]{tick, sx, sz});
+        } else {
+            alert(i, sx, sz, tune.alertTravel);
+        }
+        sus[i] = 0;
+    }
+
+    /** A hunter whose group has gone loseTicks without seeing prey goes to search where it was last seen (N5). */
+    private boolean lost(int i) {
+        if (tick - seenT[i] <= tune.loseTicks) return false;
+        long rk = region(x[i], z[i]);
+        int rx = (int) (rk >> 32), rz = (int) rk;
+        double[] best = null;
+        for (int a = -1; a <= 1; a++)
+            for (int b = -1; b <= 1; b++) {
+                double[] s = sightings.get((long) (rx + a) << 32 | ((rz + b) & 0xFFFFFFFFL));
+                if (s != null && (best == null || s[0] > best[0])) best = s;
+            }
+        if (best != null && tick - best[0] <= tune.loseTicks) {
+            seenT[i] = (int) best[0];
+            return false;
+        }
+        state[i] = WANDER;
+        double lx = best != null ? best[1] : x[i], lz = best != null ? best[2] : z[i];
+        alert(i, lx, lz, tune.alertTravel / 2);
+        alertUntil[i] = tick + tune.alertTravel / 2 + tune.lostSearch;
+        return true;
+    }
+
+    /** An alerted body: to the noise along the links that bring it nearest, then a search round it, then it settles. */
+    private void alertSteer(int i, NavChunk c, int n) {
+        idleV[0] = idleV[1] = 0;
+        idleV[2] = Double.NaN;
+        if (tick >= alertUntil[i]) {
+            state[i] = resting ? REST : WANDER;
+            sus[i] = 0;
+            return;
+        }
+        double dx = alertX[i] - x[i], dz = alertZ[i] - z[i], d = Math.sqrt(dx * dx + dz * dz);
+        if (searchFrom[i] == 0 && (d < 3 || tick - alertStart[i] > tune.alertTravel)) searchFrom[i] = tick;
+        double sp = speed[i];
+        if (searchFrom[i] == 0) {
+            // Greedy along the links: whichever open neighbour is nearest the noise.
+            double best = d, bx = 0, bz = 0;
+            for (int k = 0; k < 8; k++) {
+                int m = c.linkNode[n * 8 + k];
+                if (m < 0 || c.linkDy[n * 8 + k] >= 2) continue;
+                double mx = nav.x(m) + 0.5 - alertX[i], mz = nav.z(m) + 0.5 - alertZ[i], md = Math.sqrt(mx * mx + mz * mz);
+                if (md < best - 0.1) { best = md; bx = UX[k]; bz = UZ[k]; }
+            }
+            if (bx == 0 && bz == 0) { bx = dx / Math.max(d, 1e-3); bz = dz / Math.max(d, 1e-3); }
+            idleV[0] = bx * sp;
+            idleV[1] = bz * sp;
+        } else {
+            // Searching: poking about within a few blocks of the spot, a new way every few seconds.
+            long w = (tick - searchFrom[i]) / 60;
+            double a = hash01(seed[i] * 17 + w) * Math.PI * 2, rr = 2 + hash01(seed[i] * 5 + w) * 5;
+            double gx = alertX[i] + Math.cos(a) * rr - x[i], gz = alertZ[i] + Math.sin(a) * rr - z[i], gd = Math.sqrt(gx * gx + gz * gz);
+            if (gd > 1) { idleV[0] = gx / gd * sp * 0.6; idleV[1] = gz / gd * sp * 0.6; }
+            else idleV[2] = a;
+        }
+        heading[i] = (float) Math.atan2(idleV[1], idleV[0]);
+    }
+
     /** Sets one body's state by id (CHASE for a called body, LEASH for one past pursuit, WANDER to let it go). */
     public void setState(int agentId, byte st) {
         int i = byId.get(agentId);
@@ -158,6 +402,9 @@ public final class Horde {
         act[i] = IdleLife.STAND;
         goalWin[i] = Long.MIN_VALUE;
         curT[i] = 0;
+        sus[i] = 0;
+        alertUntil[i] = alertStart[i] = searchFrom[i] = 0;
+        seenT[i] = tick;
         node[i] = h;
         nodeVer[i] = nav.chunkOf(h).version;
         state[i] = WANDER;
@@ -187,6 +434,8 @@ public final class Horde {
             state[i] = state[last];
             act[i] = act[last]; stage[i] = stage[last]; goalX[i] = goalX[last]; goalZ[i] = goalZ[last];
             curX[i] = curX[last]; curZ[i] = curZ[last]; face[i] = face[last]; goalWin[i] = goalWin[last]; curT[i] = curT[last];
+            sus[i] = sus[last]; alertX[i] = alertX[last]; alertZ[i] = alertZ[last]; alertUntil[i] = alertUntil[last];
+            alertStart[i] = alertStart[last]; searchFrom[i] = searchFrom[last]; seenT[i] = seenT[last];
             byId.put(id[i], i);
         }
     }
@@ -229,6 +478,9 @@ public final class Horde {
         act = Arrays.copyOf(act, n); stage = Arrays.copyOf(stage, n); goalX = Arrays.copyOf(goalX, n); goalZ = Arrays.copyOf(goalZ, n);
         curX = Arrays.copyOf(curX, n); curZ = Arrays.copyOf(curZ, n); face = Arrays.copyOf(face, n);
         goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n);
+        sus = Arrays.copyOf(sus, n); alertX = Arrays.copyOf(alertX, n); alertZ = Arrays.copyOf(alertZ, n);
+        alertUntil = Arrays.copyOf(alertUntil, n); alertStart = Arrays.copyOf(alertStart, n);
+        searchFrom = Arrays.copyOf(searchFrom, n); seenT = Arrays.copyOf(seenT, n);
     }
 
     // ---------------------------------------------------------------- damage
@@ -351,6 +603,7 @@ public final class Horde {
         mills.clear();
         mills.putAll(millsNext);
         millsNext.clear();
+        if (tick % 200 == 0) sightings.values().removeIf(v -> tick - v[0] > tune.loseTicks * 2);
         for (int i = 0; i < size; i++) steer(i);
         for (int i = 0; i < size; i++) move(i);
         hash.build(this);
@@ -460,22 +713,11 @@ public final class Horde {
         idleV[2] = Double.NaN;
         byte a = state[i] == LEASH ? IdleLife.WANDER : IdleLife.activity(seed[i], t, night, stage[i]);
         act[i] = a;
-        // Listening: a faint sound, or a player at the edge of noticing (within curiousRange times the waking range).
+        // Listening: a faint sound, or something it half-sensed (the suspicion beat, see sense).
         double lx = Double.NaN, lz = 0;
         if (curT[i] > tick) {
             lx = curX[i] - x[i];
             lz = curZ[i] - z[i];
-        } else if (calm && state[i] != LEASH && dist != FlowField.UNKNOWN
-                && dist <= (night ? tune.wakeNight : tune.wakeDay) * tune.curiousRange * 10) {
-            for (int d = 0; d < 8; d++) {
-                int m = c.linkNode[n * 8 + d];
-                if (m < 0) continue;
-                int md = field.dist(m);
-                if (md == FlowField.UNKNOWN || md >= dist) continue;
-                if (Double.isNaN(lx)) { lx = 0; lz = 0; }
-                lx += UX[d];
-                lz += UZ[d];
-            }
         }
         if (!Double.isNaN(lx)) {
             double l = Math.sqrt(lx * lx + lz * lz);
@@ -548,8 +790,11 @@ public final class Horde {
         int dist = field.dist(h);
         boolean chase;
         if (calm) {
-            double wake = night ? tune.wakeNight : tune.wakeDay;
-            chase = dist != FlowField.UNKNOWN && state[i] != LEASH && (state[i] == CHASE || dist <= wake * 10);
+            // Senses decide (N2): a hunt starts by sight, ends by losing the prey (N5) or the city's reach (LEASH).
+            if (state[i] != LEASH) sense(i);
+            if (state[i] == CHASE && dist != FlowField.UNKNOWN && dist <= 30) seenT[i] = tick; // close enough to touch
+            if (state[i] == CHASE) lost(i);
+            chase = dist != FlowField.UNKNOWN && state[i] == CHASE;
         } else {
             chase = dist != FlowField.UNKNOWN && (!resting || dist <= tune.wakeRange * 10 || state[i] == CHASE);
         }
@@ -577,6 +822,17 @@ public final class Horde {
             }
             heading[i] = (float) Math.atan2(wz, wx);
             lookAt = heading[i];
+        } else if (state[i] == ALERT) {
+            alertSteer(i, c, n);
+            wx = idleV[0];
+            wz = idleV[1];
+            lookAt = idleV[2];
+            if (state[i] != ALERT) {
+                idle(i, c, n, dist);
+                wx = idleV[0];
+                wz = idleV[1];
+                lookAt = idleV[2];
+            }
         } else {
             if (state[i] != LEASH) state[i] = resting ? REST : WANDER;
             idle(i, c, n, dist);

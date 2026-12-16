@@ -41,6 +41,8 @@ final class CityHorde {
     static final int PACK = 20, PACK_PER = 5, PACK_MAX = 40, HORDE = 150, HORDE_PER = 50;
     /** Ticks a party waits after a pack before another, and after a horde before the next (the rest). */
     static final int PACK_GAP = 1200, HORDE_REST = 6000;
+    /** Ticks a district that called a horde waits before it may call another (N6). */
+    static final int DISTRICT_COOLDOWN = 2400;
     /** Regrowth: share of a cell's base back per pass (every 100 ticks): full in about three days. */
     static final double REGROW_SHARE = 100.0 / (3 * 24000);
 
@@ -48,6 +50,7 @@ final class CityHorde {
     private final ServerLevel level;
     private final LongOpenHashSet looked = new LongOpenHashSet();
     private final Map<UUID, Long> packAfter = new HashMap<>(), hordeAfter = new HashMap<>();
+    private final Map<Long, Long> districtAfter = new HashMap<>();
     int packs, hordes;
 
     CityHorde(HordeService.Instance in) {
@@ -171,18 +174,31 @@ final class CityHorde {
             x /= n; y /= n; z /= n;
             BlockPos at = BlockPos.containing(x, y, z);
             if (!in.city().withinReach(x, z, CityField.CELL)) continue;
-            float alert = 0;
-            for (ServerPlayer p : party) alert = Math.max(alert, DistrictAlert.value(level, p.blockPosition()));
+            float alert = 0, playerAlert = 0;
+            BlockPos loudest = at;
+            for (ServerPlayer p : party) {
+                alert = Math.max(alert, DistrictAlert.value(level, p.blockPosition()));
+                float pa = DistrictAlert.playerValue(level, p.blockPosition());
+                if (pa > playerAlert) { playerAlert = pa; loudest = p.blockPosition(); }
+            }
             float scale = 1 + PER_MEMBER * (n - 1);
-            if (alert >= HORDE_AT * scale && ready(hordeAfter, party, now)) {
+            // Called bodies sweep to where the noise came from and search there; they don't know where you are now (N6).
+            net.minecraft.world.phys.Vec3 src = DistrictAlert.source(level, loudest);
+            double sx = src != null ? src.x : x, sz = src != null ? src.z : z;
+            long district = Math.floorDiv(loudest.getX(), 128) * 31L + Math.floorDiv(loudest.getZ(), 128);
+            boolean night = HordeService.night(level);
+            // A horde: only from what players did, only at night (by day the most a district sends is a pack, N9),
+            // and a district rests a while after calling one.
+            if (night && playerAlert >= HORDE_AT * scale && ready(hordeAfter, party, now) && districtAfter.getOrDefault(district, 0L) <= now) {
                 int size = HORDE + HORDE_PER * (n - 1);
-                in.director.call(x, y, z, size);
-                in.director.noise(x, y, z, 96, 1f, 200); // the field leads the horde in; cells drift toward it
+                in.director.call(sx, y, sz, size, true);
+                in.director.city.noise(sx, sz, 192, 1f); // the city's crowd drifts toward it
                 for (ServerPlayer p : party) { hordeAfter.put(p.getUUID(), now + HORDE_REST); packAfter.put(p.getUUID(), now + PACK_GAP); }
+                districtAfter.put(district, now + DISTRICT_COOLDOWN);
                 hordes++;
             } else if (alert >= PACK_AT * scale && ready(packAfter, party, now)) {
                 int size = Math.min(PACK_MAX, PACK + PACK_PER * (n - 1));
-                in.director.call(x, y, z, size);
+                in.director.call(sx, y, sz, size, true);
                 for (ServerPlayer p : party) packAfter.put(p.getUUID(), now + PACK_GAP);
                 packs++;
             }

@@ -61,6 +61,27 @@ public final class HordeService {
     public static final String TAG = "relicforge_horde";
     private static final Map<ResourceKey<Level>, Instance> LEVELS = new HashMap<>();
 
+    /**
+     * How the Bloom senses a player now (N2): a multiplier on how far it sees them (crouched half, sprinting half again,
+     * in the dark at night 0.6 unless they hold a light), and how far their steps carry (sprint 10, walk 5, crouch 1.5,
+     * standing still none).
+     */
+    public static float[] sense(net.minecraft.world.entity.player.Player p) {
+        double moved = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
+        float sight = p.isCrouching() ? 0.5f : p.isSprinting() ? 1.5f : 1f;
+        if (p.level() instanceof ServerLevel sl && night(sl)) {
+            boolean lit = lightOf(p.getMainHandItem()) > 0 || lightOf(p.getOffhandItem()) > 0
+                    || sl.getMaxLocalRawBrightness(p.blockPosition()) >= 10;
+            if (!lit) sight *= 0.6f;
+        }
+        float hear = moved < 0.02 ? 0f : p.isCrouching() ? 1.5f : p.isSprinting() ? 10f : 5f;
+        return new float[]{sight, hear};
+    }
+
+    private static int lightOf(net.minecraft.world.item.ItemStack st) {
+        return st.getItem() instanceof net.minecraft.world.item.BlockItem bi ? bi.getBlock().defaultBlockState().getLightEmission() : 0;
+    }
+
     /** Whether the Bloom runs as by night here now: it is night, or a horde test yard keeps it night. */
     public static boolean night(ServerLevel level) {
         Instance in = get(level);
@@ -148,7 +169,31 @@ public final class HordeService {
 
     /** A loud thing happened (a gunshot, a blast): crowds within {@code radius} come to it. */
     public static void noise(ServerLevel level, double x, double y, double z, double radius, float strength) {
-        com.jams.relicforge.bloom.dress.DistrictAlert.heard(level, x, y, z, radius, strength); // thread G: the district's alert, its calls
+        noise(level, x, y, z, radius, strength, false);
+    }
+
+    /**
+     * As above; {@code bloom}: a sound the Bloom made itself (a cry, a move, glass it broke), counting a quarter toward
+     * the district's alert and never toward a horde (N4, N6). Full Bloomed with no prey that it reaches go to see (N1).
+     */
+    public static void noise(ServerLevel level, double x, double y, double z, double radius, float strength, boolean bloom) {
+        com.jams.relicforge.bloom.dress.DistrictAlert.heard(level, x, y, z, radius, strength, bloom); // thread G: the district's alert, its calls
+        double reach = radius * strength;
+        if (reach > 1) {
+            Vec3 at = new Vec3(x, y + 0.5, z);
+            for (BloomedFacsimile b : level.getEntitiesOfClass(BloomedFacsimile.class, new AABB(at, at).inflate(reach, 16, reach),
+                    b -> b.isAlive() && b.getTarget() == null)) {
+                double d = b.position().distanceTo(at);
+                if (d > reach) continue;
+                // Walls muffle: past half its reach a noise needs a clear way to the ear.
+                if (d > reach * 0.5) {
+                    var hit = level.clip(new net.minecraft.world.level.ClipContext(b.getEyePosition(), at,
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, b));
+                    if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                }
+                b.alertTo(x, z, 600);
+            }
+        }
         com.jams.relicforge.bloom.moves.BloomEars.heard(level, x, y, z, radius, strength); // thread E: Pod Volley, the Blind
         Instance in = get(level);
         if (in != null) in.director.noise(x, y, z, radius, strength, 80);
@@ -299,6 +344,8 @@ public final class HordeService {
                 v[1] = p.getZ();
                 Vec3 look = p.getLookAngle();
                 director.setView(i, look.x, look.y, look.z, v[2], v[3]);
+                float[] sn = sense(p);
+                director.setSense(i, sn[0], sn[1]);
             }
             if (tick % 200 == 0) motion.keySet().removeIf(u -> players.stream().noneMatch(p -> p.getUUID().equals(u)));
             if (cityMode) {
@@ -417,6 +464,12 @@ public final class HordeService {
             float share = Math.min(1f, hp / director.tune.health);
             zb.setHealth(Math.max(1, share * zb.getMaxHealth()));
             if (awake && player < players.size()) zb.setTarget(players.get(player)); // a sleeper wakes on its own senses
+            if (agentId != 0) {
+                // Going to see a noise: it goes on doing so.
+                int idx = director.horde.index(agentId);
+                float[] ap = idx < 0 ? null : director.horde.alertPoint(idx);
+                if (ap != null) zb.alertTo(ap[0], ap[1], 300);
+            }
             if (agentId != 0) zb.setHordeId(agentId);
             if (tint) zb.setGlowingTag(true);
             if (!level.addFreshEntity(zb)) return false;
@@ -482,8 +535,10 @@ public final class HordeService {
                 if (z.isRemoved() || !z.isAlive()) return false;
                 // Keeps its facing and whether it hunted.
                 float face = (float) Math.toRadians(z.getYRot() + 90f);
-                director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
+                int agent = director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
                         z.getHealth() / z.getMaxHealth() * director.tune.health, face, z.getTarget() != null);
+                double[] ap = z instanceof BloomedFacsimile b ? b.alertPoint() : null;
+                if (agent >= 0 && ap != null) director.horde.setAlert(agent, ap[0], ap[1]);
                 z.discard();
                 live.remove(i);
                 sendNow = true;

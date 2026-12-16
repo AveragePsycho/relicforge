@@ -45,9 +45,18 @@ public final class DistrictAlert {
 
     static final class District {
         float alert;
+        /** The share of the alert players made (the Bloom's own sounds count a quarter, and not here: N4, N6). */
+        float player;
         int level;
         long nextCall;
+        /** Where the loudest recent player noise was (a called horde sweeps there, N6), its weight and time. */
+        double sx, sz;
+        float sw;
+        long st;
     }
+
+    /** Per level: whether it was night at the last pass (dusk doubles what's left of a loud day, N9). */
+    private static final Map<ServerLevel, Boolean> WAS_NIGHT = new WeakHashMap<>();
 
     private static final Map<ServerLevel, Long2ObjectOpenHashMap<District>> DISTRICTS = new WeakHashMap<>();
 
@@ -69,13 +78,44 @@ public final class DistrictAlert {
         return d == null ? 0 : d.alert;
     }
 
+    /** The player-made share of the district's alert round {@code pos} (what may call a horde, N6). */
+    public static float playerValue(ServerLevel level, BlockPos pos) {
+        Long2ObjectOpenHashMap<District> m = DISTRICTS.get(level);
+        District d = m == null ? null : m.get(key(pos.getX(), pos.getZ()));
+        return d == null ? 0 : d.player;
+    }
+
+    /** Where the loudest player noise of the last minute in the district round {@code pos} was, or null. */
+    public static Vec3 source(ServerLevel level, BlockPos pos) {
+        Long2ObjectOpenHashMap<District> m = DISTRICTS.get(level);
+        District d = m == null ? null : m.get(key(pos.getX(), pos.getZ()));
+        if (d == null || d.sw <= 0 || level.getGameTime() - d.st > 1200) return null;
+        return new Vec3(d.sx, pos.getY(), d.sz);
+    }
+
     /** A noise of {@code radius} and {@code strength} (0..1) at a spot: louder and wider noises raise it more. */
     public static void heard(ServerLevel level, double x, double y, double z, double radius, float strength) {
+        heard(level, x, y, z, radius, strength, false);
+    }
+
+    /**
+     * As above; {@code bloom}: the Bloom's own sound (a cry, a move, glass it broke), which counts a quarter and never
+     * toward the player share (N4). By day the alert builds at half speed (N9).
+     */
+    public static void heard(ServerLevel level, double x, double y, double z, double radius, float strength, boolean bloom) {
         if (radius <= 0 || strength <= 0 || !CityOutbreak.active(level.getServer())) return;
         BlockPos pos = BlockPos.containing(x, y, z);
         if (!CityBiomes.city(level, pos)) return;
         District d = DISTRICTS.computeIfAbsent(level, l -> new Long2ObjectOpenHashMap<>()).computeIfAbsent(key(x, z), k -> new District());
-        d.alert = Math.min(CAP, d.alert + strength * (float) Math.min(3.0, radius / 24.0));
+        float gain = strength * (float) Math.min(3.0, radius / 24.0) * (bloom ? 0.25f : 1f)
+                * (com.jams.relicforge.horde.HordeService.night(level) ? 1f : 0.5f);
+        d.alert = Math.min(CAP, d.alert + gain);
+        if (!bloom) {
+            d.player = Math.min(CAP, d.player + gain);
+            long now = level.getGameTime();
+            float w = d.sw * (float) Math.pow(KEEP, (now - d.st) / 20.0);
+            if (gain >= w) { d.sx = x; d.sz = z; d.sw = gain; d.st = now; }
+        }
         int now = levelOf(d.alert);
         if (now > d.level) {
             d.level = now;
@@ -99,11 +139,22 @@ public final class DistrictAlert {
         Long2ObjectOpenHashMap<District> m = DISTRICTS.get(level);
         if (m == null || m.isEmpty()) return;
         long now = level.getGameTime();
+        boolean night = com.jams.relicforge.horde.HordeService.night(level);
+        Boolean was = WAS_NIGHT.put(level, night);
+        boolean dusk = night && was != null && !was;
         var it = m.long2ObjectEntrySet().fastIterator();
         while (it.hasNext()) {
             var en = it.next();
             District d = en.getValue();
             d.alert *= KEEP;
+            d.player *= KEEP;
+            if (dusk) {
+                // A loud day makes a bad night: what's left of it doubles at nightfall.
+                d.alert = Math.min(CAP, d.alert * 2);
+                d.player = Math.min(CAP, d.player * 2);
+                int l = levelOf(d.alert);
+                if (l > d.level) { d.level = l; d.nextCall = 0; }
+            }
             // Falls a level only once well under it, so a district doesn't flicker on the line.
             while (d.level > 0 && d.alert < THRESHOLD[d.level] * 0.6f) d.level--;
             if (d.level == 0 && d.alert < 0.05f) {

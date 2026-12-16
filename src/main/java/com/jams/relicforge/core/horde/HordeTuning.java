@@ -29,6 +29,18 @@ public final class HordeTuning {
     public double pursuitReach = 150;
     /** Turning (radians a tick, about 10 degrees), and how far past the waking range a body still turns to listen. */
     public double turnRate = 0.17, curiousRange = 2.5;
+    /**
+     * City senses (N1-N9): sight range by day and night (times each player's stance and light), a check every senseEvery
+     * ticks; suspicion filled per check by sight (base + close share) or hearing, drained when nothing's there; a hunt
+     * a group hasn't seen its prey in for loseTicks goes to search the last place; alerted bodies travel at most
+     * alertTravel ticks to a noise, then search searchMin..searchMax ticks round it.
+     */
+    public double sightDay = 24, sightNight = 12;
+    public int senseEvery = 5;
+    public double susSight = 0.12, susSightNear = 0.3, susHear = 0.2, susDrain = 0.08;
+    public int loseTicks = 300, alertTravel = 600, searchMin = 400, searchMax = 800, lostSearch = 600;
+    /** Bounded path search for how far a noise carries (nodes). */
+    public int noiseNodes = 30000;
     // ---- tiers (HordeDirector)
     /** Flow tier: city counts become agents within this of a player, and fold back past foldRadius. */
     public double flowRadius = 96, foldRadius = 112;

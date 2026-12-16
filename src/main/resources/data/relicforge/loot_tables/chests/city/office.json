@@ -186,6 +186,11 @@
           "type": "minecraft:item",
           "name": "relicforge:first_aid_tin",
           "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:empty_bottle",
+          "weight": 50
         }
       ]
     }

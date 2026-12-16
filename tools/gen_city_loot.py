@@ -30,15 +30,15 @@ TABLES = {
         ('tinned_beans', 14, 1, 2), ('cracker_sleeve', 10, 1, 2), ('bottled_water', 10, 1, 2),
         ('noodle_brick', 8, 1, 2), ('tinned_peaches', 8, 1, 1), ('preserve_jar', 8, 1, 1), ('chocolate_bar', 6, 1, 1),
         ('cloth_scraps', 14, 1, 3), ('rag_strip', 6, 1, 2), ('painkillers', 4, 1, 1), ('antiseptic', 3, 1, 1),
-        ('bandage_roll', 3, 1, 1), ('duct_tape', 3, 1, 1), ('box_of_nails', 3, 1, 1), ('lamp_oil', 2, 1, 1)]),
+        ('bandage_roll', 3, 1, 1), ('duct_tape', 3, 1, 1), ('box_of_nails', 3, 1, 1), ('lamp_oil', 2, 1, 1), ('empty_bottle', 6, 1, 2), ('loose_brick', 3, 1, 1)]),
     'shop': ('exclude', (3, 5), 0.06, [
         ('tinned_beans', 12, 1, 3), ('bottled_water', 12, 1, 3), ('tinned_peaches', 10, 1, 2), ('sardine_tin', 10, 1, 2),
         ('cracker_sleeve', 10, 1, 3), ('chocolate_bar', 10, 1, 2), ('noodle_brick', 10, 1, 3), ('cloth_scraps', 6, 1, 2),
-        ('painkillers', 5, 1, 1), ('duct_tape', 4, 1, 1), ('charcoal_tablets', 3, 1, 1), ('lamp_oil', 3, 1, 1)]),
+        ('painkillers', 5, 1, 1), ('duct_tape', 4, 1, 1), ('charcoal_tablets', 3, 1, 1), ('lamp_oil', 3, 1, 1), ('empty_bottle', 8, 1, 2)]),
     'office': ('common', (1, 3), 0.06, [
         ('bottled_water', 12, 1, 2), ('cracker_sleeve', 10, 1, 2), ('chocolate_bar', 10, 1, 1), ('noodle_brick', 8, 1, 1),
         ('painkillers', 8, 1, 1), ('duct_tape', 6, 1, 1), ('copper_wire', 6, 1, 2), ('cloth_scraps', 6, 1, 2),
-        ('clockwork_salvage', 4, 1, 1), ('rag_strip', 4, 1, 1), ('first_aid_tin', 2, 1, 1)]),
+        ('clockwork_salvage', 4, 1, 1), ('rag_strip', 4, 1, 1), ('first_aid_tin', 2, 1, 1), ('empty_bottle', 5, 1, 1)]),
     'penthouse': ('dungeon', (2, 4), 0.04, [
         ('chocolate_bar', 10, 1, 2), ('preserve_jar', 8, 1, 2), ('tinned_peaches', 8, 1, 2), ('bottled_water', 8, 1, 2),
         ('painkillers', 6, 1, 1), ('antiseptic', 6, 1, 1), ('bandage_roll', 6, 1, 2), ('clockwork_salvage', 6, 1, 2),
@@ -46,11 +46,11 @@ TABLES = {
     'garage': ('common', (2, 4), 0.10, [
         ('scrap_metal', 16, 1, 3), ('rubber_tubing', 12, 1, 2), ('lamp_oil', 12, 1, 2), ('copper_wire', 10, 1, 2),
         ('clockwork_salvage', 10, 1, 2), ('duct_tape', 10, 1, 1), ('box_of_nails', 10, 1, 2), ('rag_strip', 6, 1, 2),
-        ('tinned_beans', 4, 1, 1), ('cast_shot', 4, 4, 8)]),
+        ('tinned_beans', 4, 1, 1), ('cast_shot', 4, 4, 8), ('empty_bottle', 5, 1, 2), ('loose_brick', 6, 1, 2)]),
     'industrial': ('common', (2, 5), 0.10, [
         ('scrap_metal', 18, 2, 4), ('copper_wire', 12, 1, 2), ('clockwork_salvage', 12, 1, 2), ('rubber_tubing', 10, 1, 2),
         ('box_of_nails', 10, 1, 2), ('lamp_oil', 8, 1, 2), ('duct_tape', 6, 1, 1), ('cloth_scraps', 6, 1, 3),
-        ('charcoal_tablets', 3, 1, 1)]),
+        ('charcoal_tablets', 3, 1, 1), ('loose_brick', 10, 1, 3), ('empty_bottle', 4, 1, 1)]),
     'hospital': ('default', (2, 4), 0.06, [
         ('bandage_roll', 14, 1, 2), ('antiseptic', 12, 1, 1), ('painkillers', 12, 1, 1), ('antifungal_capsules', 8, 1, 1),
         ('charcoal_tablets', 8, 1, 1), ('rag_strip', 6, 1, 3), ('suture_kit', 6, 1, 1), ('bottled_water', 6, 1, 2),

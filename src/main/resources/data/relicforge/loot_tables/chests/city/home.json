@@ -376,6 +376,26 @@
           "type": "minecraft:item",
           "name": "relicforge:lamp_oil",
           "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:empty_bottle",
+          "weight": 60,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:loose_brick",
+          "weight": 30
         }
       ]
     }

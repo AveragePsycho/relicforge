@@ -189,7 +189,7 @@ class HordeTest {
     }
 
     @Test
-    void aCalmCityCrowdHuntsOnlyOnceItHearsYou() {
+    void aShotSendsACalmCrowdToLookNotToYou() {
         VoxelTerrain t = ground(128, 48);
         HordeDirector d = director(t, new HordeTuning(), null);
         cityOver(d, 128, 48);
@@ -201,12 +201,23 @@ class HordeTest {
         int near = 0;
         for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
         assertEquals(0, near, "night wanderers 70 blocks off never noticed the player");
-        // A gunshot among them: they wake and come down the field to the player (the noise fades, the player stays).
+        // A gunshot among them: they go to where it was, and search there; nobody knows where the player is (N1).
         d.noise(30, 64, 24, 64, 1f, 60);
-        for (int i = 0; i < 900; i++) d.tick(1);
-        near = 0;
-        for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
-        assertTrue(near > 60, "woken by the shot, they hunted: " + near);
+        int alerted = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.state(k) == Horde.ALERT) alerted++;
+        assertTrue(alerted > 100, "the shot reached them: " + alerted);
+        for (int i = 0; i < 300; i++) d.tick(1);
+        int there = 0, hunting = 0;
+        for (int k = 0; k < d.horde.size(); k++) {
+            if (Math.hypot(d.horde.x(k) - 30, d.horde.z(k) - 24) < 12) there++;
+            if (d.horde.state(k) == Horde.CHASE) hunting++;
+        }
+        assertEquals(0, hunting, "a sound is not a sighting");
+        assertTrue(there > 60, "they gathered where the shot was: " + there);
+        for (int i = 0; i < 1500; i++) d.tick(1);
+        int still = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.state(k) == Horde.ALERT) still++;
+        assertEquals(0, still, "after searching they settle");
     }
 
     @Test
@@ -677,5 +688,77 @@ class HordeTest {
         }
         for (int i = 0; i < 40; i++) d.tick(1);
         assertTrue(host.live.size() <= tune.entityCap + tune.forceExtra, "made " + host.live.size());
+    }
+
+    // --- sneaking (N1-N9) ---------------------------------------------------------------------------------------
+
+    static HordeDirector calmOne(VoxelTerrain t, int sx, int sz, double px, double pz) {
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, sx, sz);
+        d.setCalm(true);
+        d.setPlayers(new double[]{px, 64, pz}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        return d;
+    }
+
+    @Test
+    void aBodyThatSeesYouHuntsAfterABeatButNotIfYouCrouch() {
+        for (boolean crouch : new boolean[]{false, true}) {
+            VoxelTerrain t = ground(64, 32);
+            HordeDirector d = calmOne(t, 64, 32, 40.5, 16.5);
+            int id = d.horde.add(32.5f, 64, 16.5f, 0x0100_0000_0000_0001L, 20); // 8 blocks west, Turned
+            d.horde.setFace(id, 0); // facing east, at the player
+            int firstHunt = -1;
+            for (int i = 0; i < 200 && firstHunt < 0; i++) {
+                if (crouch) d.setSense(0, 0.5f, 1.5f);
+                d.tick(1);
+                int k = d.horde.index(id);
+                if (d.horde.state(k) == Horde.CHASE) firstHunt = i;
+                else d.horde.setFace(id, 0);
+            }
+            if (crouch) assertEquals(-1, firstHunt, "crouched at 8 blocks at night: out of its sight");
+            else assertTrue(firstHunt >= 10 && firstHunt <= 60, "noticed after a beat, not at once: " + firstHunt);
+        }
+    }
+
+    @Test
+    void wallsMuffleANoise() {
+        VoxelTerrain t = ground(96, 96);
+        t.fill(40, 64, 4, 40, 70, 92, true); // a long wall: round it is far
+        HordeDirector d = calmOne(t, 96, 96, 90.5, 90.5);
+        int open = d.horde.add(30.5f, 64, 60.5f, 5L, 20);     // 10 blocks west of the noise, same side
+        int behind = d.horde.add(50.5f, 64, 48.5f, 6L, 20);   // 10 blocks east, through the wall
+        d.noise(30.5, 64, 50.5, 20, 1f, 40);
+        assertEquals(Horde.ALERT, d.horde.state(d.horde.index(open)));
+        assertNotEquals(Horde.ALERT, d.horde.state(d.horde.index(behind)), "the wall kept it from hearing");
+    }
+
+    @Test
+    void aHuntLostOutOfSightTurnsIntoASearch() {
+        VoxelTerrain t = ground(96, 64);
+        t.fill(48, 64, 0, 48, 70, 54, true); // a wall with a way round at the south end
+        HordeDirector d = calmOne(t, 96, 64, 60.5, 10.5);
+        int id = d.horde.add(36.5f, 64, 10.5f, 7L, 20);
+        d.horde.setState(id, Horde.CHASE);
+        boolean searched = false;
+        for (int i = 0; i < 500 && !searched; i++) {
+            d.tick(0);
+            int k = d.horde.index(id);
+            searched = d.horde.state(k) == Horde.ALERT;
+        }
+        assertTrue(searched, "unseen behind the wall for a while, it went to search instead of homing in");
+    }
+
+    @Test
+    void aDaySleeperOnlyHearsYouRunningClose() {
+        VoxelTerrain t = ground(64, 32);
+        HordeDirector d = calmOne(t, 64, 32, 34.5, 16.5);
+        int id = d.horde.add(31.5f, 64, 16.5f, 8L, 20); // 3 blocks, by day
+        for (int i = 0; i < 200; i++) d.tick(0);
+        assertNotEquals(Horde.ALERT, d.horde.state(d.horde.index(id)), "walking past a sleeper by day");
+        assertNotEquals(Horde.CHASE, d.horde.state(d.horde.index(id)));
+        for (int i = 0; i < 200; i++) { d.setSense(0, 1.5f, 10f); d.tick(0); }
+        byte st = d.horde.state(d.horde.index(id));
+        assertTrue(st == Horde.ALERT || st == Horde.CHASE, "sprinting right by wakes it (to look, and then it sees you): " + st);
     }
 }

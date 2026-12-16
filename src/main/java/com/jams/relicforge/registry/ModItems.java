@@ -464,6 +464,11 @@ public final class ModItems {
 
     /** Zombie outbreak thread D: the Ground Zero city goods (city.goods.CityGoods), by id, food then medicine then salvage. */
     public static final java.util.Map<String, RegistryObject<Item>> CITY_GOODS = com.jams.relicforge.city.goods.CityGoods.register(ITEMS);
+    /** Sneaking past the Bloom (N7): thrown to make a noise where they land. A bottle shatters, a brick is kept. */
+    public static final RegistryObject<Item> EMPTY_BOTTLE = ITEMS.register("empty_bottle",
+            () -> new com.jams.relicforge.horde.NoisemakerItem(new Item.Properties().stacksTo(16), 24, 0.6f, true));
+    public static final RegistryObject<Item> LOOSE_BRICK = ITEMS.register("loose_brick",
+            () -> new com.jams.relicforge.horde.NoisemakerItem(new Item.Properties().stacksTo(16), 16, 0.45f, false));
     public static final RegistryObject<BlockItem> BARRICADE_BOARDS = ITEMS.register("barricade_boards",
             () -> new BlockItem(ModBlocks.BARRICADE_BOARDS.get(), new Item.Properties()));
 

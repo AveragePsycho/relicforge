@@ -109,6 +109,30 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
                 || g instanceof net.minecraft.world.entity.ai.goal.LookAtPlayerGoal
                 || g instanceof net.minecraft.world.entity.ai.goal.RandomLookAroundGoal);
         goalSelector.addGoal(5, new BloomIdleGoal(this));
+        // Senses (N2, N5): it notices players by sight and sound over a beat, and loses them, instead of always knowing.
+        targetSelector.removeAllGoals(g -> g instanceof net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal);
+        targetSelector.addGoal(2, new BloomSenseGoal(this));
+    }
+
+    // --- what it heard (N1) -------------------------------------------------------------------------------------
+
+    double alertX, alertZ;
+    long alertUntil, alertStart;
+
+    /** Something to go and see at (x, z): it walks there, searches round it, then settles ({@link BloomIdleGoal}). */
+    public void alertTo(double x, double z, int travel) {
+        if (getTarget() != null) return;
+        long now = level().getGameTime();
+        alertX = x;
+        alertZ = z;
+        alertStart = now;
+        alertUntil = now + travel + 400 + getRandom().nextInt(400);
+    }
+
+    /** Where it is going to look, or null. */
+    @javax.annotation.Nullable
+    public double[] alertPoint() {
+        return level().getGameTime() < alertUntil && getTarget() == null ? new double[]{alertX, alertZ} : null;
     }
 
     // --- how it moves (I1-I2 A) -------------------------------------------------------------------------------------

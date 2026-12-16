@@ -47,6 +47,15 @@ final class LevelTerrain implements HordeTerrain {
         return st.blocksMotion();
     }
 
+    /** Sight is stopped by what you can't see through (glass and leaves let it by). */
+    @Override
+    public boolean opaque(int x, int y, int z) {
+        if (!solid(x, y, z)) return false;
+        if (last == null) return true;
+        BlockState st = last.getSection(last.getSectionIndex(y)).getBlockState(x & 15, y & 15, z & 15);
+        return st.canOcclude();
+    }
+
     @Override
     public int minY() {
         return minY;

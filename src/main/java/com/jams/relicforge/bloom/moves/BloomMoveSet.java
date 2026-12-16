@@ -332,7 +332,7 @@ public final class BloomMoveSet {
     }
 
     private void noise(BloomMove m) {
-        if (m.noise > 0) HordeService.noise(level(), b.getX(), b.getY(), b.getZ(), m.noise, Math.min(1f, m.noise / 48f));
+        if (m.noise > 0) HordeService.noise(level(), b.getX(), b.getY(), b.getZ(), m.noise, Math.min(1f, m.noise / 48f), true);
     }
 
     private BlockParticleOption crumb() {
@@ -638,7 +638,7 @@ public final class BloomMoveSet {
                 case CALL -> {
                     voice("alert");
                     play(BloomSounds.get("crier_cry"), 3f, 0.7f);
-                    HordeService.noise(level, b.getX(), b.getY(), b.getZ(), BloomMoveRules.CALL_RADIUS, 1f);
+                    HordeService.noise(level, b.getX(), b.getY(), b.getZ(), BloomMoveRules.CALL_RADIUS, 1f, true);
                     return true;
                 }
                 case STRAND_CURTAIN -> {

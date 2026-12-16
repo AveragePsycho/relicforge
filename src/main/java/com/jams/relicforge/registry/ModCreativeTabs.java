@@ -57,6 +57,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FORMAL_COMPLAINT.get());   // rf485
                 for (var pr : ModItems.PROVISIONS.values()) output.accept(pr.get());   // audit D
                 for (var g : ModItems.CITY_GOODS.values()) output.accept(g.get());   // outbreak thread D
+                output.accept(ModItems.EMPTY_BOTTLE.get());   // sneaking past the Bloom (N7)
+                output.accept(ModItems.LOOSE_BRICK.get());
                 output.accept(ModItems.BARRICADE_BOARDS.get());
                 for (var b : com.jams.relicforge.bloom.dress.BloomBlocks.ITEMS.values()) output.accept(b.get());   // outbreak thread G
                 output.accept(ModItems.STAFF_MEMO.get());

@@ -18,7 +18,7 @@ public final class BloomVoices {
     private BloomVoices() {}
 
     /** Noise radius of a cry on sight, by stage (Fruiting's call carries across a district). */
-    static final double[] CRY = {0, 24, 32, 96};
+    static final double[] CRY = {0, 16, 24, 48};   // N4: a cry alerts those near, it doesn't raise the city
     private static final String LAST = "relicforge_bloom_cry";
 
     static String set(BloomKind k) {
@@ -48,6 +48,6 @@ public final class BloomVoices {
         b.getPersistentData().putLong(LAST, now);
         say(b, "alert");
         int stage = Math.max(1, Math.min(3, b.kind().stage()));
-        HordeService.noise(level, b.getX(), b.getY(), b.getZ(), CRY[stage], stage == 3 ? 0.9f : 0.5f);
+        HordeService.noise(level, b.getX(), b.getY(), b.getZ(), CRY[stage], stage == 3 ? 0.9f : 0.5f, true);
     }
 }

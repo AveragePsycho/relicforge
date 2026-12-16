@@ -184,7 +184,7 @@ public final class BloomBreach {
         boolean glass = s.getSoundType() == SoundType.GLASS;
         level.destroyBlock(pos, false, b);
         // H5-style: breaking glass carries; a splintered door less so.
-        HordeService.noise(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, glass ? 24 : 16, glass ? 0.5f : 0.35f);
+        HordeService.noise(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, glass ? 24 : 16, glass ? 0.5f : 0.35f, true);
         return true;
     }
 

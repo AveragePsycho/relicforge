@@ -104,6 +104,13 @@ public final class ModEntities {
                     .build(RelicForge.id("blight_resin").toString()));
 
     /** A thrown splash flask (alchemy, rf108). */
+    /** Sneaking past the Bloom (N7): a thrown empty bottle or brick, a noise where it lands. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.horde.ThrownNoisemaker>> THROWN_NOISEMAKER = ENTITIES.register("thrown_noisemaker",
+            () -> EntityType.Builder.<com.jams.relicforge.horde.ThrownNoisemaker>of(com.jams.relicforge.horde.ThrownNoisemaker::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("thrown_noisemaker"));
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.ThrownFlask>> THROWN_FLASK = ENTITIES.register("thrown_flask",
             () -> EntityType.Builder.<com.jams.relicforge.entity.ThrownFlask>of(com.jams.relicforge.entity.ThrownFlask::new, MobCategory.MISC)
                     .sized(0.25f, 0.25f)

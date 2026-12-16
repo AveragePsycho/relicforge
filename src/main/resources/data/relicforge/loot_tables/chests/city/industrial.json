@@ -122,6 +122,26 @@
           "type": "minecraft:item",
           "name": "relicforge:charcoal_tablets",
           "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:loose_brick",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "relicforge:empty_bottle",
+          "weight": 40
         }
       ]
     }

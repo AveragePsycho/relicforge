@@ -121,7 +121,20 @@ public final class HordeDirector {
         lx[p] = lookX; ly[p] = lookY; lz[p] = lookZ; pvx[p] = velX; pvz[p] = velZ;
     }
 
+    // How each player is sensed (N2): sight range multiplier (stance, light), how far their steps carry.
+    private float[] sightMul = new float[4], hearR = new float[4];
+    private double[] senseXyz = new double[12];
+
+    /** Player p's stance as the Bloom senses it; set after {@link #setPlayers} (default: walking, in plain light). */
+    public void setSense(int p, float sightMul, float stepRadius) {
+        if (p >= this.sightMul.length) return;
+        this.sightMul[p] = sightMul;
+        hearR[p] = stepRadius;
+    }
+
     public void setPlayers(double[] xyz, int n) {
+        if (sightMul.length < n) { sightMul = new float[n * 2]; hearR = new float[n * 2]; }
+        for (int i = 0; i < n; i++) { sightMul[i] = 1f; hearR[i] = 5f; }
         if (px.length < n) { px = new double[n * 2]; py = new double[n * 2]; pz = new double[n * 2]; }
         if (lx.length < n) {
             lx = new double[n * 2]; ly = new double[n * 2]; lz = new double[n * 2]; pvx = new double[n * 2]; pvz = new double[n * 2];
@@ -132,7 +145,9 @@ public final class HordeDirector {
 
     /** A loud event (gunfire, a blast, glass): hordes within radius come, it lasts {@code ticks}. */
     public void noise(double x, double y, double z, double radius, float strength, int ticks) {
-        if (calm) { horde.wake(x, y, z, radius); horde.stir(x, z, radius * 2); }
+        // Calm crowds (N1, N3): those the noise reaches along paths, within its radius times its strength, go to see;
+        // further out, to twice its radius, heads turn.
+        if (calm) { horde.hear(x, y, z, radius * strength); horde.stir(x, z, radius * 2); }
         if ((noises + 1) * 5 > noise.length) noise = java.util.Arrays.copyOf(noise, Math.max(20, noise.length * 2));
         int k = noises++ * 5;
         noise[k] = x; noise[k + 1] = y; noise[k + 2] = z; noise[k + 3] = strength; noise[k + 4] = ticks;
@@ -182,6 +197,14 @@ public final class HordeDirector {
      * how many answered (fewer when the city round here has run thin).
      */
     public int call(double x, double y, double z, int count) {
+        return call(x, y, z, count, false);
+    }
+
+    /**
+     * As above; {@code sweep}: they come to see (alerted toward x, z: a horde sweeping to where the alert came from,
+     * N6) instead of hunting whoever is nearest.
+     */
+    public int call(double x, double y, double z, int count, boolean sweep) {
         int answered = 0;
         int n = horde.size();
         long[] idle = new long[n];
@@ -194,7 +217,8 @@ public final class HordeDirector {
         }
         java.util.Arrays.sort(idle, 0, in);
         for (int k = 0; k < in && answered < count; k++) {
-            horde.setState((int) idle[k], Horde.CHASE);
+            if (sweep) horde.setAlert((int) idle[k], x, z);
+            else horde.setState((int) idle[k], Horde.CHASE);
             answered++;
         }
         if (answered >= count || players == 0) return answered;
@@ -221,7 +245,8 @@ public final class HordeDirector {
                 if (h < 0 || city.take(k, 1) == 0) break;
                 int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
                 if (agent < 0) { city.add(k, 1); break; }
-                horde.setState(agent, Horde.CHASE);
+                if (sweep) horde.setAlert(agent, x, z);
+                else horde.setState(agent, Horde.CHASE);
                 materializedTotal++;
                 answered++;
             }
@@ -253,6 +278,9 @@ public final class HordeDirector {
         long t2 = System.nanoTime();
         horde.setResting(night < 0.5);
         horde.setNight(night >= 0.5);
+        if (senseXyz.length < players * 3) senseXyz = new double[players * 6];
+        for (int p = 0; p < players; p++) { senseXyz[p * 3] = px[p]; senseXyz[p * 3 + 1] = py[p]; senseXyz[p * 3 + 2] = pz[p]; }
+        horde.setSenses(players, senseXyz, sightMul, hearR);
         horde.tick();
         long t3 = System.nanoTime();
         if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
