@@ -343,6 +343,24 @@ public final class HordeService {
         }
 
         @Override
+        public boolean unseen(int x, int y, int z) {
+            // In front of a player (within about 70 degrees of where they look) with nothing solid between: seen.
+            if (!cityMode) return true;
+            Vec3 head = new Vec3(x + 0.5, y + 1.6, z + 0.5);
+            for (ServerPlayer p : players) {
+                Vec3 eye = p.getEyePosition();
+                Vec3 to = head.subtract(eye);
+                double len = to.length();
+                if (len > 112 || len < 1e-3) continue;
+                if (p.getLookAngle().dot(to) / len < 0.34) continue;
+                var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return false;
+            }
+            return true;
+        }
+
+        @Override
         public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
             BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;

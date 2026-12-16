@@ -74,7 +74,8 @@ public final class BloomMoveSet {
     private int stunned;
     /** Dweller: a grab from the side is due (Corner Wait). */
     private boolean ambush;
-    private int idleThink;
+    /** Ticks until an idle Dweller next thinks of a doorway; a fresh body waits first (it doesn't rush off at once). */
+    private int idleThink = -1;
     /** Blind: who it heard moving, and when; the spot it is rushing; how long it has listened. */
     private final Map<UUID, Long> heard = new HashMap<>();
     private final Map<UUID, Vec3> lastSeenAt = new HashMap<>();
@@ -173,11 +174,13 @@ public final class BloomMoveSet {
                 return;
             }
         }
-        // Idle, it goes to stand beside a doorway.
+        // Idle, it drifts over to stand beside a doorway, at a shamble (Jams 2026-12-16: fresh bodies all rushed for
+        // the nearest building the moment they were made).
+        if (idleThink < 0) idleThink = 200 + b.getRandom().nextInt(400);
         if (--idleThink > 0 || !b.getNavigation().isDone()) return;
-        idleThink = 200 + b.getRandom().nextInt(200);
+        idleThink = 300 + b.getRandom().nextInt(400);
         BlockPos spot = Doorways.beside(level(), b.blockPosition(), 10, b.getRandom());
-        if (spot != null && spot.distSqr(b.blockPosition()) > 1) b.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.8);
+        if (spot != null && spot.distSqr(b.blockPosition()) > 1) b.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.45);
     }
 
     // --- the Blind's ears ---------------------------------------------------------------------------------------------

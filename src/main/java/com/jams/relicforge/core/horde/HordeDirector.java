@@ -35,6 +35,11 @@ public final class HordeDirector {
             return true;
         }
 
+        /** Is a body appearing here out of every player's sight? (No one should watch a crowd step out of thin air.) */
+        default boolean unseen(int x, int y, int z) {
+            return true;
+        }
+
         /** Live horde entities currently counted against player p. */
         int entitiesNear(int player);
 
@@ -156,7 +161,7 @@ public final class HordeDirector {
             while (answered < count && horde.size() < tune.globalCap) {
                 int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
                     double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
-                    return dd >= tune.appearMinDist && dd <= tune.flowRadius;
+                    return dd >= tune.appearMinDist && dd <= tune.flowRadius && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
                 }, rng);
                 if (h < 0 || city.take(k, 1) == 0) break;
                 int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
@@ -324,7 +329,7 @@ public final class HordeDirector {
                 int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
                     double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
                     return dd >= tune.appearMinDist && dd <= tune.flowRadius
-                            && host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow);
+                            && host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow) && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
                 }, rng);
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
