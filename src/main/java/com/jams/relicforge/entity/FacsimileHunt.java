@@ -745,6 +745,7 @@ final class FacsimileHunt {
     /** The chase goal: runs for where its prey is going (or round the far side of it), bursts, crouches and pounces. */
     final class ChaseGoal extends Goal {
         private int repath;
+        private boolean stuckPath;
 
         ChaseGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -764,6 +765,7 @@ final class FacsimileHunt {
         @Override
         public void start() {
             repath = 0;
+            stuckPath = false;
         }
 
         @Override
@@ -788,10 +790,15 @@ final class FacsimileHunt {
                 return;
             }
             if (pouncing > 0) return;
-            if (--repath > 0 && !f.getNavigation().isDone()) return;
-            repath = last.state() == Chase.State.BURST ? 3 : 6;
+            // A finished path may ask again early, but never a failed one: prey out of reach (up on a roof)
+            // would otherwise have every hunter search the whole way again every tick.
+            if (--repath > 0 && !(f.getNavigation().isDone() && !stuckPath)) return;
+            // Far prey moves little against the path's length: ask again less often the further it is.
+            double far = f.distanceTo(t);
+            repath = (last.state() == Chase.State.BURST ? 3 : 6) + Math.min(14, (int) (far / 6));
             Vec3 to = aim(t);
-            if (!f.getNavigation().moveTo(to.x, to.y, to.z, 1.0)) f.getNavigation().moveTo(t, 1.0);
+            stuckPath = !f.getNavigation().moveTo(to.x, to.y, to.z, 1.0) && !f.getNavigation().moveTo(t, 1.0);
+            if (stuckPath) repath = Math.max(repath, 20);
         }
     }
 
