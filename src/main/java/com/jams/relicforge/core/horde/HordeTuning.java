@@ -16,6 +16,9 @@ public final class HordeTuning {
     public double cellCap = 1.2, pilePerAgent = 0.7;
     /** Pile growth/decay rate toward its target per tick, and the steepest step a pile keeps between cells. */
     public double pileRate = 0.15, pileDecay = 0.03, pileSlope = 1.5;
+    /** Tallest heap on open ground (a body's height: a crowd spreads instead of doming), and how much higher one
+     *  against a wall may stand, so the tallest wall a crowd crests is openPile + wallPile + 1 blocks. */
+    public double openPile = 1.0, wallPile = 4.0;
     /** Gravity and climb speed (blocks per tick). */
     public double gravity = 0.08, climbSpeed = 0.2;
     /** Agents within this field distance (blocks) wake from rest. */
