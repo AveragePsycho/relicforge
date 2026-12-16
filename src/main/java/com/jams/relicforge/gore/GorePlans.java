@@ -89,6 +89,9 @@ public final class GorePlans {
     }
 
     static GoreFluid fluid(LivingEntity e) {
+        // The Bloomed, a player's risen copy and anything the Bloom has turned bleed spore sap (Jams 2026-12-16: not pink).
+        if (e instanceof com.jams.relicforge.entity.BloomedFacsimile || e instanceof com.jams.relicforge.entity.RisenCopy
+                || e.getTags().contains("relicforge_bloom_turned")) return GoreFluid.SPORE;
         if (e instanceof Facsimile) return GoreFluid.FACSIMILE;
         if (e instanceof AbstractSkeleton) return GoreFluid.DUST;
         if (e instanceof net.minecraft.world.entity.monster.Creeper) return GoreFluid.POWDER;

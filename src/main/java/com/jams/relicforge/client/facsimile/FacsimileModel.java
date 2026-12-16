@@ -92,7 +92,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
         BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
-                entity.getId() * 0x9E3779B97F4A7C15L, genome.gait(), genome.has("owl"),
+                entity.getId() * 0x9E3779B97F4A7C15L, entity.gait(), genome.has("owl"),
                 entity.rigging() == null || entity.rigging().reach() == null ? 0
                         : entity.rigging().reach().steady(ageInTicks - entity.tickCount),
                 !entity.onGround() && !entity.isInWater() && !entity.isPassenger() && !entity.climbing() && !entity.clinging(),

@@ -38,6 +38,7 @@ final class GoreDraw {
             case BRINE -> 0x2A5068;
             case NONE -> 0x555555;
             case POWDER -> 0x5C8A3A;
+            case SPORE -> 0x9C8A58;
         };
     }
 

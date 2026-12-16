@@ -16,7 +16,8 @@ import java.util.List;
  * feet (they slide far behind, then skate to catch up), scuttle takes many quick low steps, limp
  * scrapes its bad leg along the ground, drag hauls the body along on long reaching arm-pulls, and
  * offbeat steps a little wrong every time (too quick, too slow, too high), and hive (the Blight's) steps only on its
- * Hive's beat, one group on each count, quick and high, then stands still till the next count. A centipede doesn't
+ * Hive's beat, one group on each count, quick and high, then stands still till the next count. Shamble (the Bloom's)
+ * scuffs: slow, low steps, and never both feet up at once. A centipede doesn't
  * take turns in two groups: a wave of steps runs up its body from the tail to the head.
  *
  * A foot in the air never passes through the ground: stepping up onto a ledge, it rises over the
@@ -400,7 +401,9 @@ public final class LimbRig {
                     continue;
                 }
                 if (stepping[i] || held[i]) continue;
-                boolean urgent = offs[i] > strides[i] * 1.5 && (!gait.equals("hive") || count >= 0);
+                boolean urgent = offs[i] > strides[i] * 1.5 && (!gait.equals("hive") || count >= 0)
+                        // A shamble never has both feet off the ground at once (that read as hopping, Jams 2026-12-16).
+                        && !(gait.equals("shamble") && otherGroupStepping(i));
                 if (!urgent && !go[i]) continue;
                 stepping[i] = true;
                 t[i] = 0;
@@ -511,6 +514,7 @@ public final class LimbRig {
             case "offbeat" -> d = Math.max(2, d - 1 + (int) (unit(roll) * 4));     // never quite the same twice
             case "hive" -> d = 2;                                                   // snapped, never strolled
             case "servo" -> d = 4;                                                  // every step the same, to the tick
+            case "shamble" -> d = Math.min(8, d + 2);                              // heavy, dragged steps
             default -> {}
         }
         return d;
@@ -525,6 +529,7 @@ public final class LimbRig {
             case "limp" -> limb.kind() == BodyAssembly.Kind.LEG && limb.side() < 0 ? 0 : a;   // scraped along
             case "drag" -> limb.kind() == BodyAssembly.Kind.ARM ? a * 1.4 : a;
             case "hive" -> a * 1.5;                                                 // lifted high, like on a string
+            case "shamble" -> a * 0.35;                                             // the feet barely clear the ground
             default -> a;
         };
     }

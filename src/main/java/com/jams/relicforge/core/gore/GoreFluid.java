@@ -19,8 +19,10 @@ public enum GoreFluid {
     BRINE(0x2E5E7E, true),
     /** Nothing at all (constructs). */
     NONE(0x000000, false),
-    /** Creepers: green sap gritty with gunpowder, and a puff of grey smoke out of every wound. (Last: sent by ordinal.) */
-    POWDER(0x3F6B2A, true);
+    /** Creepers: green sap gritty with gunpowder, and a puff of grey smoke out of every wound. */
+    POWDER(0x3F6B2A, true),
+    /** The Bloom: no blood left, only a thick ochre sap full of spores that puff out of every wound. (Last: sent by ordinal.) */
+    SPORE(0x6E5C30, true);
 
     private final int rgb;
     private final boolean drips;

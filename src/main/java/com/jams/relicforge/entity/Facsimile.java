@@ -1150,6 +1150,7 @@ public class Facsimile extends Monster {
             // Audit 2026-10-25 (P3, 07 finding 9): far off, its feet, hands and clearance are worked out less often.
             int every = footingEvery();
             if (every == 1 || Math.floorMod(tickCount + getId(), every) == 0) {
+                footingEvery = every;
                 tickFooting();
                 tickClearance();
             }
@@ -1456,6 +1457,26 @@ public class Facsimile extends Monster {
         return d2 < 32 * 32 ? 1 : 2;
     }
 
+    /** The gait its body moves in right now (client): its genome's, unless {@link #footGait} picks another. */
+    private String movingGait;
+
+    /** How many ticks its feet were last worked out over (client). */
+    private int footingEvery = 1;
+
+    /**
+     * The gait to step in this tick (client), given its genome's and how fast it is going (blocks a tick). A kind that
+     * changes its stride with its pace (the Bloomed) answers its own.
+     */
+    protected String footGait(String genomeGait, double speed) {
+        return genomeGait;
+    }
+
+    /** The gait its body moves in right now: its genome's, or the one {@link #footGait} last picked. */
+    public String gait() {
+        BodyGenome g = genome();
+        return movingGait != null ? movingGait : g == null ? "" : g.gait();
+    }
+
     private void tickFooting() {
         // Its movement since its feet were last worked out (one tick up close, a few far off).
         double mx = Double.isNaN(footX) ? getX() - xo : getX() - footX, my = Double.isNaN(footX) ? getY() - yo : getY() - footY,
@@ -1493,7 +1514,11 @@ public class Facsimile extends Monster {
             rig.hold(surface == null ? 0 : surface.homeRaise(), surface == null ? 0 : surface.hug());
             // Blighted, it steps to its Hive's counts, like everything of that Hive (core.blight.Rot.count).
             long hive = com.jams.relicforge.blight.Blight.clientHive.applyAsLong(this);
-            String gait = g.gait();
+            int every = Math.max(1, footingEvery);
+            String gait = footGait(g.gait(), Math.sqrt(mx * mx + mz * mz) / every);
+            movingGait = gait;
+            // Running, the feet let go of their footholds and the legs swing through (BodyAnimator's sprint).
+            if (gait.equals("sprint")) grounded = false;
             if (hive != Long.MIN_VALUE) {
                 gait = "hive";
                 rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,

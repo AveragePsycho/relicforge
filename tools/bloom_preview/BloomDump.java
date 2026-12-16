@@ -24,7 +24,7 @@ public class BloomDump {
         StringBuilder out = new StringBuilder("[");
         for (int k = 1; k < a.length; k++) {
             String[] spec = a[k].split(":");
-            // strain:stage:biome[:seed[:age]]
+            // strain:stage:biome[:seed[:age[:gait]]] (gait sprint: legs swinging at a run)
             com.jams.relicforge.core.infected.BloomStrain strain = com.jams.relicforge.core.infected.BloomStrain.valueOf(spec[0].toUpperCase());
             com.jams.relicforge.core.infected.BloomKind kind = new com.jams.relicforge.core.infected.BloomKind(strain,
                     Integer.parseInt(spec[1]), Integer.parseInt(spec[2]));
@@ -32,7 +32,9 @@ public class BloomDump {
             float age = spec.length > 4 ? Float.parseFloat(spec[4]) : 20;
             BodyGenome g = com.jams.relicforge.core.infected.BloomBodies.genome(seed);
             BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
-            BodyAnimator.Input in = new BodyAnimator.Input(age * 0.4f, 0.3f, age, 0, 0, false, false, false, false, 0, seed, g.gait(), false,
+            String gait = spec.length > 5 ? spec[5] : g.gait();
+            boolean run = gait.equals("sprint");
+            BodyAnimator.Input in = new BodyAnimator.Input(age * (run ? 0.9f : 0.4f), run ? 0.9f : 0.3f, age, 0, 0, false, false, false, false, 0, seed, gait, false,
                     0, false, false, null, FacsimileKit.Phase.NONE, 0);
             double[][] off = BodyAnimator.pose(body, in);
             BodyPose.Frames fr = BodyPose.fk(body, off);

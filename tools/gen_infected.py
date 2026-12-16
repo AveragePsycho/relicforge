@@ -14,7 +14,7 @@ sat in the approved picture.
 
 Body: a person's proportions (legs 12, torso 12, head 8: two blocks tall), built of 4-wide boxes like the mockups.
   torso  inf_torso_<outfit>                       pelvis + chest; sockets neck, shoulder_l, hip_l, inf_t0..inf_t11
-  head   inf_head (eyes dark) / inf_head_cloud    head + jaw; sockets crown, inf_h0..inf_h7
+  head   inf_head (eyes dark) / inf_head_cloud    one bone (jaw shut); sockets crown, inf_h0..inf_h7
          inf_head_blind<stage>_<biome>            skull above the jaw replaced by the bloom (Blind strain)
   arm    inf_arm_<outfit>[_<variant>[_<biome>]]  upper / lower / hand
   leg    inf_leg_<outfit>[_plated_<biome>]       upper / lower / foot
@@ -701,16 +701,12 @@ def build_torso(outfit):
 
 
 TORSO_SOCKETS, HEAD_SOCKETS = 24, 12   # (a growth with no socket left would be dropped from the body)
-JAW_HINGE = (0, 2, 4)      # head frame: two pixels up, at the back of the head
 
 
 def build_head(pid, vox, extra=(), biome="_"):
-    head = {p: m for p, m in vox.items() if p[1] >= 2}
-    jaw = {p: m for p, m in vox.items() if p[1] < 2}
-    bones = [{"name": "head", "pivot": [0, 0, 0], "role": "head", "cubes": place_boxes(head, C_HEAD, biome=biome)}]
-    if jaw:
-        bones.append({"name": "jaw", "parent": "head", "pivot": list(JAW_HINGE), "role": "jaw",
-                      "cubes": place_boxes(jaw, C_HEAD, JAW_HINGE, biome)})
+    # One bone, jaw and all: a working jaw hinged the whole lower head away from the rest (Jams 2026-12-16: the heads
+    # looked detached), so the mouth stays shut and the head moves as one.
+    bones = [{"name": "head", "pivot": [0, 0, 0], "role": "head", "cubes": place_boxes(vox, C_HEAD, biome=biome)}]
     for k, (G, pts, role) in enumerate(extra):
         bones.append(vox_bone(f"bloom{k}", pts, C_HEAD @ G, biome, role=role, parent="head"))
     sockets = {"crown": sock("head", (0, 8, 0))}
@@ -719,18 +715,27 @@ def build_head(pid, vox, extra=(), biome="_"):
     part("head", pid, provides=["infected"], bones=bones, sockets=sockets)
 
 
-def limb_bones(vox, C, cuts, roles, names):
+def limb_bones(vox, C, cuts, roles, names, rigid_end=False):
     """Splits mockup-frame limb voxels into chained bones at mockup rows cuts (top first): [(rows, depth)], depth
-    being how far below the socket the bone's pivot is."""
+    being how far below the socket the bone's pivot is. rigid_end: the end bone's voxels go on the bone before it and
+    the end bone is left empty (a wrist joint for the rig to aim, with nothing on it to twist: Jams 2026-12-16, hands
+    turned on their own)."""
     bones = []
     prev = 0.0
-    for (rows, depth), role, name in zip(cuts, roles, names):
+    for k, ((rows, depth), role, name) in enumerate(zip(cuts, roles, names)):
         b = {"name": name}
         if bones:
             b["parent"] = bones[-1]["name"]
         b["pivot"] = [0, -(depth - prev), 0]
         b["role"] = role
-        b["cubes"] = place_boxes(split_rows(vox, rows), C, (0, -depth, 0))
+        last = k == len(cuts) - 1
+        if rigid_end and last:
+            b["cubes"] = []
+        elif rigid_end and k == len(cuts) - 2:
+            lo = cuts[-1][0][0]
+            b["cubes"] = place_boxes(split_rows(vox, (lo, rows[1])), C, (0, -depth, 0))
+        else:
+            b["cubes"] = place_boxes(split_rows(vox, rows), C, (0, -depth, 0))
         prev = depth
         bones.append(b)
     return bones
@@ -746,7 +751,7 @@ def ring(bone, y0, y1, mat, pad=0.15, half=2.0):
 
 def build_arm(outfit, variant=None, biome=None, extra=()):
     v = outfit_arm(outfit)
-    bones = limb_bones(v, C_ARM, ARM_CUTS, ("upper", "lower", "end"), ("upper", "lower", "hand"))
+    bones = limb_bones(v, C_ARM, ARM_CUTS, ("upper", "lower", "end"), ("upper", "lower", "hand"), rigid_end=True)
     bm = lambda k: mat_of(k, biome) if biome else None
     if variant == "wrapped":
         for b, rows in ((bones[0], ((-4.5, -3.5), (-2, -1))), (bones[1], ((-3.6, -2.6), (-1.6, -0.6)))):

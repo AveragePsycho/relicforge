@@ -140,6 +140,8 @@ public final class BodyAnimator {
         // A machine (the Research Floor's defenders, rf700): smooth, even travel that stops dead at each end of its swing
         // and holds, never a wobble or a breath. (The old stutter read as lag on a robot, Jams 2026-11-02.)
         boolean servo = gait.equals("servo");
+        // The Bloom's run: its feet let go of their footholds (LimbRig) and the legs swing through like a runner's.
+        boolean sprint = gait.equals("sprint");
         double tempo = tempo(body.scale());
         double age = (stutter ? Math.floor(in.age() / 3) * 3 : in.age()) * tempo;
         double swing = in.limbSwing() * tempo;
@@ -195,7 +197,11 @@ public final class BodyAnimator {
                 case LEG -> {
                     double phi = phase + (s < 0 ? 0 : Math.PI);
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
-                    if (b.chain() == 0) o[0] += a * wave(servo, Math.cos(phi)) * DEG;
+                    if (sprint) {
+                        // Running (the Bloom's sprint): long strides with the knee driven up and the heel kicked back.
+                        if (b.chain() == 0) o[0] += a * 1.15 * Math.cos(phi) * DEG;
+                        else if (b.chain() == 1) o[0] -= a * (0.35 + 1.1 * Math.max(0, Math.sin(phi))) * DEG;
+                    } else if (b.chain() == 0) o[0] += a * wave(servo, Math.cos(phi)) * DEG;
                     else if (b.chain() == 1) o[0] -= a * Math.max(0, wave(servo, Math.sin(phi))) * 0.9 * DEG;
                     if (in.swimming() && !crabSwim && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
                     if (flying) flyLeg(o, b, s, beat, fast, power, lies, talons, swooping ? in.phase() : null);
@@ -222,6 +228,7 @@ public final class BodyAnimator {
                         }
                     } else if (b.chain() == 1) {
                         o[0] += a * Math.max(0, wave(servo, Math.sin(phi))) * (walksOnIt ? -0.9 : 0.6) * DEG;
+                        if (sprint && !walksOnIt) o[0] += 55 * Math.min(1, in.amount() * 1.5);   // elbows bent, pumping
                     }
                     if (flying) {
                         if (walksOnIt) {
@@ -249,6 +256,9 @@ public final class BodyAnimator {
                     if (!in.holding() && !servo) o[0] += Math.sin(age * 0.08 + (in.seed() & 7)) * 1.2;   // breathing
                     if (family.equals("many")) o[1] += Math.sin(phase * 0.5 + b.segment()) * 7 * Math.min(1, in.amount() * 2);
                     if (gait.equals("limp") && b.parent() < 0) o[2] += Math.sin(phase) * 7 * Math.min(1, in.amount() * 2);
+                    // A shamble rolls side to side over each foot; a sprint pitches forward into the run.
+                    if (gait.equals("shamble") && b.parent() < 0) o[2] += Math.sin(phase) * 5 * Math.min(1, in.amount() * 2);
+                    if (sprint && b.parent() < 0) o[0] -= 16 * Math.min(1, in.amount() * 1.5);
                     if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
                     // Swimming, an upright body lies down along its way, and undulates.
                     if (in.swimming() && b.parent() < 0 && family.equals("biped")) o[0] -= 65 * Math.min(1, in.amount() * 3);

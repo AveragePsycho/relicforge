@@ -13,8 +13,10 @@ import java.util.List;
 public final class BloomBodies {
     private BloomBodies() {}
 
-    /** Gaits by stage: the newly Turned stutter, the Rooted limp, the Fruiting sway under what they carry. */
-    private static final String[][] GAITS = {{"stutter", "offbeat"}, {"limp", "stutter"}, {"sway", "limp"}};
+    /**
+     * Its walking gait (a sprinter runs in "sprint" once it gets going, entity.BloomedFacsimile): all shamble, and one in
+     * four of the Rooted and Fruiting limps on a bad leg. (The old stutter and offbeat read as hopping, Jams 2026-12-16.)
+     */
     /** Skin tints by biome (the skin parts carry the same). */
     private static final int[] TINTS = {0xB4B898, 0xCAC4BA};
 
@@ -28,8 +30,7 @@ public final class BloomBodies {
         // Arms: a lopsided strain's growth arm comes on either side (arm parts are written left and mirrored right).
         boolean swap = !r.armL().equals(r.armR()) && (h & 1) == 1;
         String armL = swap ? r.armR() : r.armL(), armR = swap ? r.armL() : r.armR();
-        String[] gaits = GAITS[kind.stage() - 1];
-        String gait = kind.strain() == BloomStrain.BLIND ? "offbeat" : gaits[(int) ((h >>> 1) & 3) == 0 ? 1 : 0];
+        String gait = kind.stage() > 1 && ((h >>> 1) & 3) == 0 ? "limp" : "shamble";
         double scale = 0.94 + ((h >>> 8) & 0xFF) / 255.0 * 0.12;
         return new BodyGenome(seed, r.plan(), r.torso(), 1, r.head(), armL, armR, r.leg(), r.leg(), List.copyOf(growths),
                 r.skin(), gait, List.of(), scale, TINTS[kind.biome()]);

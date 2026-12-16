@@ -60,6 +60,21 @@ public class BloomedFacsimile extends Facsimile {
                 com.jams.relicforge.core.infected.BloomPace.SHAMBLE - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
+    /** Whether it was running last tick (client): it keeps running till it has slowed well down. */
+    private boolean running;
+
+    /**
+     * A shambler always shambles; a sprinter runs once it gets going (its feet let go and its legs swing through) and
+     * shambles otherwise. (Jams 2026-12-16: the old stutter and offbeat gaits read as hopping.)
+     */
+    @Override
+    protected String footGait(String genomeGait, double speed) {
+        net.minecraft.world.entity.ai.attributes.AttributeInstance a = getAttribute(Attributes.MOVEMENT_SPEED);
+        boolean shambler = a != null && a.getModifier(SHAMBLE_ID) != null;
+        running = !shambler && speed > (running ? 0.08 : 0.11);
+        return running ? "sprint" : genomeGait;
+    }
+
     /** What it is: from its body's seed. */
     public BloomKind kind() {
         BodyGenome g = genome();
