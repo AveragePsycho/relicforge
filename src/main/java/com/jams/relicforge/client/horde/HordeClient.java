@@ -44,7 +44,14 @@ public final class HordeClient {
 
     static {
         // A Bloomed made from a crowd figure takes its place: the figure goes as the body's first tick comes.
-        com.jams.relicforge.entity.BloomedFacsimile.clientClaim = GHOSTS::remove;
+        com.jams.relicforge.entity.BloomedFacsimile.clientClaim = id -> {
+            Ghost g = GHOSTS.remove(id);
+            if (g == null) return Double.NaN;
+            ClientLevel level = Minecraft.getInstance().level;
+            float now = level == null ? g.t0 : level.getGameTime() + Minecraft.getInstance().getFrameTime();
+            float yaw = lerpAngle(ease(g, now), g.pyaw, g.yaw);
+            return Math.toDegrees(yaw) - 90.0;   // crowd facing is atan2(z, x); an entity's yaw faces (-sin, cos)
+        };
     }
 
     private static final class Ghost {

@@ -57,8 +57,11 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
 
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> HORDE_ID =
             net.minecraft.network.syncher.SynchedEntityData.defineId(BloomedFacsimile.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
-    /** Client: called with the crowd id on its first tick, so the crowd figure is dropped as the body appears. */
-    public static java.util.function.IntConsumer clientClaim = id -> { };
+    /**
+     * Client: called with the crowd id on its first tick, so the crowd figure is dropped as the body appears; answers
+     * the yaw (degrees, entity convention) the figure was drawn at that frame, or NaN if it had none.
+     */
+    public static java.util.function.IntToDoubleFunction clientClaim = id -> Double.NaN;
     private boolean claimed;
 
     @Override
@@ -77,7 +80,17 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         if (level().isClientSide() && !claimed) {
             claimed = true;
             int id = entityData.get(HORDE_ID);
-            if (id != 0) clientClaim.accept(id);
+            if (id != 0) {
+                // Pick up exactly where the crowd figure was turned (it lags the server a few ticks), and ease on from there.
+                double drawn = clientClaim.applyAsDouble(id);
+                if (!Double.isNaN(drawn)) {
+                    float y = (float) drawn;
+                    setYRot(y);
+                    yRotO = y;
+                    yBodyRot = yBodyRotO = y;
+                    yHeadRot = yHeadRotO = y;
+                }
+            }
         }
         super.tick();
         if (!level().isClientSide()) pickNavigation();
@@ -173,7 +186,7 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
     /** Server: each tick's turning is capped round the facing it started the tick with, whoever turns it. */
     @Override
     public void setYRot(float yaw) {
-        if (level() != null && !level().isClientSide() && tickCount > 2 && isAlive() && !isPassenger()) {
+        if (level() != null && !level().isClientSide() && tickCount > 0 && isAlive() && !isPassenger()) {
             if (yawFromTick != tickCount) {
                 yawFromTick = tickCount;
                 yawFrom = getYRot();
@@ -190,7 +203,7 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
      */
     @Override
     public void setSpeed(float speed) {
-        if (level() == null || level().isClientSide() || tickCount <= 2) {
+        if (level() == null || level().isClientSide() || tickCount <= 0) {
             super.setSpeed(speed);
             return;
         }

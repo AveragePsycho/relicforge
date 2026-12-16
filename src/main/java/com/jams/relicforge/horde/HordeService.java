@@ -534,7 +534,8 @@ public final class HordeService {
                 if (z.getId() != handle) continue;
                 if (z.isRemoved() || !z.isAlive()) return false;
                 // Keeps its facing and whether it hunted.
-                float face = (float) Math.toRadians(z.getYRot() + 90f);
+                // The way its body was turned (what was drawn), not where its head looked.
+                float face = (float) Math.toRadians(z.yBodyRot + 90f);
                 int agent = director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
                         z.getHealth() / z.getMaxHealth() * director.tune.health, face, z.getTarget() != null);
                 double[] ap = z instanceof BloomedFacsimile b ? b.alertPoint() : null;
