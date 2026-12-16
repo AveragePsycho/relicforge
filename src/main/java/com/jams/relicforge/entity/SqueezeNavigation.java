@@ -47,9 +47,16 @@ final class SqueezeNavigation extends GroundPathNavigation {
 
     /** Walking nodes, with the room each needs taken from its squeezed size rather than its hitbox. */
     static final class Nodes extends WalkNodeEvaluator {
+        /** A hunting Bloomed in a Bloom city: weak blocks (glass, wooden doors) are a way through it bashes open. */
+        private boolean breach;
+        @javax.annotation.Nullable
+        private net.minecraft.server.level.ServerLevel breachLevel;
+
         @Override
         public void prepare(PathNavigationRegion region, Mob mob) {
             super.prepare(region, mob);
+            breachLevel = com.jams.relicforge.bloom.BloomBreach.paths(mob);
+            breach = breachLevel != null;
             if (mob instanceof Facsimile f) {
                 Squeeze q = f.squeeze();
                 if (q != null) {
@@ -58,6 +65,14 @@ final class SqueezeNavigation extends GroundPathNavigation {
                     entityHeight = Math.min(entityHeight, Mth.floor(q.height() + 1));
                 }
             }
+        }
+
+        @Override
+        public BlockPathTypes getBlockPathType(net.minecraft.world.level.BlockGetter level, int x, int y, int z) {
+            BlockPathTypes t = super.getBlockPathType(level, x, y, z);
+            if (!breach || breachLevel == null || mob.getPathfindingMalus(t) >= 0) return t;
+            return com.jams.relicforge.bloom.BloomBreach.breakable(breachLevel, level.getBlockState(new BlockPos(x, y, z)), new BlockPos(x, y, z))
+                    ? BlockPathTypes.BREACH : t;
         }
 
         /**

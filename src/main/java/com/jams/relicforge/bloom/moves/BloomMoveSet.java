@@ -112,6 +112,11 @@ public final class BloomMoveSet {
         return goal;
     }
 
+    /** Whether one of its moves is under way (a wind-up, a grab, a charge): it does nothing else meanwhile. */
+    public boolean busy() {
+        return goal.move != null || goal.held != null || stunned > 0;
+    }
+
     private ServerLevel level() {
         return (ServerLevel) b.level();
     }
