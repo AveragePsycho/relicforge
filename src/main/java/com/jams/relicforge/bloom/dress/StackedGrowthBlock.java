@@ -1,5 +1,7 @@
 package com.jams.relicforge.bloom.dress;
 
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -133,5 +135,15 @@ public class StackedGrowthBlock extends GrowthBlock {
             out[i] = defaultBlockState().setValue(ASHEN, ashen).setValue(PART, p).setValue(FACING, facing);
         }
         return out;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState s, Rotation r) {
+        return s.setValue(StackedGrowthBlock.FACING, r.rotate(s.getValue(StackedGrowthBlock.FACING)));
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState s, Mirror m) {
+        return s.rotate(m.getRotation(s.getValue(StackedGrowthBlock.FACING)));
     }
 }

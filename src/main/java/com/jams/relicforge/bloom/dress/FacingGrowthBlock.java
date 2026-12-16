@@ -1,5 +1,7 @@
 package com.jams.relicforge.bloom.dress;
 
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -46,5 +48,15 @@ public class FacingGrowthBlock extends GrowthBlock {
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return solid ? shape : Shapes.empty();
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState s, Rotation r) {
+        return s.setValue(StackedGrowthBlock.FACING, r.rotate(s.getValue(StackedGrowthBlock.FACING)));
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState mirror(net.minecraft.world.level.block.state.BlockState s, Mirror m) {
+        return s.rotate(m.getRotation(s.getValue(StackedGrowthBlock.FACING)));
     }
 }

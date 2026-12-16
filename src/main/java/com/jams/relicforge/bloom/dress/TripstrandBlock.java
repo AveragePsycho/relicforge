@@ -1,5 +1,7 @@
 package com.jams.relicforge.bloom.dress;
 
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -60,5 +62,12 @@ public class TripstrandBlock extends GrowthBlock {
         var s = BloomSounds.get("tripstrand");
         if (s != null) level.playSound(null, pos, s, SoundSource.BLOCKS, 1.4f, 0.95f + level.random.nextFloat() * 0.1f);
         BloomNoise.make(level, pos, NOISE, 0.6f);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.state.BlockState rotate(net.minecraft.world.level.block.state.BlockState s, Rotation r) {
+        if (r == Rotation.CLOCKWISE_90 || r == Rotation.COUNTERCLOCKWISE_90)
+            return s.setValue(AXIS, s.getValue(AXIS) == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X);
+        return s;
     }
 }
