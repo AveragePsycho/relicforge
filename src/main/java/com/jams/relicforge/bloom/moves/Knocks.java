@@ -38,8 +38,8 @@ final class Knocks {
     }
 
     /** Each Blind's tick: within a live knock's range, it hears everyone who moves. */
-    static void tick(ServerLevel level, BloomedFacsimile b, BloomMoveSet set) {
-        if (b.kind().strain() != BloomStrain.BLIND || b.tickCount % 5 != 0) return;
+    static void tick(ServerLevel level, net.minecraft.world.entity.Mob b, BloomMoveSet set) {
+        if (((BloomBody) b).kind().strain() != BloomStrain.BLIND || b.tickCount % 5 != 0) return;
         List<Knock> l = LIVE.get(level);
         if (l == null || l.isEmpty()) return;
         long now = level.getGameTime();

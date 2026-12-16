@@ -37,7 +37,7 @@ public final class StrandCurtains {
 
     private static final Map<ServerLevel, List<Hung>> HUNG = new WeakHashMap<>();
 
-    static boolean hasOwn(ServerLevel level, BloomedFacsimile b) {
+    static boolean hasOwn(ServerLevel level, net.minecraft.world.entity.Mob b) {
         List<Hung> l = HUNG.get(level);
         if (l == null) return false;
         for (Hung h : l) if (h.by().equals(b.getUUID())) return true;
@@ -45,7 +45,7 @@ public final class StrandCurtains {
     }
 
     /** Hangs strands across the doorway at {@code floor} (from its lintel down to head height). */
-    static boolean hang(ServerLevel level, BloomedFacsimile b, BlockPos floor, boolean ashen) {
+    static boolean hang(ServerLevel level, net.minecraft.world.entity.Mob b, BlockPos floor, boolean ashen) {
         BlockPos at = floor.above();
         if (!level.getBlockState(at).isAir() || com.jams.relicforge.realm.PlacedBlocks.get(level).settled(at)) return false;
         if (!com.jams.relicforge.cast.Casters.mayEdit(level, b, at, null)) return false;

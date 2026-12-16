@@ -1,0 +1,8 @@
+{
+  "order": 162,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["control", "lunge", "martial", "physical"],
+  "words": ["Lurch", "Lunge", "Stagger"],
+  "origin": "relicforge:bloom"
+}

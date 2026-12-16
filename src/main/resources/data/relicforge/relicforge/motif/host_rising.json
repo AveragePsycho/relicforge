@@ -1,0 +1,21 @@
+{
+  "order": 682,
+  "weight": 2,
+  "min_rarity": "mythic",
+  "words": ["of the Risen Host", "of the Rising"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "bloom", "move": "host_rising", "seconds": 30}
+      ]
+    },
+    {
+      "when": "hit",
+      "do": [
+        {"type": "bloom", "move": "spore"}
+      ]
+    }
+  ],
+  "origin": "relicforge:bloom"
+}

@@ -146,6 +146,8 @@ public final class RuleFacts {
             // the target against the caster
             case "behind" -> e != caster && behind(e, caster);
             case "unaware" -> e != caster && !(e instanceof Player) && !(e instanceof Mob m && m.getTarget() == caster);
+            case "unlooking" -> e != caster && com.jams.relicforge.bloom.relic.BloomRelicFx.unlooking(e, caster);
+            case "heard" -> e != caster && com.jams.relicforge.bloom.relic.BloomRelicFx.heard(e);
             default -> false;
         };
     }

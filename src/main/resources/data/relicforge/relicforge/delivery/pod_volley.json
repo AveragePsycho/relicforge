@@ -1,0 +1,9 @@
+{
+  "order": 165,
+  "weight": 2,
+  "min_rarity": "fabled",
+  "provides": ["area", "missile"],
+  "words": ["Pod Volley", "Seed Pods", "Barrage"],
+  "settings": {"shape": "area", "range": 32, "radius": 3, "cooldown": 12, "look": "pods"},
+  "origin": "relicforge:bloom/stack"
+}

@@ -1,0 +1,9 @@
+{
+  "order": 164,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["area", "centered", "zone"],
+  "words": ["Smokestack", "Chimney", "Plume"],
+  "settings": {"shape": "around", "radius": 5, "cooldown": 20, "look": "smokestack"},
+  "origin": "relicforge:bloom/stack"
+}

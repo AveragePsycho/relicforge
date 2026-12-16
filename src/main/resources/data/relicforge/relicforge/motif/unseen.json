@@ -1,0 +1,17 @@
+{
+  "order": 683,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "requires_any": ["damage"],
+  "words": ["Unseen", "of the Corner"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"target": "unlooking"},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.35}
+      ]
+    }
+  ],
+  "origin": "relicforge:bloom/dweller"
+}

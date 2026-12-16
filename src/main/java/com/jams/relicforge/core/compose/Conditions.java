@@ -53,7 +53,9 @@ public final class Conditions {
             "sneaking", "sprinting", "mounted", "gliding", "blocking", "full_health", "invisible", "glowing",
             "suited", "in_transit");
     /** States only a target has, measured against the caster. */
-    public static final Set<String> TARGET_STATES = Set.of("behind", "unaware");
+    public static final Set<String> TARGET_STATES = Set.of("behind", "unaware",
+            // The Bloom's relics: not looking your way (Unseen), moved or made a noise in the last 3 s (Keen Ear).
+            "unlooking", "heard");
     /** The world where the caster stands. */
     public static final Set<String> WORLD = Set.of("day", "dusk", "night", "dawn", "clear", "rain", "snow", "thunder",
             "full_moon", "new_moon", "open_sky", "underground", "plant");

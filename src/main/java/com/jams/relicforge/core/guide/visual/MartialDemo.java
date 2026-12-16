@@ -34,6 +34,7 @@ public final class MartialDemo extends Anim {
     public MartialDemo() {
         int t = 0;
         for (MartialArt a : MartialArt.values()) {
+            if (a.bloom()) continue;
             List<Step> steps = steps(a);
             int len = 0;
             for (Step s : steps) len += s.ticks;

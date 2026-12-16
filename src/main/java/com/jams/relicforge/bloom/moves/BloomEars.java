@@ -45,4 +45,17 @@ public final class BloomEars {
         }
         return null;
     }
+
+    /** Whether a noise was made within {@code within} blocks of {@code at} in the last {@code memory} ticks. */
+    public static boolean near(ServerLevel level, Vec3 at, double within, long memory) {
+        Deque<Noise> d = HEARD.get(level);
+        if (d == null) return false;
+        long now = level.getGameTime();
+        for (var it = d.descendingIterator(); it.hasNext(); ) {
+            Noise n = it.next();
+            if (now - n.time() > memory) return false;
+            if (n.at().distanceToSqr(at) <= within * within) return true;
+        }
+        return false;
+    }
 }

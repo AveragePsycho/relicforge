@@ -1,0 +1,12 @@
+{
+  "order": 477,
+  "weight": 2,
+  "min_rarity": "fabled",
+  "provides": ["exotic", "support"],
+  "excludes": ["channel", "toggle"],
+  "words": ["Knocking", "Echoing"],
+  "effects": [
+    {"type": "bloom", "move": "knock", "target": "self", "radius": 32, "seconds": 5}
+  ],
+  "origin": "relicforge:bloom/blind"
+}

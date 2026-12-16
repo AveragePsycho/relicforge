@@ -1,0 +1,16 @@
+{
+  "order": 684,
+  "weight": 3,
+  "min_rarity": "rare",
+  "words": ["of the Last Breath", "of the Burst Sac"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"health_below": 0.15, "cooldown": 60},
+      "do": [
+        {"type": "bloom", "move": "last_breath", "radius": 4, "seconds": 8}
+      ]
+    }
+  ],
+  "origin": "relicforge:bloom/ward"
+}

@@ -2474,6 +2474,23 @@ public class Facsimile extends Monster {
         refreshDimensions();
     }
 
+    /**
+     * The Bloom's Host Rising (zombie outbreak thread E): fights for {@code owner} for {@code ticks} as a thrall does,
+     * keeping its own body, then crumbles. It carries nothing and drops nothing.
+     */
+    public void becomeHost(LivingEntity owner, int ticks) {
+        thrallOwner = owner.getUUID();
+        entityData.set(THRALL, java.util.Optional.of(thrallOwner));
+        thrallRaisedAt = level().getGameTime();
+        thrallLeft = ticks;
+        thrallJoined = true;
+        RelicBearer.get(this).ifPresent(b -> {
+            b.clear();
+            b.markRolled();
+        });
+        setPersistenceRequired();
+    }
+
     @Nullable
     private LivingEntity owner() {
         if (thrallOwner == null || !(level() instanceof ServerLevel sl)) return null;

@@ -25,7 +25,7 @@ public final class Mending {
 
     private static final Map<LivingEntity, Long> GROWING = new WeakHashMap<>();
 
-    static void start(ServerLevel level, LivingEntity e) {
+    public static void start(ServerLevel level, LivingEntity e) {
         var limbs = com.jams.relicforge.gore.Limbs.get(e);
         if (limbs == null || limbs.state() == 0) return;
         GROWING.putIfAbsent(e, level.getGameTime() + BloomMoveRules.MEND_REGROW);

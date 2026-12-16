@@ -786,6 +786,8 @@ public final class EffectPrimitives {
             case "devour" -> { if (target != null && target != caster) com.jams.relicforge.ravenous.RavenousService.devour(ctx, target, e); }
             case "anoint" -> { if (target != null && target != caster) com.jams.relicforge.ritual.RitualService.anoint(ctx, target, e); }
             case "starmark" -> { if (target != null && target != caster) com.jams.relicforge.star.StarchartService.starmark(ctx, target, e); }
+            // The Bloom's relic versions (core.axis.BloomEntries): spores, bites, the call, mending, lockjaw, knock, host rising.
+            case "bloom" -> com.jams.relicforge.bloom.relic.BloomRelicFx.apply(ctx, e, target, point);
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

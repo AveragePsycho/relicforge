@@ -62,6 +62,9 @@ PLACES = {
     'shoulder_r': ('arm_r', (-1, -2, 0), (0, 0, -25), True),
     'shoulder_cap_l': ('arm_l', (1, -2, 0), (0, 0, 0), False),
     'shoulder_cap_r': ('arm_r', (-1, -2, 0), (0, 0, 0), True),
+    # The Bloom's growths keep the frame they were made in on a Bloomed: the head's own, and the back's (a shell at 3/4).
+    'crown': ('head', (0, 0, 0), (0, 0, 0), False),
+    'shell': ('body', (-0.375, 12.5, -0.625), (0, 0, 0), False, 0.75),
 }
 
 # GraftMotion.hand: {wrist, talon curl} degrees, how an arms shape holds its hand cocked to strike (rf339).
@@ -84,13 +87,19 @@ SHAPES = {
     'hindlegs': ('legs', 'backward_knee', HIPS, 1.3, 0),
     'pillars': ('legs', 'stumps', HIPS, 0.9, 0),
     'clingers': ('legs', 'hand_feet', HIPS, 1.3, 0),
+    # The Bloom's (zombie outbreak thread E): only on relics carrying a strain's origin.
+    'club_fists': ('arms', 'inf_arm_military_club_overgrown', ROOTS, 1.2, 0.7),
+    'spore_barrel': ('arms', 'inf_arm_military_barrel2_overgrown', ROOTS, 1.2, 0.7),
+    'bracket_shell': ('hide', '', ['inf_bulwark2_overgrown_t0@shell'], 1, 1),
+    'bloom_crown': ('senses', '', ['inf_dweller3_overgrown_h0@crown', 'inf_dweller3_overgrown_h1@crown'], 1, 1),
 }
 LEG_DROP = 12
 
 
 def place_root(where, width=1.0, length=1.0):
-    mount, at, rot, mirror = PLACES[where]
-    return mount, T(*at) @ TO_MODEL @ R(*rot) @ S(width, length, width), mirror
+    mount, at, rot, mirror = PLACES[where][:4]
+    k = PLACES[where][4] if len(PLACES[where]) > 4 else 1.0
+    return mount, T(*at) @ TO_MODEL @ R(*rot) @ S(width * k, length * k, width * k), mirror
 
 
 def shoulder_root(left, width, length):

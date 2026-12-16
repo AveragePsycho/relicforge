@@ -25,7 +25,7 @@ import java.util.Locale;
  * come from its kind, not its parts. The horde promotes its agents into these, and they go back to being agents with the
  * same seed, so a body looks the same each time it comes near.
  */
-public class BloomedFacsimile extends Facsimile {
+public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.bloom.moves.BloomBody {
     public BloomedFacsimile(EntityType<? extends Facsimile> type, Level level) {
         super(type, level);
     }
@@ -290,7 +290,10 @@ public class BloomedFacsimile extends Facsimile {
 
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide()) moves().died(source);
+        if (!level().isClientSide()) {
+            moves().died(source);
+            if (!dead && !isRemoved()) com.jams.relicforge.bloom.relic.BloomDrops.died(this, source);
+        }
         super.die(source);
     }
 

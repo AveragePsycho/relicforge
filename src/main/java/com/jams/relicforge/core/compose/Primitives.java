@@ -221,7 +221,7 @@ public final class Primitives {
             "taunt", "pacify", "tame", "shape", "reveal", "scry", "decoy", "images", "mend", "undying", "revive", "aim",
             "spend", "gain",
             // rf282: the Parkade's
-            "later", "cloud",
+            "later", "cloud", "bloom",
             // P7b: prop [prop] a floor payload's small thing in the world where it lands (core.visual.FloorProps), drawn only
             "prop", "borrow",
             // rf289: the Hotel's (Silenced: no relic casting)

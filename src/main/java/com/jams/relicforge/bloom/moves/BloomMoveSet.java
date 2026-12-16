@@ -55,7 +55,10 @@ import java.util.WeakHashMap;
  * has, given what has been shot off it, in core.bloom.BloomMoves.
  */
 public final class BloomMoveSet {
-    private final BloomedFacsimile b;
+    private final net.minecraft.world.entity.Mob b;
+    private final BloomBody body;
+    /** Which of its moves it may use: all for a Bloomed, a risen copy only its strain's Rooted move (E8). */
+    private final java.util.function.Predicate<BloomMove> allowed;
     private final Map<BloomMove, Integer> cooldowns = new EnumMap<>(BloomMove.class);
     private final MoveGoal goal = new MoveGoal();
 
@@ -82,11 +85,26 @@ public final class BloomMoveSet {
     private int stillFor;
 
     /** Everyone held by a Bloom grab or Lockjaw right now, so one player is held by one at a time. */
-    private static final Map<LivingEntity, BloomedFacsimile> HELD = new WeakHashMap<>();
+    private static final Map<LivingEntity, net.minecraft.world.entity.Mob> HELD = new WeakHashMap<>();
     private static final UUID LURCH_ID = UUID.fromString("0b5d7c2e-61f4-4b1a-9d3e-7a8c2f4e6b10");
 
     public BloomMoveSet(BloomedFacsimile b) {
+        this((net.minecraft.world.entity.Mob) b, (BloomBody) b, m -> true);
+    }
+
+    /** A Bloomed's voice (a risen copy has none of its own). */
+    private void voice(String what) {
+        if (b instanceof BloomedFacsimile f) BloomVoices.say(f, what);
+    }
+
+    public <T extends net.minecraft.world.entity.Mob & BloomBody> BloomMoveSet(T b, java.util.function.Predicate<BloomMove> allowed) {
+        this((net.minecraft.world.entity.Mob) b, (BloomBody) b, allowed);
+    }
+
+    private BloomMoveSet(net.minecraft.world.entity.Mob b, BloomBody body, java.util.function.Predicate<BloomMove> allowed) {
         this.b = b;
+        this.body = body;
+        this.allowed = allowed;
     }
 
     public Goal goal() {
@@ -98,7 +116,7 @@ public final class BloomMoveSet {
     }
 
     private BloomKind kind() {
-        return b.kind();
+        return body.kind();
     }
 
     private boolean ashen() {
@@ -106,7 +124,7 @@ public final class BloomMoveSet {
     }
 
     private boolean has(BloomMove m) {
-        return BloomMoves.can(kind(), b.moveBody(), m);
+        return allowed.test(m) && BloomMoves.can(kind(), body.moveBody(), m);
     }
 
     private double attack() {
@@ -234,7 +252,7 @@ public final class BloomMoveSet {
     private void listen(Vec3 at) {
         rushTo = at;
         listening = 0;
-        BloomVoices.say(b, "alert");
+        voice("alert");
         play(SoundEvents.BONE_BLOCK_STEP, 0.9f, 0.5f);
         play(SoundEvents.SCAFFOLDING_BREAK, 0.6f, 0.6f);
     }
@@ -335,7 +353,7 @@ public final class BloomMoveSet {
     }
 
     /** The wind over a level this ten minutes: where a Smokestack's haze lies. */
-    static Vec3 wind(ServerLevel level) {
+    public static Vec3 wind(ServerLevel level) {
         long h = level.getSeed() * 31 + level.getGameTime() / 12000;
         h ^= h >>> 29;
         h *= 0xbf58476d1ce4e5b9L;
@@ -385,9 +403,9 @@ public final class BloomMoveSet {
             }
             if (--think > 0) return false;
             think = 4;
-            BloomMoves.Fight fight = new BloomMoves.Fight((b.distanceTo(t) - t.getBbWidth() / 2) / b.rangeScale(),
+            BloomMoves.Fight fight = new BloomMoves.Fight((b.distanceTo(t) - t.getBbWidth() / 2) / body.rangeScale(),
                     kind().strain() != BloomStrain.BLIND && b.getSensing().hasLineOfSight(t));
-            Optional<BloomMove> pick = BloomMoves.choose(BloomMoves.moves(kind(), b.moveBody()), fight, cooldowns, m -> ready(m, t),
+            Optional<BloomMove> pick = BloomMoves.choose(BloomMoves.moves(kind(), body.moveBody()), fight, cooldowns, m -> allowed.test(m) && ready(m, t),
                     b.getRandom().nextDouble());
             pending = pick.orElse(null);
             return pending != null;
@@ -443,17 +461,17 @@ public final class BloomMoveSet {
         private void enter(FacsimileKit.Phase p) {
             phase = p;
             ticks = 0;
-            b.showMove(pose(move), p);
+            body.showMove(pose(move), p);
         }
 
         /** The tell: what a player sees and hears before it lands. */
         private void tell() {
             switch (move) {
                 case LURCH -> {
-                    BloomVoices.say(b, "alert");
+                    voice("alert");
                     play(SoundEvents.ZOMBIE_AMBIENT, 0.5f, 0.6f);
                 }
-                case GRAB_BITE -> BloomVoices.say(b, "attack");
+                case GRAB_BITE -> voice("attack");
                 case CALL -> play(BloomSounds.get("crier_swell"), 1.6f, 0.8f);
                 case STRAND_CURTAIN -> play(SoundEvents.WEEPING_VINES_STEP, 1f, 0.6f);
                 case CAP_BREATH -> play(SoundEvents.SNIFFER_DROP_SEED, 0.8f, 0.5f);
@@ -582,9 +600,9 @@ public final class BloomMoveSet {
                     return true;
                 }
                 case GRAB_BITE, LOCKJAW -> {
-                    double reach = (move == BloomMove.LOCKJAW ? 2.2 : 2.4) * b.rangeScale() + b.getBbWidth() / 2 + (v == null ? 0 : v.getBbWidth() / 2);
+                    double reach = (move == BloomMove.LOCKJAW ? 2.2 : 2.4) * body.rangeScale() + b.getBbWidth() / 2 + (v == null ? 0 : v.getBbWidth() / 2);
                     if (v == null || b.distanceTo(v) > reach || HELD.containsKey(v)) return false;
-                    if (b.moveBody().arms() <= 0 && move == BloomMove.GRAB_BITE) {
+                    if (body.moveBody().arms() <= 0 && move == BloomMove.GRAB_BITE) {
                         // No arms: a bite on a lunge.
                         Vec3 at = flat(v.position().subtract(b.position()));
                         b.setDeltaMovement(at.x * 0.6, 0.2, at.z * 0.6);
@@ -595,7 +613,7 @@ public final class BloomMoveSet {
                     return true;
                 }
                 case CALL -> {
-                    BloomVoices.say(b, "alert");
+                    voice("alert");
                     play(BloomSounds.get("crier_cry"), 3f, 0.7f);
                     HordeService.noise(level, b.getX(), b.getY(), b.getZ(), BloomMoveRules.CALL_RADIUS, 1f);
                     return true;
@@ -628,7 +646,7 @@ public final class BloomMoveSet {
                     return true;
                 }
                 case SMOKESTACK -> {
-                    double s = BloomMoves.strength(move, b.moveBody());
+                    double s = BloomMoves.strength(move, body.moveBody());
                     BloomClouds.bloom(level, BloomClouds.Kind.PLUME, b.position().add(0, b.getBbHeight(), 0), 1.2, BloomMoveRules.PLUME_HEIGHT * s,
                             (int) Math.ceil(move.active / 20.0 * s) + 2, 0.4f, ashen());
                     return true;
@@ -637,7 +655,7 @@ public final class BloomMoveSet {
                     return aim != null;
                 }
                 case SHOULDER_SHOVE -> {
-                    if (v == null || b.distanceTo(v) > 2.8 * b.rangeScale() + v.getBbWidth() / 2) return false;
+                    if (v == null || b.distanceTo(v) > 2.8 * body.rangeScale() + v.getBbWidth() / 2) return false;
                     Vec3 d = flat(v.position().subtract(b.position()));
                     if (v.hurt(b.damageSources().mobAttack(b), (float) attack() * 0.6f)) {
                         v.knockback(BloomMoveRules.SHOVE_KNOCK, -d.x, -d.z);
@@ -734,7 +752,7 @@ public final class BloomMoveSet {
                     b.getNavigation().stop();
                     if (ticks % 10 == 0) play(BloomSounds.STALK_VENT.get(), 1.2f, 0.6f + ticks / 400f);
                     if (ticks % 40 == 20) {
-                        double s = BloomMoves.strength(move, b.moveBody());
+                        double s = BloomMoves.strength(move, body.moveBody());
                         Vec3 w = wind(level);
                         int lane = ticks / 40;
                         double along = 3 + lane * BloomMoveRules.HAZE_LENGTH * s / 5;
@@ -747,7 +765,7 @@ public final class BloomMoveSet {
                 }
                 case POD_VOLLEY -> {
                     if (aim == null) return false;
-                    double s = BloomMoves.strength(move, b.moveBody());
+                    double s = BloomMoves.strength(move, body.moveBody());
                     int pods = (int) Math.round((BloomMoveRules.PODS_MIN + b.getRandom().nextInt(BloomMoveRules.PODS_MAX - BloomMoveRules.PODS_MIN + 1)) * Math.max(0.5, s));
                     if (ticks % 4 == 1 && fired < pods) {
                         fired++;
@@ -781,7 +799,7 @@ public final class BloomMoveSet {
             ran = null;
             move = null;
             phase = FacsimileKit.Phase.NONE;
-            b.showMove(null, FacsimileKit.Phase.NONE);
+            body.showMove(null, FacsimileKit.Phase.NONE);
         }
 
         /** The move it began, for its cooldown however it ended. */
@@ -833,7 +851,7 @@ public final class BloomMoveSet {
             } else {
                 h.hurt(b.damageSources().mobAttack(b), (float) (attack() * BloomMoveRules.BITE_DAMAGE));
             }
-            BloomVoices.say(b, "attack");
+            voice("attack");
             level().sendParticles(crumb(), h.getX(), h.getY(0.7), h.getZ(), 8, 0.2, 0.2, 0.2, 0.05);
         }
 
@@ -860,7 +878,7 @@ public final class BloomMoveSet {
 
         private void slam() {
             ServerLevel level = level();
-            double r = BloomMoveRules.SLAM_RADIUS * (b.grownArms() >= 2 ? 1 : 0.5);
+            double r = BloomMoveRules.SLAM_RADIUS * (body.grownArms() >= 2 ? 1 : 0.5);
             Vec3 c = b.position().add(flat(b.getLookAngle()).scale(1.2));
             BlockState under = b.getBlockStateOn();
             for (int i = 0; i < 24; i++) {

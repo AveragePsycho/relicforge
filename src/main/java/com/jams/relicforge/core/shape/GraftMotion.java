@@ -69,7 +69,7 @@ public final class GraftMotion {
         return switch (s) {
             case CLAWS -> new double[]{1.05, 0.62};
             case BLADE -> new double[]{0.75, 0.55};
-            case HAMMERFIST -> new double[]{0.46, 0.42};
+            case HAMMERFIST, CLUB_FISTS -> new double[]{0.46, 0.42};
             case WHIPFIST -> new double[]{0.85, 0.5};
             case TENDRILS -> new double[]{0.6, 0.5};
             case MUSCLEMASS -> new double[]{0.62, 0.55};
@@ -84,7 +84,7 @@ public final class GraftMotion {
     private static double heft(Shape s) {
         if (s == null) return 1;
         return switch (s) {
-            case HAMMERFIST -> 0.55;
+            case HAMMERFIST, CLUB_FISTS -> 0.55;
             case MUSCLEMASS -> 0.7;
             case BLADE -> 0.8;
             case TENDRILS -> 0.85;
@@ -100,7 +100,7 @@ public final class GraftMotion {
         return switch (s) {
             case CLAWS -> new Limb(5, 14, 0, 70);        // (rf339) elbows in, forearms out front, wrists cocked: ready to rake
             case BLADE -> new Limb(-6, 11, -8, 14);      // blades held off the legs, edges out
-            case HAMMERFIST -> new Limb(4, 17, 0, 8);    // hanging heavy, wide of the hips
+            case HAMMERFIST, CLUB_FISTS -> new Limb(4, 17, 0, 8);    // hanging heavy, wide of the hips
             case WHIPFIST -> new Limb(-4, 7, 0, 12);
             case TENDRILS -> new Limb(-8, 11, 4, 20);
             case MUSCLEMASS -> new Limb(-4, 15, 0, 16);
@@ -196,7 +196,7 @@ public final class GraftMotion {
         return switch (s) {
             case CLAWS -> 8;
             case BLADE -> 11;
-            case HAMMERFIST -> 14;
+            case HAMMERFIST, CLUB_FISTS -> 14;
             case WHIPFIST -> 11;
             case TENDRILS -> 10;
             default -> 9;
@@ -212,7 +212,7 @@ public final class GraftMotion {
             // A flat sweep: the blade out to the side behind, then across at chest height.
             case BLADE -> new double[][]{{0.34, -92, 22, -82, 12}, {0.58, -96, 2, 72, 0}, {0.66, -90, 0, 78, 6}};
             // Overhead and down: a long windup, a fast fall, a moment held where it lands.
-            case HAMMERFIST -> new double[][]{{0.4, -176, 10, 0, 62}, {0.56, -24, 6, 4, -6}, {0.74, -28, 6, 4, 0}};
+            case HAMMERFIST, CLUB_FISTS -> new double[][]{{0.4, -176, 10, 0, 62}, {0.56, -24, 6, 4, -6}, {0.74, -28, 6, 4, 0}};
             // Overhand crack: the arm high and bent, then snapped forward straight (the links lash after it).
             case WHIPFIST -> new double[][]{{0.34, -168, 12, -6, 46}, {0.52, -72, 4, 6, -4}, {0.6, -78, 4, 6, 0}};
             // Draw back, then lunge out to grab.

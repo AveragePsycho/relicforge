@@ -59,7 +59,14 @@ public enum MartialArt {
     SEVERANCE("severance", 2, Rarity.MYTHIC, Mode.CHARGED, 3.0, 2.0, 400, set(KATANA, GREATSWORD, SCYTHE, BLADE),
             List.of("area", "heavy"), "Severance", "Worldcut", "Sundering"),
     THOUSAND_CUTS("thousand_cuts", 2, Rarity.MYTHIC, Mode.INSTANT, 3.0, 1.9, 400, set(KATANA, DAGGER, RAPIER, CLAWS),
-            List.of("area", "centered"), "Thousand Cuts", "Shatterpoint", "Stillness");
+            List.of("area", "centered"), "Thousand Cuts", "Shatterpoint", "Stillness"),
+    // The Bloom's two (zombie outbreak thread E; core.axis.BloomEntries adds them with their origins, after everything).
+    /** Lurch: the Bloomed's sudden lunge, ending in a grab and a bite on whatever it reaches. */
+    LURCH("lurch", 4, Rarity.UNCOMMON, Mode.INSTANT, 0.8, 0.8, 80, set(FISTS, CLAWS, DAGGER),
+            List.of("lunge", "control"), "Lurch", "Lunge", "Stagger"),
+    /** Shoulder Shove: the Bulwark's shoulder into you, knocking you back and off your feet a moment. */
+    SHOULDER_SHOVE("shoulder_shove", 4, Rarity.UNCOMMON, Mode.INSTANT, 0.7, 0.8, 60, set(FISTS, HAMMER, MACE),
+            List.of("control"), "Shoulder", "Shove", "Barge");
 
     /** How the cast key works: a plain press, press-to-draw and release-to-strike, or held for as long as you hold it. */
     public enum Mode { INSTANT, CHARGED, CHANNEL }
@@ -101,7 +108,12 @@ public enum MartialArt {
 
     /** Arts added in the martial set (every one but Sweeping Arc, which was already in the pool). */
     public boolean added() {
-        return this != SWEEPING_ARC;
+        return this != SWEEPING_ARC && !bloom();
+    }
+
+    /** The Bloom's arts: added with their origins by core.axis.BloomEntries, not in the martial set. */
+    public boolean bloom() {
+        return this == LURCH || this == SHOULDER_SHOVE;
     }
 
     public String lowerName() {

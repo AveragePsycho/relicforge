@@ -66,7 +66,10 @@ public final class Movement {
                 e.hurtMarked = true;
             }
         }
-        land(p, to, dir.scale(ram ? 0.7 : 0.35));
+        // The Bloom: the Bulwark's Charge throws what it hits aside and bursts weak blocks in a Bloom city.
+        boolean shell = Targeting.settings(ctx.genome().delivery()).look().equals("shell");
+        if (shell) com.jams.relicforge.bloom.relic.BloomRelicFx.shell(ctx, from, to, dir, hits);
+        land(p, to, dir.scale(ram || shell ? 0.7 : 0.35));
         Visuals.dash(ctx, from, to);
         if (ram) Visuals.look(ctx, "ram", from, to, 0, 0);
         if (maw) Visuals.look(ctx, "maw", from, to, 0, 0);

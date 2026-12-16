@@ -1,0 +1,10 @@
+{
+  "order": 862,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["missile", "reach"],
+  "requires_any": ["hurled"],
+  "words": ["Quill", "Spine", "Barb"],
+  "settings": {"like": "javelin", "share": 0.5, "charges": 4},
+  "origin": "relicforge:bloom/quillgunner"
+}

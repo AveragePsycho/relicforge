@@ -66,7 +66,11 @@ class MartialArtTest {
                 }
             }
         }
-        for (MartialArt a : MartialArt.values()) assertTrue(seen.contains(a.id), a.id + " never rolled");
+        for (MartialArt a : MartialArt.values()) {
+            // The Bloom's two carry their strains' origins: they never roll on an ordinary relic.
+            if (a.bloom()) assertTrue(!seen.contains(a.id), a.id + " rolled without its origin");
+            else assertTrue(seen.contains(a.id), a.id + " never rolled");
+        }
     }
 
     @Test

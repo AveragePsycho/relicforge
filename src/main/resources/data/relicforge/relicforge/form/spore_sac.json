@@ -1,0 +1,10 @@
+{
+  "order": 861,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["missile", "volatile"],
+  "requires_any": ["lobbed"],
+  "words": ["Spore Sac", "Sac", "Bladder"],
+  "settings": {"like": "grenade", "share": 0.8},
+  "origin": "relicforge:bloom/ward"
+}

@@ -103,7 +103,7 @@ public final class ClientInput {
             if (++pendingTicks >= WHEEL_HOLD) {
                 var g = ClientCoreState.genome(pendingSlot);
                 if (g != null) mc.setScreen(new com.jams.relicforge.client.shape.ShapeWheelScreen(pendingSlot,
-                        com.jams.relicforge.core.shape.ShapeRoll.roll(g, com.jams.relicforge.RelicContent.bodies())));
+                        com.jams.relicforge.core.shape.ShapeRoll.roll(g, com.jams.relicforge.RelicContent.bodies(), com.jams.relicforge.shape.ShapeService.bloomShapes(g))));
                 pendingSlot = -1;
             }
         } else if (!castDown && castWasDown) {

@@ -53,7 +53,7 @@ public enum BloomMove {
     // --- Quillgunner (military): the one that shoots back --------------------------------------------------------------
     QUILL_FLICK(BloomStrain.QUILLGUNNER, 1, Kind.ACTIVE, Need.GROWTH_ARM, 3, 12, 12, 2, 10, 60, true, 5, 12),
     BARREL_BURST(BloomStrain.QUILLGUNNER, 2, Kind.ACTIVE, Need.GROWTH_ARM, 3, 16, 20, 4, 30, 50, true, 7, 48),
-    PINNING_SHOT(BloomStrain.QUILLGUNNER, 3, Kind.ACTIVE, Need.TORSO_GROWTH, 4, 18, 24, 2, 12, 20 * 8, true, 5, 24),
+    PINNING_SHOT(BloomStrain.QUILLGUNNER, 3, Kind.ACTIVE, Need.TORSO_GROWTH, 4, 18, 24, 2, 12, 20 * 8, false, 5, 24),
 
     // --- Blind (metro, sewers): hunts by ear ----------------------------------------------------------------------------
     LISTEN_RUSH(BloomStrain.BLIND, 1, Kind.REACTION, Need.HEAD, 0, 0, 20, 40, 0, 0, false, 0, 0),

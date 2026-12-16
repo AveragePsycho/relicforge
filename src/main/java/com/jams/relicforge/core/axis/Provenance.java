@@ -44,6 +44,19 @@ public final class Provenance {
      */
     public static final String OFF_PLAN = "relicforge:off_plan";
 
+    /** The Bloom (zombie outbreak thread E): the shared kit's relic versions, on any Bloomed's drop. */
+    public static final String BLOOM = "relicforge:bloom";
+
+    /** The Bloom strain {@code strain}'s own entries ("dweller" to "relicforge:bloom/dweller"). */
+    public static String bloomOf(String strain) {
+        return BLOOM + "/" + strain;
+    }
+
+    /** Whether {@code origin} is the Bloom's (shared or a strain's). */
+    public static boolean isBloom(String origin) {
+        return origin != null && (origin.equals(BLOOM) || origin.startsWith(BLOOM + "/"));
+    }
+
     /**
      * rf281: the floor stock of a Backrooms level, "relicforge:floor/parkade": the entries the level's ordinary Facsimiles
      * carry (and Lost Property holds), apart from its Department Head's own (which carry the level's plain origin).
