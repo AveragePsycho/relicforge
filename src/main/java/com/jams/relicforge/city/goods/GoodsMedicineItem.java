@@ -138,6 +138,7 @@ public class GoodsMedicineItem extends Item {
                 p.removeEffect(MobEffects.POISON);
                 p.removeEffect(MobEffects.HUNGER);
                 AlchemyService.purge(p, 1 / 3.0);
+                BloomCare.quietCough(p, 6000);   // the Bloom cough stays quiet 5 min (rules doc)
                 BloomCare.quietCough(p, 6000);   // the Bloom's cough stays down for five minutes
             }
             case SUTURE -> {
