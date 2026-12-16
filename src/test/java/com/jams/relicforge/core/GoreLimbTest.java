@@ -12,6 +12,8 @@ import com.jams.relicforge.core.gore.WoundMarks;
 import com.jams.relicforge.core.gore.GoreFluid;
 import com.jams.relicforge.core.gore.Splat;
 import com.jams.relicforge.core.gore.AnatomyMatch;
+import com.jams.relicforge.core.gore.Carve;
+import com.jams.relicforge.core.gore.WoundStyle;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -542,6 +544,22 @@ class GoreLimbTest {
         var onStep = com.jams.relicforge.core.gore.CorpseRest.of(step, 0.25, 1.9, 0.3, true);
         assertTrue(onStep.angle() < Math.PI / 2 && onStep.angle() > Math.toRadians(50), "a step props it a little");
         assertFalse(onStep.sit());
+    }
+
+    @Test
+    void aPieceOfManyBoxesIsCarvedAsOne() {
+        // A Facsimile limb: an upper box and a narrower lower box meeting at y 6, side by side in one frame.
+        java.util.List<float[]> boxes = java.util.List.of(new float[]{0, 0, 0, 4, 6, 4}, new float[]{0.5f, 6, 0.5f, 3.5f, 12, 3.5f});
+        var whole = Carve.meshPiece(boxes, java.util.List.of(), Carve.Role.LIMB, WoundFamily.CUT, GoreFluid.RED);
+        for (var q : whole) assertNull(q.quad().mat(), "unhurt: all skin, no seam drawn between the boxes");
+        assertTrue(whole.stream().anyMatch(q -> q.box() == 0) && whole.stream().anyMatch(q -> q.box() == 1), "each box's skin is its own");
+        // A blow on the front (-Z) right at the join cuts one wound through both boxes, starting at the narrow box's own surface.
+        java.util.List<Carve.Op> ops = new java.util.ArrayList<>();
+        Carve.hitPiece(boxes, new double[]{2, 9, 0.5}, 4, 1.2, WoundStyle.BITE, WoundFamily.CRUSH, null, true, 0, false, Carve.Role.LIMB, 7, ops);
+        assertFalse(ops.isEmpty());
+        for (Carve.Op op : ops) if (op.remove()) assertTrue(op.max()[2] > 1, "bites in past the narrow box's front");
+        var cut = Carve.meshPiece(boxes, ops, Carve.Role.LIMB, WoundFamily.CRUSH, GoreFluid.RED);
+        assertTrue(cut.stream().anyMatch(q -> q.quad().mat() != null), "the inside shows");
     }
 
     @Test

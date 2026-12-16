@@ -535,9 +535,22 @@ public final class Carve {
 
     /** As {@link #mesh}; {@code skinOnly} for an overlay layer (a hat, a jacket): holes in it, but no inside or paint drawn. */
     public static List<Quad> mesh(float[] min, float[] max, int[] n, List<Op> ops, Role role, WoundFamily family, GoreFluid fluid, boolean skinOnly) {
+        List<PieceQuad> all = grid(min, max, n, null, null, ops, role, family, fluid, skinOnly);
+        List<Quad> out = new ArrayList<>(all.size());
+        for (PieceQuad q : all) out.add(q.quad());
+        return out;
+    }
+
+    /**
+     * Grid mesher behind {@link #mesh} and {@link #meshPiece}: {@code shape} (null for all) says which voxels the body
+     * has at all, {@code owner} which box each came from (the skin quads carry it, for their texture).
+     */
+    private static List<PieceQuad> grid(float[] min, float[] max, int[] n, boolean[] shape, int[] owner, List<Op> ops, Role role,
+                                        WoundFamily family, GoreFluid fluid, boolean skinOnly) {
         int nx = n[0], ny = n[1], nz = n[2];
         boolean[] solid = new boolean[nx * ny * nz];
-        java.util.Arrays.fill(solid, true);
+        if (shape == null) java.util.Arrays.fill(solid, true);
+        else System.arraycopy(shape, 0, solid, 0, solid.length);
         WoundMarks.Mat[] paint = new WoundMarks.Mat[solid.length];
         boolean corrode = family == WoundFamily.CORRODE;
         for (Op op : ops) {
@@ -545,6 +558,7 @@ public final class Carve {
                 for (int y = op.min[1]; y < op.max[1]; y++)
                     for (int z = op.min[2]; z < op.max[2]; z++) {
                         int i = (x * ny + y) * nz + z;
+                        if (shape != null && !shape[i]) continue;
                         if (op.remove) {
                             // Bone stands up to rot.
                             if (corrode && inside(n, x, y, z, role, fluid) == WoundMarks.Mat.BONE) continue;
@@ -558,7 +572,7 @@ public final class Carve {
         }
         WoundMarks.Mat wallMat = wall(family);
         float[] size = {(max[0] - min[0]) / nx, (max[1] - min[1]) / ny, (max[2] - min[2]) / nz};
-        List<Quad> out = new ArrayList<>();
+        List<PieceQuad> out = new ArrayList<>();
         int[] dims = {nx, ny, nz};
         for (int face = 0; face < 6; face++) {
             int a = face / 2;
@@ -578,12 +592,15 @@ public final class Carve {
                         if (!solid[idx]) continue;
                         int nk = positive ? k + 1 : k - 1;
                         boolean outside = nk < 0 || nk >= dims[a];
-                        if (!outside && skinOnly) continue;
                         if (!outside) {
                             int[] q = p.clone();
                             q[a] = nk;
-                            if (solid[(q[0] * ny + q[1]) * nz + q[2]]) continue;
+                            int qi = (q[0] * ny + q[1]) * nz + q[2];
+                            if (solid[qi]) continue;
+                            // Next to where the body never was: that's its outside too.
+                            if (shape != null && !shape[qi]) outside = true;
                         }
+                        if (!outside && skinOnly) continue;
                         int d = depth(n, p[0], p[1], p[2]);
                         WoundMarks.Mat m;
                         int shade;
@@ -591,7 +608,7 @@ public final class Carve {
                             m = paint[idx];
                             shade = 0;
                             if (m == null) {
-                                key[iu * nv + iv] = 1;
+                                key[iu * nv + iv] = SKIN_KEY + (owner == null ? 0 : owner[idx]);
                                 continue;
                             }
                         } else {
@@ -629,19 +646,111 @@ public final class Carve {
                             pos[q * 3 + ua] = corners[q][0];
                             pos[q * 3 + va] = corners[q][1];
                         }
-                        if (c == 1) {
-                            out.add(new Quad(face, pos, null, 1));
+                        if (c >= SKIN_KEY) {
+                            out.add(new PieceQuad(c - SKIN_KEY, new Quad(face, pos, null, 1)));
                         } else {
                             int code = c - 2;
                             WoundMarks.Mat m = WoundMarks.Mat.values()[code / 8];
                             int shade = code % 8;
-                            out.add(new Quad(face, pos, m, Math.max(0.55f, 1 - 0.12f * shade)));
+                            out.add(new PieceQuad(-1, new Quad(face, pos, m, Math.max(0.55f, 1 - 0.12f * shade))));
                         }
                     }
                 }
             }
         }
         return out;
+    }
+
+
+    /** Skin cells' looks start here in the mesher (box index added); paint and inside are below it. */
+    private static final int SKIN_KEY = 1 << 20;
+
+    /** A quad of a carved piece: {@code box} the box whose skin it is (index into the boxes given), -1 for an inside wall or paint. */
+    public record PieceQuad(int box, Quad quad) {}
+
+    /**
+     * A piece made of several boxes (a Facsimile's limb: Jams 2026-12-16, its wounds were cut box by box and never
+     * read as one chunk out of the body), carved as one: the boxes, all turned the same way and given in one frame
+     * (pixels), are laid on one grid a voxel a pixel from {@link #pieceOrigin}; {@code ops} are on that grid
+     * ({@link #hitPiece}). Faces where two boxes meet are inside, and show the inside where a wound opens them; the skin
+     * quads say which box they belong to, for its texture. Box edges are rounded to whole pixels.
+     */
+    public static List<PieceQuad> meshPiece(List<float[]> boxes, List<Op> ops, Role role, WoundFamily family, GoreFluid fluid) {
+        int[] o = pieceOrigin(boxes), n = pieceSize(boxes);
+        boolean[] shape = new boolean[n[0] * n[1] * n[2]];
+        int[] owner = new int[shape.length];
+        for (int b = boxes.size() - 1; b >= 0; b--) {
+            float[] box = boxes.get(b);
+            int[] lo = new int[3], hi = new int[3];
+            for (int k = 0; k < 3; k++) {
+                lo[k] = Math.max(0, Math.round(Math.min(box[k], box[k + 3])) - o[k]);
+                hi[k] = Math.min(n[k], Math.round(Math.max(box[k], box[k + 3])) - o[k]);
+            }
+            for (int x = lo[0]; x < hi[0]; x++)
+                for (int y = lo[1]; y < hi[1]; y++)
+                    for (int z = lo[2]; z < hi[2]; z++) {
+                        int i = (x * n[1] + y) * n[2] + z;
+                        shape[i] = true;
+                        owner[i] = b;  // (the first box given wins where they overlap)
+                    }
+        }
+        float[] min = {o[0], o[1], o[2]}, max = {o[0] + n[0], o[1] + n[1], o[2] + n[2]};
+        return grid(min, max, n, shape, owner, ops, role, family, fluid, false);
+    }
+
+    /** Where a piece's grid starts (whole pixels, the boxes' {min x, min y, min z, max x, max y, max z}). */
+    public static int[] pieceOrigin(List<float[]> boxes) {
+        int[] o = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
+        for (float[] b : boxes) for (int k = 0; k < 3; k++) o[k] = Math.min(o[k], Math.round(Math.min(b[k], b[k + 3])));
+        return o;
+    }
+
+    /** A piece's grid size, voxels. */
+    public static int[] pieceSize(List<float[]> boxes) {
+        int[] o = pieceOrigin(boxes), n = {1, 1, 1};
+        for (float[] b : boxes) for (int k = 0; k < 3; k++) n[k] = Math.max(n[k], Math.round(Math.max(b[k], b[k + 3])) - o[k]);
+        return n;
+    }
+
+    /**
+     * One blow on a piece ({@link #hit}'s ops, on the piece's grid): {@code at} the point struck in the boxes' frame
+     * (pixels), {@code face} the face of the piece it came in through. The wound starts where the body's surface is
+     * under that point, not at the piece's outer bounds, so a blow on a narrower box of it (a forearm beside a broad
+     * shoulder) still bites into that box.
+     */
+    public static void hitPiece(List<float[]> boxes, double[] at, int face, double k, WoundStyle style, WoundFamily family, WoundMarks.Mat elem,
+                                boolean broken, int angle, boolean fresh, Role role, long seed, List<Op> out) {
+        int[] o = pieceOrigin(boxes), n = pieceSize(boxes);
+        int a = face / 2, ua = a == 0 ? 2 : 0, va = a == 1 ? 2 : 1;
+        boolean positive = (face & 1) == 1;
+        double fu = Math.max(0, Math.min(0.999, (at[ua] - o[ua]) / n[ua])), fv = Math.max(0, Math.min(0.999, (at[va] - o[va]) / n[va]));
+        // How far in from the piece's bounds the body starts, along the blow's column.
+        int cu = (int) Math.floor(fu * n[ua]), cv = (int) Math.floor(fv * n[va]), in = 0;
+        column:
+        for (; in < n[a]; in++) {
+            double c = positive ? o[a] + n[a] - in - 0.5 : o[a] + in + 0.5;
+            for (float[] b : boxes) {
+                double[] p = new double[3];
+                p[a] = c;
+                p[ua] = o[ua] + cu + 0.5;
+                p[va] = o[va] + cv + 0.5;
+                boolean inside = true;
+                for (int q = 0; q < 3 && inside; q++) inside = p[q] >= Math.round(Math.min(b[q], b[q + 3])) && p[q] <= Math.round(Math.max(b[q], b[q + 3]));
+                if (inside) break column;
+            }
+        }
+        if (in >= n[a]) in = 0;
+        int before = out.size();
+        hit(n, face, fu, fv, k, style, family, elem, broken, angle, fresh, role, seed, out);
+        if (in == 0) return;
+        for (int i = before; i < out.size(); i++) {
+            Op op = out.get(i);
+            int[] lo = op.min.clone(), hi = op.max.clone();
+            int d = positive ? -in : in;
+            lo[a] = Math.max(0, Math.min(n[a], lo[a] + d));
+            hi[a] = Math.max(0, Math.min(n[a], hi[a] + d));
+            out.set(i, new Op(lo, hi, op.remove, op.mat));
+        }
     }
 
     /** Ops made for a grid of {@code from} voxels, laid on a grid of {@code to} (a head's wound on its hat layer). */
