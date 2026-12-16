@@ -112,6 +112,11 @@ public final class BloomMoveSet {
         return goal;
     }
 
+    /** Whether one of its moves is under way (a wind-up, a grab, a charge): it does nothing else meanwhile. */
+    public boolean busy() {
+        return goal.move != null || goal.held != null || stunned > 0;
+    }
+
     private ServerLevel level() {
         return (ServerLevel) b.level();
     }
@@ -377,7 +382,7 @@ public final class BloomMoveSet {
         private LivingEntity victim;
         @Nullable
         LivingEntity held;
-        private int holdTicks;
+        private int holdTicks, walled;
         @Nullable
         private Vec3 aim, chargeDir, chargeFrom;
         @Nullable
@@ -386,6 +391,14 @@ public final class BloomMoveSet {
 
         MoveGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        /** A clear line to them: eye to eye, or chest to chest (a grab reaches over a low sill, never through a wall). */
+        private boolean clear(LivingEntity t) {
+            if (b.hasLineOfSight(t)) return true;
+            Vec3 from = b.position().add(0, b.getBbHeight() * 0.6, 0), to = t.position().add(0, t.getBbHeight() * 0.6, 0);
+            return b.level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, b)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
         }
 
         String struggle() {
@@ -399,7 +412,7 @@ public final class BloomMoveSet {
             if (t == null || !targetable(t) || BloomKin.spares(t)) return false;
             if (ambush) {
                 ambush = false;
-                if (has(BloomMove.GRAB_BITE) && !HELD.containsKey(t) && t.distanceTo(b) <= BloomMoveRules.CORNER_REACH + 0.5) {
+                if (has(BloomMove.GRAB_BITE) && !HELD.containsKey(t) && t.distanceTo(b) <= BloomMoveRules.CORNER_REACH + 0.5 && clear(t)) {
                     pending = BloomMove.GRAB_BITE;
                     return true;
                 }
@@ -418,7 +431,7 @@ public final class BloomMoveSet {
         private boolean ready(BloomMove m, LivingEntity t) {
             ServerLevel level = level();
             return switch (m) {
-                case GRAB_BITE, LOCKJAW -> !HELD.containsKey(t);
+                case GRAB_BITE, LOCKJAW -> !HELD.containsKey(t) && clear(t);
                 case CALL -> t instanceof Player;
                 case STRAND_CURTAIN -> !StrandCurtains.hasOwn(level, b) && (doorway = Doorways.open(level, b.blockPosition(), 12, b.getRandom())) != null;
                 case SAC_TOSS -> sacs > 0;
@@ -604,7 +617,8 @@ public final class BloomMoveSet {
                 }
                 case GRAB_BITE, LOCKJAW -> {
                     double reach = (move == BloomMove.LOCKJAW ? 2.2 : 2.4) * body.rangeScale() + b.getBbWidth() / 2 + (v == null ? 0 : v.getBbWidth() / 2);
-                    if (v == null || b.distanceTo(v) > reach || HELD.containsKey(v)) return false;
+                    // Never through a wall (Jams 2026-12-16): the hand must have a clear way to them.
+                    if (v == null || b.distanceTo(v) > reach || HELD.containsKey(v) || !clear(v)) return false;
                     if (body.moveBody().arms() <= 0 && move == BloomMove.GRAB_BITE) {
                         // No arms: a bite on a lunge.
                         Vec3 at = flat(v.position().subtract(b.position()));
@@ -736,6 +750,9 @@ public final class BloomMoveSet {
                 case GRAB_BITE, LOCKJAW -> {
                     LivingEntity h = held;
                     if (h == null || !h.isAlive() || b.distanceTo(h) > 4) return false;
+                    // A wall come between them (a door shut, a block placed) breaks the hold.
+                    walled = clear(h) ? 0 : walled + 1;
+                    if (walled > 4) return false;
                     holdTicks++;
                     Vec3 hold = b.position().add(flat(b.getLookAngle()).scale(0.6 + b.getBbWidth() / 2 + h.getBbWidth() / 2));
                     Vec3 pull = hold.subtract(h.position()).scale(0.35);
@@ -814,6 +831,7 @@ public final class BloomMoveSet {
         private void hold(LivingEntity v) {
             held = v;
             holdTicks = 0;
+            walled = 0;
             HELD.put(v, b);
             if (v instanceof ServerPlayer sp) {
                 double need = move == BloomMove.LOCKJAW ? StruggleRules.LOCKJAW : StruggleRules.GRASP;
