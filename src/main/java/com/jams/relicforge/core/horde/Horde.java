@@ -315,22 +315,31 @@ public final class Horde {
             int n = h & NavWorld.IDX_MASK;
             if (c == null || n >= c.pile.length) { dropPiled(k--); continue; }
             double target = Math.max(0, c.count[n] - tune.cellCap) * tune.pilePerAgent;
-            // A heap keeps a slope: never more than pileSlope above its highest walkable neighbour's pile + step.
-            double support = 0;
-            for (int d = 0; d < 8; d += 2) {
-                int m = c.linkNode[n * 8 + d];
-                short dy = c.linkDy[n * 8 + d];
-                if (m < 0 || dy > 1) continue;
-                NavChunk mc = nav.slots[m >>> NavWorld.IDX_BITS];
-                support = Math.max(support, mc.pile[m & NavWorld.IDX_MASK] + mc.y[m & NavWorld.IDX_MASK] - c.y[n]);
-            }
+            // How high a heap may stand here. Open ground never heaps past openPile: a crowd round its prey
+            // spreads out flat instead of doming over it. Only a wall (a climb or a shut side) holds a tall heap,
+            // up to wallPile above that, and open cells beside a tall heap ramp down from it by pileSlope a block.
+            // Nothing leans on a ramp cell's own height, so heaps never prop each other up higher and higher.
             boolean wall = false;
             for (int d = 0; d < 8; d += 2) if (c.linkDy[n * 8 + d] >= 2 || c.linkDy[n * 8 + d] == NavChunk.NO_LINK) wall = true;
-            // A cell against a wall can stand alone (the wall holds it); open ground keeps the slope.
-            double cap = wall ? support + tune.pileSlope * 2 : support + tune.pileSlope;
+            double cap;
+            if (wall) {
+                cap = tune.openPile + tune.wallPile;
+            } else {
+                double hi = 0;
+                for (int d = 0; d < 8; d += 2) {
+                    int m = c.linkNode[n * 8 + d];
+                    short dy = c.linkDy[n * 8 + d];
+                    if (m < 0 || dy > 1) continue;
+                    NavChunk mc = nav.slots[m >>> NavWorld.IDX_BITS];
+                    hi = Math.max(hi, mc.pile[m & NavWorld.IDX_MASK] + mc.y[m & NavWorld.IDX_MASK] - c.y[n]);
+                }
+                cap = Math.max(tune.openPile, hi - tune.pileSlope);
+            }
             target = Math.min(target, cap);
             float p = c.pile[n];
-            p += (float) (target > p ? Math.min(tune.pileRate, target - p) : -Math.min(tune.pileDecay, p - target));
+            // Above what the ground here can hold, a heap slumps fast; a thinning crowd lets it down slowly.
+            double fall = p > cap ? tune.pileRate : tune.pileDecay;
+            p += (float) (target > p ? Math.min(tune.pileRate, target - p) : -Math.min(fall, p - target));
             c.pile[n] = Math.max(0, p);
             if (c.pile[n] <= 0 && c.count[n] <= tune.cellCap) dropPiled(k--);
         }

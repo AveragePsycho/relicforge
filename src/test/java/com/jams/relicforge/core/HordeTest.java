@@ -162,6 +162,28 @@ class HordeTest {
     }
 
     @Test
+    void aBigCrowdOnOpenGroundSpreadsInsteadOfDoming() {
+        // Jams's yard, 2026-12-15: 925 round one player on flat ground heaped into a dome over them.
+        VoxelTerrain t = ground(96, 96);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{48.5, 64, 48.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        Random r = new Random(5);
+        fill(d, r, 2, 2, 93, 12, 450);
+        fill(d, r, 2, 83, 93, 93, 450);
+        float maxY = 0;
+        for (int i = 0; i < 900; i++) {
+            d.tick(1);
+            if (i > 300) for (int k = 0; k < d.horde.size(); k++) maxY = Math.max(maxY, d.horde.y(k));
+        }
+        int near = 0;
+        for (int k = 0; k < d.horde.size(); k++)
+            if (Math.hypot(d.horde.x(k) - 48.5, d.horde.z(k) - 48.5) < 20) near++;
+        assertTrue(near > 400, "the crowd closed in: " + near);
+        assertTrue(maxY <= 64 + 1.05, "no body stands more than a body high on open ground: " + maxY);
+    }
+
+    @Test
     void tiersConservePopulation() {
         VoxelTerrain t = ground(256, 256);
         for (int bx = 0; bx < 8; bx++)

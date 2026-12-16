@@ -25,6 +25,7 @@ public class HordeSim {
             case "choke" -> choke(out);
             case "wall" -> wall(out);
             case "city" -> city(out);
+            case "swarm" -> swarm(out);
             default -> throw new IllegalArgumentException(sc);
         }
     }
@@ -106,6 +107,20 @@ public class HordeSim {
         warm(d);
         fillAgents(d, new Random(4), 2, 2, 30, H - 3, 520);
         run(d, out, W, H, 0, 900, 3, t, p, null, 18);
+    }
+
+    /** 900 close in on one player on open ground: they ring it flat, never dome over it. Top view + side cut. */
+    static void swarm(File out) throws Exception {
+        int W = 96, H = 96;
+        VoxelTerrain t = ground(W, H);
+        HordeDirector d = new HordeDirector(t, tuning(), new FakeHost(), 5);
+        double[] p = {48.5, 64, 48.5};
+        d.setPlayers(p, 1);
+        warm(d);
+        Random r = new Random(5);
+        fillAgents(d, r, 2, 2, 93, 12, 450);
+        fillAgents(d, r, 2, 83, 93, 93, 450);
+        run(d, out, W, H, 0, 600, 3, t, p, null, 48);
     }
 
     /** A city block grid: counts far away, agents near the player, entities close; a gunshot draws a crowd. */

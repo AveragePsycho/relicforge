@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/../.."
 O=build/horde_sim
 mkdir -p $O/classes
-javac --release 17 -nowarn -d $O/classes src/main/java/com/jams/relicforge/core/horde/*.java tools/horde_sim/*.java
+javac --release 17 -nowarn -d $O/classes src/main/java/com/jams/relicforge/core/horde/*.java src/main/java/com/jams/relicforge/core/infected/BloomPace.java tools/horde_sim/*.java
 for s in ${@:-pour choke wall city}; do
   rm -rf $O/frames/$s
   java -Djava.awt.headless=true -cp $O/classes HordeSim $s $O/frames/$s
