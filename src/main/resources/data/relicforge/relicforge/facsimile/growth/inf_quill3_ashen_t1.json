@@ -29,7 +29,7 @@
      ],
      "to": [
       2,
-      1,
+      0,
       1
      ],
      "mat": "inf_sac_ashen"
@@ -49,40 +49,14 @@
     },
     {
      "from": [
-      -1,
-      0,
-      1
-     ],
-     "to": [
-      0,
-      1,
-      2
-     ],
-     "mat": "inf_sac_ashen"
-    },
-    {
-     "from": [
       1,
       0,
-      1
-     ],
-     "to": [
-      2,
-      1,
-      2
-     ],
-     "mat": "inf_sac_ashen"
-    },
-    {
-     "from": [
-      -1,
-      1,
       0
      ],
      "to": [
-      1,
       2,
-      1
+      1,
+      2
      ],
      "mat": "inf_sac_ashen"
     },
@@ -96,19 +70,6 @@
       2,
       2,
       1
-     ],
-     "mat": "inf_mould2_ashen"
-    },
-    {
-     "from": [
-      0,
-      1,
-      1
-     ],
-     "to": [
-      1,
-      2,
-      2
      ],
      "mat": "inf_mould2_ashen"
     }

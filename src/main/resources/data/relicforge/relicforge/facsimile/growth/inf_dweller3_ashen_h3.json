@@ -11,8 +11,8 @@
    "name": "g",
    "pivot": [
     7.0,
-    8.5,
-    7.0
+    7.0,
+    -6.0
    ],
    "rot": [
     180.0,
@@ -23,133 +23,94 @@
    "cubes": [
     {
      "from": [
+      7,
+      -6,
+      0
+     ],
+     "to": [
+      8,
+      1,
+      1
+     ],
+     "mat": "inf_fibre_ashen"
+    },
+    {
+     "from": [
       3,
-      -9,
+      -5,
       0
      ],
      "to": [
       4,
-      1,
+      -1,
       1
      ],
-     "mat": "inf_strand_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
-      8,
-      -8,
-      0
-     ],
-     "to": [
-      9,
-      1,
-      1
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      5,
-      -7,
-      1
-     ],
-     "to": [
       6,
-      1,
-      2
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      2,
-      -6,
-      1
-     ],
-     "to": [
-      3,
-      1,
-      2
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      9,
-      -6,
-      1
-     ],
-     "to": [
-      10,
-      1,
-      2
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      1,
       -5,
       0
      ],
      "to": [
-      2,
+      7,
       1,
       1
      ],
-     "mat": "inf_strand_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
-      13,
-      -5,
-      0
-     ],
-     "to": [
       14,
-      1,
+      -5,
       1
      ],
-     "mat": "inf_strand_ashen"
+     "to": [
+      15,
+      1,
+      2
+     ],
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
-      13,
+      11,
+      -4,
+      1
+     ],
+     "to": [
+      12,
+      -2,
+      2
+     ],
+     "mat": "inf_fibre_ashen"
+    },
+    {
+     "from": [
+      4,
+      -3,
+      0
+     ],
+     "to": [
+      5,
+      -2,
+      1
+     ],
+     "mat": "inf_fibre_ashen"
+    },
+    {
+     "from": [
+      6,
       -3,
       1
      ],
      "to": [
-      14,
-      1,
-      2
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      3,
-      -2,
-      1
-     ],
-     "to": [
-      4,
-      1,
-      2
-     ],
-     "mat": "inf_strand_ashen"
-    },
-    {
-     "from": [
-      10,
+      7,
       -1,
-      0
+      2
      ],
-     "to": [
-      11,
-      1,
-      1
-     ],
-     "mat": "inf_strand_ashen"
+     "mat": "inf_fibre_ashen"
     }
    ]
   }

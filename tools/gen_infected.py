@@ -426,14 +426,13 @@ def dweller(st, rng):
                 if 6.2 ** 2 < x * x + z * z <= 8.6 ** 2:
                     for y in range(1, 3 + (abs(x + z) % 2)):
                         skirt[(x, -y, z)] = "cap" if y == 1 else "cap2"
-        g.add("head", skirt, (4, 8.5, 4))
-        g.add("head", {(x, 0, z): "fibre2" for x in range(-2, 3) for z in range(-2, 3)}, (4, 7.5, 4))
+        g.add("head", skirt, (4, 8, 4))
         # (held still with the cap: swaying, they swung loose of its rim, Jams 2026-12-16)
-        g.add("head", strand_pts(14, "strand", rng, 10, 15), (-3, 8.5, -3))
-        g.add("head", strand_pts(10, "fibre", rng, 7, 15), (-3, 8.5, 10))
+        g.add("head", strand_pts(14, "strand", rng, 10, 15), (-3, 7, -3))
+        g.add("head", strand_pts(10, "fibre", rng, 7, 15), (-3, 7, 10))
         side = {(0, -y, z): "strand" for z in range(-3, 11, 2) for y in range(0, 4 + (z % 3) * 2)}
-        g.add("head", dict(side), (-3.5, 8.5, 0))
-        g.add("head", dict(side), (11.5, 8.5, 0))
+        g.add("head", dict(side), (-4, 7, 0))
+        g.add("head", dict(side), (12, 7, 0))
         g.add("body", shelf_pts(4, 3, 2, "cap2", "gill"), (-2, 6, 0))
     return g
 
@@ -896,6 +895,17 @@ def build_all():
                     else:
                         pts = declip(pts, G, [HEAD_BOX])
                         C, sockname = C_HEAD, f"h{nh}"; nh += 1
+                    # Nothing where an earlier growth already is: two growths' boxes overlapping lay faces in one
+                    # plane, and they flickered (Jams 2026-12-16, the Fruiting Dweller's cap).
+                    if pts and grown[host]:
+                        keys = list(pts)
+                        mine = centres(keys, C @ G)
+                        prior = np.concatenate(grown[host])
+                        keep = []
+                        for i in range(0, len(mine), 256):
+                            d = np.abs(mine[i:i + 256, None, :] - prior[None, :, :]).max(axis=2)
+                            keep.extend(~(d < 0.999).any(axis=1))
+                        pts = {k: pts[k] for k, ok in zip(keys, keep) if ok}
                     if not pts:
                         continue
                     grown[host].append(centres(pts, C @ G))

@@ -30,7 +30,7 @@
      "to": [
       2,
       1,
-      4
+      -1
      ],
      "mat": "inf_gill_overgrown"
     },
@@ -83,6 +83,19 @@
       4,
       1,
       2
+     ],
+     "mat": "inf_gill_overgrown"
+    },
+    {
+     "from": [
+      -1,
+      0,
+      2
+     ],
+     "to": [
+      2,
+      1,
+      4
      ],
      "mat": "inf_gill_overgrown"
     },

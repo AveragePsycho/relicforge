@@ -10,8 +10,8 @@
   {
    "name": "g",
    "pivot": [
-    7.5,
-    8.5,
+    -8.0,
+    7.0,
     4.0
    ],
    "rot": [
@@ -42,7 +42,7 @@
      ],
      "to": [
       1,
-      1,
+      -2,
       6
      ],
      "mat": "inf_strand_overgrown"
@@ -55,7 +55,7 @@
      ],
      "to": [
       1,
-      1,
+      -2,
       2
      ],
      "mat": "inf_strand_overgrown"
@@ -68,7 +68,7 @@
      ],
      "to": [
       1,
-      1,
+      -2,
       8
      ],
      "mat": "inf_strand_overgrown"
@@ -94,7 +94,7 @@
      ],
      "to": [
       1,
-      1,
+      -2,
       4
      ],
      "mat": "inf_strand_overgrown"
