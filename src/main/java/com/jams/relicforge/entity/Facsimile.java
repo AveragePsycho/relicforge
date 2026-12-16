@@ -1380,7 +1380,10 @@ public class Facsimile extends Monster {
         }
         // Its running stride (the Bloom's sprint): a clock that runs with the ground covered, so feet don't slide.
         runStrideO = runStride;
-        runStride += Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo)) * RUN_STRIDE;
+        runPaceO = runPace;
+        double ran = Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo));
+        runStride += ran * runClock(ran);
+        runPace += (Math.max(0.55, Math.min(1, ran / 0.25)) - runPace) * 0.25;
         if ((!traits().winged() || onGround()) && leansIntoChase()) {
             // The chase shows: bounding low and forward, crouched lower still to pounce, winded with its head hung.
             switch (chaseState()) {
@@ -1438,9 +1441,22 @@ public class Facsimile extends Monster {
     private float stoop, stoopO;
 
     /** Degrees nose-down (into its flight) and rolled right-wing-down, this frame. */
-    /** Stride clock per block run: a full stride (two steps) about every 1.6 blocks (BodyAnimator's sprint swing). */
-    private static final double RUN_STRIDE = 5.9;
-    private double runStride, runStrideO;
+    /**
+     * Stride clock per block run at a pace (blocks a tick). A runner's strides lengthen with its pace more than their
+     * beat quickens: a full stride (two steps) covers 1.2 + 5 x pace blocks, so ~2.6 blocks, ~9.5 ticks, at a player's
+     * sprint. (A fixed 5.9 a block, 1.6-block strides, beat the legs ~1.6x too fast once the eased speeds came in: Jams
+     * 2026-12-16.) 9.43 = 2 pi / BodyAnimator's 0.6662 swing rate.
+     */
+    static double runClock(double pace) {
+        return 9.43 / (1.2 + 5 * Math.min(0.6, pace));
+    }
+
+    private double runStride, runStrideO, runPace = 1, runPaceO = 1;
+
+    /** How wide a sprinter's legs swing (client): short and quick off the mark, full out at speed. */
+    public float runPace(float partial) {
+        return (float) Mth.lerp(partial, runPaceO, runPace);
+    }
 
     /** The running stride clock (client), to swing a sprinter's legs by the ground it covers, not vanilla's capped walk. */
     public float runStride(float partial) {

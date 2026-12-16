@@ -94,8 +94,9 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
         if (entity.gait().equals("sprint")) {
             // A runner's legs keep time with the ground it covers (vanilla's walk clock tops out at a walk: they slid).
-            limbSwing = entity.runStride(Minecraft.getInstance().getFrameTime());
-            limbSwingAmount = 1;
+            float pt = Minecraft.getInstance().getFrameTime();
+            limbSwing = entity.runStride(pt);
+            limbSwingAmount = entity.runPace(pt);
         }
         BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
