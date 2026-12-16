@@ -285,6 +285,31 @@ class HordeTest {
     }
 
     @Test
+    void aBodyWhoseGroundIsDroppedGoesBackIntoTheCount() {
+        // Jams 2026-12-16: bodies zipping through walls. A chunk dropped from the nav had its slot handed to another
+        // chunk, and a body still holding a node there walked that other chunk's links from where it stood.
+        VoxelTerrain t = ground(96, 96);
+        boolean[] dropped = {false};
+        HordeDirector d = new HordeDirector(t, new HordeTuning(), new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+            public int entitiesNear(int player) { return 0; }
+            public boolean navAllowed(int cx, int cz) {
+                return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz && !(dropped[0] && cx == 1 && cz == 1);
+            }
+        }, 1);
+        cityOver(d, 96, 96);
+        d.setPlayers(new double[]{48.5, 64, 48.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        int agent = d.horde.add(20.5f, 64, 20.5f, 9L, 20);
+        assertTrue(agent >= 0);
+        long before = d.population(0);
+        dropped[0] = true; // its chunk unloads
+        for (int i = 0; i < 60; i++) d.tick(1);
+        assertEquals(-1, d.horde.index(agent), "folded, not left standing on a dropped chunk");
+        assertEquals(before, d.population(0));
+    }
+
+    @Test
     void tiersConservePopulation() {
         VoxelTerrain t = ground(256, 256);
         for (int bx = 0; bx < 8; bx++)

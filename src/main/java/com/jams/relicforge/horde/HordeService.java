@@ -347,6 +347,9 @@ public final class HordeService {
             BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;
             zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
+            // Never made inside a block (a body high on a heap, or a stand the world has since filled): the push out
+            // of a wall throws an entity about. It stays an agent and tries again next pass.
+            if (!level.noCollision(zb, zb.getBoundingBox())) { zb.discard(); return false; }
             zb.addTag(TAG);
             zb.getPersistentData().putLong("rfHordeSeed", seed);
             zb.setPersistenceRequired();

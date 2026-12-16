@@ -282,7 +282,9 @@ public final class HordeDirector {
 
     private void fold() {
         for (int i = horde.size() - 1; i >= 0; i--) {
-            if (nearestPlayer(horde.x(i), horde.z(i), null) > tune.foldRadius) {
+            // Past the fold radius, or standing where the nav has gone (its chunk unloaded or left the city's reach):
+            // a body with no ground under it can't move, so it goes back into the count rather than hang there.
+            if (nearestPlayer(horde.x(i), horde.z(i), null) > tune.foldRadius || !horde.valid(i)) {
                 city.add(CityField.keyAt(horde.x(i), horde.z(i)), 1);
                 horde.remove(horde.id(i));
                 foldedTotal++;

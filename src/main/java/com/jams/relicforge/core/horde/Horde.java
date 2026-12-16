@@ -297,7 +297,8 @@ public final class Horde {
         hash.build(this);
     }
 
-    private boolean valid(int i) {
+    /** Whether body i still stands on a live nav node (re-found after a rebuild); false once its chunk is gone. */
+    boolean valid(int i) {
         int h = node[i];
         NavChunk c = h < 0 ? null : nav.slots[h >>> NavWorld.IDX_BITS];
         if (c != null && c.version == nodeVer[i]) return true;
