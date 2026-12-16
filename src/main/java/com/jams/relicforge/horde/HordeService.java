@@ -1,6 +1,9 @@
 package com.jams.relicforge.horde;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.city.CityBiomes;
+import com.jams.relicforge.city.CityOutbreak;
+import net.minecraft.world.level.levelgen.Heightmap;
 import com.jams.relicforge.core.horde.CityField;
 import com.jams.relicforge.core.horde.Horde;
 import com.jams.relicforge.core.horde.HordeDirector;
@@ -42,8 +45,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Runs the horde (outbreak brief B, core.horde.HordeDirector) in a level that has one: the test yard
- * ({@code /relicforge testbench horde}) for now, Ground Zero cities later. A level without one costs nothing.
+ * Runs the horde (outbreak brief B, core.horde.HordeDirector) in a level that has one: a Bloom city while a player is
+ * within its pursuit reach ({@link CityHorde}: started and stopped by itself, counts kept in {@link CityHordeData}), or
+ * the test yard ({@code /relicforge testbench horde}). A level without one costs nothing.
  *
  * <p>Each tick: the director moves the three tiers; arrows and gunshots ({@link #shot}) hit flow-tier agents through
  * its spatial hash; crowd pushes strain weak blocks (glass, wooden doors, fences) until they give, never in a settled
@@ -77,7 +81,46 @@ public final class HordeService {
 
     public static void stop(ServerLevel level) {
         Instance in = LEVELS.remove(level.dimension());
-        if (in != null) for (Mob z : in.live) z.discard();
+        if (in == null) return;
+        if (in.cityMode) {
+            // Everything goes back into the count: the Bloomed near nobody, then the walking crowd.
+            for (Mob z : in.live) {
+                if (z.isAlive()) in.city().add(CityField.keyAt(z.getX(), z.getZ()), 1);
+                z.discard();
+            }
+            in.live.clear();
+            in.data.capture(in);
+            in.data.live = null;
+        } else {
+            for (Mob z : in.live) z.discard();
+        }
+        in.stopped = true;
+    }
+
+    /** Starts the city horde in a level (its saved counts loaded): calm senses, no bounds but the city's reach. */
+    public static Instance startCity(ServerLevel level) {
+        stop(level);
+        int sea = level.getSeaLevel();
+        Instance in = new Instance(level, Math.max(level.getMinBuildHeight(), sea - 48),
+                Math.min(level.getMaxBuildHeight() - 1, sea + 112), null, true);
+        LEVELS.put(level.dimension(), in);
+        return in;
+    }
+
+    /** Whether a city horde should run here now: the Bloom holds cities this season and a player stands in or by one. */
+    static boolean cityWanted(ServerLevel level) {
+        if (!CityBiomes.exist(level.getServer()) || !CityOutbreak.present(level.getServer())) return false;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            for (int k = 0; k <= 8; k++) {
+                double a = k * Math.PI / 4, d = k == 0 ? 0 : 96;
+                int x = (int) (p.getX() + Math.cos(a) * d), z = (int) (p.getZ() + Math.sin(a) * d);
+                if (!level.hasChunk(x >> 4, z >> 4)) continue;
+                BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+                if (CityBiomes.city(level, at)) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -111,7 +154,33 @@ public final class HordeService {
     public static void tick(TickEvent.LevelTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel level)) return;
         Instance in = LEVELS.get(level.dimension());
+        if (level.getGameTime() % 100 == 17) {
+            // Cities start their horde by themselves and let it go once everyone has been gone a minute.
+            if (in == null) {
+                if (cityWanted(level)) in = startCity(level);
+            } else if (in.cityMode) {
+                boolean near = CityOutbreak.present(level.getServer()) && (in.cityHorde.anyoneNear(in.players) || cityWanted(level));
+                in.idle = near ? 0 : in.idle + 100;
+                if (in.idle >= 1200) { stop(level); in = null; }
+            }
+        }
         if (in != null && in.level == level) in.tick();
+    }
+
+    /** Horde Bloomed saved with their chunk come back under the running city horde (so they can be handed back). */
+    @SubscribeEvent
+    public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof Mob m) || !m.getTags().contains(TAG)) return;
+        Instance in = LEVELS.get(level.dimension());
+        if (in != null && in.cityMode && !in.live.contains(m)) in.live.add(m);
+    }
+
+    @SubscribeEvent
+    public static void saving(LevelEvent.Save e) {
+        if (e.getLevel() instanceof ServerLevel level) {
+            Instance in = LEVELS.get(level.dimension());
+            if (in != null && in.cityMode) in.data.setDirty();
+        }
     }
 
     @SubscribeEvent
@@ -134,7 +203,11 @@ public final class HordeService {
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
-        if (e.getLevel() instanceof ServerLevel level) LEVELS.remove(level.dimension());
+        if (e.getLevel() instanceof ServerLevel level) {
+            Instance in = LEVELS.get(level.dimension());
+            if (in != null && in.cityMode) stop(level);
+            LEVELS.remove(level.dimension());
+        }
     }
 
     // ------------------------------------------------------------------------------------------ one level
@@ -152,15 +225,36 @@ public final class HordeService {
         final long[] ticks = new long[400];
         int tick, kills, broken;
         boolean alwaysNight;
+        /** A Bloom city's horde (calm senses, counts from {@link CityHordeData}); false for the test yard. */
+        final boolean cityMode;
+        final CityHordeData data;
+        final CityHorde cityHorde;
+        boolean stopped;
+        int idle;
         // Players this tick.
-        private final List<ServerPlayer> players = new ArrayList<>();
+        final List<ServerPlayer> players = new ArrayList<>();
         private double[] xyz = new double[12];
 
         Instance(ServerLevel level, int minY, int maxY, AABB bounds) {
+            this(level, minY, maxY, bounds, false);
+        }
+
+        Instance(ServerLevel level, int minY, int maxY, AABB bounds, boolean cityMode) {
             this.level = level;
             this.terrain = new LevelTerrain(level, minY, maxY);
             this.bounds = bounds;
             this.director = new HordeDirector(terrain, new HordeTuning(), this, level.getSeed() ^ 0x48_4F_52_44_45L);
+            this.cityMode = cityMode;
+            if (cityMode) {
+                data = CityHordeData.of(level);
+                data.into(director.city);
+                data.live = this;
+                director.setCalm(true);
+                cityHorde = new CityHorde(this);
+            } else {
+                data = null;
+                cityHorde = null;
+            }
         }
 
         public CityField city() {
@@ -179,6 +273,10 @@ public final class HordeService {
                 xyz[i * 3] = p.getX(); xyz[i * 3 + 1] = p.getY(); xyz[i * 3 + 2] = p.getZ();
             }
             director.setPlayers(xyz, players.size());
+            if (cityMode) {
+                cityHorde.tick(tick, players);
+                if (tick % 600 == 0) data.setDirty();
+            }
             director.tick(alwaysNight || level.isNight() ? 1 : 0);
             arrows();
             Horde h = director.horde;
@@ -214,6 +312,7 @@ public final class HordeService {
                 BlockPos pos = new BlockPos(x, y + dy, z);
                 BlockState s = level.getBlockState(pos);
                 if (!weak(s)) continue;
+                if (cityMode && !CityBiomes.city(level, pos)) continue; // out on a pursuit, it climbs but breaks nothing
                 if (com.jams.relicforge.realm.PlacedBlocks.get(level).settled(pos)) continue; // Q6 A: settled holds
                 if (!breaker.push(x, y + dy, z, agents, s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get()) ? 360 : 120)) continue;
                 if (!com.jams.relicforge.cast.Casters.mayEdit(level, null, pos, null)) continue;
@@ -225,7 +324,7 @@ public final class HordeService {
 
         public static boolean weak(BlockState s) {
             return s.getSoundType() == SoundType.GLASS || s.is(BlockTags.WOODEN_DOORS) || s.is(BlockTags.WOODEN_TRAPDOORS)
-                    || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES)
+                    || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES) || s.is(BlockTags.LEAVES) || s.is(BlockTags.WOOL)
                     || s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get());   // thread D: boards hold longer (pushed)
         }
 
@@ -233,6 +332,18 @@ public final class HordeService {
 
         @Override
         public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+            return promote(x, y, z, seed, hp, player, true);
+        }
+
+        @Override
+        public boolean standOk(int x, int y, int z, boolean night) {
+            // By day the city keeps its crowd in the dark: a body appears under a roof, but for the odd wanderer.
+            if (!cityMode || night) return true;
+            return !level.canSeeSky(new BlockPos(x, y + 1, z)) || level.random.nextFloat() < 0.1f;
+        }
+
+        @Override
+        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
             BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;
             zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
@@ -243,7 +354,7 @@ public final class HordeService {
             // An agent's health is out of the tuning's (a plain body's); a Bloomed's own is its kind's.
             float share = Math.min(1f, hp / director.tune.health);
             zb.setHealth(Math.max(1, share * zb.getMaxHealth()));
-            if (player < players.size()) zb.setTarget(players.get(player));
+            if (awake && player < players.size()) zb.setTarget(players.get(player)); // a sleeper wakes on its own senses
             if (!level.addFreshEntity(zb)) return false;
             live.add(zb);
             return true;
@@ -268,6 +379,7 @@ public final class HordeService {
         @Override
         public boolean navAllowed(int cx, int cz) {
             if (!level.hasChunk(cx, cz)) return false;
+            if (cityMode) return director.city.withinReach(cx * 16 + 8, cz * 16 + 8, director.tune.pursuitReach + 16);
             return bounds == null || bounds.intersects(cx * 16, bounds.minY, cz * 16, cx * 16 + 16, bounds.maxY, cz * 16 + 16);
         }
 
@@ -358,6 +470,9 @@ public final class HordeService {
                     director.nsNav / 1e6, director.nsField / 1e6, director.nsHorde / 1e6, director.nsTiers / 1e6));
             out.add(String.format("Agents %d, stand-in Bloomed %d, city count %d, kills %d, blocks broken %d",
                     director.horde.size(), live.size(), director.city.total(), kills, broken));
+            if (cityMode) out.add(String.format("City: %d cells, packs called %d, hordes called %d, district alert here %.1f",
+                    director.city.cells(), cityHorde.packs, cityHorde.hordes,
+                    players.isEmpty() ? 0f : com.jams.relicforge.bloom.dress.DistrictAlert.value(level, players.get(0).blockPosition())));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
             for (ServerPlayer p : players) {

@@ -183,6 +183,85 @@ class HordeTest {
         assertTrue(maxY <= 64 + 1.05, "no body stands more than a body high on open ground: " + maxY);
     }
 
+    static void cityOver(HordeDirector d, int sx, int sz) {
+        for (int cx = 0; cx * CityField.CELL < sx; cx++)
+            for (int cz = 0; cz * CityField.CELL < sz; cz++) d.city.addCell(cx, cz, 0.5f);
+    }
+
+    @Test
+    void aCalmCityCrowdHuntsOnlyOnceItHearsYou() {
+        VoxelTerrain t = ground(128, 48);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 128, 48);
+        d.setCalm(true);
+        d.setPlayers(new double[]{110.5, 64, 24.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        fill(d, new Random(7), 20, 4, 40, 44, 120);
+        for (int i = 0; i < 400; i++) d.tick(1);
+        int near = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
+        assertEquals(0, near, "night wanderers 70 blocks off never noticed the player");
+        // A gunshot among them: they wake and come down the field to the player (the noise fades, the player stays).
+        d.noise(30, 64, 24, 64, 1f, 60);
+        for (int i = 0; i < 900; i++) d.tick(1);
+        near = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.x(k) > 90) near++;
+        assertTrue(near > 60, "woken by the shot, they hunted: " + near);
+    }
+
+    @Test
+    void aCallBringsAHuntingPackOutOfTheCityCount() {
+        VoxelTerrain t = ground(192, 192);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 192, 192);
+        for (int i = 0; i < d.city.cells(); i++) d.city.add(d.city.keyOf(i), 40);
+        d.setCalm(true);
+        d.setPlayers(new double[]{96.5, 64, 96.5}, 1);
+        for (int i = 0; i < 80; i++) d.tick(0);
+        long before = d.population(0);
+        int idle = d.horde.size();
+        int answered = d.call(150, 64, 96, idle + 30);
+        assertEquals(idle + 30, answered, "woke the idle, brought the rest out of the count");
+        int hunting = 0;
+        for (int k = 0; k < d.horde.size(); k++) if (d.horde.state(k) == Horde.CHASE) hunting++;
+        assertEquals(answered, hunting, "every body answering a call hunts, and only those");
+        for (int k = idle; k < d.horde.size(); k++)
+            assertTrue(Math.hypot(d.horde.x(k) - 96.5, d.horde.z(k) - 96.5) >= new HordeTuning().appearMinDist - 1,
+                    "called bodies appear out of sight");
+        assertEquals(before, d.population(0), "a call moves bodies out of the count, it makes none");
+    }
+
+    @Test
+    void aHuntGivesUpPastTheCitysReach() {
+        VoxelTerrain t = ground(400, 32);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        cityOver(d, 64, 32); // the city ends at x 64; reach runs to about 214
+        d.setCalm(true);
+        d.setPlayers(new double[]{230.5, 64, 16.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        int far = d.horde.add(330.5f, 64, 16.5f, 1L, 20), close = d.horde.add(150.5f, 64, 16.5f, 2L, 20);
+        assertTrue(far >= 0 && close >= 0);
+        d.horde.setState(far, Horde.CHASE);
+        d.horde.setState(close, Horde.CHASE);
+        for (int i = 0; i < 20; i++) d.tick(1);
+        assertEquals(Horde.LEASH, d.horde.state(d.horde.index(far)), "past the reach: gives up");
+        assertNotEquals(Horde.LEASH, d.horde.state(d.horde.index(close)), "within the reach: still hunting");
+    }
+
+    @Test
+    void cleanedCellsGrowBackTowardTheirBase() {
+        CityField f = new CityField();
+        f.addCell(0, 0, 0);
+        f.addCell(1, 0, 0);
+        f.setBase(CityField.key(0, 0), 40);
+        f.setBase(CityField.key(1, 0), 40);
+        int grown = 0;
+        for (int i = 0; i < 100; i++) grown += f.regrow(0.01, k -> 1.0, k -> k == CityField.key(1, 0));
+        assertEquals(40, f.count(CityField.key(0, 0)), "back to base, never past it");
+        assertEquals(0, f.count(CityField.key(1, 0)), "a cell with a player near grows nothing");
+        assertEquals(40, grown);
+    }
+
     @Test
     void tiersConservePopulation() {
         VoxelTerrain t = ground(256, 256);

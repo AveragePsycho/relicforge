@@ -118,6 +118,7 @@ public final class SeasonService {
         com.jams.relicforge.secret.WorldSecrets.seasonReroll(server); // secrets S24 A: the next secret
         com.jams.relicforge.secret.Containment.seasonReset(server);   // every cell sealed again, glass mended
         com.jams.relicforge.city.CityOutbreak.seasonReset(server);   // the new season's cities carry their outbreak again
+        com.jams.relicforge.horde.CityHordeData.seasonReset(server);   // city Bloom counts start over
         com.jams.relicforge.bloom.BloomPlayers.seasonReset(server);   // every player's Bloom cleared
         com.jams.relicforge.bloom.RisenCopies.seasonReset(server);   // last season's risen copies go
         com.jams.relicforge.secret.OffPlan.seasonReset(server);   // back to B1
