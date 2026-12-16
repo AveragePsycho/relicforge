@@ -221,6 +221,9 @@ public final class FilmDetail {
         return FilmPattern.corners(around);
     }
 
+    /** How far each tuft's sides sit in from its pixel cell. */
+    static final float INSET = 0.15f / 16f;
+
     /** The tufts on one face; returns how many. */
     static int face(BufferBuilder b, BlockPos pos, BlockPos origin, int f, float[] c, int[] cell, int light, TextureAtlasSprite sprite, boolean ashen) {
         Direction support = Direction.from3DDataValue(f);
@@ -237,10 +240,12 @@ public final class FilmDetail {
             int h = FilmPattern.tuft(thr, field(u, v), u, v);
             if (h == 0) continue;
             float[] lo = new float[3], hi = new float[3];
-            lo[ax[0]] = ua / 16f;
-            hi[ax[0]] = (ua + 1) / 16f;
-            lo[ax[1]] = vb / 16f;
-            hi[ax[1]] = (vb + 1) / 16f;
+            // sides pulled in a little, so a tuft at a face's edge never shares a plane with a tuft or film quad on
+            // the face round the corner (that was the shimmer Jams saw at inner corners)
+            lo[ax[0]] = ua / 16f + INSET;
+            hi[ax[0]] = (ua + 1) / 16f - INSET;
+            lo[ax[1]] = vb / 16f + INSET;
+            hi[ax[1]] = (vb + 1) / 16f - INSET;
             float top = base + out * h / 16f;
             lo[n] = Math.min(base, top);
             hi[n] = Math.max(base, top);
