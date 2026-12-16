@@ -70,6 +70,8 @@ public final class NavWorld {
 
     // ---------------------------------------------------------------- building
 
+    private int versions;
+
     /** Builds (or rebuilds) one chunk's nav from the terrain and links it to its built neighbours. */
     public void build(int cx, int cz) {
         long k = key(cx, cz);
@@ -88,7 +90,8 @@ public final class NavWorld {
             c = slots[s];
         }
         fillNodes(c);
-        c.version++;
+        // Versions are unique across the world, so a slot reused by another chunk never matches an old version.
+        c.version = ++versions;
         rebuilds++;
         for (int d = 0; d < 8; d++) {
             NavChunk n = chunk(cx + DX[d], cz + DZ[d]);
@@ -110,7 +113,7 @@ public final class NavWorld {
         if (s < 0) return;
         bySlot.remove(k);
         NavChunk gone = slots[s];
-        gone.version++;
+        gone.version = ++versions;
         slots[s] = null;
         free.add(s);
         for (int d = 0; d < 8; d++) {

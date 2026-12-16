@@ -263,6 +263,28 @@ class HordeTest {
     }
 
     @Test
+    void aFieldBuildSurvivesTheNavChangingUnderIt() {
+        // Jams 2026-12-16 crash: a chunk rebuilt with more stands while a field build was part way through.
+        VoxelTerrain t = ground(64, 64);
+        NavWorld nav = nav(t);
+        FlowField f = new FlowField(nav);
+        int h = nav.nodeAt(32, 64, 32);
+        f.start(new int[]{h}, new int[]{0}, 1, 1100);
+        f.run(40);
+        // A floor of stands over chunk (1,1): more nodes in that slot than the build's arrays were made for.
+        t.fill(16, 67, 16, 31, 67, 31, true);
+        nav.build(1, 1);
+        // And a slot handed to another chunk part way too.
+        nav.remove(3, 3);
+        nav.build(3, 3);
+        while (!f.run(64)) { }
+        assertNotEquals(Integer.MAX_VALUE, f.dist(nav.nodeAt(40, 64, 40)));
+        // The next build sees the whole changed nav.
+        f.buildNow(new int[]{nav.nodeAt(32, 64, 32)}, new int[]{0}, 1, 1100);
+        assertNotEquals(Integer.MAX_VALUE, f.dist(nav.nodeAt(20, 68, 20)), "the new floor is in the field");
+    }
+
+    @Test
     void tiersConservePopulation() {
         VoxelTerrain t = ground(256, 256);
         for (int bx = 0; bx < 8; bx++)
