@@ -14,26 +14,44 @@ public final class BloomBodies {
     private BloomBodies() {}
 
     /**
-     * Its walking gait (a sprinter runs in "sprint" once it gets going, entity.BloomedFacsimile): all shamble, and one in
-     * four of the Rooted and Fruiting limps on a bad leg. (The old stutter and offbeat read as hopping, Jams 2026-12-16.)
+     * Its body: the kind's recipe (growths, arm growths, plan, stage skin) worn over the person its seed says it was
+     * (BloomDress: outfit cut, skin tone, hair and what it carried). Its walking gait: all shamble, and one in four of
+     * the Rooted and Fruiting limps on a bad leg (a sprinter runs in "sprint" once it gets going, entity.BloomedFacsimile).
      */
-    /** Skin tints by biome (the skin parts carry the same). */
-    private static final int[] TINTS = {0xB4B898, 0xCAC4BA};
-
     public static BodyGenome genome(long seed) {
         BloomKind kind = BloomKind.of(seed);
         BloomRecipes.Recipe r = BloomRecipes.ALL.get(kind.key());
         if (r == null) throw new IllegalStateException("no Bloomed recipe " + kind.key());
+        BloomDress dress = BloomDress.of(seed);
         long h = mix(seed);
         List<BodyGenome.Growth> growths = new ArrayList<>();
-        for (String[] g : r.growths()) growths.add(new BodyGenome.Growth(g[0], g[1].startsWith("inf_h") ? -1 : 0, g[1]));
+        int nextHead = 0, nextTorso = 0;
+        for (String[] g : r.growths()) {
+            boolean head = g[1].startsWith("inf_h");
+            growths.add(new BodyGenome.Growth(g[0], head ? -1 : 0, g[1]));
+            int at = Integer.parseInt(g[1].substring(5)) + 1;
+            if (head) nextHead = Math.max(nextHead, at);
+            else nextTorso = Math.max(nextTorso, at);
+        }
+        // What it wore over the fungus: on the next free sockets (the generator leaves room: gen_infected asserts it).
+        for (String w : dress.wear()) {
+            boolean head = BloomDress.headWear(w);
+            growths.add(new BodyGenome.Growth("inf_wear_" + w, head ? -1 : 0, head ? "inf_h" + nextHead++ : "inf_t" + nextTorso++));
+        }
         // Arms: a lopsided strain's growth arm comes on either side (arm parts are written left and mirrored right).
         boolean swap = !r.armL().equals(r.armR()) && (h & 1) == 1;
-        String armL = swap ? r.armR() : r.armL(), armR = swap ? r.armL() : r.armR();
+        String arm = "inf_arm_" + dress.armCut();
+        String armL = arm + (swap ? r.armR() : r.armL()), armR = arm + (swap ? r.armL() : r.armR());
+        String leg = "inf_leg_" + dress.legCut() + (r.plated() ? "_plated_" + kind.biomeId() : "");
         String gait = kind.stage() > 1 && ((h >>> 1) & 3) == 0 ? "limp" : "shamble";
         double scale = 0.94 + ((h >>> 8) & 0xFF) / 255.0 * 0.12;
-        return new BodyGenome(seed, r.plan(), r.torso(), 1, r.head(), armL, armR, r.leg(), r.leg(), List.copyOf(growths),
-                r.skin(), gait, List.of(), scale, TINTS[kind.biome()]);
+        return new BodyGenome(seed, r.plan(), dress.torso(), 1, r.head(), armL, armR, leg, leg, List.copyOf(growths),
+                r.skin(), gait, List.of(), scale, dress.skin());
+    }
+
+    /** Whether a genome is a Bloomed's (its parts are the infected ones). */
+    public static boolean bloomed(BodyGenome g) {
+        return g != null && g.torso().startsWith("inf_torso_");
     }
 
     private static long mix(long z) {

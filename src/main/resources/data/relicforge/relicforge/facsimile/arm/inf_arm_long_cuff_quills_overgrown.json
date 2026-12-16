@@ -1,0 +1,249 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    -0.0,
+    0
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      2.0,
+      2.0
+     ],
+     "mat": "inf_dye_top"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -5,
+    0
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      -4.0,
+      2.0
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -2.0,
+      -4.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      -3.0,
+      2.0
+     ],
+     "mat": "inf_white"
+    },
+    {
+     "from": [
+      -2.0,
+      -3.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      0.0,
+      2.0
+     ],
+     "mat": "inf_dye_top"
+    }
+   ]
+  },
+  {
+   "name": "hand",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -4,
+    0
+   ],
+   "role": "end",
+   "cubes": []
+  },
+  {
+   "name": "g0",
+   "parent": "lower",
+   "pivot": [
+    -1.5,
+    -3.0,
+    1.0
+   ],
+   "rot": [
+    -180.0,
+    0.0,
+    -90.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      1,
+      1,
+      1
+     ],
+     "mat": "inf_fibre2_overgrown"
+    },
+    {
+     "from": [
+      0,
+      1,
+      0
+     ],
+     "to": [
+      1,
+      2,
+      1
+     ],
+     "mat": "inf_fibre_overgrown"
+    },
+    {
+     "from": [
+      0,
+      2,
+      -1
+     ],
+     "to": [
+      1,
+      4,
+      0
+     ],
+     "mat": "inf_fibre_overgrown"
+    }
+   ]
+  },
+  {
+   "name": "g1",
+   "parent": "lower",
+   "pivot": [
+    -1.5,
+    -1.8,
+    0.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    90.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      1,
+      1,
+      1
+     ],
+     "mat": "inf_fibre2_overgrown"
+    },
+    {
+     "from": [
+      0,
+      1,
+      0
+     ],
+     "to": [
+      1,
+      5,
+      1
+     ],
+     "mat": "inf_fibre_overgrown"
+    }
+   ]
+  },
+  {
+   "name": "g2",
+   "parent": "lower",
+   "pivot": [
+    -1.5,
+    -0.6,
+    -1.0
+   ],
+   "rot": [
+    -180.0,
+    0.0,
+    -90.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      1,
+      1,
+      1
+     ],
+     "mat": "inf_fibre2_overgrown"
+    },
+    {
+     "from": [
+      0,
+      1,
+      0
+     ],
+     "to": [
+      1,
+      2,
+      1
+     ],
+     "mat": "inf_fibre_overgrown"
+    },
+    {
+     "from": [
+      0,
+      2,
+      -1
+     ],
+     "to": [
+      1,
+      4,
+      0
+     ],
+     "mat": "inf_fibre_overgrown"
+    }
+   ]
+  }
+ ]
+}

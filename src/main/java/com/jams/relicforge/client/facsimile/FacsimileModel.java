@@ -351,6 +351,8 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             tb = ASH_B * (0.5f + 0.5f * tb);
         }
         long seed = genome.seed();
+        // A Bloomed's clothes are dyed per body (core.infected.BloomDress): its inf_dye_* materials take these colours.
+        DYES = com.jams.relicforge.core.infected.BloomBodies.bloomed(genome) ? com.jams.relicforge.core.infected.BloomDress.of(seed).dyes() : null;
         for (int i = 0; i < bones.size(); i++) {
             BodyAssembly.Placed p = bones.get(i);
             if (p.cubes().isEmpty() || (blightHidden != null && i < blightHidden.length && blightHidden[i])) continue;
@@ -404,8 +406,13 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 cube(skinMaterial, vc, gcm, gn, gm.cube(), st, light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + gm.bone() * 53L);
             }
         }
+        DYES = null;
         pose.popPose();
     }
+
+    /** The dye colours of the body being drawn (by BloomDress slot), or null: only set inside draw (render thread). */
+    @javax.annotation.Nullable
+    private static int[] DYES;
 
     private static final Matrix4f SCRATCH_M = new Matrix4f(), SCRATCH_F = new Matrix4f();
     private static final Matrix3f SCRATCH_N = new Matrix3f(), SCRATCH_R = new Matrix3f();
@@ -502,6 +509,15 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             u1 *= inv;
             v1 *= inv;
             float cr = skin ? sr : r, cg = skin ? sg : g, cb = skin ? sb : b;
+            if (!skin && DYES != null) {
+                int ds = com.jams.relicforge.core.infected.BloomDress.slot(mat);
+                if (ds >= 0) {
+                    int d = DYES[ds];
+                    cr *= ((d >> 16) & 255) / 255f;
+                    cg *= ((d >> 8) & 255) / 255f;
+                    cb *= (d & 255) / 255f;
+                }
+            }
             // Corners TL, TR, BR, BL as seen from outside the face (texture top-left first).
             switch (f) {
                 case 0 -> quad(vc, m, n, 0, 0, -1, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, u0, v0, u1, v1, cr, cg, cb, a, light, overlay);

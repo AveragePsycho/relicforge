@@ -13,11 +13,12 @@ Frames. A mockup box (vox.py) had its corner at the origin and faced +Z; a Facsi
 sat in the approved picture.
 
 Body: a person's proportions (legs 12, torso 12, head 8: two blocks tall), built of 4-wide boxes like the mockups.
-  torso  inf_torso_<outfit>                       pelvis + chest; sockets neck, shoulder_l, hip_l, inf_t0..inf_t11
+  torso  inf_torso_<outfit>                       pelvis + chest; sockets neck, shoulder_l, hip_l, inf_t0..inf_t23
   head   inf_head (eyes dark) / inf_head_cloud    one bone (jaw shut); sockets crown, inf_h0..inf_h7
          inf_head_blind<stage>_<biome>            skull above the jaw replaced by the bloom (Blind strain)
-  arm    inf_arm_<outfit>[_<variant>[_<biome>]]  upper / lower / hand
-  leg    inf_leg_<outfit>[_plated_<biome>]       upper / lower / foot
+  arm    inf_arm_<cut>[_<variant>_<biome>]       upper / lower / hand (cut: sleeve, tools/infected_wardrobe.py)
+  leg    inf_leg_<cut>[_plated_<biome>]          upper / lower / foot (cut: trousers, shorts, skirt...)
+  wear   inf_wear_<name>                          hair volume, hats, glasses, mask, bag, badge, tags (growth slot)
   growth inf_<strain><stage>_<biome>_<t|h><n>     one per mockup group, on socket inf_t<n> / inf_h<n>
   plan   inf_plan_<1|2|3|low>   skin inf_skin_<stage>_<biome>
 
@@ -28,22 +29,28 @@ import math
 import os
 import random
 
+import sys
+
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import infected_wardrobe as W  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "src/main/resources/data/relicforge/relicforge/facsimile")
 TEXTURE = os.path.join(ROOT, "src/main/resources/assets/relicforge/textures/entity/facsimile.png")
 
 BIOMES = ("overgrown", "ashen")
-OUTFITS = ("home", "hospital", "military", "metro", "industrial")
 
 # ---------------------------------------------------------------------------------------------------------------------
 # materials
 
 FUNGUS = ("mould", "mould2", "cap", "cap2", "gill", "fibre", "fibre2", "plate", "plate2", "sac", "strand", "spot")
-CLOTH = ("shirt", "jeans", "gown", "fatigues", "vest", "helmet", "coverall", "workshirt",
-         "overalls", "boots", "hair", "slipper", "stripe", "eye_cloud")
+# Clothes are dyed (tools/infected_wardrobe.py): the dye_* materials are light grey cloth the renderer multiplies by the
+# body's own colour for that slot; *2 are the same colour's darker shade (seams, buttons, camo).
+CLOTH = ("dye_top", "dye_top2", "dye_low", "dye_low2", "dye_shoe", "dye_hair", "dye_hat", "dye_acc",
+         "white", "vest", "helmet", "stripe", "eye_cloud", "mask", "metal")
 
 REGIONS = {}
 TILED = set()
@@ -66,9 +73,9 @@ PAL = {
     "ashen": dict(mould=0xD2CEC4, mould2=0xA59F96, cap=0x433D3B, cap2=0x5E5650, gill=0xE0783A, fibre=0xE6E2D8,
                   fibre2=0x9E968C, plate=0x35302E, plate2=0x4E4744, sac=0xB89488, strand=0x6A625C, spot=0xF2A050),
 }
-CLOTH_RGB = dict(shirt=0x8C3B34, jeans=0x3B4F7A, gown=0x9FC3C4, fatigues=0x5B6236, vest=0x3E4228, helmet=0x4E5634,
-                 coverall=0x2F3E58, workshirt=0x6C7A86, overalls=0x6E5236, boots=0x2E2620, hair=0x2A221C, slipper=0xC8C8C0,
-                 stripe=0xB07A2A, eye_cloud=0xD8D4C0)
+CLOTH_RGB = dict(dye_top=0xEEEEEE, dye_top2=0xB8B8B8, dye_low=0xEEEEEE, dye_low2=0xB8B8B8, dye_shoe=0xEAEAEA,
+                 dye_hair=0xEEEEEE, dye_hat=0xEEEEEE, dye_acc=0xEEEEEE, white=0xE2E0D8, vest=0x3E4228, helmet=0x4E5634,
+                 stripe=0xB07A2A, eye_cloud=0xD8D4C0, mask=0xB0D8E8, metal=0xA8A8A8)
 # The skin is painted light and neutral and takes the body's tint: the biome's flesh colour (FacsimileModel multiplies it).
 SKIN_TINT = {"overgrown": "#b4b898", "ashen": "#cac4ba"}
 
@@ -174,7 +181,7 @@ def paint(img):
         fill("inf_" + name, f)
 
     for name in CLOTH:
-        cloth(name, CLOTH_RGB[name], weave=0.0 if name in ("helmet", "hair", "eye_cloud", "boots") else 0.07)
+        cloth(name, CLOTH_RGB[name], weave=0.0 if name in ("helmet", "dye_hair", "eye_cloud", "dye_shoe", "metal", "mask") else 0.07)
 
     for biome in BIOMES:
         P = {k: rgb(v) for k, v in PAL[biome].items()}
@@ -557,7 +564,6 @@ def blind(st, rng):
 
 
 STRAINS = {"dweller": dweller, "ward": ward, "stack": stack, "bulwark": bulwark, "quill": quill, "blind": blind}
-OUTFIT = {"dweller": "home", "ward": "hospital", "stack": "industrial", "bulwark": "military", "quill": "military", "blind": "metro"}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -571,7 +577,7 @@ def head_vox(cloud=False):
             for z in range(8):
                 m = "skin"
                 if y == 7 or (z == 0 and y >= 5) or ((x in (0, 7)) and y >= 6 and z <= 5):
-                    m = "hair"
+                    m = "dye_hair"
                 if z == 7:
                     if y == 4 and x in (1, 2, 5, 6):
                         m = "eye_cloud" if cloud else "dark"
@@ -579,49 +585,6 @@ def head_vox(cloud=False):
                         m = "dark"
                 v[(x, y, z)] = m
     return v
-
-
-def outfit_body(outfit):
-    """Torso voxels (mockup frame 8x12x4, front z = 3) by outfit."""
-    v = {}
-    top = {"home": "shirt", "hospital": "gown", "military": "fatigues", "metro": "coverall", "industrial": "workshirt"}[outfit]
-    low = {"home": "jeans", "hospital": "gown", "military": "fatigues", "metro": "coverall", "industrial": "overalls"}[outfit]
-    for x in range(8):
-        for y in range(12):
-            for z in range(4):
-                m = top if y >= 3 else low
-                if outfit == "military" and y >= 3 and (2 <= x <= 5 or y >= 10) and z in (0, 3):
-                    m = "vest"
-                if outfit == "industrial" and 3 <= y <= 10 and 2 <= x <= 5 and z == 3:
-                    m = "overalls"
-                if outfit == "industrial" and y >= 3 and x in (1, 6) and z in (0, 3):
-                    m = "overalls"
-                if outfit == "metro" and y == 6:
-                    m = "stripe"
-                if outfit == "hospital" and z == 0 and x in (3, 4) and y >= 3:
-                    m = "skin"
-                v[(x, y, z)] = m
-    return v
-
-
-def outfit_arm(outfit):
-    sleeve = {"home": 9, "hospital": 9, "military": 2, "metro": 2, "industrial": 3}[outfit]
-    top = {"home": "shirt", "hospital": "gown", "military": "fatigues", "metro": "coverall", "industrial": "workshirt"}[outfit]
-    return {(x, y, z): (top if y >= sleeve else "skin") for x in range(4) for y in range(12) for z in range(4)}
-
-
-def outfit_leg(outfit):
-    low = {"home": "jeans", "hospital": "skin", "military": "fatigues", "metro": "coverall", "industrial": "overalls"}[outfit]
-    shoe = "slipper" if outfit == "hospital" else "boots"
-    out = {}
-    for x in range(4):
-        for y in range(12):
-            for z in range(4):
-                m = shoe if y <= 1 else low
-                if outfit == "hospital" and y >= 9:
-                    m = "gown"
-                out[(x, y, z)] = m
-    return out
 
 
 def split_rows(vox, rows):
@@ -681,8 +644,8 @@ def place_boxes(vox, G, minus=(0, 0, 0), biome="_"):
     return out
 
 
-def build_torso(outfit):
-    v = outfit_body(outfit)
+def build_torso(o):
+    v = W.torso_vox(o)
     pelvis = {"name": "pelvis", "pivot": [0, 0, 0], "role": "torso", "cubes": place_boxes(split_rows(v, (0, 3)), C_BODY)}
     chest = {"name": "chest", "parent": "pelvis", "pivot": [0, 3, 0], "role": "torso",
              "cubes": place_boxes(split_rows(v, (3, 12)), C_BODY, (0, 3, 0))}
@@ -698,7 +661,7 @@ def build_torso(outfit):
     # growth sockets sit at the torso root, so a growth written in the root frame lands where the mockup had it
     for i in range(TORSO_SOCKETS):
         sockets[f"inf_t{i}"] = sock("chest", (0, -3, 0))
-    part("torso", f"inf_torso_{outfit}", provides=["infected", "torso:plain"], bones=[pelvis, chest], sockets=sockets)
+    part("torso", f"inf_torso_{o['id']}", provides=["infected", "torso:plain"], bones=[pelvis, chest], sockets=sockets)
 
 
 TORSO_SOCKETS, HEAD_SOCKETS = 24, 12   # (a growth with no socket left would be dropped from the body)
@@ -750,8 +713,8 @@ def ring(bone, y0, y1, mat, pad=0.15, half=2.0):
     bone["cubes"].append(cube((-half - pad, y0, -half - pad), (half + pad, y1, half + pad), mat))
 
 
-def build_arm(outfit, variant=None, biome=None, extra=()):
-    v = outfit_arm(outfit)
+def build_arm(cut, variant=None, biome=None, extra=()):
+    v = W.arm_vox(cut)
     bones = limb_bones(v, C_ARM, ARM_CUTS, ("upper", "lower", "end"), ("upper", "lower", "hand"), rigid_end=True)
     bm = lambda k: mat_of(k, biome) if biome else None
     if variant == "wrapped":
@@ -766,19 +729,19 @@ def build_arm(outfit, variant=None, biome=None, extra=()):
         mid = sum(ys) / max(1, len(ys))
         host, piv = (bones[0], 0.0) if mid > -5 else (bones[1], 5.0)
         bones.append(vox_bone(f"g{k}", pts, T(0, piv, 0) @ Gf, biome or "_", role=role, parent=host["name"]))
-    pid = f"inf_arm_{outfit}" + (f"_{variant}" if variant else "") + (f"_{biome}" if biome else "")
+    pid = f"inf_arm_{cut}" + (f"_{variant}" if variant else "") + (f"_{biome}" if biome else "")
     part("arm", pid, provides=["infected"], bones=bones)
     return pid
 
 
-def build_leg(outfit, plated_biome=None):
-    v = outfit_leg(outfit)
+def build_leg(cut, plated_biome=None):
+    v = W.leg_vox(cut)
     bones = limb_bones(v, C_LEG, LEG_CUTS, ("upper", "lower", "end"), ("upper", "lower", "foot"))
     if plated_biome:
         for b, rows in ((bones[0], ((-5, -3.5), (-2.5, -1))), (bones[1], ((-4, -2.5),))):
             for y0, y1 in rows:
                 ring(b, y0, y1, mat_of("plate", plated_biome))
-    pid = f"inf_leg_{outfit}" + (f"_plated_{plated_biome}" if plated_biome else "")
+    pid = f"inf_leg_{cut}" + (f"_plated_{plated_biome}" if plated_biome else "")
     part("leg", pid, provides=["infected"], bones=bones)
     return pid
 
@@ -795,7 +758,7 @@ def arm_extras(strain, st, biome, rng):
     if strain == "stack" and st >= 2:
         h = 3 if st == 2 else 4
         caps = cap_pts(1, "cap2", "gill", "spot", rng)
-        out["r" if st == 2 else "l"] = ("stalk", [(T(1, 9, 1 if st == 3 else 0), stalk_pts(h, 1), "growth"),
+        out["r" if st == 2 else "l"] = (f"stalk{st}", [(T(1, 9, 1 if st == 3 else 0), stalk_pts(h, 1), "growth"),
                                                  (T(1, 9 + h, 1 if st == 3 else 0), caps, "growth")])
         if st == 3:
             out["r"] = ("wrapped", [])
@@ -840,16 +803,51 @@ def mould_patches(st, rng):
     return cubes
 
 
+def centres(pts, G):
+    """Voxel centres placed by G, as an (n, 3) array."""
+    if not pts:
+        return np.zeros((0, 3))
+    P = np.array([[p[0] + .5, p[1] + .5, p[2] + .5, 1.0] for p in pts])
+    return (G @ P.T).T[:, :3]
+
+
+def touches(a, b, gap=0.9):
+    """Whether any voxel centre of a lies within gap (each axis) of one of b's: they would clip or touch."""
+    if len(a) == 0 or len(b) == 0:
+        return False
+    for i in range(0, len(a), 256):
+        d = np.abs(a[i:i + 256, None, :] - b[None, :, :]).max(axis=2)
+        if (d < gap).any():
+            return True
+    return False
+
+
+WEAR_FRAMES = {}
+
+
+def build_wear():
+    """Hair volume, hats, glasses, a mask, a bag, a badge, dog tags: growth-like parts BloomDress picks from the seed and
+    BloomBodies hangs on the next free socket (they take no hits: BloomGrowths.breakable)."""
+    for name, (host, pts) in W.WEAR.items():
+        C = C_HEAD if host == "head" else C_BODY
+        sockets = [f"inf_h{i}" for i in range(HEAD_SOCKETS)] if host == "head" else [f"inf_t{i}" for i in range(TORSO_SOCKETS)]
+        part("growth", f"inf_wear_{name}", provides=["infected"], attach=sockets, bones=[vox_bone("g", pts, C, "_", role="growth")])
+        WEAR_FRAMES[name] = (host, centres(pts, C))
+
+
 def build_all():
     rng = random.Random(9031)
-    for outfit in OUTFITS:
-        build_torso(outfit)
-        build_arm(outfit)
-        build_leg(outfit)
+    for o in W.OUTFITS:
+        build_torso(o)
+    for cut in W.ARM_CUTS:
+        build_arm(cut)
+    for cut in W.LEG_CUTS:
+        build_leg(cut)
+        for biome in BIOMES:
+            build_leg(cut, biome)
     build_head("inf_head", head_vox(False))
     build_head("inf_head_cloud", head_vox(True))
-    for biome in BIOMES:
-        build_leg("military", biome)
+    build_wear()
     # plans: lean forward a little more each stage; arms reach out ahead (Facsimile front is -Z: +X turns raise them)
     for name, pitch, arms in (("1", 6, 70), ("2", 18, 50), ("3", 30, 35), ("low", 42, 20)):
         part("plan", f"inf_plan_{name}", provides=["family:biped", "infected"],
@@ -861,12 +859,12 @@ def build_all():
             part("skin", f"inf_skin_{st}_{biome}", skin={"material": f"skin_infected_{st}", "tints": [SKIN_TINT[biome]]})
     manifest = {}
     for strain, fn in STRAINS.items():
-        outfit = OUTFIT[strain]
         for st in (1, 2, 3):
             for biome in BIOMES:
                 r = random.Random(_h(strain, st))   # same shapes in both biomes
                 key = f"{strain}{st}_{biome}"
-                entry = {"outfit": outfit, "stage": st, "growths": [], "head": "inf_head" if st == 1 else "inf_head_cloud"}
+                entry = {"stage": st, "growths": [], "head": "inf_head" if st == 1 else "inf_head_cloud"}
+                grown = {"head": [], "body": []}
                 if strain == "blind":
                     gone, hg = blind_head(st, biome, random.Random(800 + st))
                     hv = {p: m for p, m in head_vox(st == 1).items() if not gone(p)}
@@ -886,10 +884,11 @@ def build_all():
                         pts = declip(pts, G, [BODY_BOX])
                         C, sockname = C_BODY, f"t{nt}"; nt += 1
                     else:
-                        pts = declip(pts, G, [HEAD_BOX]) if strain not in ("bulwark", "quill") or True else pts
+                        pts = declip(pts, G, [HEAD_BOX])
                         C, sockname = C_HEAD, f"h{nh}"; nh += 1
                     if not pts:
                         continue
+                    grown[host].append(centres(pts, C @ G))
                     gid = f"inf_{key}_{sockname}"
                     entry.setdefault("lod", []).append(lod_box(0 if host == "body" else 1, pts, C @ G, biome))
                     part("growth", gid, provides=["infected"], attach=["inf_" + sockname], bones=[vox_bone("g", pts, C @ G, biome, role=role)])
@@ -899,23 +898,30 @@ def build_all():
                     gid = f"inf_{key}_mould"
                     part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "growth", "cubes": cubes}])
                     entry["growths"].append([gid, f"inf_t{nt}"])
+                    nt += 1
                 arms = arm_extras(strain, st, biome, random.Random(_h(strain, st, 3)))
                 for side in ("l", "r"):
                     if side in arms:
                         variant, items = arms[side]
-                        entry["arm_" + side] = build_arm(outfit, variant, biome, items)
+                        for cut in W.ARM_CUTS:
+                            build_arm(cut, variant, biome, items)
+                        entry["arm_" + side] = f"_{variant}_{biome}"
                         for G, pts, role in items:
                             entry.setdefault("lod", []).append(lod_box(2 if side == "l" else 3, pts, C_ARM @ G, biome))
                     else:
-                        entry["arm_" + side] = f"inf_arm_{outfit}"
-                leg = build_leg(outfit, biome) if (strain == "bulwark" and st == 3) else f"inf_leg_{outfit}"
-                entry["leg"] = leg
+                        entry["arm_" + side] = ""
+                entry["plated"] = strain == "bulwark" and st == 3
                 entry["plan"] = "inf_plan_" + ("low" if strain == "blind" and st == 3 else str(st))
                 entry["skin"] = f"inf_skin_{st}_{biome}"
-                ob = outfit_body(outfit)
-                entry["top"] = CLOTH_RGB.get(ob[(4, 8, 3)], 0x808080)
-                entry["low"] = CLOTH_RGB.get(outfit_leg(outfit)[(1, 6, 1)], key_rgb("skin", biome))
-                assert nt < TORSO_SOCKETS and nh <= HEAD_SOCKETS, (key, nt, nh)
+                # Wear that would clip a growth (or float where the Blind's skull is gone) is left off this kind.
+                no = []
+                for name, (host, pts) in WEAR_FRAMES.items():
+                    if strain == "blind" and host == "head":
+                        no.append(name)
+                    elif any(touches(pts, gpts) for gpts in grown[host]):
+                        no.append(name)
+                entry["no_wear"] = no
+                assert nt + 1 <= TORSO_SOCKETS and nh + 2 <= HEAD_SOCKETS, (key, nt, nh)
                 manifest[key] = entry
     return manifest
 
@@ -934,9 +940,10 @@ def write_recipes_java(manifest):
         e = manifest[key]
         gs = ", ".join("{" + q(g) + ", " + q(k) + "}" for g, k in e["growths"])
         lod = ", ".join("{" + ", ".join(f"{v}f" for v in b[:7]) + f", 0x{b[7]:06X}" + "}" for b in e.get("lod", []))
-        rows.append(f'            Map.entry({q(key)}, new Recipe({q(e["plan"])}, {q("inf_torso_" + e["outfit"])}, {q(e["head"])}, '
-                    f'{q(e["arm_l"])}, {q(e["arm_r"])}, {q(e["leg"])}, {q(e["skin"])}, new String[][]{{{gs}}},\n'
-                    f'                    0x{e["top"]:06X}, 0x{e["low"]:06X}, new float[][]{{{lod}}}))')
+        no = ", ".join(q(n) for n in e["no_wear"])
+        rows.append(f'            Map.entry({q(key)}, new Recipe({q(e["plan"])}, {q(e["head"])}, '
+                    f'{q(e["arm_l"])}, {q(e["arm_r"])}, {str(e["plated"]).lower()}, {q(e["skin"])}, new String[][]{{{gs}}},\n'
+                    f'                    new float[][]{{{lod}}}, java.util.Set.of({no})))')
     src = f'''package com.jams.relicforge.core.infected;
 
 import java.util.Map;
@@ -944,18 +951,20 @@ import java.util.Map;
 /**
  * GENERATED by tools/gen_infected.py: do not edit. Which Facsimile parts each Bloomed strain, stage and biome is built
  * from, keyed "strain + stage + _ + biome" (e.g. "dweller2_ashen"). Growths are {{part, socket}} pairs, all on the torso
- * (sockets inf_t*) or the head (inf_h*).
+ * (sockets inf_t*) or the head (inf_h*). The clothes come from the body's own seed (BloomDress).
  */
 final class BloomRecipes {{
     private BloomRecipes() {{}}
 
     /**
-     * @param top, low the clothes' colours (shirt, trousers) for the horde's far bodies
-     * @param lod      a flat box round each growth for the far bodies: host (0 torso, 1 head, 2 left arm, 3 right arm),
-     *                 box in that part's frame (pixels, facing -Z), colour
+     * @param armL, armR what follows the cut in the arm part's id ("" plain, "_wrapped_ashen"...): inf_arm_[cut][suffix]
+     * @param plated     the legs wear plates (inf_leg_[cut]_plated_[biome])
+     * @param lod        a flat box round each growth for the far bodies: host (0 torso, 1 head, 2 left arm, 3 right arm),
+     *                   box in that part's frame (pixels, facing -Z), colour
+     * @param noWear     wear (inf_wear_*) this kind can't have: it would clip one of its growths
      */
-    record Recipe(String plan, String torso, String head, String armL, String armR, String leg, String skin, String[][] growths,
-                  int top, int low, float[][] lod) {{}}
+    record Recipe(String plan, String head, String armL, String armR, boolean plated, String skin, String[][] growths,
+                  float[][] lod, java.util.Set<String> noWear) {{}}
 
     static final Map<String, Recipe> ALL = Map.ofEntries(
 {(","+chr(10)).join(rows)});
@@ -990,12 +999,11 @@ def write_parts():
             json.dump(p, f, indent=1)
             f.write("\n")
     write_recipes_java(manifest)
+    W.write_java(ROOT)
     return len(seen)
 
 
 def main():
-    import sys
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     n = write_parts()
     img = Image.open(TEXTURE).convert("RGBA")
     paint(img).save(TEXTURE)

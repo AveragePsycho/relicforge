@@ -42,8 +42,9 @@ public final class RisenGrowths {
             boolean head = g[1].startsWith("inf_h");
             pool.get(BodyPart.Slot.GROWTH, g[0]).ifPresent(p -> add(out, p, head ? HEAD : BODY, head ? HEAD_TO_MODEL : BODY_TO_MODEL, biome));
         }
-        pool.get(BodyPart.Slot.ARM, r.armL()).ifPresent(p -> add(out, p, LEFT_ARM, LEFT_ARM_TO_MODEL, biome));
-        pool.get(BodyPart.Slot.ARM, r.armR()).ifPresent(p -> add(out, p, RIGHT_ARM, RIGHT_ARM_TO_MODEL, biome));
+        // (Any cut carries the same growths: the long sleeve's is taken, and only its fungus kept.)
+        if (!r.armL().isEmpty()) pool.get(BodyPart.Slot.ARM, "inf_arm_long" + r.armL()).ifPresent(p -> add(out, p, LEFT_ARM, LEFT_ARM_TO_MODEL, biome));
+        if (!r.armR().isEmpty()) pool.get(BodyPart.Slot.ARM, "inf_arm_long" + r.armR()).ifPresent(p -> add(out, p, RIGHT_ARM, RIGHT_ARM_TO_MODEL, biome));
         return List.copyOf(out);
     }
 

@@ -28,8 +28,9 @@ public final class BloomGrowths {
     /** Blows aimed this many pixels off a growth still catch it. */
     public static final double SLACK = 1.0;
 
+    /** Fungus can be broken off; the painted mould and what the body wore (inf_wear_*: hair, hats, a bag) can't. */
     public static boolean breakable(String part) {
-        return !part.endsWith("_mould");
+        return !part.endsWith("_mould") && !part.startsWith("inf_wear_");
     }
 
     /**

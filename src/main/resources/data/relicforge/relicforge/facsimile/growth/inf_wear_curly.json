@@ -1,0 +1,662 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_h0",
+  "inf_h1",
+  "inf_h2",
+  "inf_h3",
+  "inf_h4",
+  "inf_h5",
+  "inf_h6",
+  "inf_h7",
+  "inf_h8",
+  "inf_h9",
+  "inf_h10",
+  "inf_h11"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    4.0,
+    0.0,
+    4.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      6,
+      -1
+     ],
+     "to": [
+      1,
+      8,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      2,
+      6,
+      -1
+     ],
+     "to": [
+      5,
+      7,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      6,
+      6,
+      -1
+     ],
+     "to": [
+      9,
+      7,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      6,
+      0
+     ],
+     "to": [
+      0,
+      7,
+      1
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      6,
+      0
+     ],
+     "to": [
+      9,
+      7,
+      2
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      6,
+      2
+     ],
+     "to": [
+      0,
+      7,
+      5
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      6,
+      3
+     ],
+     "to": [
+      9,
+      7,
+      6
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      6,
+      6
+     ],
+     "to": [
+      0,
+      8,
+      8
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      6,
+      7
+     ],
+     "to": [
+      9,
+      9,
+      8
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      1,
+      7,
+      -1
+     ],
+     "to": [
+      2,
+      9,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      3,
+      7,
+      -1
+     ],
+     "to": [
+      6,
+      8,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      7,
+      7,
+      -1
+     ],
+     "to": [
+      9,
+      8,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      7,
+      0
+     ],
+     "to": [
+      9,
+      8,
+      1
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      7,
+      1
+     ],
+     "to": [
+      0,
+      8,
+      4
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      7,
+      2
+     ],
+     "to": [
+      9,
+      8,
+      5
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      7,
+      5
+     ],
+     "to": [
+      0,
+      9,
+      6
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      7,
+      6
+     ],
+     "to": [
+      9,
+      9,
+      7
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      0,
+      8,
+      -1
+     ],
+     "to": [
+      1,
+      9,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      2,
+      8,
+      -1
+     ],
+     "to": [
+      3,
+      9,
+      2
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      4,
+      8,
+      -1
+     ],
+     "to": [
+      7,
+      9,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      8,
+      -1
+     ],
+     "to": [
+      9,
+      9,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      8,
+      0
+     ],
+     "to": [
+      0,
+      9,
+      3
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      1,
+      8,
+      0
+     ],
+     "to": [
+      2,
+      9,
+      1
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      3,
+      8,
+      0
+     ],
+     "to": [
+      4,
+      9,
+      3
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      5,
+      8,
+      0
+     ],
+     "to": [
+      8,
+      9,
+      1
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      0,
+      8,
+      1
+     ],
+     "to": [
+      1,
+      9,
+      4
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      4,
+      8,
+      1
+     ],
+     "to": [
+      5,
+      9,
+      4
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      6,
+      8,
+      1
+     ],
+     "to": [
+      9,
+      9,
+      2
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      1,
+      8,
+      2
+     ],
+     "to": [
+      2,
+      9,
+      5
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      5,
+      8,
+      2
+     ],
+     "to": [
+      6,
+      9,
+      5
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      7,
+      8,
+      2
+     ],
+     "to": [
+      9,
+      9,
+      3
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      2,
+      8,
+      3
+     ],
+     "to": [
+      3,
+      9,
+      6
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      6,
+      8,
+      3
+     ],
+     "to": [
+      7,
+      9,
+      6
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      8,
+      3
+     ],
+     "to": [
+      9,
+      9,
+      4
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      8,
+      4
+     ],
+     "to": [
+      0,
+      9,
+      5
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      3,
+      8,
+      4
+     ],
+     "to": [
+      4,
+      9,
+      7
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      7,
+      8,
+      4
+     ],
+     "to": [
+      8,
+      9,
+      7
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      0,
+      8,
+      5
+     ],
+     "to": [
+      1,
+      9,
+      8
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      4,
+      8,
+      5
+     ],
+     "to": [
+      5,
+      9,
+      8
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      8,
+      8,
+      5
+     ],
+     "to": [
+      9,
+      9,
+      6
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      8,
+      6
+     ],
+     "to": [
+      0,
+      9,
+      7
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      1,
+      8,
+      6
+     ],
+     "to": [
+      2,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      5,
+      8,
+      6
+     ],
+     "to": [
+      6,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      2,
+      8,
+      7
+     ],
+     "to": [
+      3,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      6,
+      8,
+      7
+     ],
+     "to": [
+      7,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      -1,
+      8,
+      8
+     ],
+     "to": [
+      0,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      3,
+      8,
+      8
+     ],
+     "to": [
+      4,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    },
+    {
+     "from": [
+      7,
+      8,
+      8
+     ],
+     "to": [
+      8,
+      9,
+      9
+     ],
+     "mat": "inf_dye_hair"
+    }
+   ]
+  }
+ ]
+}

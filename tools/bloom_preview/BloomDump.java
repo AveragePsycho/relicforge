@@ -44,7 +44,9 @@ public class BloomDump {
             if (k > 1) out.append(',');
             out.append("{\"title\":\"").append(kind.key()).append(" (").append(g.head()).append(", x")
                     .append(String.format("%.1f", g.scale())).append(")\",\"skin\":\"").append(skin).append("\",\"tint\":").append(g.tint())
-                    .append(",\"scale\":").append(g.scale()).append(",\"bones\":[");
+                    .append(",\"scale\":").append(g.scale())
+                    .append(",\"dyes\":").append(Arrays.toString(com.jams.relicforge.core.infected.BloomDress.of(g.seed()).dyes()))
+                    .append(",\"bones\":[");
             for (int i = 0; i < body.bones().size(); i++) {
                 BodyAssembly.Placed p = body.bones().get(i);
                 Mat4 m = fr.world()[i];

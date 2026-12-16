@@ -1,0 +1,102 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_t0",
+  "inf_t1",
+  "inf_t2",
+  "inf_t3",
+  "inf_t4",
+  "inf_t5",
+  "inf_t6",
+  "inf_t7",
+  "inf_t8",
+  "inf_t9",
+  "inf_t10",
+  "inf_t11",
+  "inf_t12",
+  "inf_t13",
+  "inf_t14",
+  "inf_t15",
+  "inf_t16",
+  "inf_t17",
+  "inf_t18",
+  "inf_t19",
+  "inf_t20",
+  "inf_t21",
+  "inf_t22",
+  "inf_t23"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    4.0,
+    0.0,
+    2.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      3,
+      7,
+      4
+     ],
+     "to": [
+      5,
+      9,
+      5
+     ],
+     "mat": "inf_white"
+    },
+    {
+     "from": [
+      3,
+      9,
+      4
+     ],
+     "to": [
+      5,
+      10,
+      5
+     ],
+     "mat": "inf_dye_acc"
+    },
+    {
+     "from": [
+      2,
+      10,
+      4
+     ],
+     "to": [
+      3,
+      12,
+      5
+     ],
+     "mat": "inf_dye_acc"
+    },
+    {
+     "from": [
+      5,
+      10,
+      4
+     ],
+     "to": [
+      6,
+      12,
+      5
+     ],
+     "mat": "inf_dye_acc"
+    }
+   ]
+  }
+ ]
+}

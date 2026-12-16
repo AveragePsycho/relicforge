@@ -39,8 +39,8 @@ public enum Shape {
     // The Bloom's (zombie outbreak thread E): only on a relic carrying one of its strains' entries (ShapeRoll).
     // A Bulwark's club fists slam; a Quillgunner's spore barrel bursts quills and puffballs; a Bulwark's bracket shell on
     // the back; a cap hood on the head that hears in the dark.
-    CLUB_FISTS("club_fists", Slot.ARMS, "inf_arm_military_club_overgrown", Roots.ARMS, 1.2, 0.7),
-    SPORE_BARREL("spore_barrel", Slot.ARMS, "inf_arm_military_barrel2_overgrown", Roots.ARMS, 1.2, 0.7),
+    CLUB_FISTS("club_fists", Slot.ARMS, "inf_arm_bare_club_overgrown", Roots.ARMS, 1.2, 0.7),
+    SPORE_BARREL("spore_barrel", Slot.ARMS, "inf_arm_bare_barrel2_overgrown", Roots.ARMS, 1.2, 0.7),
     BRACKET_SHELL("bracket_shell", Slot.HIDE, "", List.of("inf_bulwark2_overgrown_t0@shell"), 1, 1),
     BLOOM_CROWN("bloom_crown", Slot.SENSES, "", List.of("inf_dweller3_overgrown_h0@crown", "inf_dweller3_overgrown_h1@crown"), 1, 1);
 

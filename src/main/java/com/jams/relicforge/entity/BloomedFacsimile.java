@@ -40,6 +40,14 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
     }
 
     @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        // Saved before the wardrobe (2026-12-16): its old clothes parts are gone, so it's dressed again from its seed.
+        BodyGenome g = genome();
+        if (g != null && body() == null && BloomBodies.bloomed(g)) setBody(BloomBodies.genome(g.seed()));
+    }
+
+    @Override
     public void tick() {
         super.tick();
         pace(this, bodySeed());

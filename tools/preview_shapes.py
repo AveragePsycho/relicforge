@@ -88,8 +88,8 @@ SHAPES = {
     'pillars': ('legs', 'stumps', HIPS, 0.9, 0),
     'clingers': ('legs', 'hand_feet', HIPS, 1.3, 0),
     # The Bloom's (zombie outbreak thread E): only on relics carrying a strain's origin.
-    'club_fists': ('arms', 'inf_arm_military_club_overgrown', ROOTS, 1.2, 0.7),
-    'spore_barrel': ('arms', 'inf_arm_military_barrel2_overgrown', ROOTS, 1.2, 0.7),
+    'club_fists': ('arms', 'inf_arm_bare_club_overgrown', ROOTS, 1.2, 0.7),
+    'spore_barrel': ('arms', 'inf_arm_bare_barrel2_overgrown', ROOTS, 1.2, 0.7),
     'bracket_shell': ('hide', '', ['inf_bulwark2_overgrown_t0@shell'], 1, 1),
     'bloom_crown': ('senses', '', ['inf_dweller3_overgrown_h0@crown', 'inf_dweller3_overgrown_h1@crown'], 1, 1),
 }

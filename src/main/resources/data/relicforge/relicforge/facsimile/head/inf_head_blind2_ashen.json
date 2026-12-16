@@ -115,7 +115,7 @@
       8.0,
       4.0
      ],
-     "mat": "inf_hair"
+     "mat": "inf_dye_hair"
     },
     {
      "from": [
@@ -141,7 +141,7 @@
       8.0,
       3.0
      ],
-     "mat": "inf_hair"
+     "mat": "inf_dye_hair"
     },
     {
      "from": [
@@ -167,7 +167,7 @@
       8.0,
       3.0
      ],
-     "mat": "inf_hair"
+     "mat": "inf_dye_hair"
     }
    ]
   },

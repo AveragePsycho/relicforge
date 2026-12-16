@@ -13,6 +13,9 @@ import preview_shapes as P  # noqa: E402
 from preview_shapes import S  # noqa: E402
 
 
+DYE_SLOTS = {k: i for i, k in enumerate(('top', 'top2', 'low', 'low2', 'shoe', 'hair', 'hat', 'acc'))}
+
+
 def build(body):
     def b(sc):
         t = body['tint']
@@ -20,6 +23,13 @@ def build(body):
         for i, bone in enumerate(body['bones']):
             m = np.array(bone['m']).reshape(4, 4) @ S(1, bone['stretch'], 1)
             for k, c in enumerate(bone['cubes']):
+                dyes = body.get('dyes')
+                slot = DYE_SLOTS.get(c['mat'][8:]) if dyes and c['mat'].startswith('inf_dye_') else None
+                if slot is not None:
+                    # a Bloomed's dyed cloth (core.infected.BloomDress): drawn as its own material tinted by the slot
+                    d = dyes[slot]
+                    P.draw_cube(sc, m, dict(c, mat='skin', faces={}), 1.0, c['mat'], ((d >> 16) & 255, (d >> 8) & 255, d & 255), i * 977 + k * 131)
+                    continue
                 P.draw_cube(sc, m, c, 1.0, body['skin'], tint, i * 977 + k * 131)
     return b
 

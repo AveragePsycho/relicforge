@@ -1,0 +1,51 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_h0",
+  "inf_h1",
+  "inf_h2",
+  "inf_h3",
+  "inf_h4",
+  "inf_h5",
+  "inf_h6",
+  "inf_h7",
+  "inf_h8",
+  "inf_h9",
+  "inf_h10",
+  "inf_h11"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    4.0,
+    0.0,
+    4.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      3,
+      6,
+      -2
+     ],
+     "to": [
+      6,
+      9,
+      0
+     ],
+     "mat": "inf_dye_hair"
+    }
+   ]
+  }
+ ]
+}

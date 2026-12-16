@@ -1,0 +1,258 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    -0.0,
+    0
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      -2.0,
+      2.0
+     ],
+     "mat": "skin"
+    },
+    {
+     "from": [
+      -2.0,
+      -2.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      -1.0,
+      2.0
+     ],
+     "mat": "inf_dye_top"
+    },
+    {
+     "from": [
+      -2.0,
+      -1.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      0.0,
+      2.0
+     ],
+     "mat": "inf_white"
+    },
+    {
+     "from": [
+      -2.0,
+      0.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      2.0,
+      2.0
+     ],
+     "mat": "inf_dye_top"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -5,
+    0
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -2.0,
+      -5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      0.0,
+      2.0
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "hand",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -4,
+    0
+   ],
+   "role": "end",
+   "cubes": []
+  },
+  {
+   "name": "g0",
+   "parent": "upper",
+   "pivot": [
+    1.0,
+    -1.0,
+    1.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      0
+     ],
+     "to": [
+      1,
+      2,
+      1
+     ],
+     "mat": "inf_plate2_ashen"
+    },
+    {
+     "from": [
+      0,
+      2,
+      0
+     ],
+     "to": [
+      1,
+      4,
+      1
+     ],
+     "mat": "inf_plate_ashen"
+    }
+   ]
+  },
+  {
+   "name": "g1",
+   "parent": "upper",
+   "pivot": [
+    1.0,
+    3.0,
+    1.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      1,
+      2
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      -1,
+      0,
+      0
+     ],
+     "to": [
+      0,
+      1,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      1,
+      0,
+      0
+     ],
+     "to": [
+      2,
+      1,
+      1
+     ],
+     "mat": "inf_gill_ashen"
+    },
+    {
+     "from": [
+      0,
+      1,
+      -1
+     ],
+     "to": [
+      1,
+      2,
+      0
+     ],
+     "mat": "inf_cap2_ashen"
+    },
+    {
+     "from": [
+      -1,
+      1,
+      0
+     ],
+     "to": [
+      0,
+      2,
+      1
+     ],
+     "mat": "inf_cap2_ashen"
+    },
+    {
+     "from": [
+      0,
+      1,
+      0
+     ],
+     "to": [
+      2,
+      2,
+      1
+     ],
+     "mat": "inf_spot_ashen"
+    },
+    {
+     "from": [
+      0,
+      1,
+      1
+     ],
+     "to": [
+      1,
+      2,
+      2
+     ],
+     "mat": "inf_cap2_ashen"
+    }
+   ]
+  }
+ ]
+}

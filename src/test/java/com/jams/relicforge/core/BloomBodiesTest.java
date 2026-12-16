@@ -109,15 +109,51 @@ class BloomBodiesTest {
 
     @Test
     void farBodiesCarryTheirGrowths() {
-        for (BloomStrain s : BloomStrain.values()) {
-            BloomLod far = BloomLod.of(new BloomKind(s, 3, 1).stamp(9));
-            assertTrue(far.boxes().length > 0, s + " shows its growths far off");
-            for (float[] b : far.boxes()) {
-                assertTrue(b[0] >= 0 && b[0] <= 3);
-                for (int k = 1; k <= 3; k++) assertTrue(b[k] <= b[k + 3] && Math.abs(b[k]) < 40 && Math.abs(b[k + 3]) < 40, s + " box " + k);
+        for (BloomStrain s : BloomStrain.values())
+            for (long r = 0; r < 40; r++) {
+                BloomLod far = BloomLod.of(new BloomKind(s, 3, 1).stamp(r * 0x9E3779B97F4A7C15L));
+                assertTrue(far.boxes().length > 7, s + " shows its figure and growths far off");
+                int drawn = 0;
+                for (float[] b : far.boxes()) {
+                    assertTrue(b[0] >= 0 && b[0] <= 4);
+                    drawn += b[0] == BloomLod.LEG ? 2 : 1;
+                    for (int k = 1; k <= 3; k++) {
+                        assertTrue(b[k] <= b[k + 3] && Math.abs(b[k]) < 40 && Math.abs(b[k + 3]) < 40, s + " box " + k);
+                        assertTrue(b[k + 3] - b[k] >= 1, s + " nothing under a pixel");
+                    }
+                }
+                assertTrue(drawn <= BloomLod.MAX, s + " draws " + drawn);
             }
+    }
+
+    @Test
+    void wardrobeFollowsTheSiteAndOnlyTheSeedsOwnBits() {
+        long base = 0x0000_1234_5678_9ABCL;
+        BloomKind dweller = new BloomKind(BloomStrain.DWELLER, 2, 0);
+        // The kind and site bytes choose the catalogue; the same low bits under another kind roll the same way.
+        com.jams.relicforge.core.infected.BloomDress a = com.jams.relicforge.core.infected.BloomDress.of(dweller.stamp(base));
+        assertEquals(a, com.jams.relicforge.core.infected.BloomDress.of(dweller.stamp(base)));
+        // A hospital body wears hospital clothes; a base's never long hair.
+        java.util.Set<String> hospital = java.util.Set.of("gown", "scrubs", "white_coat");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        java.util.Set<Integer> tones = new java.util.HashSet<>();
+        for (long r = 0; r < 400; r++) {
+            long seed = r * 0x9E3779B97F4A7C15L & 0xFFFF_FFFF_FFFFL;
+            var h = com.jams.relicforge.core.infected.BloomDress.of(com.jams.relicforge.core.infected.BloomSiteHint.stamp(
+                    new BloomKind(BloomStrain.WARD, 1, 0).stamp(seed), CitySite.HOSPITAL));
+            assertTrue(hospital.contains(h.outfitId()), h.outfitId());
+            var m = com.jams.relicforge.core.infected.BloomDress.of(com.jams.relicforge.core.infected.BloomSiteHint.stamp(
+                    new BloomKind(BloomStrain.BULWARK, 1, 0).stamp(seed), CitySite.MILITARY));
+            assertFalse(m.hair().equals("long") || m.hair().equals("bun") || m.hair().equals("curly"));
+            assertFalse(m.wear().contains("cap"), "a helmet leaves no room for a cap");
+            var d = com.jams.relicforge.core.infected.BloomDress.of(dweller.stamp(seed));
+            seen.add(d.outfitId());
+            tones.add(d.skin());
+            var b = com.jams.relicforge.core.infected.BloomDress.of(new BloomKind(BloomStrain.BLIND, 2, 1).stamp(seed));
+            for (String w : b.wear()) assertFalse(com.jams.relicforge.core.infected.BloomDress.headWear(w), "the Blind wear nothing on the head");
         }
-        assertEquals(0, BloomLod.of(new BloomKind(BloomStrain.DWELLER, 1, 0).stamp(1)).boxes().length > 1 ? 1 : 0);
+        assertTrue(seen.size() >= 10, "home streets show many outfits: " + seen);
+        assertTrue(tones.size() >= 8, "many skin tones");
     }
 
     @Test

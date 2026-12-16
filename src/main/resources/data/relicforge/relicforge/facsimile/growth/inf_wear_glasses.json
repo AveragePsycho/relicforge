@@ -1,0 +1,129 @@
+{
+ "weight": 0,
+ "provides": [
+  "infected"
+ ],
+ "attach": [
+  "inf_h0",
+  "inf_h1",
+  "inf_h2",
+  "inf_h3",
+  "inf_h4",
+  "inf_h5",
+  "inf_h6",
+  "inf_h7",
+  "inf_h8",
+  "inf_h9",
+  "inf_h10",
+  "inf_h11"
+ ],
+ "bones": [
+  {
+   "name": "g",
+   "pivot": [
+    4.0,
+    0.0,
+    4.0
+   ],
+   "rot": [
+    180.0,
+    0.0,
+    180.0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      0,
+      4,
+      8
+     ],
+     "to": [
+      1,
+      6,
+      9
+     ],
+     "mat": "inf_metal"
+    },
+    {
+     "from": [
+      3,
+      4,
+      8
+     ],
+     "to": [
+      5,
+      5,
+      9
+     ],
+     "mat": "inf_metal"
+    },
+    {
+     "from": [
+      7,
+      4,
+      8
+     ],
+     "to": [
+      8,
+      6,
+      9
+     ],
+     "mat": "inf_metal"
+    },
+    {
+     "from": [
+      -1,
+      5,
+      3
+     ],
+     "to": [
+      0,
+      6,
+      8
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      8,
+      5,
+      3
+     ],
+     "to": [
+      9,
+      6,
+      8
+     ],
+     "mat": "dark"
+    },
+    {
+     "from": [
+      1,
+      5,
+      8
+     ],
+     "to": [
+      3,
+      6,
+      9
+     ],
+     "mat": "inf_metal"
+    },
+    {
+     "from": [
+      5,
+      5,
+      8
+     ],
+     "to": [
+      7,
+      6,
+      9
+     ],
+     "mat": "inf_metal"
+    }
+   ]
+  }
+ ]
+}

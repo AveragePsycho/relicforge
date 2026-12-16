@@ -136,42 +136,40 @@ public final class HordeClient {
 
     /**
      * The far body, in pixels (16 = a block), facing +z: legs, torso stooped as its plan stoops, arms held forward, head,
-     * and a flat box for each growth on whichever of those it grows on. (Its parts face -z: boxes are turned half round.)
+     * each drawn as its BloomLod boxes (clothes, skin, hair, a bag, the biggest growths). (Its parts face -z: boxes are
+     * turned half round.)
      */
     private static void body(PoseStack pose, VertexConsumer vc, long seed, com.jams.relicforge.core.infected.BloomLod lod,
                              double stride, float t, int light) {
         float swing = (float) Math.sin(stride * 1.6) * 0.6f;
         float sway = (float) Math.sin(t * 0.07 + (seed & 31)) * 0.06f;
         // Legs (hip at y 12), swinging opposite.
-        limb(pose, vc, -2, 12, 0, swing, -2, -12, -2, 2, 0, 2, lod.low(), light);
-        limb(pose, vc, 2, 12, 0, -swing, -2, -12, -2, 2, 0, 2, lod.low(), light);
+        limb(pose, vc, lod, -2, 12, 0, swing, light);
+        limb(pose, vc, lod, 2, 12, 0, -swing, light);
         // Torso, stooped.
         pose.pushPose();
         pose.translate(0, 12 / 16f, 0);
         pose.mulPose(Axis.XP.rotation((float) Math.toRadians(lod.lean()) + sway));
-        box(pose, vc, -4, 0, -2, 4, 12, 2, lod.top(), light);
-        growths(pose, vc, lod, 0, light);
+        boxes(pose, vc, lod, 0, light);
         // Arms out in front, bobbing with the stride (the parts' left arm is drawn at +x here).
         for (int side = 0; side < 2; side++) {
             float bob = side == 0 ? swing : -swing;
             pose.pushPose();
             pose.translate((side == 0 ? 6 : -6) / 16f, 10 / 16f, 0);
             pose.mulPose(Axis.XP.rotation((float) (-Math.PI / 2 + 0.15 + bob * 0.25)));
-            box(pose, vc, -2, -10, -2, 2, 2, 2, lod.skin(), light);
-            growths(pose, vc, lod, 2 + side, light);
+            boxes(pose, vc, lod, 2 + side, light);
             pose.popPose();
         }
         // Head, lolling, looking ahead again.
         pose.translate(0, 12 / 16f, 0);
         pose.mulPose(Axis.XP.rotation((float) -Math.toRadians(lod.lean() * 0.6)));
         pose.mulPose(Axis.ZP.rotation(sway * 2));
-        box(pose, vc, -4, 0, -4, 4, 8, 4, lod.skin(), light);
-        growths(pose, vc, lod, 1, light);
+        boxes(pose, vc, lod, 1, light);
         pose.popPose();
     }
 
-    /** The growth boxes on one part (host 3, the right arm, is the left arm's mirrored: only its depth turns round). */
-    private static void growths(PoseStack pose, VertexConsumer vc, com.jams.relicforge.core.infected.BloomLod lod, int host, int light) {
+    /** The boxes on one part (host 3, the right arm, is the left arm's mirrored: only its depth turns round). */
+    private static void boxes(PoseStack pose, VertexConsumer vc, com.jams.relicforge.core.infected.BloomLod lod, int host, int light) {
         for (float[] b : lod.boxes()) {
             if ((int) b[0] != host) continue;
             float x0 = host == 3 ? b[1] : -b[4], x1 = host == 3 ? b[4] : -b[1];
@@ -179,12 +177,12 @@ public final class HordeClient {
         }
     }
 
-    private static void limb(PoseStack pose, VertexConsumer vc, float px, float py, float pz, float pitch,
-                             float x0, float y0, float z0, float x1, float y1, float z1, int rgb, int light) {
+    private static void limb(PoseStack pose, VertexConsumer vc, com.jams.relicforge.core.infected.BloomLod lod,
+                             float px, float py, float pz, float pitch, int light) {
         pose.pushPose();
         pose.translate(px / 16f, py / 16f, pz / 16f);
         pose.mulPose(Axis.XP.rotation(pitch));
-        box(pose, vc, x0, y0, z0, x1, y1, z1, rgb, light);
+        boxes(pose, vc, lod, 4, light);
         pose.popPose();
     }
 

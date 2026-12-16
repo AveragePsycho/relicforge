@@ -25,7 +25,7 @@
       3.0,
       2.0
      ],
-     "mat": "inf_coverall"
+     "mat": "inf_dye_top"
     }
    ]
   },
@@ -50,7 +50,7 @@
       3.0,
       2.0
      ],
-     "mat": "inf_coverall"
+     "mat": "inf_dye_top"
     },
     {
      "from": [
@@ -76,7 +76,7 @@
       9.0,
       2.0
      ],
-     "mat": "inf_coverall"
+     "mat": "inf_dye_top"
     }
    ]
   }
