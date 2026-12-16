@@ -65,6 +65,18 @@ public class ArtifactFrameItem extends Item implements ArtifactItem {
         return n != null ? n : super.getName(stack);
     }
 
+    /**
+     * Jams 2026-12-16: crouching doesn't take doors, chests or stations away from a held gun. Vanilla skips a block's use
+     * when a sneaking player holds an item; a frame has no sneak-use of its own (Shift + right mouse is crouched aiming),
+     * so the block gets the click just as it would with an empty hand. GunClient still decides which blocks right mouse
+     * works and which it aims at.
+     */
+    @Override
+    public boolean doesSneakBypassUse(ItemStack stack, net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.entity.player.Player player) {
+        return true;
+    }
+
     /** Assemblies step 5: right mouse on a tank or drain fills a Bellows piece's tank from it, before the block takes the click. */
     @Override
     public net.minecraft.world.InteractionResult onItemUseFirst(ItemStack stack, net.minecraft.world.item.context.UseOnContext ctx) {
