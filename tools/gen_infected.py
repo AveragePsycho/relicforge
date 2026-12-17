@@ -692,7 +692,7 @@ def build_head(pid, vox, extra=(), biome="_"):
     part("head", pid, provides=["infected"], bones=bones, sockets=sockets)
 
 
-def limb_bones(vox, C, cuts, roles, names, rigid_end=False):
+def limb_bones(vox, C, cuts, roles, names, rigid_end=False, biome="_"):
     """Splits mockup-frame limb voxels into chained bones at mockup rows cuts (top first): [(rows, depth)], depth
     being how far below the socket the bone's pivot is. rigid_end: the end bone's voxels go on the bone before it and
     the end bone is left empty (a wrist joint for the rig to aim, with nothing on it to twist: Jams 2026-12-16, hands
@@ -710,9 +710,9 @@ def limb_bones(vox, C, cuts, roles, names, rigid_end=False):
             b["cubes"] = []
         elif rigid_end and k == len(cuts) - 2:
             lo = cuts[-1][0][0]
-            b["cubes"] = place_boxes(split_rows(vox, (lo, rows[1])), C, (0, -depth, 0))
+            b["cubes"] = place_boxes(split_rows(vox, (lo, rows[1])), C, (0, -depth, 0), biome)
         else:
-            b["cubes"] = place_boxes(split_rows(vox, rows), C, (0, -depth, 0))
+            b["cubes"] = place_boxes(split_rows(vox, rows), C, (0, -depth, 0), biome)
         prev = depth
         bones.append(b)
     return bones
@@ -728,7 +728,11 @@ def ring(bone, y0, y1, mat, pad=0.15, half=2.0):
 
 def build_arm(cut, variant=None, biome=None, extra=()):
     v = W.arm_vox(cut)
-    bones = limb_bones(v, C_ARM, ARM_CUTS, ("upper", "lower", "end"), ("upper", "lower", "hand"), rigid_end=True)
+    if variant and variant.startswith("mould"):
+        import dweller_heads
+        v, tufts = dweller_heads.mould_arm(v, int(variant[5]), variant[6])
+        v.update(dweller_heads.tuft_pts(tufts, 9))
+    bones = limb_bones(v, C_ARM, ARM_CUTS, ("upper", "lower", "end"), ("upper", "lower", "hand"), rigid_end=True, biome=biome or "_")
     bm = lambda k: mat_of(k, biome) if biome else None
     if variant == "wrapped":
         for b, rows in ((bones[0], ((-4.5, -3.5), (-2, -1))), (bones[1], ((-3.6, -2.6), (-1.6, -0.6)))):
@@ -762,6 +766,8 @@ def build_leg(cut, plated_biome=None):
 def arm_extras(strain, st, biome, rng):
     """(variant, [(G, pts, role)]) for the arm a strain grows at a stage, or None for the plain one; per side."""
     out = {}
+    if strain == "dweller" and os.environ.get("DWELLER_OPT") == "G":
+        return {"l": (f"mould{st}l", []), "r": (f"mould{st}r", [])}
     if strain == "dweller" and st >= 2:
         out["l"] = ("wrapped", [])
         if st == 3:
@@ -795,6 +801,28 @@ def arm_extras(strain, st, biome, rng):
         out["r"] = ("wrapped", [])
         out["l"] = ("shelf", [(T(4.6, 6, 2) @ Rz(-85) @ T(-1.5, 0, -1), shelf_pts(3, 2, 2, "cap", "gill"), "rooted")])
     return out
+
+
+def mould_specks(st, seed):
+    """The film mould as 1 px plates a hair off the clothes, blotches breaking into specks (Dweller, option G)."""
+    import dweller_heads as D
+    cubes = []
+    srcs = [(0, 12, 0), (-3, 7, -2), (3, 4, 2)]
+    reach = {1: 4, 2: 7, 3: 11}[st]
+    for face, (ax, val) in {"n": (2, -2.15), "s": (2, 2.0), "w": (0, -4.15), "e": (0, 4.0)}.items():
+        span = range(-2, 2) if ax == 0 else range(-4, 4)
+        for u in span:
+            for y in range(0, 12):
+                p = (val, y, u) if ax == 0 else (u, y, val)
+                d = min(math.dist((p[0], y, p[2]), q) for q in srcs)
+                v = D._vnoise((u, y, ax), 2.4, seed) * 0.6 + D._hash(u, y, ax, seed) * 0.4 + (1 - d / reach) * 0.9 - 0.55
+                if v < 0.4 or (v < 0.5 and D._hash(u, y, ax, seed + 1) < 0.5):
+                    continue
+                if ax == 0:
+                    cubes.append(((val, y, u), (val + 0.15, y + 1, u + 1), "mould2" if v > 0.62 else ("mould" if v > 0.5 else "spot")))
+                else:
+                    cubes.append(((u, y, val), (u + 1, y + 1, val + 0.15), "mould2" if v > 0.62 else ("mould" if v > 0.5 else "spot")))
+    return cubes
 
 
 def mould_patches(st, rng):
@@ -896,7 +924,18 @@ def build_all():
                     import dweller_heads
                     rp, hg = dweller_heads.OPTIONS[os.environ["DWELLER_OPT"]](st, random.Random(900 + st))
                     hv = rp(head_vox(st == 1))
-                    extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
+                    if os.environ["DWELLER_OPT"] == "G":
+                        # Off the head's own voxels (its mouth is a cavity now, so not the whole head box).
+                        def off_head(pts, G):
+                            out = {}
+                            for p, m in pts.items():
+                                c = G @ np.array([p[0] + .5, p[1] + .5, p[2] + .5, 1.0])
+                                if tuple(int(math.floor(v)) for v in c[:3]) not in hv:
+                                    out[p] = m
+                            return out
+                        extra = [(G, off_head(pts, G), role) for G, pts, role in dweller_heads.gape_items(st, rp)]
+                    else:
+                        extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
                     extra = [e for e in extra if e[1]]
                     big = {}
                     for G, pts, role in extra:
@@ -935,7 +974,13 @@ def build_all():
                     entry.setdefault("lod", []).append(lod_box(0 if host == "body" else 1, pts, C @ G, biome))
                     part("growth", gid, provides=["infected"], attach=["inf_" + sockname], bones=[vox_bone("g", pts, C @ G, biome, role=role)])
                     entry["growths"].append([gid, "inf_" + sockname])
-                if st >= 2:
+                if strain == "dweller" and os.environ.get("DWELLER_OPT") == "G":
+                    cubes = [cube(a, b, mat_of(m, biome)) for a, b, m in mould_specks(st, 70 + st)]
+                    gid = f"inf_{key}_mould"
+                    part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "rooted", "cubes": cubes}])
+                    entry["growths"].append([gid, f"inf_t{nt}"])
+                    nt += 1
+                elif st >= 2:
                     cubes = [cube(a, b, mat_of("mould", biome)) for a, b in mould_patches(st, random.Random(_h(strain, st, 7)))]
                     gid = f"inf_{key}_mould"
                     part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "rooted", "cubes": cubes}])
