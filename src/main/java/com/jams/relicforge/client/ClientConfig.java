@@ -49,6 +49,13 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.farBloomCrowds")
             .defineEnum("farBloomCrowds", com.jams.relicforge.core.horde.FarCrowdSetting.FULL);
 
+    public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting> CROWD_BACKEND = BUILDER
+            .comment("How Bloom crowds are drawn (horde rework W3). AUTO: on the graphics card through Flywheel when no shader pack",
+                    "is on, else the batched way. BATCHED: always the batched way (the processor moves every vertex each frame).",
+                    "INSTANCED: the graphics card wherever Flywheel draws, also under a shader pack with Colorwheel installed.")
+            .translation("relicforge.configgui.client.crowdBackend")
+            .defineEnum("crowdBackend", com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting.AUTO);
+
     public static final ForgeConfigSpec.BooleanValue GORE_SPATTER = BUILDER
             .comment("Gore impact pass: a few flecks at the edge of the screen when blood gushes within 2 blocks of you. Off by default.")
             .translation("relicforge.configgui.client.goreSpatter")
@@ -364,6 +371,7 @@ public final class ClientConfig {
                 new Option(GORE, fx, times, 1),
                 toggle(GORE_SPATTER, fx),
                 new Option(FAR_BLOOM_CROWDS, fx, times, 1),
+                new Option(CROWD_BACKEND, fx, times, 1),
                 toggle(HIT_FEEDBACK, fx),
                 toggle(HIT_STOP, fx),
                 toggle(DROP_BEAMS, fx),
@@ -728,6 +736,15 @@ public final class ClientConfig {
     }
 
     /** How many far Bloom crowd figures to draw. */
+    /** Horde rework W3: which path draws the Bloom crowd. */
+    public static com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting crowdBackend() {
+        try {
+            return CROWD_BACKEND.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting.AUTO;
+        }
+    }
+
     public static com.jams.relicforge.core.horde.FarCrowdSetting farBloomCrowds() {
         try {
             return FAR_BLOOM_CROWDS.get();
