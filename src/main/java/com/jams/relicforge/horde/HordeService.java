@@ -762,6 +762,8 @@ public final class HordeService {
                 out.add(String.format("Swaps: %.2f promotes/s, %.2f hand-backs/s, %.0f%% out of view, %d cover waits, %d forced",
                         d.swapPromotes / secs, d.swapDemotes / secs, moves == 0 ? 100.0 : 100.0 * d.swapHidden / moves, d.swapWaits, d.swapForced));
                 out.add(String.format("Front keeping: %d holds, %d buried Bloomed swapped toward the front", d.frontHolds, d.frontBuried));
+                out.add(String.format("Hand-backs by reason: %d out of sight, %d seen far off, %d over the ceiling, %d buried",
+                        d.releaseHidden, d.releaseSeenFar, d.releaseOver, d.frontBuried));
             }
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
             out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",

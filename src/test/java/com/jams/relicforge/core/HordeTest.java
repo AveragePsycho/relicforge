@@ -824,6 +824,33 @@ class HordeTest {
         assertTrue(within[1] < within[0] * 0.4, "spacing near the player thins the ring: " + within[0] + " -> " + within[1]);
     }
 
+    @Test
+    void aChargingCrowdDoesNotChurnBloomed() {
+        VoxelTerrain t = ground(160, 96);
+        HordeTuning tune = new HordeTuning();
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 140.5, 48.5, -1, 0);
+        host.eye = new double[]{140.5, 65.62, 48.5};
+        Random r = new Random(5);
+        for (int k = 0; k < 300; k++) {
+            int id = d.horde.add(5 + r.nextFloat() * 60, 64, 8 + r.nextFloat() * 80, r.nextLong(), 20);
+            if (id >= 0) d.horde.setState(id, Horde.CHASE);
+        }
+        long p0 = 0, q0 = 0;
+        for (int i = 0; i < 1400; i++) {
+            // The Bloomed walk at an entity's pace toward the player, stopping at arm's length.
+            for (float[] v : host.live.values()) {
+                double dx = 140.5 - v[0], dz = 48.5 - v[2], l = Math.hypot(dx, dz);
+                if (v[3] > 0 && l > 1.5) { v[0] += (float) (dx / l * 0.13); v[2] += (float) (dz / l * 0.13); }
+            }
+            d.tick(1);
+            if (i == 600) { p0 = d.swapPromotes; q0 = d.swapDemotes; }
+        }
+        double secs = 800 / 20.0;
+        double pr = (d.swapPromotes - p0) / secs, de = (d.swapDemotes - q0) / secs;
+        assertTrue(de < 2.5, "hand-backs a second once the crowd has arrived: " + de);
+    }
+
     static HordeDirector calmOne(VoxelTerrain t, int sx, int sz, double px, double pz) {
         HordeDirector d = director(t, new HordeTuning(), null);
         cityOver(d, sx, sz);

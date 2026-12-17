@@ -67,7 +67,7 @@ public final class HordeTuning {
     /** Seconds the score takes off for a body in view, and for one in the same building as the player. */
     public double viewBonus = 4, buildingBonus = 3;
     /** Seconds a Bloomed already made keeps over an agent (so near-equal bodies don't trade places). */
-    public double keepBonus = 2;
+    public double keepBonus = 4;
     /**
      * Always a Bloomed when awake and this many path blocks or seconds from a player, up to forceExtra past the cap
      * (a charging crowd at night runs ~3.4 blocks a second: seconds alone would force the whole front of it).
@@ -83,10 +83,16 @@ public final class HordeTuning {
     public double frontReach = 6, frontMargin = 1.5, holdPace = 0.6;
     public int buriedCount = 5;
     public double buriedReach = 5, buriedPenalty = 6;
+    /** ...and only after buriedPassesNeeded swap passes in a row, buriedAge ticks old, buriedMinDist from the player,
+     *  one per player every buriedEvery ticks. */
+    public int buriedPassesNeeded = 4, buriedAge = 200, buriedEvery = 40;
+    public double buriedMinDist = 12;
     /** Never handed back while a player can see it this close. */
     public double keepInView = 48;
     /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */
     public int settleTicks = 40, coverWait = 10;
+    /** A Bloomed is only handed back once this old; one in view at most once every seenReleaseEvery ticks per player. */
+    public int releaseAge = 100, seenReleaseEvery = 20;
     /** Within this (blocks, straight line) of a player a body is always a full Bloomed, up to touchExtra past the forced ceiling. */
     public double touchRange = 6;
     public int touchExtra = 16;

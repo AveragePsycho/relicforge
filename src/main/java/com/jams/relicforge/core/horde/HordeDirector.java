@@ -744,7 +744,7 @@ public final class HordeDirector {
 
     /** One body's standing for a Bloomed slot (lower score = more deserving). */
     private static final class Rank {
-        boolean live, forced, seen, keepSeen, awake, touch;
+        boolean live, forced, seen, keepSeen, awake, touch, buried;
         int handle, player, age, fd = FlowField.UNKNOWN;
         double score, x, z;
     }
@@ -752,6 +752,11 @@ public final class HordeDirector {
     /** Each hunting Bloomed's path distance at the last pass (tenths), to tell whether it is still gaining. */
     private java.util.HashMap<Integer, Integer> leadFd = new java.util.HashMap<>();
     public long frontHolds, frontBuried;
+    /** Hand-backs by why: over the ceiling, seen past keepInView, out of sight (buried ones are frontBuried). */
+    public long releaseOver, releaseSeenFar, releaseHidden;
+    private int[] seenReleaseAt = new int[4];
+    private java.util.HashMap<Integer, Integer> buriedPasses = new java.util.HashMap<>();
+    private int[] buriedLast = new int[4];
 
     /**
      * Keeps the full Bloomed at the front of a hunting pack: crowd bodies level with or ahead of a hunting Bloomed that is
@@ -760,7 +765,8 @@ public final class HordeDirector {
      * even in view, the crowd round it covering the swap, and gives its place to one at the front.
      */
     private void front(java.util.List<Rank> all) {
-        java.util.HashMap<Integer, Integer> next = new java.util.HashMap<>();
+        java.util.HashMap<Integer, Integer> next = new java.util.HashMap<>(), nextBuried = new java.util.HashMap<>();
+        if (buriedLast.length < players) buriedLast = java.util.Arrays.copyOf(buriedLast, players * 2);
         int n = horde.size();
         int[] fdA = null;
         for (Rank r : all) {
@@ -785,13 +791,21 @@ public final class HordeDirector {
                 }
                 if (d2 <= tune.buriedReach * tune.buriedReach && fdA[i] < r.fd - 10) ahead++;
             }
-            if (ahead >= tune.buriedCount) {
+            // Buried only if it stays so for a while, is no fresh body, isn't right by the player (there everyone is "level"
+            // round them), and one at a time per player: otherwise the pack's own jostling swaps bodies back and forth.
+            int passes = ahead >= tune.buriedCount ? buriedPasses.getOrDefault(r.handle, 0) + 1 : 0;
+            if (passes > 0) nextBuried.put(r.handle, passes);
+            double toPlayer = Math.hypot(r.x - px[r.player], r.z - pz[r.player]);
+            if (passes >= tune.buriedPassesNeeded && r.age >= tune.buriedAge && toPlayer >= tune.buriedMinDist
+                    && tick - buriedLast[r.player] >= tune.buriedEvery) {
                 r.keepSeen = false;
                 r.score += tune.buriedPenalty;
-                frontBuried++;
+                r.buried = true;
+                buriedLast[r.player] = tick;
             }
         }
         leadFd = next;
+        buriedPasses = nextBuried;
     }
 
     /**
@@ -854,9 +868,18 @@ public final class HordeDirector {
         for (int k = out.size() - 1; k >= 0; k--) {
             Rank r = out.get(k);
             boolean over = r.player >= 0 && lives[r.player] > tune.entityCap + tune.forceExtra + tune.touchExtra;
-            if (!r.live || (r.keepSeen && !over) || r.forced || r.age < tune.settleTicks) continue;
+            if (!r.live || (r.keepSeen && !over) || r.forced || r.age < tune.releaseAge) continue;
+            // A body someone can see goes back at most once every seenReleaseEvery ticks per player (unless over the
+            // ceiling): the swap is meant to happen out of sight; in view it is a last resort, never a stream.
+            if (r.seen && !over && r.player >= 0) {
+                if (seenReleaseAt.length < players) seenReleaseAt = java.util.Arrays.copyOf(seenReleaseAt, players * 2);
+                if (tick - seenReleaseAt[r.player] < tune.seenReleaseEvery) continue;
+            }
             if (host.release(r.handle)) {
                 swapDemotes++;
+                if (r.seen && r.player >= 0) seenReleaseAt[r.player] = tick;
+                if (over) releaseOver++; else if (r.buried) { } else if (r.seen) releaseSeenFar++; else releaseHidden++;
+                if (r.buried) frontBuried++;
                 if (!r.seen) swapHidden++;
                 if (r.player >= 0) lives[r.player]--;
             }
