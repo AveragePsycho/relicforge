@@ -451,6 +451,8 @@ def gape(st, rng):
     skew = {1: 0, 2: 4, 3: 12}[st]
 
     def rp(hv):
+        if st < 3:
+            return pixel_gape(hv, st, seed, rp)
         jaw = {}
         for p in list(hv):
             if JAW(p):
@@ -483,7 +485,7 @@ def gape(st, rng):
     rp.jaw = None
     rp.tufts = []
     feel = {}
-    throat = (3.5, 2.6, 4.5)
+    throat = {1: (3.5, 1.5, 6.5), 2: (3.5, 2.0, 5.5), 3: (3.5, 2.6, 4.5)}[st]
     n = {1: 2, 2: 4, 3: 7}[st]
     L = {1: 3.5, 2: 7, 3: 11}[st]
     for k in range(n):
@@ -507,12 +509,52 @@ def gape(st, rng):
     return rp, g
 
 
+def pixel_gape(hv, st, seed, rp):
+    """Turned and Rooted, kept on the pixel grid (Jams 2026-12-17: the hinged jaw poked out too much there): the mouth cut
+    deeper into the head, and at Rooted the chin row pushed one pixel forward, an underbite, no turn."""
+    x0, x1, y1, z0 = (2, 5, 2, 6) if st == 1 else (1, 6, 3, 5)
+    for x in range(x0, x1 + 1):
+        for y in range(1, y1 + 1):
+            for z in range(z0, 8):
+                hv.pop((x, y, z), None)
+        for y in range(1, y1 + 1):
+            hv[(x, y, z0 - 1)] = "dark"
+        hv[(x, y1 + 1, 7)] = "teeth" if x % 2 == 0 else "gum"
+        hv[(x, y1 + 1, 6)] = "gum"
+    for y in range(1, y1 + 1):
+        for z in range(z0, 8):
+            # (the head's outer sides stay skin but for the lip corner)
+            for xs in (x0 - 1, x1 + 1):
+                if xs not in (0, 7) or z == 7:
+                    hv[(xs, y, z)] = "gum"
+    jaw = {}
+    if st == 2:
+        for x in range(x0, x1 + 1):
+            for z in range(2, 8):
+                jaw[(x, 0, z)] = hv.pop((x, 0, z))
+            jaw[(x, 0, 7)] = "teeth" if x % 2 else "gum"
+            jaw[(x, 0, 6)] = "gum"
+        # one pixel of tear back from each corner
+        hv[(0, y1, 7)] = hv[(7, y1, 7)] = "gum"
+    else:
+        for x in range(x0, x1 + 1):
+            hv[(x, 0, 7)] = "teeth" if x % 2 else "gum"
+    hv, tufts = particulate(hv, [(3.5, 1.5, 7.5), (0, 3, 6), (7, 3, 6)], {1: 4, 2: 6}[st], seed)
+    if jaw:
+        jaw, jt = particulate(jaw, [(3.5, 0.5, 7.5)], 4, seed + 1, keep=("dark", "gum", "teeth"))
+        tufts += [((p[0], p[1], p[2] + 1), n) for p, n in jt]
+    rp.jaw = jaw
+    rp.tufts = tufts
+    rp.pixel = True
+    return hv
+
+
 def gape_items(st, rp):
     """The head growths of option G once the head's been repainted: the hung jaw, feelers, tufts."""
     items = []
     if rp.jaw:
         # hinged at the back of the jaw (z 2, y 3): moved so the hinge is the origin, turned down, moved back
-        H = T(0, -0.5, 2.0 + rp.drop / 40) @ T(0, 3, 2) @ Rz(rp.skew) @ Rx(rp.drop) @ T(0, -3, -2)   # slid forward off its hinge, hanging out of the face
+        H = T(0, 0, 1) if getattr(rp, "pixel", False) else T(0, -0.5, 2.0 + rp.drop / 40) @ T(0, 3, 2) @ Rz(rp.skew) @ Rx(rp.drop) @ T(0, -3, -2)   # slid forward off its hinge, hanging out of the face
         items.append((H, rp.jaw, "rooted"))
     items.append((np.eye(4), rp.feel, "rooted"))
     if rp.tufts:
