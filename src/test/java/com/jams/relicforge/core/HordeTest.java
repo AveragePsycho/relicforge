@@ -968,5 +968,10 @@ class HordeTest {
         });
         assertEquals(java.util.List.of(3, 4, 5, 6), ids);
         assertEquals(0, q.size());
+        int a = AgentEvents.hit(AgentEvents.LOST_ARM_L, -7, 29, 3);
+        assertEquals(AgentEvents.LOST_ARM_L, AgentEvents.hitLimb(a));
+        assertEquals(-7, AgentEvents.hitX(a));
+        assertEquals(29, AgentEvents.hitY(a));
+        assertEquals(3, AgentEvents.hitZ(a));
     }
 }

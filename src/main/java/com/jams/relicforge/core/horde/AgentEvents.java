@@ -12,7 +12,10 @@ public final class AgentEvents {
     public static final byte LUNGE = 1;
     /** Took hold of prey. arg: unused. */
     public static final byte GRAB = 2;
-    /** Was hit and lived. arg: where, a {@code LOST_*} bit for a limb or 0 for the trunk. */
+    /**
+     * Was hit and lived. arg: where, from {@link #hit}: the limb's {@code LOST_*} bit (0 for the trunk) and the point in
+     * the body's own space, pixels (16 a block; x to its left, y up from its feet, z to its front).
+     */
     public static final byte HIT = 3;
     /** Died. arg: 0 falls where it stood, 1 thrown back (a blast). */
     public static final byte DIED = 4;
@@ -22,6 +25,18 @@ public final class AgentEvents {
     /** Bits of an agent's lost-parts mask. */
     public static final int LOST_ARM_L = 1, LOST_ARM_R = 2, LOST_LEG_L = 4, LOST_LEG_R = 8, LOST_HEAD = 16;
 
+    /** Packs a HIT's arg: limb bit (or 0) and the hit point in body pixels (x, z -32..31; y 0..63). */
+    public static int hit(int limb, int px, int py, int pz) {
+        return limb & 0xFF | (clamp(px + 32) & 63) << 8 | (clamp(py) & 63) << 14 | (clamp(pz + 32) & 63) << 20;
+    }
+
+    public static int hitLimb(int arg) { return arg & 0xFF; }
+    public static int hitX(int arg) { return (arg >> 8 & 63) - 32; }
+    public static int hitY(int arg) { return arg >> 14 & 63; }
+    public static int hitZ(int arg) { return (arg >> 20 & 63) - 32; }
+
+    private static int clamp(int v) { return Math.max(0, Math.min(63, v)); }
+
     /** The viewer's queue. */
     public static final AgentEvents CLIENT = new AgentEvents(1024);
 
@@ -29,8 +44,8 @@ public final class AgentEvents {
         void event(int agentId, byte type, int arg, int tick);
     }
 
-    private final int[] id, tick;
-    private final byte[] type, arg;
+    private final int[] id, tick, arg;
+    private final byte[] type;
     private final int mask;
     private int head, size;
 
@@ -40,7 +55,7 @@ public final class AgentEvents {
         id = new int[n];
         tick = new int[n];
         type = new byte[n];
-        arg = new byte[n];
+        arg = new int[n];
         mask = n - 1;
     }
 
@@ -50,7 +65,7 @@ public final class AgentEvents {
         int i = head + size & mask;
         id[i] = agentId;
         type[i] = t;
-        arg[i] = (byte) a;
+        arg[i] = a;
         tick[i] = serverTick;
         size++;
     }
@@ -65,7 +80,7 @@ public final class AgentEvents {
             int i = head;
             head = head + 1 & mask;
             size--;
-            sink.event(id[i], type[i], arg[i] & 0xFF, tick[i]);
+            sink.event(id[i], type[i], arg[i], tick[i]);
         }
     }
 
