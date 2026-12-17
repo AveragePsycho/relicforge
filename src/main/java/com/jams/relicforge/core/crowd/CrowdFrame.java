@@ -82,6 +82,9 @@ public final class CrowdFrame implements AgentEvents.Sink {
     private int[] vis = new int[64];
     private float[] visAlpha = new float[64];
 
+    /** The agent whose body is being drawn (valid inside {@link Draw#body}; the GPU backend keys its instances by it). */
+    public int drawingId;
+
     /** Overlay values (OverlayTexture.NO_OVERLAY and the red hurt flash), set by the client. */
     public int noOverlay, hurtOverlay;
     /** FarCrowd cells take over past 64 blocks (the farBloomCrowds setting); else bodies draw to 128. */
@@ -259,6 +262,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 int overlay = b.hurtUntil[i] > t ? hurtOverlay : noOverlay;
                 long p1 = System.nanoTime();
                 if (timing) poseSum += p1 - p0;
+                drawingId = b.id[i];
                 draw.body(body, tier, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], lt, overlay, alpha,
                         lostMask);
                 drawSum += System.nanoTime() - p1;

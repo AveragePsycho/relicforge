@@ -96,6 +96,49 @@ public final class BodyBaker {
         return plan(body).weld();
     }
 
+    /**
+     * Bakes a body for {@link BonedBody} (horde rework W7): one mesh per bone, in the bone's own space with its stretch
+     * applied, drawn on the live pose (FacsimileModel's bone frames: animation, IK, clearance, the Blight's mangling).
+     * No bone is welded: any bone can be moved by something live. Faces are removed only when hidden inside another
+     * cube of the same bone. Skin quads are white and flagged {@link BakedMesh#SKIN} (the drawer multiplies in the
+     * body's skin colour, so a thrall's ash needs no second bake); dyes are baked in. Pure; run it off the render thread.
+     */
+    public static BonedBody bakeBones(BodyAssembly.Assembled body, BodyGenome g, String skinMaterial) {
+        List<BodyAssembly.Placed> bones = body.bones();
+        int n = bones.size();
+        List<List<Entry>> per = new ArrayList<>(n);
+        double[] id = M.identity();
+        for (int i = 0; i < n; i++) {
+            BodyAssembly.Placed b = bones.get(i);
+            List<Entry> es = new ArrayList<>(b.cubes().size());
+            for (int c = 0; c < b.cubes().size(); c++) es.add(new Entry(i, c, b.cubes().get(c), b.stretch(), id));
+            per.add(es);
+        }
+        int[] dyes = BloomBodies.bloomed(g) ? BloomDress.of(g.seed()).dyes() : null;
+        BakedMesh[] mesh = meshes(per, null, g.seed(), g.tint(), skinMaterial, dyes, BONED);
+        BakedMesh[] bare = meshes(per, null, g.seed(), g.tint(), skinMaterial, dyes, BARE);
+        List<BakedBody.Fixture> fixtures = new ArrayList<>();
+        List<BakedBody.Special> specials = new ArrayList<>();
+        extras(per, fixtures, specials);
+        return new BonedBody(body, g.seed(), g.tint() & 0xFFFFFF, skinMaterial, dyes, mesh, bare, fixtures, specials);
+    }
+
+    /**
+     * Bone {@code bone} of a boned body again with the cubes in {@code dropped} left out and faces hidden only by the
+     * cubes that are left (a carved wound opens a cube that hid its neighbours' faces).
+     */
+    static BakedMesh boneWithout(BonedBody b, int bone, boolean[] dropped, int[] dyes) {
+        BodyAssembly.Placed p = b.source.bones().get(bone);
+        List<Entry> es = new ArrayList<>(p.cubes().size());
+        boolean[][] keep = {new boolean[p.cubes().size()]};
+        double[] id = M.identity();
+        for (int c = 0; c < p.cubes().size(); c++) {
+            es.add(new Entry(bone, c, p.cubes().get(c), p.stretch(), id));
+            keep[0][c] = dropped == null || c >= dropped.length || !dropped[c];
+        }
+        return meshes(List.of(es), keep, b.seed, b.tint, b.skinMaterial, dyes, BONED)[0];
+    }
+
     // ---------------------------------------------------------------------------------------------------------- parts
 
     /**
@@ -446,12 +489,19 @@ public final class BodyBaker {
 
     static BakedMesh[] meshes(List<List<Entry>> parts, boolean[][] keep, Plan plan, BodyGenome g, String skinMaterial,
                                       int[] dyes) {
+        return meshes(parts, keep, g.seed(), g.tint(), skinMaterial, dyes, CROWD);
+    }
+
+    /** {@link #meshes} modes: the crowd's (skin quads carry the tint), a boned body's (skin quads white, flagged SKIN),
+     *  a boned body's bare borrowed heads (only player_head cubes, drawn as cube() draws them with no face worn). */
+    static final int CROWD = 0, BONED = 1, BARE = 2;
+
+    static BakedMesh[] meshes(List<List<Entry>> parts, boolean[][] keep, long seed, int tint, String skinMaterial, int[] dyes, int mode) {
         BakedMesh[] out = new BakedMesh[parts.size()];
         double[][] cs = new double[4][3];
         double[] pushed = new double[12], w = new double[3], scratch = new double[3];
         float[] corners = new float[12];
-        long seed = g.seed();
-        int tint = g.tint() & 0xFFFFFF;
+        tint &= 0xFFFFFF;
         for (int p = 0; p < parts.size(); p++) {
             List<Entry> es = parts.get(p);
             BakedMesh.Builder mb = new BakedMesh.Builder();
@@ -464,7 +514,8 @@ public final class BodyBaker {
             double[] pt = new double[3];
             for (int i = 0; i < es.size(); i++) {
                 Entry e = es.get(i);
-                if (e.special || (keep != null && !keep[p][i])) continue;
+                if (mode == BARE ? !e.cube.mat().equals("player_head") : e.special) continue;
+                if (keep != null && !keep[p][i]) continue;
                 BodyPart.Cube c = e.cube;
                 boolean glow = c.mat().equals("glow");
                 for (int f = 0; f < 6; f++) {
@@ -482,9 +533,9 @@ public final class BodyBaker {
                     if (hidden(es, grid.near(pushed), i, pushed, pt, scratch)) continue;
                     String mat = c.faces().getOrDefault(face, c.mat());
                     boolean skin = mat.equals("skin") || !FacsimileAtlas.has(mat);
-                    float[] sz = FaceUv.size(c, f, e.stretch);
+                    float[] sz = mode == CROWD ? FaceUv.size(c, f, e.stretch) : liveSize(c, f, e.stretch);
                     float[] uv = FaceUv.rect(FaceUv.region(skinMaterial, mat), f, sz[0], sz[1], seed + e.bone * 977L + e.saltIndex * 131L);
-                    int rgb = skin ? tint : 0xFFFFFF;
+                    int rgb = skin ? (mode == CROWD ? tint : 0xFFFFFF) : 0xFFFFFF;
                     if (!skin && dyes != null) {
                         int ds = BloomDress.slot(mat);
                         if (ds >= 0) rgb = dyes[ds] & 0xFFFFFF;
@@ -494,11 +545,31 @@ public final class BodyBaker {
                             corners[6], corners[7], corners[8], corners[3], corners[4], corners[5]};
                     mb.add((float) n[0], (float) n[1], (float) n[2], em, uv[0], uv[1], uv[2], uv[3], rgb, f, glow,
                             e.bone << 16 | e.index << 3 | f);
+                    if (mode != CROWD && skin) mb.flags[mb.n - 1] |= BakedMesh.SKIN;
+                    // A face on an axis the cube runs backwards along (from > to) sits on the other side from where its
+                    // normal points: never culled as facing away.
+                    int ax = f < 2 ? 2 : f < 4 ? 0 : 1;
+                    if (mode != CROWD && c.from()[ax] > c.to()[ax]) mb.flags[mb.n - 1] |= BakedMesh.NOCULL;
                 }
             }
             out[p] = mb.build();
         }
         return out;
+    }
+
+    /**
+     * A face's size as FacsimileModel.cube works it out (floats first, then the stretch), so a tiled patch's rounding
+     * lands on the same texel offset as the per-cube path at every stretch.
+     */
+    static float[] liveSize(BodyPart.Cube c, int f, double stretch) {
+        float x0 = (float) c.from()[0], y0 = (float) c.from()[1], z0 = (float) c.from()[2];
+        float x1 = (float) c.to()[0], y1 = (float) c.to()[1], z1 = (float) c.to()[2];
+        float dx = x1 - x0, dy = (float) ((y1 - y0) * stretch), dz = z1 - z0;
+        return switch (f) {
+            case 0, 1 -> new float[]{dx, dy};
+            case 2, 3 -> new float[]{dz, dy};
+            default -> new float[]{dx, dz};
+        };
     }
 
     /**
