@@ -89,12 +89,17 @@ public final class HordeClient {
             b.state[slot] = s.state[k];
             b.act[slot] = s.act[k];
             b.seenAt[slot] = now;
+            int lost = s.lost[k] & 0xFF;
+            if (lost != b.lost[slot]) {   // W5: its lost parts changed (or a late viewer's first sight of a wounded body)
+                b.lost[slot] = lost;
+                com.jams.relicforge.core.horde.AgentEvents.CLIENT.add(s.id[k], com.jams.relicforge.core.horde.AgentEvents.LOST, lost, s.tick);
+            }
         }
     }
 
     /**
      * A melee swing that hits no entity: the nearest crowd figure on the crosshair within reach (and before any block)
-     * is struck on the server (HordeStrikePacket), which hurts it and makes it a full Bloomed. Figures are tested where
+     * is struck on the server (HordeStrikePacket), which lands the blow where the crosshair meets it (W5). Figures are tested where
      * they were drawn this frame, in their own body's box.
      */
     @SubscribeEvent

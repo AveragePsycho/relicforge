@@ -62,6 +62,27 @@ final class AgentHash {
             }
     }
 
+    /**
+     * Indices of agents in the cells round a point (callers filter by real distance) into {@code out}; returns how many
+     * (at most out.length). No allocation: the combat pass calls it every tick.
+     */
+    int collect(Horde a, double px, double pz, double r, int[] out) {
+        int x0 = (int) Math.floor(px - r), x1 = (int) Math.floor(px + r);
+        int z0 = (int) Math.floor(pz - r), z1 = (int) Math.floor(pz + r);
+        int n = 0;
+        for (int bx = x0; bx <= x1; bx++)
+            for (int bz = z0; bz <= z1; bz++) {
+                int s = slot(bx, bz);
+                for (int k = start[s]; k < start[s + 1]; k++) {
+                    int i = order[k];
+                    if ((int) Math.floor(a.x[i]) != bx || (int) Math.floor(a.z[i]) != bz) continue;
+                    if (n == out.length) return n;
+                    out[n++] = i;
+                }
+            }
+        return n;
+    }
+
     /** Agents in the 3x3 cells round agent i, not i itself. */
     void neighbours(Horde a, int i, IntConsumer out) {
         int bx = (int) Math.floor(a.x[i]), bz = (int) Math.floor(a.z[i]);

@@ -15,11 +15,40 @@ public class HordeBench {
     public static void main(String[] a) {
         int ticks = 2400;
         String limitsFile = null;
+        boolean melee = false;
         for (int i = 0; i < a.length; i++) {
             if (a[i].equals("--check")) limitsFile = a[++i];
+            else if (a[i].equals("--melee") || a[i].equals("melee")) melee = true;
             else ticks = Integer.parseInt(a[i]);
         }
         int W = 512;
+        if (melee) {
+            Melee.run(ticks, W);
+            return;
+        }
+        VoxelTerrain t = city(W);
+        HordeTuning tune = new HordeTuning();
+        int[] ents = new int[4];
+        List<float[]> entList = new ArrayList<>();
+        HordeDirector.Host host = new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+                entList.add(new float[]{x, y, z, hp, player});
+                return true;
+            }
+            public int entitiesNear(int player) {
+                int n = 0;
+                for (float[] e : entList) if ((int) e[4] == player) n++;
+                return n;
+            }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < W / 16 && cz < W / 16; }
+        };
+        HordeDirector d = new HordeDirector(t, tune, host, 7);
+        d.horde.combat().setHost(new Melee.Counter());
+        runDefault(d, tune, entList, ticks, limitsFile, W);
+    }
+
+    /** The 512x512 city of 1-6 storey shells (doors on every side, a stair inside to every storey). */
+    static VoxelTerrain city(int W) {
         VoxelTerrain t = new VoxelTerrain(0, 60, 0, W, 34, W);
         t.fill(0, 60, 0, W - 1, 63, W - 1, true);
         Random r = new Random(11);
@@ -44,22 +73,10 @@ public class HordeBench {
                         t.fill(x0 + 1 + k, 63 + (s + 1) * 4, z0 + 1, x0 + 1 + k, 63 + (s + 1) * 4, z0 + 2, false);
                     }
             }
-        HordeTuning tune = new HordeTuning();
-        int[] ents = new int[4];
-        List<float[]> entList = new ArrayList<>();
-        HordeDirector.Host host = new HordeDirector.Host() {
-            public boolean promote(float x, float y, float z, long seed, float hp, int player) {
-                entList.add(new float[]{x, y, z, hp, player});
-                return true;
-            }
-            public int entitiesNear(int player) {
-                int n = 0;
-                for (float[] e : entList) if ((int) e[4] == player) n++;
-                return n;
-            }
-            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < W / 16 && cz < W / 16; }
-        };
-        HordeDirector d = new HordeDirector(t, tune, host, 7);
+        return t;
+    }
+
+    static void runDefault(HordeDirector d, HordeTuning tune, List<float[]> entList, int ticks, String limitsFile, int W) {
         for (int cx = 0; cx < W / 32; cx++)
             for (int cz = 0; cz < W / 32; cz++) {
                 d.city.addCell(cx, cz, 0.5f);
@@ -224,6 +241,94 @@ public class HordeBench {
             for (int pl = 0; pl < 4; pl++) best = Math.min(best, Math.hypot(e[0] - p[pl * 3], e[2] - p[pl * 3 + 2]));
             if (best > 32) { d.demote(e[0], e[1], e[2], 1, e[3]); ents.remove(i); }
             else if (i % 60 == 0 && MELEE.nextFloat() < 0.02f) { ents.remove(i); kills[0]++; } // the odd entity killed in melee
+        }
+    }
+
+    /**
+     * Horde rework W5 scenario ({@code java HordeBench 2400 --melee}): four players stand in the city's streets and the
+     * crowd (a thousand agents, nobody made an entity: the world after W4) comes for them and fights in the sim. Runs the
+     * same seeded scene twice, with the fighting off and on, and prints the tick both ways and what the fighting did.
+     */
+    static final class Melee {
+        /** A host that takes every blow and every grab (the bite and the hold come as they would in game). */
+        static final class Counter implements Combat.Host {
+            long hits, grabs;
+            public boolean clearLine(int player, double x, double y, double z) { return true; }
+            public boolean agentHit(int player, int agentId, float damage, long seed, boolean grab) {
+                if (grab) grabs++; else hits++;
+                return true;
+            }
+        }
+
+        static void run(int ticks, int W) {
+            double[] off = scene(ticks, W, false), on = scene(ticks, W, true);
+            System.out.printf("melee, combat off: tick mean %.3f  p99 %.3f  max %.3f; crowd split %.3f%n", off[0], off[1], off[2], off[3]);
+            System.out.printf("melee, combat on:  tick mean %.3f  p99 %.3f  max %.3f; crowd split %.3f%n", on[0], on[1], on[2], on[3]);
+            System.out.printf("combat cost: mean %+.3f ms, p99 %+.3f ms (budget +0.15 / +0.40)%n", on[0] - off[0], on[1] - off[1]);
+        }
+
+        static double[] scene(int ticks, int W, boolean fight) {
+            VoxelTerrain t = HordeBench.city(W);
+            HordeTuning tune = new HordeTuning();
+            tune.simCombat = fight;
+            HordeDirector.Host host = new HordeDirector.Host() {
+                public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+                public int entitiesNear(int player) { return 0; }
+                public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < W / 16 && cz < W / 16; }
+            };
+            HordeDirector d = new HordeDirector(t, tune, host, 7);
+            Counter c = new Counter();
+            d.horde.combat().setHost(c);
+            for (int cx = 0; cx < W / 32; cx++)
+                for (int cz = 0; cz < W / 32; cz++) {
+                    d.city.addCell(cx, cz, 0.5f);
+                    d.city.add(CityField.key(cx, cz), 120);
+                }
+            // Four players in the streets between blocks, two of them side by side.
+            double[] p = {258, 64, 258, 261, 64, 258, 194, 64, 322, 322, 64, 130};
+            d.setPlayers(p, 4);
+            Random r = new Random(13);
+            long[] total = new long[ticks];
+            long crowd = 0, evBytes = 0;
+            int warm = 400;
+            for (int tk = 0; tk < warm + ticks; tk++) {
+                d.setPlayers(p, 4);
+                if (tk % 200 == 100) d.noise(p[0], p[1], p[2], 64, 1f, 60);
+                long t0 = System.nanoTime();
+                d.tick(1);
+                long dt = System.nanoTime() - t0;
+                // The players fight back: a blow a second each on the nearest body in reach.
+                if (fight && tk % 20 < 4) {
+                    int pl = tk % 20;
+                    int id = d.horde.raycast(p[pl * 3], p[pl * 3 + 1] + 1.6, p[pl * 3 + 2], r.nextGaussian(), -0.2, r.nextGaussian(), 3);
+                    if (id >= 0) {
+                        int i = d.horde.index(id);
+                        d.horde.hurtAt(id, 7, d.horde.x(i), d.horde.y(i) + 0.3 + r.nextDouble() * 1.5, d.horde.z(i), 1, 0, pl);
+                    }
+                }
+                d.horde.drainDeaths((int id, float x, float y, float z, long s, int k, byte cause, byte lost) -> { });
+                d.horde.drainPushes((x, y, z, n) -> { });
+                // HordeEventPacket bytes each player would get (events within 64 blocks; header + ~4 bytes an event).
+                Combat.Log log = d.horde.combat().log;
+                for (int pl = 0; pl < 4 && tk >= warm; pl++) {
+                    int n = 0;
+                    for (int k = 0; k < log.n; k++)
+                        if (Math.hypot(log.x[k] - p[pl * 3], log.z[k] - p[pl * 3 + 2]) <= 64) n++;
+                    if (n > 0) evBytes += 6 + 4L * Math.min(n, 64);
+                }
+                d.horde.combat().log.clear();
+                if (tk >= warm) { total[tk - warm] = dt; crowd += d.nsHorde; }
+            }
+            long[] s = total.clone();
+            Arrays.sort(s);
+            double mean = HordeBench.mean(total);
+            if (fight) {
+                Combat cb = d.horde.combat();
+                System.out.printf("melee: agents %d, hits landed %d (%.2f/s), grabs %d, lunges %d, limbs lost %d, deaths %d melee%n",
+                        d.horde.size(), c.hits, c.hits / ((warm + ticks) / 20.0), c.grabs, cb.lunges, cb.limbs, cb.deaths[Combat.MELEE]);
+                System.out.printf("melee: event packets %.2f kB/s a player (target under 2)%n", evBytes / 4.0 / (ticks / 20.0) / 1000);
+            }
+            return new double[]{mean, s[(int) (ticks * 0.99)] / 1e6, s[ticks - 1] / 1e6, crowd / 1e6 / ticks};
         }
     }
 }

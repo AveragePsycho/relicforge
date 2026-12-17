@@ -43,6 +43,8 @@
   "death.attack.relicforge.kinetic.player": "%1$s was flattened by %2$s",
   "death.attack.relicforge.machinery": "%1$s was caught in the machinery",
   "death.attack.relicforge.machinery.player": "%1$s was caught in the machinery",
+  "death.attack.relicforge.bloomed": "%1$s was dragged down by the Bloomed",
+  "death.attack.relicforge.bloomed.player": "%1$s was dragged down by the Bloomed while fighting %2$s",
   "death.attack.relicforge.shock": "%1$s was electrocuted",
   "death.attack.relicforge.shock.player": "%1$s was electrocuted by %2$s",
   "death.attack.relicforge.void": "%1$s was unmade by the void",

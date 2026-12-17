@@ -230,7 +230,7 @@ public final class GunService {
             met.keySet().removeIf(t -> !wanted(p, t));
             // The horde's flow tier (brief B): a crowd body nearer than the first creature takes the round instead.
             double firstAt = met.isEmpty() ? end.distanceTo(eye) : met.values().iterator().next();
-            double crowd = com.jams.relicforge.horde.HordeService.shot(level, eye, end, firstAt, damage);
+            double crowd = com.jams.relicforge.horde.HordeService.shot(level, eye, end, firstAt, damage, player);
             if (crowd >= 0 && !rail) {
                 end = eye.add(end.subtract(eye).normalize().scale(crowd));
                 if (p.delivery.equals("cluster_shot")) burst(ctx, player, p, s, end, damage * 0.5);

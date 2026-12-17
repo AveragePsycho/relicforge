@@ -26,7 +26,7 @@ public final class Horde {
     public final NavWorld nav;
     public final FlowField field;
     public final HordeTuning tune;
-    private final AgentHash hash = new AgentHash();
+    final AgentHash hash = new AgentHash();
 
     // Agent arrays (index i < size).
     int size;
@@ -47,13 +47,25 @@ public final class Horde {
     int[] alertUntil = new int[256], alertStart = new int[256], searchFrom = new int[256], seenT = new int[256];
     /** Hunting bodies held back (until this tick) behind a full Bloomed, so the Bloomed keep the front of the pack. */
     int[] holdUntil = new int[256];
+    // Fighting (W5, Combat): kind numbers (max health in real hearts x2, armour, blow, knockback resistance), lost parts
+    // (AgentEvents.LOST_*), attack state/until/prey, the last player to hurt it (-1 none), wear per limb (arm L, arm R,
+    // leg L, leg R: percent of max health taken there), standing still until (a wind-up, a hold, a knock), the combat
+    // pass's mark, and the cached clear line to prey (tick, prey, answer).
+    float[] maxHp = new float[256], attack = new float[256], kbRes = new float[256];
+    byte[] armor = new byte[256], lost = new byte[256], atkState = new byte[256], atkPrey = new byte[256], killer = new byte[256];
+    byte[] wear = new byte[256 * 4];
+    int[] atkUntil = new int[256], stillUntil = new int[256], cTick = new int[256], lineT = new int[256];
+    byte[] linePrey = new byte[256];
+    boolean[] lineOk = new boolean[256];
     /** The game clock the idle activities are read on (the full Bloomed read the same one); the crowd's tick if unset. */
     private long time = -1;
     /** Milling groups: per region, the sum of members' x, z and their count (from the last tick). */
     private final java.util.HashMap<Long, double[]> mills = new java.util.HashMap<>(), millsNext = new java.util.HashMap<>();
     private final LongIntMap byId = new LongIntMap(512);
     private int nextId = 1;
-    private int tick;
+    int tick;
+    /** The fighting (W5): attacks on players, hits taken, events for viewers. */
+    final Combat combat = new Combat(this);
     private boolean resting;
     /** Indices shifted (add/remove) since the hash was built. */
     private boolean hashStale = true;
@@ -74,6 +86,8 @@ public final class Horde {
     private float[] deadPos = new float[48];
     private long[] deadSeed = new long[16];
     private int deadN;
+
+    public Combat combat() { return combat; }
 
     public Horde(NavWorld nav, FlowField field, HordeTuning tune) {
         this.nav = nav;
@@ -134,9 +148,9 @@ public final class Horde {
     // ---------------------------------------------------------------- senses (N1-N5, N9)
 
     // Players as the calm crowd senses them: where, sight range multiplier (stance, light), how far their steps carry.
-    private double[] spx = new double[0], spy = new double[0], spz = new double[0];
+    double[] spx = new double[0], spy = new double[0], spz = new double[0];
     private float[] sSight = new float[0], sHear = new float[0];
-    private int sN;
+    int sN;
     /** Per 24-block region: tick prey was last seen there by a hunter, and where (x, z): a group's shared knowledge. */
     private final java.util.HashMap<Long, double[]> sightings = new java.util.HashMap<>();
 
@@ -408,6 +422,7 @@ public final class Horde {
         alertUntil[i] = alertStart[i] = searchFrom[i] = 0;
         seenT[i] = tick;
         holdUntil[i] = 0;
+        stats(i, s);
         node[i] = h;
         nodeVer[i] = nav.chunkOf(h).version;
         state[i] = WANDER;
@@ -415,6 +430,27 @@ public final class Horde {
         byId.put(id[i], i);
         hashStale = true;
         return id[i];
+    }
+
+    /**
+     * The kind's own numbers (core.infected.BloomStats, the same the Bloomed entity takes), and a fresh body: no wounds,
+     * ready to attack. Health stays in {@link HordeTuning#health} units as a share (so promote/demote/fold carry it);
+     * damage is scaled by the kind's real max health.
+     */
+    private void stats(int i, long s) {
+        com.jams.relicforge.core.infected.BloomStats st = com.jams.relicforge.core.infected.BloomStats.of(com.jams.relicforge.core.infected.BloomKind.of(s));
+        maxHp[i] = (float) st.health();
+        attack[i] = (float) st.attack();
+        kbRes[i] = (float) st.knockbackResistance();
+        armor[i] = (byte) Math.min(30, Math.round(st.armor()));
+        lost[i] = 0;
+        atkState[i] = Combat.READY;
+        atkPrey[i] = 0;
+        killer[i] = -1;
+        wear[i * 4] = wear[i * 4 + 1] = wear[i * 4 + 2] = wear[i * 4 + 3] = 0;
+        atkUntil[i] = stillUntil[i] = cTick[i] = lineT[i] = 0;
+        linePrey[i] = -1;
+        lineOk[i] = false;
     }
 
     /** Removes an agent by id (promoted, folded back into the city count); false if unknown. */
@@ -440,6 +476,11 @@ public final class Horde {
             sus[i] = sus[last]; alertX[i] = alertX[last]; alertZ[i] = alertZ[last]; alertUntil[i] = alertUntil[last];
             alertStart[i] = alertStart[last]; searchFrom[i] = searchFrom[last]; seenT[i] = seenT[last];
             holdUntil[i] = holdUntil[last];
+            maxHp[i] = maxHp[last]; attack[i] = attack[last]; kbRes[i] = kbRes[last]; armor[i] = armor[last];
+            lost[i] = lost[last]; atkState[i] = atkState[last]; atkPrey[i] = atkPrey[last]; killer[i] = killer[last];
+            System.arraycopy(wear, last * 4, wear, i * 4, 4);
+            atkUntil[i] = atkUntil[last]; stillUntil[i] = stillUntil[last]; cTick[i] = cTick[last]; lineT[i] = lineT[last];
+            linePrey[i] = linePrey[last]; lineOk[i] = lineOk[last];
             byId.put(id[i], i);
         }
     }
@@ -462,6 +503,12 @@ public final class Horde {
 
     private long now() { return time >= 0 ? time : tick; }
     public float hp(int i) { return hp[i]; }
+    /** Its lost parts (AgentEvents.LOST_* bits; 0 whole). */
+    public byte lostParts(int i) { return lost[i]; }
+    /** Its attack state (Combat.READY, WINDUP, RECOVER, HOLD). */
+    public byte attackState(int i) { return atkState[i]; }
+    /** The kind's max health (real hearts x2, as BloomStats). */
+    public float maxHealth(int i) { return maxHp[i]; }
 
     /** Its walking speed (blocks a tick) as it would move now (everyone runs at night). */
     public float pace(int i) { return night ? Math.max(speed[i], (float) tune.runSpeed) : speed[i]; }
@@ -491,6 +538,11 @@ public final class Horde {
         sus = Arrays.copyOf(sus, n); alertX = Arrays.copyOf(alertX, n); alertZ = Arrays.copyOf(alertZ, n);
         alertUntil = Arrays.copyOf(alertUntil, n); alertStart = Arrays.copyOf(alertStart, n);
         searchFrom = Arrays.copyOf(searchFrom, n); seenT = Arrays.copyOf(seenT, n);
+        maxHp = Arrays.copyOf(maxHp, n); attack = Arrays.copyOf(attack, n); kbRes = Arrays.copyOf(kbRes, n);
+        armor = Arrays.copyOf(armor, n); lost = Arrays.copyOf(lost, n); atkState = Arrays.copyOf(atkState, n);
+        atkPrey = Arrays.copyOf(atkPrey, n); killer = Arrays.copyOf(killer, n); wear = Arrays.copyOf(wear, n * 4);
+        atkUntil = Arrays.copyOf(atkUntil, n); stillUntil = Arrays.copyOf(stillUntil, n); cTick = Arrays.copyOf(cTick, n);
+        lineT = Arrays.copyOf(lineT, n); linePrey = Arrays.copyOf(linePrey, n); lineOk = Arrays.copyOf(lineOk, n);
     }
 
     // ---------------------------------------------------------------- damage
@@ -520,6 +572,11 @@ public final class Horde {
      * the hash in half-block steps, so cost grows with the shot's length, not the crowd's size.
      */
     public int raycast(double ox, double oy, double oz, double dx, double dy, double dz, double max) {
+        return raycast(ox, oy, oz, dx, dy, dz, max, null);
+    }
+
+    /** As above; {@code hit} (when not null, 3 long) gets the point where the ray met the body. */
+    public int raycast(double ox, double oy, double oz, double dx, double dy, double dz, double max, double[] hit) {
         freshHash();
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 1e-9) return -1;
@@ -538,7 +595,9 @@ public final class Horde {
                 if (tt >= 0 && tt < bestT[0]) { bestT[0] = tt; best[0] = i; }
             });
         }
-        return best[0] < 0 ? -1 : id[best[0]];
+        if (best[0] < 0) return -1;
+        if (hit != null) { hit[0] = ox + dx * bestT[0]; hit[1] = oy + dy * bestT[0]; hit[2] = oz + dz * bestT[0]; }
+        return id[best[0]];
     }
 
     private static double rayBox(double ox, double oy, double oz, double dx, double dy, double dz,
@@ -559,29 +618,201 @@ public final class Horde {
         return tmin;
     }
 
-    /** Hurts an agent by id; a kill removes it and records a death (for a corpse). True on a kill. */
+    /**
+     * Hurts an agent by id with no hit point (a blast, a spell): struck in the chest, from nowhere in particular.
+     * A kill removes it and records a death. True on a kill.
+     */
     public boolean hurt(int agentId, float amount) {
         int i = byId.get(agentId);
         if (i < 0) return false;
-        hp[i] -= amount;
-        if (hp[i] > 0) return false;
+        return hurtAt(agentId, amount, x[i], y[i] + 1.2, z[i], 0, 0, -1, Combat.OTHER);
+    }
+
+    /** A blast at (cx, cy, cz) hurting an agent: chest hit, thrown away from the centre, a {@link Combat#BLAST} death. */
+    public boolean hurtBlast(int agentId, float amount, double cx, double cy, double cz, int killer) {
+        int i = byId.get(agentId);
+        if (i < 0) return false;
+        double dx = x[i] - cx, dz = z[i] - cz, l = Math.sqrt(dx * dx + dz * dz);
+        if (l > 1e-3) { dx /= l; dz /= l; }
+        boolean dead = hurtAt(agentId, amount, x[i], y[i] + 1.2, z[i], dx, dz, killer, Combat.BLAST);
+        if (!dead) knock(agentId, dx, dz, 1.5);
+        return dead;
+    }
+
+    /** {@link #hurtAt(int, float, double, double, double, double, double, int, byte)} as a melee blow. */
+    public boolean hurtAt(int agentId, float amount, double hx, double hy, double hz, double dirX, double dirZ, int killer) {
+        return hurtAt(agentId, amount, hx, hy, hz, dirX, dirZ, killer, Combat.MELEE);
+    }
+
+    /**
+     * A blow landing on an agent at a world point (W5): armour takes its share, the zone hit (head x{@link
+     * HordeTuning#headMul}, trunk, an arm or a leg, read in the body's own frame) decides where it lands, a heavy blow
+     * or enough wear takes a limb off, and a blow of a fifth of its health breaks a wind-up. A hit wakes it and the
+     * bodies round it. {@code dirX/dirZ}: the way the blow travels (unused here but for a held player's rescue);
+     * {@code killer}: the player index (as in setSenses) or -1. Events go to {@link Combat#log}. True on a kill.
+     */
+    public boolean hurtAt(int agentId, float amount, double hx, double hy, double hz, double dirX, double dirZ, int killer, byte cause) {
+        int i = byId.get(agentId);
+        if (i < 0 || amount <= 0) return false;
+        amount *= 1f - Math.min(20, armor[i]) / 25f;
+        // The hit point in the body's own frame: forward along its facing, left of it, up from its feet.
+        double rx = hx - x[i], rz = hz - z[i], ry = hy - y[i];
+        double fx = Math.cos(face[i]), fz = Math.sin(face[i]);
+        double fwd = rx * fx + rz * fz, side = rx * fz - rz * fx;   // left of (fx, fz) is (fz, -fx)
+        double fy = ry / Combat.BODY_H;
+        int limb = 0;
+        boolean head = false;
+        if (fy > 0.8) { head = true; amount *= (float) tune.headMul; }
+        else if (fy < 0.45) limb = side >= 0 ? AgentEvents.LOST_LEG_L : AgentEvents.LOST_LEG_R;
+        else if (Math.abs(side) > 0.2) limb = side >= 0 ? AgentEvents.LOST_ARM_L : AgentEvents.LOST_ARM_R;
+        if ((lost[i] & limb) != 0) limb = 0;   // a stump: the blow lands on the trunk
+        int before = lost[i];
+        if (limb != 0) {
+            float share = amount / Math.max(1f, maxHp[i]);
+            int k = i * 4 + Integer.numberOfTrailingZeros(limb);
+            int w = Math.min(255, (wear[k] & 0xFF) + Math.round(share * 100));
+            wear[k] = (byte) w;
+            if (share >= tune.limbBlow || w >= tune.limbWear * 100) lost[i] |= (byte) limb;
+        }
+        if (lost[i] != before) combat.limbs++;
+        if (killer >= 0) this.killer[i] = (byte) killer;
+        hp[i] -= amount * tune.health / Math.max(1f, maxHp[i]);
+        if (hp[i] <= 0) {
+            if (head) lost[i] |= AgentEvents.LOST_HEAD;
+            if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
+            combat.log.add(id[i], AgentEvents.DIED, cause == Combat.BLAST ? 1 : 0, x[i], z[i]);
+            combat.deaths[Math.min(3, cause)]++;
+            die(i, cause);
+            return true;
+        }
+        int px = (int) Math.round(side * 16), pz = (int) Math.round(fwd * 16), py = (int) Math.round(ry * 16);
+        combat.log.add(id[i], AgentEvents.HIT, AgentEvents.hit(limb, px, py, pz), x[i], z[i]);
+        if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
+        // A heavy blow breaks a wind-up (the slot frees); anyone else's blow on a body holding someone frees them.
+        if (atkState[i] == Combat.WINDUP && amount >= 0.2f * maxHp[i]) {
+            atkState[i] = Combat.RECOVER;
+            atkUntil[i] = tick + 10;
+            stillUntil[i] = tick;
+        }
+        if (atkState[i] == Combat.HOLD && killer != atkPrey[i]) combat.free(atkPrey[i]);
+        wakeNear(i, 6);
+        return false;
+    }
+
+    private int[] wakeScratch = new int[256];
+
+    /** A hit body and those within r of it hunt (the hash's cells only, no allocation). */
+    private void wakeNear(int i, double r) {
+        if (state[i] != LEASH) state[i] = CHASE;
+        seenT[i] = tick;
+        freshHash();
+        float cx = x[i], cy = y[i], cz = z[i];
+        int n = hash.collect(this, cx, cz, r, wakeScratch);
+        for (int k = 0; k < n; k++) {
+            int j = wakeScratch[k];
+            if (state[j] == CHASE || state[j] == LEASH) continue;
+            double dx = x[j] - cx, dz = z[j] - cz;
+            if (dx * dx + dz * dz <= r * r && Math.abs(y[j] - cy) <= r) { state[j] = CHASE; seenT[j] = tick; }
+        }
+    }
+
+    /**
+     * Knocks an agent back (W5): it stands still 6 ticks times its strength times (1 - knockback resistance), and a
+     * strong enough knock moves it one block along a level nav link the way the blow went, if that cell has room;
+     * never off a drop or through a wall (agents only ever move along links).
+     */
+    public void knock(int agentId, double dirX, double dirZ, double strength) {
+        int i = byId.get(agentId);
+        if (i < 0 || node[i] < 0) return;
+        double s = strength * (1 - kbRes[i]);
+        if (s <= 0) return;
+        stillUntil[i] = Math.max(stillUntil[i], tick + (int) Math.round(6 * s));
+        vx[i] = vz[i] = 0;
+        double l = Math.sqrt(dirX * dirX + dirZ * dirZ);
+        if (s < 0.5 || l < 1e-6 || !valid(i)) return;
+        dirX /= l; dirZ /= l;
+        int best = -1;
+        double bestDot = 0.7;
+        for (int d = 0; d < 8; d++) {
+            double dot = UX[d] * dirX + UZ[d] * dirZ;
+            if (dot > bestDot) { bestDot = dot; best = d; }
+        }
+        if (best < 0) return;
+        int h = node[i];
+        NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
+        int n = h & NavWorld.IDX_MASK;
+        int m = c.linkNode[n * 8 + best];
+        if (m < 0 || c.linkDy[n * 8 + best] != 0) return;
+        NavChunk mc = nav.slots[m >>> NavWorld.IDX_BITS];
+        if (mc == null || mc.count[m & NavWorld.IDX_MASK] > tune.cellCap) return;
+        x[i] = nav.x(m) + (x[i] - (float) Math.floor(x[i]));
+        z[i] = nav.z(m) + (z[i] - (float) Math.floor(z[i]));
+        y[i] = Math.max(nav.y(m), y[i]);
+        node[i] = m;
+        nodeVer[i] = mc.version;
+        hashStale = true;
+    }
+
+    // Deaths since the last drain: x, y, z, seed, id, killer, cause, lost parts.
+    private int[] deadId = new int[16];
+    private byte[] deadKiller = new byte[16], deadCause = new byte[16], deadLost = new byte[16];
+
+    private void die(int i, byte cause) {
         if (deadN == deadSeed.length) {
-            deadSeed = Arrays.copyOf(deadSeed, deadN * 2);
-            deadPos = Arrays.copyOf(deadPos, deadN * 6);
+            int m = deadN * 2;
+            deadSeed = Arrays.copyOf(deadSeed, m);
+            deadPos = Arrays.copyOf(deadPos, m * 3);
+            deadId = Arrays.copyOf(deadId, m);
+            deadKiller = Arrays.copyOf(deadKiller, m);
+            deadCause = Arrays.copyOf(deadCause, m);
+            deadLost = Arrays.copyOf(deadLost, m);
         }
         deadPos[deadN * 3] = x[i]; deadPos[deadN * 3 + 1] = y[i]; deadPos[deadN * 3 + 2] = z[i];
+        deadId[deadN] = id[i];
+        deadKiller[deadN] = killer[i];
+        deadCause[deadN] = cause;
+        deadLost[deadN] = lost[i];
         deadSeed[deadN++] = seed[i];
         removeAt(i);
-        return true;
     }
 
     public interface DeathSink { void dead(float x, float y, float z, long seed); }
+
+    /** A death with what killed it (W5): the player index (-1 none) and the cause (Combat.MELEE, SHOT, BLAST, OTHER). */
+    public interface KillSink { void dead(int agentId, float x, float y, float z, long seed, int killer, byte cause, byte lost); }
 
     /** Hands over and clears the deaths since the last call. */
     public void drainDeaths(DeathSink sink) {
         for (int k = 0; k < deadN; k++) sink.dead(deadPos[k * 3], deadPos[k * 3 + 1], deadPos[k * 3 + 2], deadSeed[k]);
         deadN = 0;
     }
+
+    /** As above, with each death's killer, cause and lost parts. */
+    public void drainDeaths(KillSink sink) {
+        for (int k = 0; k < deadN; k++)
+            sink.dead(deadId[k], deadPos[k * 3], deadPos[k * 3 + 1], deadPos[k * 3 + 2], deadSeed[k], deadKiller[k], deadCause[k], deadLost[k]);
+        deadN = 0;
+    }
+
+    /**
+     * Ids of the agents whose body is within r of a point, into {@code out} (no allocation); returns how many (at most
+     * out.length). For area damage on the tick (within() allocates).
+     */
+    public int forNear(double px, double py, double pz, double r, int[] out) {
+        freshHash();
+        if (nearScratch.length < out.length) nearScratch = new int[out.length];
+        int n = hash.collect(this, px, pz, r + 0.3, nearScratch), m = 0;
+        double rr = (r + 0.3) * (r + 0.3);
+        for (int k = 0; k < n && m < out.length; k++) {
+            int i = nearScratch[k];
+            double dx = x[i] - px, dz = z[i] - pz;
+            double dy = py < y[i] ? y[i] - py : py > y[i] + 1.9 ? py - y[i] - 1.9 : 0;
+            if (dx * dx + dz * dz + dy * dy <= rr) out[m++] = id[i];
+        }
+        return m;
+    }
+
+    private int[] nearScratch = new int[256];
 
     public interface PushSink { void push(int x, int y, int z, int agents); }
 
@@ -617,6 +848,8 @@ public final class Horde {
         for (int i = 0; i < size; i++) steer(i);
         for (int i = 0; i < size; i++) move(i);
         hash.build(this);
+        hashStale = false;
+        if (tune.simCombat) combat.tick();
     }
 
     /** Whether body i still stands on a live nav node (re-found after a rebuild); false once its chunk is gone. */
@@ -828,6 +1061,7 @@ public final class Horde {
                 double ux = wx / l, uz = wz / l;
                 double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
                 if (holdUntil[i] > tick) sp *= tune.holdPace;
+                if ((lost[i] & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legLostPace;
                 wx = (ux * cs - uz * sn) * sp;
                 wz = (ux * sn + uz * cs) * sp;
             }
@@ -893,6 +1127,13 @@ public final class Horde {
             sep[0] += dx / d * push;
             sep[1] += dz / d * push;
         });
+        if (stillUntil[i] > tick) {
+            // Winding up, holding someone, knocked back: it stands (only the crowd's shoves move it, and those less).
+            wx = 0;
+            wz = 0;
+            sep[0] *= 0.5;
+            sep[1] *= 0.5;
+        }
         wx += sep[0] * tune.separation;
         wz += sep[1] * tune.separation;
         vx[i] += (float) ((wx - vx[i]) * tune.accel);

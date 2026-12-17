@@ -52,6 +52,8 @@ public final class EffectRunner {
         Targeting.Hit hit = Targeting.find(ctx);
         CastContext scaled = hit.intensityScale() == 1.0 ? ctx : ctx.withIntensity(ctx.intensity() * hit.intensityScale());
         resolve(scaled, hit.targets(), hit.point(), hit.avoidCenter());
+        // Horde rework W5: an area that comes down at a point also lands on the crowd's bodies there (they aren't entities).
+        if (shape == Targeting.Shape.AREA_AT_POINT && hit.point() != null) crowdArea(scaled, hit.point());
 
         // echo_recast: the power repeats itself once, weaker, a moment later, wherever you're aiming then.
         if (ctx.effects().echo() && !ctx.echo() && !ctx.sustained() && !conjures) {
@@ -83,6 +85,18 @@ public final class EffectRunner {
         Visuals.burst(ctx, at.add(0, 0.5, 0), 24);
         com.jams.relicforge.effect.RelicSounds.play(ctx.level(), at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 1.4f);
         resolve(ctx, Targeting.inArea(ctx, at, radius), at, false);
+        crowdArea(ctx, at);
+    }
+
+    /**
+     * W5: an area power's damage on the horde's crowd bodies within its radius (the profile's damage at this cast's
+     * intensity; the payload's share and type are not read: a body is not an entity). A player's kill.
+     */
+    private static void crowdArea(CastContext ctx, Vec3 at) {
+        double dmg = ctx.profile().damage() * ctx.intensity();
+        if (dmg <= 0) return;
+        com.jams.relicforge.horde.HordeService.hurtArea(ctx.level(), at.x, at.y, at.z, Math.max(1, ctx.profile().radius()), (float) dmg,
+                ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp ? sp : null);
     }
 
     public static void resolve(CastContext ctx, List<LivingEntity> targets, @Nullable Vec3 point) {

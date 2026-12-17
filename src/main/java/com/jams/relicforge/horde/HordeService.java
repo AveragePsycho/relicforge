@@ -122,6 +122,7 @@ public final class HordeService {
     public static void stop(ServerLevel level) {
         Instance in = LEVELS.remove(level.dimension());
         if (in == null) return;
+        in.fights.releaseAll();
         if (in.cityMode) {
             // Everything goes back into the count: the Bloomed near nobody, then the walking crowd.
             for (Mob z : in.live) {
@@ -168,16 +169,64 @@ public final class HordeService {
      * than {@code maxDist}. Returns the distance it stopped at, or -1 when it met none.
      */
     public static double shot(ServerLevel level, Vec3 eye, Vec3 end, double maxDist, double damage) {
+        return shot(level, eye, end, maxDist, damage, null);
+    }
+
+    /**
+     * As above, from {@code shooter} (the kill is theirs: loot, XP). The round lands where it meets the body (W5: head,
+     * trunk, a limb), and pushes it back a little.
+     */
+    public static double shot(ServerLevel level, Vec3 eye, Vec3 end, double maxDist, double damage, @javax.annotation.Nullable ServerPlayer shooter) {
         Instance in = get(level);
         if (in == null) return -1;
         Vec3 d = end.subtract(eye);
         double len = Math.min(d.length(), maxDist);
-        int id = in.director.horde.raycast(eye.x, eye.y, eye.z, d.x, d.y, d.z, len);
+        double[] at = in.hitAt;
+        int id = in.director.horde.raycast(eye.x, eye.y, eye.z, d.x, d.y, d.z, len, at);
         if (id < 0) return -1;
-        int i = in.director.horde.index(id);
-        Vec3 at = new Vec3(in.director.horde.x(i), in.director.horde.y(i) + 1, in.director.horde.z(i));
-        in.director.horde.hurt(id, (float) damage);
-        return Math.min(len, at.distanceTo(eye));
+        double dist = Math.sqrt((at[0] - eye.x) * (at[0] - eye.x) + (at[1] - eye.y) * (at[1] - eye.y) + (at[2] - eye.z) * (at[2] - eye.z));
+        double dl = Math.max(1e-6, d.length());
+        Horde h = in.director.horde;
+        if (!h.hurtAt(id, (float) damage, at[0], at[1], at[2], d.x / dl, d.z / dl, in.indexOf(shooter), com.jams.relicforge.core.horde.Combat.SHOT))
+            h.knock(id, d.x / dl, d.z / dl, 0.3);
+        return Math.min(len, dist);
+    }
+
+    /**
+     * Area damage on crowd bodies (W5): every body within {@code radius} of a point takes {@code amount}, struck in the
+     * chest and pushed away from the centre; a kill is {@code player}'s (null: nobody's). Returns how many were hit. No
+     * allocation (relic areas call it on every pulse).
+     */
+    public static int hurtArea(ServerLevel level, double x, double y, double z, double radius, float amount,
+                               @javax.annotation.Nullable ServerPlayer player) {
+        Instance in = get(level);
+        if (in == null || amount <= 0 || in.director.horde.size() == 0) return 0;
+        Horde h = in.director.horde;
+        int n = h.forNear(x, y, z, radius, in.areaIds);
+        int who = in.indexOf(player);
+        for (int k = 0; k < n; k++) {
+            int i = h.index(in.areaIds[k]);
+            if (i < 0) continue;
+            double dx = h.x(i) - x, dz = h.z(i) - z, l = Math.sqrt(dx * dx + dz * dz);
+            if (l > 1e-3) { dx /= l; dz /= l; }
+            if (!h.hurtAt(in.areaIds[k], amount, h.x(i), h.y(i) + 1.2, h.z(i), dx, dz, who, com.jams.relicforge.core.horde.Combat.OTHER))
+                h.knock(in.areaIds[k], dx, dz, 0.4);
+        }
+        return n;
+    }
+
+    /** A ray of damage (a beam, a lance): the first crowd body on the line takes it where it meets. True on a hit. */
+    public static boolean hurtRay(ServerLevel level, Vec3 from, Vec3 to, float amount, @javax.annotation.Nullable ServerPlayer player) {
+        Instance in = get(level);
+        if (in == null || amount <= 0) return false;
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (len < 1e-6) return false;
+        double[] at = in.hitAt;
+        int id = in.director.horde.raycast(from.x, from.y, from.z, d.x, d.y, d.z, len, at);
+        if (id < 0) return false;
+        in.director.horde.hurtAt(id, amount, at[0], at[1], at[2], d.x / len, d.z / len, in.indexOf(player), com.jams.relicforge.core.horde.Combat.SHOT);
+        return true;
     }
 
     /** A loud thing happened (a gunshot, a blast): crowds within {@code radius} come to it. */
@@ -263,7 +312,17 @@ public final class HordeService {
         for (BlockPos p : e.getAffectedBlocks()) in.director.nav.blockChanged(p.getX(), p.getY(), p.getZ());
         Vec3 c = e.getExplosion().getPosition();
         in.director.noise(c.x, c.y, c.z, 96, 1f, 100);
-        for (int id : in.director.horde.within(c.x, c.y, c.z, 5)) in.director.horde.hurt(id, 30);
+        // A player's blast (their TNT, their relic) is their kill.
+        net.minecraft.world.entity.LivingEntity by = e.getExplosion().getIndirectSourceEntity();
+        int who = in.indexOf(by instanceof ServerPlayer sp ? sp : null);
+        Horde h = in.director.horde;
+        int n = h.forNear(c.x, c.y, c.z, 5, in.areaIds);
+        for (int k = 0; k < n; k++) {
+            int i = h.index(in.areaIds[k]);
+            if (i < 0) continue;
+            double d = Math.sqrt((h.x(i) - c.x) * (h.x(i) - c.x) + (h.z(i) - c.z) * (h.z(i) - c.z));
+            h.hurtBlast(in.areaIds[k], (float) (30 * Math.max(0.3, 1 - d / 6)), c.x, c.y, c.z, who);
+        }
     }
 
     @SubscribeEvent
@@ -277,7 +336,7 @@ public final class HordeService {
 
     // ------------------------------------------------------------------------------------------ one level
 
-    public static final class Instance implements HordeDirector.Host {
+    public static final class Instance implements HordeDirector.Host, com.jams.relicforge.core.horde.Combat.Host {
         final ServerLevel level;
         final LevelTerrain terrain;
         public final HordeDirector director;
@@ -307,6 +366,12 @@ public final class HordeService {
         private boolean sendNow;
         /** Testbench tint: crowd figures blue, Bloomed glowing. */
         boolean tint;
+        // Fighting (W5): scratch for hit points and area hits, the players' keys this tick, deaths waiting on loot.
+        final double[] hitAt = new double[3];
+        final int[] areaIds = new int[512];
+        private int[] keys = new int[8];
+        private boolean[] hittable = new boolean[8];
+        final HordeFights fights = new HordeFights(this);
 
         Instance(ServerLevel level, int minY, int maxY, AABB bounds) {
             this(level, minY, maxY, bounds, false);
@@ -321,6 +386,7 @@ public final class HordeService {
             this.terrain = new LevelTerrain(level, minY, maxY);
             this.bounds = bounds;
             this.director = new HordeDirector(terrain, new HordeTuning(), this, seed != null ? seed : level.getSeed() ^ 0x48_4F_52_44_45L);
+            director.horde.combat().setHost(this);
             this.cityMode = cityMode;
             if (cityMode) {
                 data = CityHordeData.of(level);
@@ -370,15 +436,19 @@ public final class HordeService {
                 cityHorde.tick(tick, players);
                 if (tick % 600 == 0) data.setDirty();
             }
+            // Who may be hit (creative players are chased, never struck), keyed so a shifted list drops stale holds.
+            int np = players.size();
+            if (keys.length < np) { keys = new int[np * 2]; hittable = new boolean[np * 2]; }
+            for (int i = 0; i < np; i++) { keys[i] = players.get(i).getId(); hittable[i] = !players.get(i).isCreative(); }
+            director.horde.combat().setPlayers(np, keys, hittable);
+            fights.beginTick();
             director.setTime(level.getGameTime());
             director.tick(alwaysNight || level.isNight() ? 1 : 0);
             arrows();
+            fights.burns();
             Horde h = director.horde;
-            int[] fx = {0};
-            h.drainDeaths((x, y, z, s) -> {
-                kills++;
-                if (fx[0]++ < 3) level.playSound(null, x, y, z, SoundEvents.ZOMBIE_DEATH, SoundSource.HOSTILE, 0.6f, 0.9f + fx[0] * 0.05f);
-            });
+            h.drainDeaths(fights.deaths);
+            fights.endTick();
             h.drainPushes(this::pushed);
             breaker.tick();
             if (tick % 20 == 0) entities();
@@ -407,9 +477,13 @@ public final class HordeService {
                 for (AbstractArrow a : level.getEntitiesOfClass(AbstractArrow.class, p.getBoundingBox().inflate(96),
                         a -> a.isAlive() && a.getDeltaMovement().lengthSqr() > 0.01)) {
                     Vec3 v = a.getDeltaMovement();
-                    int id = director.horde.raycast(a.getX(), a.getY(), a.getZ(), v.x, v.y, v.z, v.length());
+                    int id = director.horde.raycast(a.getX(), a.getY(), a.getZ(), v.x, v.y, v.z, v.length(), hitAt);
                     if (id < 0) continue;
-                    director.horde.hurt(id, (float) (a.getBaseDamage() * v.length()));
+                    double l = Math.max(1e-6, v.length());
+                    int who = indexOf(a.getOwner() instanceof ServerPlayer sp ? sp : null);
+                    if (!director.horde.hurtAt(id, (float) (a.getBaseDamage() * v.length()), hitAt[0], hitAt[1], hitAt[2], v.x / l, v.z / l,
+                            who, com.jams.relicforge.core.horde.Combat.SHOT))
+                        director.horde.knock(id, v.x / l, v.z / l, 0.3 + a.getKnockback() * 0.5);
                     a.discard();
                 }
             }
@@ -625,30 +699,43 @@ public final class HordeService {
             return !level.noCollision(zb, zb.getBoundingBox().move(0, -0.6, 0));   // something underfoot
         }
 
+        /** Player p's index this tick (as the sim numbers players), or -1. */
+        int indexOf(@javax.annotation.Nullable net.minecraft.world.entity.Entity p) {
+            if (p == null) return -1;
+            for (int i = 0; i < players.size(); i++) if (players.get(i) == p) return i;
+            return -1;
+        }
+
         /**
-         * A player's melee swing that met a crowd body (the client says which, HordeStrikePacket): within reach, it is
-         * hurt by the player's attack (scaled by the attack's charge, as vanilla does) and, alive, made a full Bloomed
-         * at once so the fight goes on with a real body.
+         * A player's melee swing that met a crowd body (the client says which, HordeStrikePacket). Within reach it lands
+         * where the crosshair meets the body (the ray is recomputed here from the player's eye and look): the attack's
+         * charge, enchantment bonus, a crit, sweep, knockback, fire aspect and the weapon's wear, as on any mob (W5).
+         * With {@link HordeTuning#simCombat} off, a body that lives is made a full Bloomed at once (the old swap).
          */
         public void strike(ServerPlayer p, int agentId) {
-            Horde h = director.horde;
-            int i = h.index(agentId);
-            if (i < 0) return;
-            double dx = h.x(i) - p.getX(), dy = h.y(i) + 1 - p.getEyeY(), dz = h.z(i) - p.getZ();
-            if (dx * dx + dy * dy + dz * dz > 6.5 * 6.5) return;
-            float charge = p.getAttackStrengthScale(0.5f);
-            p.resetAttackStrengthTicker();
-            float dmg = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * (0.2f + charge * charge * 0.8f);
-            level.playSound(null, h.x(i), h.y(i) + 1, h.z(i), charge > 0.9f ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_WEAK,
-                    SoundSource.PLAYERS, 1f, 1f);
-            if (h.hurt(agentId, dmg)) return;   // killed: drainDeaths makes the corpse
-            int pi = players.indexOf(p);
-            director.promoteNow(agentId, pi);
+            fights.strike(p, agentId);
+        }
+
+        // ---------------------------------------------------------------- the crowd fights (Combat.Host)
+
+        @Override
+        public boolean agentHit(int player, int agentId, float damage, long seed, boolean grab) {
+            return player < players.size() && fights.agentHit(players.get(player), agentId, damage, seed, grab);
+        }
+
+        @Override
+        public boolean holding(int player, int agentId, float x, float y, float z, float face) {
+            return player < players.size() && fights.holding(players.get(player), x, y, z, face);
+        }
+
+        @Override
+        public void released(int player, int agentId) {
+            fights.released(player, agentId);
         }
 
         // ---------------------------------------------------------------- network
 
-        private static final class Viewer {
+        static final class Viewer {
             final IntOpenHashSet onClient = new IntOpenHashSet(), seeded = new IntOpenHashSet();
             /** Far crowd (L1): cell counts this player was last sent, and whether it had any marches. */
             final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap farSent = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
@@ -658,6 +745,7 @@ public final class HordeService {
         }
 
         private void send() {
+            fights.sendEvents(players, viewers);
             boolean nearTick = tick % HordeWire.NEAR_EVERY == 0 || sendNow, farTick = tick % HordeWire.FAR_EVERY == 0;
             sendNow = false;
             if (!handedOff.isEmpty()) handedOff.int2IntEntrySet().removeIf(e -> tick - e.getIntValue() > 10);
@@ -789,6 +877,7 @@ public final class HordeService {
                 out.add(String.format("Hand-backs by reason: %d out of sight, %d seen far off, %d over the ceiling, %d buried",
                         d.releaseHidden, d.releaseSeenFar, d.releaseOver, d.frontBuried));
             }
+            out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
             out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
                     director.figureHandoffs, director.figureEvictions));

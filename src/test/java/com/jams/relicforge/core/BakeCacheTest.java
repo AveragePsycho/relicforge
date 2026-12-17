@@ -116,6 +116,48 @@ class BakeCacheTest {
         assertTrue(cache.size() <= 4);
     }
 
+    /**
+     * More seeds than the cache holds, cycled: nothing queued is lost to a full queue or to stale entries of dropped
+     * seeds, every seed asked for again and again ends baked, and lookups stay allocation-free.
+     */
+    @Test
+    void manySeedsCycleThroughAndAllBake() throws IOException {
+        BodyPool pool = BakeMeshTest.pool();
+        int cap = 512, total = 2000, window = 400;
+        long[] seeds = new long[total];
+        for (int i = 0; i < total; i++) seeds[i] = seed(i) ^ ((long) i << 20);
+        BakeCache cache = new BakeCache(cap, pool, 64);
+        // Thrash first: 600 live seeds through 512 nodes for a while (the case that used to jam the queue for good).
+        for (int round = 0; round < 40; round++) {
+            for (int i = 0; i < 600; i++) cache.getOrQueue(seeds[(i + round * 37) % 600]);
+            cache.pump(Runnable::run);
+        }
+        // Then windows of 400 sliding over all 2,000: each window, asked for every round, ends wholly baked.
+        for (int start = 0; start + window <= total; start += 100) {
+            int rounds = 0;
+            while (true) {
+                int ready = 0;
+                for (int i = start; i < start + window; i++) if (cache.getOrQueue(seeds[i]) != null) ready++;
+                if (ready == window) break;
+                cache.pump(Runnable::run);
+                assertTrue(++rounds < 200, "window at " + start + " stuck at " + ready + " of " + window + ", pending " + cache.pending());
+            }
+            if (start % 400 == 0) for (int i = start; i < start + 50; i++) cache.needFull(seeds[i]);
+        }
+        cache.pump(Runnable::run);
+        cache.pump(Runnable::run);
+        for (int i = total - 400; i < total - 350; i++) if (i % 400 < 50) assertTrue(cache.getOrQueue(seeds[i]).hasFull());
+        com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+        long id = Thread.currentThread().getId();
+        int hits = 0;
+        for (int k = 0; k < 50; k++) for (int i = total - window; i < total; i++) if (cache.getOrQueue(seeds[i]) != null) hits++;
+        long before = mx.getThreadAllocatedBytes(id);
+        for (int k = 0; k < 50; k++) for (int i = total - window; i < total; i++) if (cache.getOrQueue(seeds[i]) != null) hits++;
+        long after = mx.getThreadAllocatedBytes(id);
+        assertEquals(100 * window, hits);
+        assertEquals(0, after - before, "lookups allocated");
+    }
+
     @Test
     void lookupsAllocateNothing() throws IOException {
         BakeCache cache = new BakeCache(64, BakeMeshTest.pool(), 4);
