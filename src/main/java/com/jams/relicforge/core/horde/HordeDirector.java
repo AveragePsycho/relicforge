@@ -67,6 +67,11 @@ public final class HordeDirector {
             return true;
         }
 
+        /** Ground height at (x, z) as the far crowd reads it (first free y over the top block), or FarFigures.UNLOADED. */
+        default int groundAt(int x, int z) {
+            return FarFigures.UNLOADED;
+        }
+
         /** Under a roof (indoors). */
         default boolean roofed(int x, int y, int z) {
             return false;
@@ -240,12 +245,18 @@ public final class HordeDirector {
             long k = city.keyOf(c);
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             while (answered < count && horde.size() < tune.globalCap) {
-                int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
-                    double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
-                    return dd >= tune.appearMinDist && dd <= tune.flowRadius && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
-                }, rng);
+                int h = figureStand(k);
+                if (h == WAIT) break;
+                long raw = figRaw;
+                if (h < 0) {
+                    raw = rng.nextLong();
+                    h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
+                        double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
+                        return dd >= tune.appearMinDist && dd <= tune.flowRadius && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
+                    }, rng);
+                }
                 if (h < 0 || city.take(k, 1) == 0) break;
-                int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
+                int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
                 if (agent < 0) { city.add(k, 1); break; }
                 if (sweep) horde.setAlert(agent, x, z);
                 else horde.setState(agent, Horde.CHASE);
@@ -265,10 +276,13 @@ public final class HordeDirector {
         public int count;
         public double x, z;
         public final double tx, tz;
+        /** Where it was at the last two sends to clients (every 10 ticks): clients draw it eased between them. */
+        double sx, sz, ox, oz;
         final boolean sweep;
 
         March(int id, int count, double x, double z, double tx, double tz, boolean sweep) {
             this.id = id; this.count = count; this.x = x; this.z = z; this.tx = tx; this.tz = tz; this.sweep = sweep;
+            sx = ox = x; sz = oz = z;
         }
 
         /** Heading, radians atan2(z, x). */
@@ -324,15 +338,28 @@ public final class HordeDirector {
             March m = marches.get(i);
             double dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz);
             if (d > 1e-3) { double s = Math.min(d, speed); m.x += dx / d * s; m.z += dz / d * s; }
+            if (tick % 10 == 0) { m.ox = m.sx; m.oz = m.sz; m.sx = m.x; m.sz = m.z; }
             if (tick % tune.marchEvery == 0 && players > 0 && horde.size() < tune.globalCap
                     && nearestPlayer(m.x, m.z, null) <= tune.flowRadius - tune.marchRelease) {
                 for (int b = 0; b < tune.marchBatch && m.count > 0 && horde.size() < tune.globalCap; b++) {
-                    int h = nav.anyStand((int) Math.floor(m.x) - 12, (int) Math.floor(m.z) - 12, 24, hh -> {
+                    // The column's last figure steps out where clients draw it (eased between the last two sends).
+                    int h = -1;
+                    long raw = rng.nextLong();
+                    if (m.count <= FarFigures.MARCH_CAP) {
+                        double[] p = FarFigures.marchPlace(m.id, m.count - 1, (m.sx + m.ox) / 2, (m.sz + m.oz) / 2, m.heading());
+                        double dd = nearestPlayer(p[0], p[1], null);
+                        if (dd > tune.flowRadius) break;
+                        if (dd >= tune.appearMinDist) {
+                            h = nav.anyStand((int) Math.floor(p[0]) - 2, (int) Math.floor(p[1]) - 2, 5, hh -> true, rng);
+                            raw = FarFigures.rawSeed(FarFigures.marchHash(m.id, m.count - 1));
+                        }
+                    }
+                    if (h < 0) h = nav.anyStand((int) Math.floor(m.x) - 12, (int) Math.floor(m.z) - 12, 24, hh -> {
                         double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
                         return dd >= tune.appearMinDist && dd <= tune.flowRadius && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
                     }, rng);
                     if (h < 0) break;
-                    int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong()));
+                    int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
                     if (agent < 0) break;
                     if (m.sweep) horde.setAlert(agent, m.tx, m.tz);
                     else horde.setState(agent, Horde.CHASE);
@@ -360,7 +387,58 @@ public final class HordeDirector {
     }
 
     /** World time for idle activities (I1-I6); set before {@link #tick}. */
-    public void setTime(long t) { horde.setTime(t); }
+    public void setTime(long t) { horde.setTime(t); gameTime = t; }
+
+    private long gameTime = -1;
+
+    private long clock() { return gameTime >= 0 ? gameTime : tick; }
+
+    // ---------------------------------------------------------------- far figure handoff
+
+    /** Far figure spots per cell (as clients place them), when read, and whether every point could be read. */
+    private final java.util.HashMap<Long, int[]> figSpots = new java.util.HashMap<>();
+    private final java.util.HashMap<Long, Integer> figSpotsAt = new java.util.HashMap<>();
+    /** Raw seed for the body made by the last {@link #figureStand} that found a figure. */
+    private long figRaw;
+
+    private int[] spotsOf(long k) {
+        int[] sp = figSpots.get(k);
+        Integer at = figSpotsAt.get(k);
+        if (sp != null && (at == null || tick - at < 200)) return sp;
+        boolean[] whole = {true};
+        sp = FarFigures.spots(k, host::groundAt, whole);
+        figSpots.put(k, sp);
+        if (whole[0]) figSpotsAt.remove(k); else figSpotsAt.put(k, tick);
+        return sp;
+    }
+
+    static final int NO_FIGURE = -2, WAIT = -3;
+
+    /**
+     * Taking one body out of cell k: if that hides one of its far figures (players see them out to 256 blocks), the
+     * stand on that figure's own spot, so the walking body takes over right where it stood ({@link #figRaw} its seed);
+     * -1 if no stand is there; {@link #NO_FIGURE} if no figure goes (or it is nearer than figures are drawn);
+     * {@link #WAIT} if the figure that would go stands past the flow tier (take from this cell later).
+     */
+    private int figureStand(long k) {
+        int count = city.count(k);
+        int before = FarFigures.shown(count, nightNow), after = FarFigures.shown(count - 1, nightNow);
+        if (after >= before) return NO_FIGURE;
+        double[] f = FarFigures.place(k, before - 1, spotsOf(k), nightNow, clock());
+        if (f == null) return NO_FIGURE;
+        double dd = nearestPlayer(f[0], f[2], null);
+        if (dd < tune.appearMinDist) return NO_FIGURE;
+        if (dd > tune.flowRadius) return WAIT;
+        figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
+        return standNear(f[0], f[1], f[2]);
+    }
+
+    /** A stand at or next to a point (within 2 blocks across, 2 up or down), or -1. */
+    private int standNear(double x, double y, double z) {
+        int h = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
+        if (h >= 0) return h;
+        return nav.anyStand((int) Math.floor(x) - 2, (int) Math.floor(z) - 2, 5, hh -> Math.abs(nav.y(hh) - y) <= 2, rng);
+    }
 
     public void tick(double night) {
         tick++;
@@ -507,14 +585,20 @@ public final class HordeDirector {
             int want = Math.min(Math.min(city.countAt(c), tune.cellBatch), room);
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             for (int m = 0; m < want; m++) {
-                int h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
-                    double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
-                    return dd >= tune.appearMinDist && dd <= tune.flowRadius
-                            && host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow) && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
-                }, rng);
+                int h = figureStand(k);
+                if (h == WAIT) break;
+                long raw = figRaw;
+                if (h < 0) {
+                    raw = rng.nextLong();
+                    h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
+                        double dd = nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null);
+                        return dd >= tune.appearMinDist && dd <= tune.flowRadius
+                                && host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow) && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh));
+                    }, rng);
+                }
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
-                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), rng.nextLong())) < 0) { city.add(k, 1); break; }
+                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) < 0) { city.add(k, 1); break; }
                 local[who[0]]++;
                 materializedTotal++;
             }
@@ -568,9 +652,54 @@ public final class HordeDirector {
 
     /** One body's standing for a Bloomed slot (lower score = more deserving). */
     private static final class Rank {
-        boolean live, forced, seen, keepSeen;
-        int handle, player, age;
-        double score;
+        boolean live, forced, seen, keepSeen, awake;
+        int handle, player, age, fd = FlowField.UNKNOWN;
+        double score, x, z;
+    }
+
+    /** Each hunting Bloomed's path distance at the last pass (tenths), to tell whether it is still gaining. */
+    private java.util.HashMap<Integer, Integer> leadFd = new java.util.HashMap<>();
+    public long frontHolds, frontBuried;
+
+    /**
+     * Keeps the full Bloomed at the front of a hunting pack: crowd bodies level with or ahead of a hunting Bloomed that is
+     * still closing in are held back (they would run past a body that starts from a standstill and steps round
+     * obstacles); a Bloomed already buried in the pack (enough hunters a block or more ahead of it close by) may go back
+     * even in view, the crowd round it covering the swap, and gives its place to one at the front.
+     */
+    private void front(java.util.List<Rank> all) {
+        java.util.HashMap<Integer, Integer> next = new java.util.HashMap<>();
+        int n = horde.size();
+        int[] fdA = null;
+        for (Rank r : all) {
+            if (!r.live || !r.awake || r.player < 0 || r.fd == FlowField.UNKNOWN) continue;
+            if (fdA == null) {
+                fdA = new int[n];
+                for (int i = 0; i < n; i++)
+                    fdA[i] = horde.state(i) == Horde.CHASE && horde.node(i) >= 0 ? field.dist(horde.node(i)) : FlowField.UNKNOWN;
+            }
+            Integer prev = leadFd.get(r.handle);
+            next.put(r.handle, r.fd);
+            boolean gaining = prev == null || r.fd < prev;
+            double reach = Math.max(tune.frontReach, tune.buriedReach);
+            int ahead = 0;
+            for (int i = 0; i < n; i++) {
+                if (fdA[i] == FlowField.UNKNOWN) continue;
+                double dx = horde.x(i) - r.x, dz = horde.z(i) - r.z, d2 = dx * dx + dz * dz;
+                if (d2 > reach * reach) continue;
+                if (gaining && d2 <= tune.frontReach * tune.frontReach && fdA[i] <= r.fd + tune.frontMargin * 10) {
+                    horde.hold(i, 6);
+                    frontHolds++;
+                }
+                if (d2 <= tune.buriedReach * tune.buriedReach && fdA[i] < r.fd - 10) ahead++;
+            }
+            if (ahead >= tune.buriedCount) {
+                r.keepSeen = false;
+                r.score += tune.buriedPenalty;
+                frontBuried++;
+            }
+        }
+        leadFd = next;
     }
 
     /**
@@ -607,6 +736,9 @@ public final class HordeDirector {
             r.handle = handle;
             r.age = age;
             r.score -= tune.keepBonus;
+            r.x = x; r.z = z; r.awake = awake;
+            int hn = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
+            r.fd = hn < 0 ? FlowField.UNKNOWN : field.dist(hn);
             all.add(r);
         });
         for (int i = 0; i < horde.size(); i++) {
@@ -616,6 +748,7 @@ public final class HordeDirector {
             r.handle = id;
             all.add(r);
         }
+        front(all);
         all.sort((a, b) -> a.forced != b.forced ? (a.forced ? -1 : 1) : Double.compare(a.score, b.score));
         int[] room = new int[players];
         java.util.Arrays.fill(room, tune.entityCap);

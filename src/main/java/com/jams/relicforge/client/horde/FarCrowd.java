@@ -50,10 +50,13 @@ import org.joml.Matrix4f;
 public final class FarCrowd {
     private FarCrowd() {}
 
-    /** Figures start where the walking crowd ends (its flow radius), and reach at most this far. */
-    static final double INNER = 112, OUTER = 256;
-    /** Most figures one cell shows, and mesh builds a frame. */
-    static final int CELL_CAP = 40, BUILDS_PER_FRAME = 4;
+    /**
+     * Figures are drawn from where new walking bodies may appear (nearer, a cell's count has already stepped out as
+     * agents, each on its figure's own spot: core.horde.FarFigures) out to at most OUTER.
+     */
+    static final double INNER = 40, OUTER = 256;
+    /** Mesh builds a frame. */
+    static final int BUILDS_PER_FRAME = 6;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */
     static final int VIEW_WAIT = 200;
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/misc/white.png");
@@ -67,8 +70,8 @@ public final class FarCrowd {
     private static BufferBuilder builder;
 
     private static final class Cell {
-        /** Street spots: x, y, z, light for each. */
-        int[] spots;
+        /** Street spots: x, y, z for each, and the light there. */
+        int[] spots, light;
         long spotsAt = -1_000_000;
         boolean spotsWhole;
         VertexBuffer vb;
@@ -139,12 +142,9 @@ public final class FarCrowd {
         if (e.getLevel().isClientSide()) clear();
     }
 
-    /** How many of a cell's count to draw: capped, a quarter on Some, a tenth by day. */
+    /** How many of a cell's count to draw (Some draws every fourth of these). */
     static int shown(int count, FarCrowdSetting s, boolean night) {
-        int n = Math.min(count, CELL_CAP);
-        if (s == FarCrowdSetting.SOME) n = (n + 3) / 4;
-        if (!night) n = (n + 9) / 10;
-        return s == FarCrowdSetting.OFF ? 0 : n;
+        return s == FarCrowdSetting.OFF ? 0 : com.jams.relicforge.core.horde.FarFigures.shown(count, night);
     }
 
     @SubscribeEvent
@@ -182,7 +182,8 @@ public final class FarCrowd {
             int want = shown(e.getIntValue(), setting, night);
             boolean inView = c.vb != null && frustum.isVisible(new AABB(cx - 16, c.minY, cz - 16, cx + 16, c.maxY + 2, cz + 16));
             boolean rebuild = c.shown < 0;
-            if (want != c.shown && c.shown >= 0) {
+            if (want < c.shown) rebuild = true;   // stepped out as walking bodies on their own spots: at once
+            else if (want != c.shown && c.shown >= 0) {
                 if (c.wantSince == 0) c.wantSince = now;
                 if (!inView || now - c.wantSince > VIEW_WAIT) rebuild = true;
             }
@@ -191,8 +192,8 @@ public final class FarCrowd {
             if (night && now - c.builtAt > 40) rebuild = true;
             if (!c.spotsWhole && now - c.spotsAt > 100) rebuild = true;
             if (c.vb == null && c.vertCount > 0 && !ShaderPacks.inUse()) rebuild = true;
-            if (rebuild && builds < BUILDS_PER_FRAME) {
-                build(level, k, c, want, cam, outer, now);
+            if (rebuild && (builds < BUILDS_PER_FRAME || want < c.shown)) {
+                build(level, k, c, want, cam, outer, now, setting);
                 builds++;
             }
             if (c.vertCount > 0 && frustum.isVisible(new AABB(cx - 16, c.minY, cz - 16, cx + 16, c.maxY + 2, cz + 16)))
@@ -226,54 +227,38 @@ public final class FarCrowd {
 
     // ------------------------------------------------------------------ building
 
-    /** Clothes, trousers, skin for 64 bodies (BloomLod's own colours, so a far body dresses like the near ones). */
+    /**
+     * Clothes, trousers, skin for a figure: BloomLod's colours for the same body seed the server gives the walking body
+     * it becomes (FarFigures.rawSeed), 256 of them made as needed.
+     */
     private static int[] palette(long h) {
-        if (palettes == null) {
-            palettes = new int[64][];
-            for (int i = 0; i < 64; i++) {
-                long seed = IdleLife.mix(0x5EED_F00DL + i) & 0x0000_FFFF_FFFF_FFFFL;
-                float[][] b = com.jams.relicforge.core.infected.BloomLod.of(seed).boxes();
-                palettes[i] = new int[]{(int) b[0][7], (int) b[5][7], (int) b[2][7]};
-            }
+        if (palettes == null) palettes = new int[256][];
+        int i = (int) (h >>> 24 & 255);
+        if (palettes[i] == null) {
+            float[][] b = com.jams.relicforge.core.infected.BloomLod.of(com.jams.relicforge.core.horde.FarFigures.rawSeed(h)).boxes();
+            palettes[i] = new int[]{(int) b[0][7], (int) b[5][7], (int) b[2][7]};
         }
-        return palettes[(int) (h & 63)];
+        return palettes[i];
     }
 
-    /** The cell's street spots: hashed points whose ground is near the lowest found (not roofs). */
+    /** The cell's street spots (FarFigures, as the server reads them), with the light at each. */
     private static void spots(ClientLevel level, long k, Cell c, long now) {
-        int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
-        int[] xs = new int[64], zs = new int[64], hs = new int[64];
-        int n = 0;
-        boolean whole = true;
-        for (int i = 0; i < 64; i++) {
-            long h = IdleLife.mix(k * 31 + i);
-            int x = x0 + (int) (h & 31), z = z0 + (int) (h >>> 5 & 31);
-            if (!level.hasChunk(x >> 4, z >> 4)) { whole = false; continue; }
-            xs[n] = x; zs[n] = z; hs[n] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-            n++;
-        }
+        boolean[] whole = {true};
+        c.spots = com.jams.relicforge.core.horde.FarFigures.spots(k,
+                (x, z) -> level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)
+                        : com.jams.relicforge.core.horde.FarFigures.UNLOADED, whole);
         c.spotsAt = now;
-        c.spotsWhole = whole;
-        if (n == 0) { c.spots = new int[0]; return; }
-        int[] sorted = java.util.Arrays.copyOf(hs, n);
-        java.util.Arrays.sort(sorted);
-        int street = sorted[n / 4] + 1;
-        int[] out = new int[n * 4];
-        int m = 0;
+        c.spotsWhole = whole[0];
         BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < n; i++) {
-            if (hs[i] > street) continue;
-            out[m * 4] = xs[i]; out[m * 4 + 1] = hs[i]; out[m * 4 + 2] = zs[i];
-            out[m * 4 + 3] = LevelRenderer.getLightColor(level, bp.set(xs[i], hs[i] + 1, zs[i]));
-            m++;
-        }
-        c.spots = java.util.Arrays.copyOf(out, m * 4);
+        c.light = new int[c.spots.length / 3];
+        for (int i = 0; i < c.light.length; i++)
+            c.light[i] = LevelRenderer.getLightColor(level, bp.set(c.spots[i * 3], c.spots[i * 3 + 1] + 1, c.spots[i * 3 + 2]));
     }
 
     private static float[] scratch = new float[4096];
     private static int sn;
 
-    private static void build(ClientLevel level, long k, Cell c, int want, Vec3 cam, double outer, long now) {
+    private static void build(ClientLevel level, long k, Cell c, int want, Vec3 cam, double outer, long now, FarCrowdSetting setting) {
         if (!c.spotsWhole && now - c.spotsAt > 100 || c.spots == null) spots(level, k, c, now);
         c.shown = want;
         c.wantSince = 0;
@@ -281,28 +266,21 @@ public final class FarCrowd {
         c.bx = cam.x;
         c.bz = cam.z;
         int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
-        int ns = c.spots.length / 4;
         sn = 0;
         c.minY = Integer.MAX_VALUE;
         c.maxY = Integer.MIN_VALUE;
-        for (int i = 0; i < want && ns > 0; i++) {
-            long h = IdleLife.mix(k * 977 + i * 0x9E3779B97F4A7C15L);
-            int s = (int) ((h >>> 16) % ns) * 4;
-            double x = c.spots[s] + 0.5 + ((h & 15) / 15.0 - 0.5) * 1.4, z = c.spots[s + 2] + 0.5 + ((h >>> 4 & 15) / 15.0 - 0.5) * 1.4;
-            float yaw = (float) ((h >>> 8 & 255) / 256.0 * Math.PI * 2);
-            if (night) {
-                // A slow mill round the spot, facing the way it goes.
-                double w = 0.0035 + (h >>> 40 & 15) * 0.0002, a = now * w + (h >>> 32 & 255) / 40.0, r = 0.8 + (h >>> 48 & 7) * 0.25;
-                x += Math.cos(a) * r;
-                z += Math.sin(a) * r;
-                yaw = (float) (a + Math.PI / 2);
-            }
-            double d = Math.hypot(x - cam.x, z - cam.z);
+        for (int i = 0; i < want; i++) {
+            if (setting == FarCrowdSetting.SOME && i % 4 != 0) continue;
+            double[] f = com.jams.relicforge.core.horde.FarFigures.place(k, i, c.spots, night, now);
+            if (f == null) break;
+            double d = Math.hypot(f[0] - cam.x, f[2] - cam.z);
             if (d < INNER || d > outer) continue;
-            int y = c.spots[s + 1];
+            long h = com.jams.relicforge.core.horde.FarFigures.hash(k, i);
+            int y = (int) f[1];
             c.minY = Math.min(c.minY, y);
             c.maxY = Math.max(c.maxY, y + 2);
-            figure((float) (x - x0), y, (float) (z - z0), yaw, palette(h >>> 24), c.spots[s + 3], (int) (h >>> 56 & 3));
+            int spot = (int) ((h >>> 16) % (c.spots.length / 3));
+            figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
         }
         c.vertCount = sn / 5;
         c.verts = java.util.Arrays.copyOf(scratch, sn);
@@ -410,22 +388,20 @@ public final class FarCrowd {
             Group g = e.getValue();
             double f = Math.min(1, (t - g.t0) / 10.0);
             double gx = g.px + (g.x - g.px) * f, gz = g.pz + (g.z - g.pz) * f;
-            int n = Math.min(g.count, 80);
-            if (setting == FarCrowdSetting.SOME) n = (n + 3) / 4;
-            float hx = (float) Math.cos(g.heading), hz = (float) Math.sin(g.heading);
+            int n = Math.min(g.count, com.jams.relicforge.core.horde.FarFigures.MARCH_CAP);
             for (int j = 0; j < n; j++) {
-                long h = IdleLife.mix(e.getIntKey() * 7919L + j);
-                int row = j / 5, col = j % 5;
-                double back = row * 1.4 + (h & 15) / 15.0 * 0.8, side = (col - 2) * 1.1 + (h >>> 4 & 15) / 15.0 * 0.6 - 0.3;
-                double x = gx - hx * back - hz * side, z = gz - hz * back + hx * side;
+                if (setting == FarCrowdSetting.SOME && j % 4 != 0) continue;
+                long h = com.jams.relicforge.core.horde.FarFigures.marchHash(e.getIntKey(), j);
+                double[] p = com.jams.relicforge.core.horde.FarFigures.marchPlace(e.getIntKey(), j, gx, gz, g.heading);
+                double x = p[0], z = p[1];
                 double d = Math.hypot(x - cam.x, z - cam.z);
-                if (d < INNER - 12 || d > outer) continue;
+                if (d < INNER || d > outer) continue;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
                 if (!level.hasChunk(bx >> 4, bz >> 4)) continue;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
                 float bob = (float) Math.abs(Math.sin(t * 0.35 + (h >>> 8 & 63))) * 0.08f;
                 int light = LevelRenderer.getLightColor(level, bp.set(bx, y + 1, bz));
-                figure((float) (x - cam.x), (float) (y + bob - cam.y), (float) (z - cam.z), g.heading, palette(h >>> 24), light, (int) (h >>> 56 & 3));
+                figure((float) (x - cam.x), (float) (y + bob - cam.y), (float) (z - cam.z), g.heading, palette(h), light, (int) (h >>> 56 & 3));
             }
         }
         if (sn > 0) {

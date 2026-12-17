@@ -70,6 +70,15 @@ public final class HordeTuning {
      */
     public double forcePath = 4, forceSecs = 1.2;
     public int forceExtra = 8;
+    /**
+     * Front keeping: hunting bodies within frontReach of a hunting Bloomed that is still gaining on its prey, and level
+     * with it or ahead along the path (within frontMargin blocks), run at holdPace, so the Bloomed stay at the front.
+     * A hunting Bloomed with buriedCount or more hunting bodies within buriedReach ahead of it by a block is buried in the
+     * pack: it may go back even in view (the crowd covers it) and scores buriedPenalty seconds worse.
+     */
+    public double frontReach = 6, frontMargin = 1.5, holdPace = 0.6;
+    public int buriedCount = 5;
+    public double buriedReach = 5, buriedPenalty = 6;
     /** Never handed back while a player can see it this close. */
     public double keepInView = 48;
     /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */
