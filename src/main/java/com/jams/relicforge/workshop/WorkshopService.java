@@ -359,6 +359,7 @@ public final class WorkshopService {
 
     private static void open(ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack, WorkState w, Stage stage,
                              WorkshopTier tier, double heat, boolean blaze) {
+        Watchers.worked(player, pos, Station.next(w, stage).id()); // workshop guidance T6: onlookers learn the station
         // The window: the tier's (rf516: a Fabled or Mythic relic's own), widened by a flux (spent now), blaze powder at
         // the furnace, and mastery.
         double window = w.harder() ? tier.window(w.rarity) : tier.window;

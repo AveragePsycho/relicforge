@@ -4526,3 +4526,9 @@ step, the station that wants it answers, and a wordless route tag (the Traveller
   once. The "wrong station", "too cold" and "Next: the X" lines are gone; a stage's score still shows. A station core
   below level 1 now and then knocks dully, glances loose and breathes ash; when its build reaches level 1 it settles with
   a true ring, a set and a ring of sparks, and each later level answers with a smaller chime.
+- **T8 + T6 (step 3). The book meets the smith where they are.** Opened with a workpiece in either hand, the Smith's Guide
+  opens on the forging path page, held still on the piece's next stop (the gear or relic path as fits) instead of playing
+  the whole path. A station's pages are written in once the reader has met it, not only worked it: every station on the
+  Traveller of a piece they carry, and every station whose game someone else opens within 8 blocks of them (a newcomer
+  learns the route by standing by a friend). Both grant the display-less `workshop/seen/<station>`; the book reads it
+  beside `workshop/station/<station>`, so the red ribbon and page sound mark the new page as before.

@@ -29,7 +29,35 @@ public class GuideScreen extends Screen {
     }
 
     public static void open() {
+        // Workshop guidance T8: opened with a workpiece in hand, the book opens on the forging path, held at the piece's stop.
+        if (Here.of() != null) {
+            GuideBook book = GuideBook.get().shownTo(GuideUnlocks::earned);
+            for (int c = 0; c < book.chapters().size(); c++) {
+                if (!"workshop".equals(book.chapters().get(c).id)) continue;
+                GuideScreen screen = new GuideScreen();
+                screen.view = new GuideView(book, c, 0).reads(GuideReads::unread, GuideReads::read);
+                Minecraft.getInstance().setScreen(screen);
+                return;
+            }
+        }
         Minecraft.getInstance().setScreen(new GuideScreen());
+    }
+
+    /** Workshop guidance T8: the held workpiece's next stop on the forging path, as ForgePath reads it. */
+    static final class Here {
+        static String[] of() {
+            var p = Minecraft.getInstance().player;
+            if (p == null) return null;
+            var stack = com.jams.relicforge.workshop.WorkpieceNbt.is(p.getMainHandItem()) ? p.getMainHandItem()
+                    : com.jams.relicforge.workshop.WorkpieceNbt.is(p.getOffhandItem()) ? p.getOffhandItem() : null;
+            if (stack == null) return null;
+            var w = com.jams.relicforge.workshop.WorkpieceNbt.read(stack);
+            var next = w.next();
+            if (next == null || !(w.cast() || w.relicCast())) return null;
+            String id = com.jams.relicforge.block.Station.next(w, next).id();
+            if (next == com.jams.relicforge.core.workshop.Stage.FINISH) id = "grindstone_mill"; // the path's one finishing stop
+            return new String[]{w.relicCast() ? "relic" : "gear", id};
+        }
     }
 
     /**
@@ -51,6 +79,7 @@ public class GuideScreen extends Screen {
         // Guide pass (2026-10-27, Q4 A): the pages that read the reader's own things.
         com.jams.relicforge.core.guide.visual.MaterialShelf.FOUND = FoundAlloys::has;
         com.jams.relicforge.core.guide.visual.ShardLedger.HELD = GuideScreen::shards;
+        com.jams.relicforge.core.guide.visual.ForgePath.HERE = Here::of;
         if (view == null) view = new GuideView(GuideBook.get().shownTo(GuideUnlocks::earned)).reads(GuideReads::unread, GuideReads::read);
         uiScale = Math.min(1f, Math.min((width - 8) / (float) GuideView.W, (height - 8) / (float) GuideView.H));
         int w = (int) Math.ceil(width / uiScale), h = (int) Math.ceil(height / uiScale);

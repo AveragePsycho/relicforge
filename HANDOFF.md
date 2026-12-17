@@ -15311,3 +15311,6 @@ started).
 - Step 2 (T2, T7): `client/workshop/ClientGuidance` (tells by station, wrong-station answer via RightClickBlock, level
   watch through client-side `Stations.level`); server wrong-station and too-cold refusals are `Juice.refused` thunks;
   stage results say `message.relicforge.workshop.stage_scored`. Not seen in game yet.
+- Step 3 (T8, T6): `workshop/Watchers` (Traveller and onlooker grants; hooked in `WorkshopService.open`,
+  `CastingService.open`, `WorkshopEvents.traveller`), `advancements/workshop/seen/*.json`, `GuideUnlocks` reads seen as
+  station, `GuideScreen.open` + `ForgePath.HERE` hold the path page on the held piece's stop.

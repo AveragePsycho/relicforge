@@ -28,6 +28,13 @@ public final class WorkshopEvents {
      * with a Casting Forge in its walls (workshop rooms, K9 A) has each hot work they carry cool half as fast: its
      * heating time is pushed on by half the second.
      */
+    /** Workshop guidance T8: the stations on a carried piece's Traveller write their guide pages in (every 2 seconds). */
+    @SubscribeEvent
+    public static void traveller(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 40 == 7) Watchers.carried(p);
+    }
+
     @SubscribeEvent
     public static void hall(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;

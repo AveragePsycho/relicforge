@@ -20,6 +20,8 @@ final class GuideUnlocks {
 
     private GuideUnlocks() {}
 
+    private static final String STATION = "relicforge:workshop/station/", SEEN = "relicforge:workshop/seen/";
+
     static boolean earned(String id) {
         // Create integration (C9 A): a page for another mod's parts waits on that mod, then on the rest.
         String mod = com.jams.relicforge.core.guide.GuidePage.modOf(id);
@@ -31,6 +33,9 @@ final class GuideUnlocks {
         // rf490: a named alloy's page waits on the reader having made it, not on an advancement.
         if (id.startsWith(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK))
             return FoundAlloys.has(id.substring(com.jams.relicforge.core.guide.GuidePage.ALLOY_UNLOCK.length()));
+        // Workshop guidance T6/T8: a station's pages are written in once the reader has met it on a Traveller or watched
+        // someone work it (workshop/seen/<station>), as well as by working it.
+        if (id.startsWith(STATION) && !id.contains("#") && earned(SEEN + id.substring(STATION.length()))) return true;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return false;
         ClientAdvancements adv = mc.player.connection.getAdvancements();

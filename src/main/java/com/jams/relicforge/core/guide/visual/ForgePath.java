@@ -39,6 +39,13 @@ public final class ForgePath extends Anim {
 
     private static final int HOLD = 46, MOVE = 12, LEG = HOLD + MOVE;
 
+    /**
+     * Workshop guidance T8 (Jams 2026-12-17): where the reader's own held piece stands, as {path ("gear" or "relic"),
+     * station id of its next stop}, or null. Set by the guide screen; when it names a stop, the page holds there instead
+     * of playing the whole path.
+     */
+    public static volatile java.util.function.Supplier<String[]> HERE = () -> null;
+
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         float t = time(partial);
@@ -49,6 +56,18 @@ public final class ForgePath extends Anim {
         float into = relic ? r - gearLoop : r;
         int at = Math.min(path.size() - 1, (int) (into / LEG));
         float leg = into - at * LEG;
+        String[] mine = HERE.get();
+        if (mine != null) {
+            List<Stop> want = "relic".equals(mine[0]) ? RELIC : GEAR;
+            for (int i = 0; i < want.size(); i++) {
+                if (!want.get(i).station().equals(mine[1])) continue;
+                relic = want == RELIC;
+                path = want;
+                at = i;
+                leg = 0;
+                break;
+            }
+        }
 
         // Which path: two tabs along the top.
         int tx = x + 4;

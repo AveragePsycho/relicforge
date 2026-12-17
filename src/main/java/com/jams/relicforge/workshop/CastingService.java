@@ -254,6 +254,7 @@ public final class CastingService {
         if (!(level.getBlockEntity(table) instanceof CastingTableBlockEntity be)) return;
         settle(player); // a kiln left loaded elsewhere is given up first
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/station/casting_table"); // rf754: its guide page
+        Watchers.worked(player, table, "casting_table"); // workshop guidance T6
         ItemStack mold = be.get(0);
         // rf772: an Ingot Mold casts the kiln's metal back out as an ingot, no game.
         if (mold.getItem() instanceof com.jams.relicforge.item.IngotMoldItem) {
