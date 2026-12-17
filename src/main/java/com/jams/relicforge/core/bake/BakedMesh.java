@@ -17,6 +17,14 @@ public final class BakedMesh {
     public static final int FACE_MASK = 7;
     /** {@link #flags}: drawn full-bright. */
     public static final int GLOW = 8;
+    /**
+     * {@link #flags}: a skin quad of a boned body (W7, {@link BonedBody}): its colour is the face's own (white, or a
+     * carved wound's shade) and the drawer multiplies in the body's skin colour (its tint, or a thrall's ash).
+     * Crowd meshes never set it: their skin quads carry the tint.
+     */
+    public static final int SKIN = 16;
+    /** {@link #flags}: never culled as facing away (a face on an inverted cube axis, a carved wound's quad). W7 only. */
+    public static final int NOCULL = 32;
 
     public static final BakedMesh EMPTY = new BakedMesh(new float[0], new byte[0], new int[0], 0);
 
@@ -102,6 +110,37 @@ public final class BakedMesh {
             flags[n] = (byte) ((face & FACE_MASK) | (glow ? GLOW : 0));
             src[n] = source;
             n++;
+        }
+
+        /** A quad with its own corners and texture coordinates: {@code xyzuv} holds four corners x, y, z, u, v. */
+        void addRaw(float nx, float ny, float nz, float[] xyzuv, int rgb, int flag, int source) {
+            grow();
+            int o = n * STRIDE;
+            q[o] = nx;
+            q[o + 1] = ny;
+            q[o + 2] = nz;
+            System.arraycopy(xyzuv, 0, q, o + 3, 20);
+            q[o + COLOUR] = Float.intBitsToFloat(rgb & 0xFFFFFF);
+            flags[n] = (byte) flag;
+            src[n] = source;
+            n++;
+        }
+
+        /** Quad {@code i} of {@code m}, as it is. */
+        void copy(BakedMesh m, int i) {
+            grow();
+            System.arraycopy(m.q, i * STRIDE, q, n * STRIDE, STRIDE);
+            flags[n] = m.flags[i];
+            src[n] = m.src[i];
+            n++;
+        }
+
+        private void grow() {
+            if (n == flags.length) {
+                q = java.util.Arrays.copyOf(q, q.length * 2);
+                flags = java.util.Arrays.copyOf(flags, flags.length * 2);
+                src = java.util.Arrays.copyOf(src, src.length * 2);
+            }
         }
 
         BakedMesh build() {

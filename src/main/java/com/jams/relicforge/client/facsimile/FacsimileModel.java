@@ -63,6 +63,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         body = entity.body();
         genome = entity.genome();
         thrall = entity.thrallOf().isPresent();
+        ticket = null;
         if (body == null || genome == null) return;
         try {
             pose(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
@@ -83,12 +84,28 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         }
     }
 
+    /**
+     * Horde rework W7: draw bodies from their per-bone bake ({@link BonedBodies}) once it is in. Off, or until the bake
+     * arrives, or for the camouflage and borrowed-face passes, the old per-cube path draws.
+     */
+    public static boolean bakedDraw = true;
+    /** This frame's entity's bake ticket (null: none yet). */
+    private BonedBodies.Ticket ticket;
+    public static final int COUNT_BAKED = com.jams.relicforge.core.perf.PerfProbe.counter("count.facsimile.baked");
+    public static final int COUNT_CUBES = com.jams.relicforge.core.perf.PerfProbe.counter("count.facsimile.percube");
+
     /** Whether a pose has failed yet this game (logged once). */
     private static boolean poseFailed;
 
     private void pose(Facsimile entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        skinMaterial = RelicContent.bodies().get(BodyPart.Slot.SKIN, genome.skin())
-                .map(p -> p.skin().material()).orElse("skin_waxy");
+        // W7: the entity's baked body (its ticket also remembers the skin material, so no pool lookup each frame).
+        ticket = BonedBodies.current(entity.getId(), body);
+        if (ticket != null) skinMaterial = ticket.skin;
+        else {
+            skinMaterial = RelicContent.bodies().get(BodyPart.Slot.SKIN, genome.skin())
+                    .map(p -> p.skin().material()).orElse("skin_waxy");
+            if (bakedDraw) ticket = BonedBodies.get(entity.getId(), body, genome, skinMaterial);
+        }
         boolean holding = entity.holding();
         if (entity.upsideDown()) {
             // Hanging from a ceiling, its own left and up are the world's right and down.
@@ -374,6 +391,16 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     /** @param borrowed draw only the cubes worn with a player's skin (else everything but them) */
     private void draw(PoseStack pose, VertexConsumer vc, int light, int overlay, float r, float g, float b, float a, boolean borrowed) {
         if (body == null || genome == null || frames == null || frames.length != body.bones().size()) return;
+        if (!borrowed && camo == null) {
+            com.jams.relicforge.core.bake.BonedBody bb = ticket == null ? null : ticket.result;
+            boolean baked = bakedDraw && bb != null && bb.source == body && bb.bones() == frames.length;
+            com.jams.relicforge.core.perf.PerfProbe probe = com.jams.relicforge.core.perf.PerfProbe.CLIENT;
+            if (probe.enabled()) probe.add(baked ? COUNT_BAKED : COUNT_CUBES, 1);
+            if (baked) {
+                drawBaked(bb, pose, vc, light, overlay, r, g, b, a);
+                return;
+            }
+        }
         pose.pushPose();
         bodySpace(pose);
 
@@ -426,31 +453,108 @@ public class FacsimileModel extends EntityModel<Facsimile> {
                 c++;
             }
         }
-        if (!borrowed && camo == null) {
-            // Hundreds of boxes, three passes a frame: the matrices are reused rather than made anew for each.
-            Matrix4f cm = SCRATCH_M, f = SCRATCH_F;
-            Matrix3f n = SCRATCH_N;
-            Mat4 last = null;
-            for (com.jams.relicforge.core.blight.FacsimileBlight.Extra x : blightExtras) {
-                if (x.frame() != last) { // a copied bone's cubes share one frame
-                    last = x.frame();
-                    into(last, f);
-                    cm.set(base).mul(f);
-                    n.set(baseNormal).mul(rotationInto(last, SCRATCH_R));
-                }
-                cube(skinMaterial, vc, cm, n, x.cube(), x.stretch(), light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + x.salt());
-            }
-            for (com.jams.relicforge.client.gore.ClientGore.FacsMark gm : goreMarks) {
-                if (gm.bone() >= frames.length) continue;
-                Mat4 gf = frames[gm.bone()];
-                double st = bones.get(gm.bone()).stretch();
-                Matrix4f gcm = new Matrix4f(base).mul(matrix(gf)).scale(1, (float) st, 1);
-                Matrix3f gn = new Matrix3f(baseNormal).mul(rotation(gf));
-                cube(skinMaterial, vc, gcm, gn, gm.cube(), st, light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed + gm.bone() * 53L);
-            }
-        }
+        if (!borrowed && camo == null) extrasAndMarks(vc, base, baseNormal, light, overlay, r * tr, g * tg, b * tb, r, g, b, a, seed);
         DYES = null;
         pose.popPose();
+    }
+
+    /** The vertex sink the baked path writes through (render thread only). */
+    private static final class Sink implements com.jams.relicforge.core.crowd.BodyEmitter.VertexSink {
+        VertexConsumer vc;
+
+        @Override
+        public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light,
+                           float nx, float ny, float nz) {
+            // One-call entity-format vertex (client.FastVertex).
+            vc.vertex(x, y, z, r, g, b, a, u, v, overlay, light, nx, ny, nz);
+        }
+    }
+
+    private static final Sink SINK = new Sink();
+    private static final float[] BONE_M = new float[12], BONE_N = new float[9], BASE_M = new float[16], BASE_N = new float[9];
+
+    /**
+     * The body pass from the per-bone bake (horde rework W7): each bone's mesh turned by this frame's bone frame, the
+     * same quads, texture rectangles, colours and lighting as the per-cube pass below (less faces hidden inside another
+     * cube of the same bone). Wounds come from carved meshes converted once per wound state; the Blight's copies and
+     * gore's stumps, which change with the fight, stay on the per-cube path. No allocation in steady state.
+     */
+    private void drawBaked(com.jams.relicforge.core.bake.BonedBody bb, PoseStack pose, VertexConsumer vc, int light, int overlay,
+                           float r, float g, float b, float a) {
+        pose.pushPose();
+        bodySpace(pose);
+        Matrix4f base = pose.last().pose();
+        Matrix3f baseNormal = pose.last().normal();
+        base.get(BASE_M);          // column major
+        baseNormal.get(BASE_N);    // column major
+        int tint = bb.tint;
+        float tr = ((tint >> 16) & 255) / 255f, tg = ((tint >> 8) & 255) / 255f, tb = (tint & 255) / 255f;
+        if (thrall) {
+            tr = ASH_R * (0.5f + 0.5f * tr);
+            tg = ASH_G * (0.5f + 0.5f * tg);
+            tb = ASH_B * (0.5f + 0.5f * tb);
+        }
+        float sr = r * tr, sg = g * tg, sb = b * tb;
+        com.jams.relicforge.core.bake.BakedMesh[] carved = goreCarved.isEmpty() ? null : ticket.carved(goreCarved);
+        boolean cull = cullable(a);
+        Sink sink = SINK;
+        sink.vc = vc;
+        int n = bb.bones();
+        for (int i = 0; i < n; i++) {
+            if (blightHidden != null && i < blightHidden.length && blightHidden[i]) continue;
+            com.jams.relicforge.core.bake.BakedMesh m = carved != null && carved[i] != null ? carved[i] : bb.mesh[i];
+            com.jams.relicforge.core.bake.BakedMesh bare = wearing ? com.jams.relicforge.core.bake.BakedMesh.EMPTY : bb.bare[i];
+            if (m.quads == 0 && bare.quads == 0) continue;
+            boneMatrix(frames[i]);
+            com.jams.relicforge.core.bake.BonedEmitter.mesh(sink, m, BONE_M, BONE_N, light, overlay, r, g, b, a, sr, sg, sb, cull);
+            if (bare.quads > 0)
+                com.jams.relicforge.core.bake.BonedEmitter.mesh(sink, bare, BONE_M, BONE_N, light, overlay, r, g, b, a, sr, sg, sb, cull);
+        }
+        sink.vc = null;
+        if (!blightExtras.isEmpty() || !goreMarks.isEmpty()) {
+            // The fight's changing bits, per cube as before.
+            long seed = genome.seed();
+            DYES = com.jams.relicforge.core.infected.BloomBodies.bloomed(genome) ? com.jams.relicforge.core.infected.BloomDress.of(seed).dyes() : null;
+            extrasAndMarks(vc, base, baseNormal, light, overlay, sr, sg, sb, r, g, b, a, seed);
+            DYES = null;
+        }
+        pose.popPose();
+    }
+
+    /**
+     * Whether quads facing away can be skipped this draw: an opaque body (a veiled, faint one shows its far side
+     * through), a perspective view from outside it (not an inventory or the shader pack's shadow pass, which are
+     * orthographic, nor a camera within reach of the body). The baked faces are closed boxes on an opaque atlas, so
+     * a face turned away is always behind the body's own front; parity checked by tools/bone_bench.
+     */
+    private boolean cullable(float alpha) {
+        if (alpha < 1 || com.jams.relicforge.client.ShaderPacks.inShadowPass()) return false;
+        if (com.mojang.blaze3d.systems.RenderSystem.getVertexSorting() != com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN) return false;
+        // The body's origin in view space (camera at 0): kept from culling when the camera could be inside it.
+        float x = BASE_M[12], y = BASE_M[13], z = BASE_M[14];
+        double reach = body.heightBlocks() + body.widthBlocks() + 1;
+        return x * x + y * y + z * z > reach * reach;
+    }
+
+    /** BONE_M = base x frame (3x4 row major), BONE_N = baseNormal x the frame's turn, each axis back to unit length. */
+    private static void boneMatrix(Mat4 f) {
+        float[] bm = BASE_M, bn = BASE_N, m = BONE_M, nn = BONE_N;
+        for (int c = 0; c < 4; c++) {
+            float f0 = (float) f.get(0, c), f1 = (float) f.get(1, c), f2 = (float) f.get(2, c);
+            for (int r = 0; r < 3; r++) {
+                // JOML column major: element (row r, col k) at k * 4 + r.
+                float v = bm[r] * f0 + bm[4 + r] * f1 + bm[8 + r] * f2;
+                if (c == 3) v += bm[12 + r];
+                m[r * 4 + c] = v;
+            }
+            if (c == 3) break;
+            float l = (float) Math.sqrt(f0 * f0 + f1 * f1 + f2 * f2);
+            if (l < 1e-9f) l = 1;
+            f0 /= l;
+            f1 /= l;
+            f2 /= l;
+            for (int r = 0; r < 3; r++) nn[r * 3 + c] = bn[r] * f0 + bn[3 + r] * f1 + bn[6 + r] * f2;
+        }
     }
 
     private static int lit(String mat, int light) {
@@ -482,6 +586,36 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         float tx = com.jams.relicforge.client.FastVertex.nx(), ty = com.jams.relicforge.client.FastVertex.ny(), tz = com.jams.relicforge.client.FastVertex.nz();
         for (int k = 0; k < 4; k++)
             com.jams.relicforge.client.FastVertex.put(vc, m, p[k * 3], p[k * 3 + 1], p[k * 3 + 2], cr, cg, cb, a, uv[k * 2], uv[k * 2 + 1], overlay, light, tx, ty, tz);
+    }
+
+    /** The Blight's copied cubes and gore's stumps, per cube, on this frame's bone frames (inside bodySpace; DYES set). */
+    private void extrasAndMarks(VertexConsumer vc, Matrix4f base, Matrix3f baseNormal, int light, int overlay,
+                                float sr, float sg, float sb, float r, float g, float b, float a, long seed) {
+        // Hundreds of boxes, three passes a frame: the matrices are reused rather than made anew for each.
+        Matrix4f cm = SCRATCH_M, f = SCRATCH_F;
+        Matrix3f n = SCRATCH_N;
+        Mat4 last = null;
+        for (int k = 0; k < blightExtras.size(); k++) {
+            com.jams.relicforge.core.blight.FacsimileBlight.Extra x = blightExtras.get(k);
+            if (x.frame() != last) { // a copied bone's cubes share one frame
+                last = x.frame();
+                into(last, f);
+                cm.set(base).mul(f);
+                n.set(baseNormal).mul(rotationInto(last, SCRATCH_R));
+            }
+            cube(skinMaterial, vc, cm, n, x.cube(), x.stretch(), light, overlay, sr, sg, sb, r, g, b, a, seed + x.salt());
+        }
+        List<BodyAssembly.Placed> bones = body.bones();
+        for (int k = 0; k < goreMarks.size(); k++) {
+            com.jams.relicforge.client.gore.ClientGore.FacsMark gm = goreMarks.get(k);
+            if (gm.bone() >= frames.length) continue;
+            Mat4 gf = frames[gm.bone()];
+            double st = bones.get(gm.bone()).stretch();
+            into(gf, f);
+            cm.set(base).mul(f).scale(1, (float) st, 1);
+            n.set(baseNormal).mul(rotationInto(gf, SCRATCH_R));
+            cube(skinMaterial, vc, cm, n, gm.cube(), st, light, overlay, sr, sg, sb, r, g, b, a, seed + gm.bone() * 53L);
+        }
     }
 
     /** The dye colours of the body being drawn (by BloomDress slot), or null: only set inside draw (render thread). */
