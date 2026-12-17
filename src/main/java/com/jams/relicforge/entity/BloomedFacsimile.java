@@ -240,6 +240,15 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         super.setSpeed(speed > cur ? Math.min(speed, cur + max * 0.1f) : Math.max(speed, cur - max * 0.34f));
     }
 
+    /**
+     * Made from a hunting crowd body (front keeping): its speed eases on from most of a run instead of from a standstill,
+     * so it doesn't fall to the back of the pack it came out of (still eased and slowed into turns: no lurch at the swap).
+     */
+    public void rushFrom(double vx, double vz) {
+        if (Math.hypot(vx, vz) < 0.05) return;
+        super.setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.6));
+    }
+
     /** Shows one of its moves on the body (a Facsimile pose the client already draws), or none. */
     public void showMove(@javax.annotation.Nullable com.jams.relicforge.core.facsimile.FacsimileKit.Move pose,
                          com.jams.relicforge.core.facsimile.FacsimileKit.Phase phase) {

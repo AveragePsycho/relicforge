@@ -64,8 +64,7 @@ public final class HordeClient {
     private static final double STRIDE = 1.6;
     /** Mid detail (T2, L3): figures past MID_OUT draw as their five plain parts, back to full inside MID_IN. */
     private static final double MID_IN = 44, MID_OUT = 52;
-    /** Fades (L4): a figure that appears this far off fades in; one that goes fades out; ticks each. */
-    private static final double FADE_FROM = 60;
+    /** Fades (L4): a figure that goes fades out over FADE_OUT ticks (FADE_IN is kept for figures given a bornAt). */
     private static final float FADE_IN = 10, FADE_OUT = 8;
     /** Figures that left (killed, folded, out of range), fading out where they were last drawn. */
     private static final java.util.ArrayList<Ghost> FADING = new java.util.ArrayList<>();
@@ -137,7 +136,7 @@ public final class HordeClient {
                 g = new Ghost();
                 g.px = g.x = s.x[k]; g.py = g.y = s.y[k]; g.pz = g.z = s.z[k];
                 g.pyaw = g.yaw = s.yaw[k];
-                if (Math.hypot(s.x[k] - me.x, s.z[k] - me.z) > FADE_FROM) g.bornAt = now + pt;
+                // No fade in: new bodies appear out of sight, or on the spot of the far figure they take over from.
                 GHOSTS.put(s.id[k], g);
             } else {
                 // Start the next ease from wherever it is drawn now.

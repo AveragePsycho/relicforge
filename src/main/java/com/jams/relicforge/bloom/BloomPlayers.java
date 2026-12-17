@@ -52,7 +52,7 @@ import java.util.UUID;
 
 /**
  * The Bloom in players (outbreak core rules, "Infection"; Jams 2026-12-15 Q2 B, H2 A, H3 A). Each player's hidden
- * value ({@link BloomInfection}) is kept by UUID in the overworld, so it lasts through death and logout and a season
+ * value ({@link BloomInfection}) is kept by UUID in the overworld, so it lasts through logout (death clears it, Jams 2026-12-16) and a season
  * turn clears every one at once. Bites from the Bloomed, risen copies and turned creatures fill it, and so do spore
  * clouds ({@link BloomSpores}). Every second it falls if you are outside a city, the costs of its level are applied,
  * and a due cough plays, puffs and makes a noise the horde hears. Nothing is ever said in chat or shown on a bar: the
@@ -205,9 +205,10 @@ public final class BloomPlayers extends SavedData {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level)) return;
-        if (!level(p).risesOnDeath()) return;
-        if (!CityOutbreak.present(p.server) || !CitySpawns.inCity(level, p.blockPosition())) return;
-        RisenCopies.rise(p, p.blockPosition());
+        // Jams 2026-12-16: the Bloom doesn't outlast death. Dying infected in a city still leaves the risen copy first.
+        boolean rises = level(p).risesOnDeath() && CityOutbreak.present(p.server) && CitySpawns.inCity(level, p.blockPosition());
+        if (rises) RisenCopies.rise(p, p.blockPosition());
+        if (level(p) != Level.CLEAR) cure(p);
     }
 
     /** Killing your own risen copy: your Bloom is gone, and that's a deed. */

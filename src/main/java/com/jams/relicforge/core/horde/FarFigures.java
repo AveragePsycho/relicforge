@@ -1,0 +1,102 @@
+package com.jams.relicforge.core.horde;
+
+/**
+ * Where the far crowd's figures stand (L1, L5), worked out the same way on the server and the client from the cell key,
+ * the ground heights and the clock, so a body that leaves a cell's count becomes a walking agent on the very spot its
+ * far figure stood, and a marching column hands out its last figure where the player saw it.
+ */
+public final class FarFigures {
+    private FarFigures() {}
+
+    /** Most figures one cell shows. */
+    public static final int CELL_CAP = 40;
+    /** Most figures one marching column shows. */
+    public static final int MARCH_CAP = 80;
+    /** Ground heights: the first free y above the top block at (x, z), or {@link #UNLOADED}. */
+    public interface Heights {
+        int at(int x, int z);
+    }
+
+    public static final int UNLOADED = Integer.MIN_VALUE;
+
+    /**
+     * A cell's street spots: hashed points whose ground is near the lowest found (not roofs), as x, y, z triples.
+     * {@code whole[0]} says whether every point could be read.
+     */
+    public static int[] spots(long key, Heights h, boolean[] whole) {
+        int x0 = CityField.cellX(key) * CityField.CELL, z0 = CityField.cellZ(key) * CityField.CELL;
+        int[] xs = new int[64], zs = new int[64], hs = new int[64];
+        int n = 0;
+        whole[0] = true;
+        for (int i = 0; i < 64; i++) {
+            long r = IdleLife.mix(key * 31 + i);
+            int x = x0 + (int) (r & 31), z = z0 + (int) (r >>> 5 & 31);
+            int y = h.at(x, z);
+            if (y == UNLOADED) { whole[0] = false; continue; }
+            xs[n] = x; zs[n] = z; hs[n] = y;
+            n++;
+        }
+        if (n == 0) return new int[0];
+        int[] sorted = java.util.Arrays.copyOf(hs, n);
+        java.util.Arrays.sort(sorted);
+        int street = sorted[n / 4] + 1;
+        int[] out = new int[n * 3];
+        int m = 0;
+        for (int i = 0; i < n; i++) {
+            if (hs[i] > street) continue;
+            out[m * 3] = xs[i]; out[m * 3 + 1] = hs[i]; out[m * 3 + 2] = zs[i];
+            m++;
+        }
+        return java.util.Arrays.copyOf(out, m * 3);
+    }
+
+    /** Figures shown for a count (all of them up to the cap at night; a tenth, the ones out on the street, by day). */
+    public static int shown(int count, boolean night) {
+        int n = Math.min(count, CELL_CAP);
+        return night ? n : (n + 9) / 10;
+    }
+
+    /** The hash of figure i of a cell (its spot, jitter, facing and dress). */
+    public static long hash(long key, int i) {
+        return IdleLife.mix(key * 977 + i * 0x9E3779B97F4A7C15L);
+    }
+
+    /** The body seed's random part for a figure (dress hashes only bits 0-47), so its walking body dresses the same. */
+    public static long rawSeed(long h) {
+        return IdleLife.mix(0x5EED_F00DL + (h >>> 24 & 255)) & 0x0000_FFFF_FFFF_FFFFL;
+    }
+
+    /**
+     * Figure i of a cell at a time: {x, y, z, yaw (radians, atan2 convention)}, or null with no spots. At night each
+     * mills slowly round its spot.
+     */
+    public static double[] place(long key, int i, int[] spots, boolean night, long time) {
+        int ns = spots.length / 3;
+        if (ns == 0) return null;
+        long h = hash(key, i);
+        int s = (int) ((h >>> 16) % ns) * 3;
+        double x = spots[s] + 0.5 + ((h & 15) / 15.0 - 0.5) * 1.4, z = spots[s + 2] + 0.5 + ((h >>> 4 & 15) / 15.0 - 0.5) * 1.4;
+        double yaw = (h >>> 8 & 255) / 256.0 * Math.PI * 2;
+        if (night) {
+            double w = 0.0035 + (h >>> 40 & 15) * 0.0002, a = time * w + (h >>> 32 & 255) / 40.0, r = 0.8 + (h >>> 48 & 7) * 0.25;
+            x += Math.cos(a) * r;
+            z += Math.sin(a) * r;
+            yaw = a + Math.PI / 2;
+        }
+        return new double[]{x, spots[s + 1], z, yaw};
+    }
+
+    /** Figure j of a marching column led from (gx, gz) along heading: {x, z}. */
+    public static double[] marchPlace(int id, int j, double gx, double gz, double heading) {
+        long h = IdleLife.mix(id * 7919L + j);
+        int row = j / 5, col = j % 5;
+        double back = row * 1.4 + (h & 15) / 15.0 * 0.8, side = (col - 2) * 1.1 + (h >>> 4 & 15) / 15.0 * 0.6 - 0.3;
+        double hx = Math.cos(heading), hz = Math.sin(heading);
+        return new double[]{gx - hx * back - hz * side, gz - hz * back + hx * side};
+    }
+
+    /** The hash of figure j of a marching column (dress). */
+    public static long marchHash(int id, int j) {
+        return IdleLife.mix(id * 7919L + j);
+    }
+}

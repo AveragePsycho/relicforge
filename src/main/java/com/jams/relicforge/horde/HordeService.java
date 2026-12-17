@@ -470,6 +470,7 @@ public final class HordeService {
                 int idx = director.horde.index(agentId);
                 float[] ap = idx < 0 ? null : director.horde.alertPoint(idx);
                 if (ap != null) zb.alertTo(ap[0], ap[1], 300);
+                if (awake && idx >= 0) zb.rushFrom(director.horde.vx(idx), director.horde.vz(idx));
             }
             if (agentId != 0) zb.setHordeId(agentId);
             if (tint) zb.setGlowingTag(true);
@@ -559,6 +560,12 @@ public final class HordeService {
         }
 
         @Override
+        public int groundAt(int x, int z) {
+            if (!level.hasChunk(x >> 4, z >> 4)) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
+            return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+        }
+
+        @Override
         public boolean roofed(int x, int y, int z) {
             return !level.canSeeSky(new BlockPos(x, y, z));
         }
@@ -623,11 +630,13 @@ public final class HordeService {
         }
 
         /**
-         * The far crowd (L1, L5): each player's city cells within farRadius, as changed counts every 2 seconds (all of
+         * The far crowd (L1, L5): each player's city cells within farRadius, as changed counts every half second (all of
          * them the first time), and the marches near them every half second. The client draws them as far figures.
          */
         private void far() {
-            boolean cellTick = tick % 40 == 0, marchTick = tick % 10 == 0;
+            // Changed counts go out with the crowd's far updates (every 10 ticks), so a far figure goes as the walking body
+            // that takes its place arrives.
+            boolean cellTick = tick % HordeWire.FAR_EVERY == 0, marchTick = cellTick;
             if (!cellTick && !marchTick) return;
             CityField f = director.city;
             double r = director.tune.farRadius;
@@ -700,8 +709,11 @@ public final class HordeService {
                 double secs = Math.max(1, tick / 20.0), moves = d.swapPromotes + d.swapDemotes;
                 out.add(String.format("Swaps: %.2f promotes/s, %.2f hand-backs/s, %.0f%% out of view, %d cover waits, %d forced",
                         d.swapPromotes / secs, d.swapDemotes / secs, moves == 0 ? 100.0 : 100.0 * d.swapHidden / moves, d.swapWaits, d.swapForced));
+                out.add(String.format("Front keeping: %d holds, %d buried Bloomed swapped toward the front", d.frontHolds, d.frontBuried));
             }
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
+            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
+                    director.figureHandoffs, director.figureEvictions));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
             for (ServerPlayer p : players) {

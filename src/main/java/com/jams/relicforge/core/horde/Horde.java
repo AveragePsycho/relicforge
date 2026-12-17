@@ -45,6 +45,8 @@ public final class Horde {
     // Senses (N1-N5): suspicion 0..1; where an alert leads, until when, when its search began (0 travelling); last saw prey.
     float[] sus = new float[256], alertX = new float[256], alertZ = new float[256];
     int[] alertUntil = new int[256], alertStart = new int[256], searchFrom = new int[256], seenT = new int[256];
+    /** Hunting bodies held back (until this tick) behind a full Bloomed, so the Bloomed keep the front of the pack. */
+    int[] holdUntil = new int[256];
     /** The game clock the idle activities are read on (the full Bloomed read the same one); the crowd's tick if unset. */
     private long time = -1;
     /** Milling groups: per region, the sum of members' x, z and their count (from the last tick). */
@@ -405,6 +407,7 @@ public final class Horde {
         sus[i] = 0;
         alertUntil[i] = alertStart[i] = searchFrom[i] = 0;
         seenT[i] = tick;
+        holdUntil[i] = 0;
         node[i] = h;
         nodeVer[i] = nav.chunkOf(h).version;
         state[i] = WANDER;
@@ -436,6 +439,7 @@ public final class Horde {
             curX[i] = curX[last]; curZ[i] = curZ[last]; face[i] = face[last]; goalWin[i] = goalWin[last]; curT[i] = curT[last];
             sus[i] = sus[last]; alertX[i] = alertX[last]; alertZ[i] = alertZ[last]; alertUntil[i] = alertUntil[last];
             alertStart[i] = alertStart[last]; searchFrom[i] = searchFrom[last]; seenT[i] = seenT[last];
+            holdUntil[i] = holdUntil[last];
             byId.put(id[i], i);
         }
     }
@@ -462,6 +466,12 @@ public final class Horde {
     /** Its walking speed (blocks a tick) as it would move now (everyone runs at night). */
     public float pace(int i) { return night ? Math.max(speed[i], (float) tune.runSpeed) : speed[i]; }
 
+    /** The nav node it stands on. */
+    public int node(int i) { return node[i]; }
+
+    /** Holds a hunting body back for some ticks (it runs at {@link HordeTuning#holdPace} of its pace). */
+    public void hold(int i, int ticks) { holdUntil[i] = Math.max(holdUntil[i], tick + ticks); }
+
     /** Turns one body to a facing at once (a Bloomed handed back keeps the way it faced). */
     public void setFace(int agentId, float f) {
         int i = byId.get(agentId);
@@ -477,7 +487,7 @@ public final class Horde {
         seed = Arrays.copyOf(seed, n); state = Arrays.copyOf(state, n);
         act = Arrays.copyOf(act, n); stage = Arrays.copyOf(stage, n); goalX = Arrays.copyOf(goalX, n); goalZ = Arrays.copyOf(goalZ, n);
         curX = Arrays.copyOf(curX, n); curZ = Arrays.copyOf(curZ, n); face = Arrays.copyOf(face, n);
-        goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n);
+        goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n); holdUntil = Arrays.copyOf(holdUntil, n);
         sus = Arrays.copyOf(sus, n); alertX = Arrays.copyOf(alertX, n); alertZ = Arrays.copyOf(alertZ, n);
         alertUntil = Arrays.copyOf(alertUntil, n); alertStart = Arrays.copyOf(alertStart, n);
         searchFrom = Arrays.copyOf(searchFrom, n); seenT = Arrays.copyOf(seenT, n);
@@ -817,6 +827,7 @@ public final class Horde {
                 double cs = Math.cos(lean), sn = Math.sin(lean);
                 double ux = wx / l, uz = wz / l;
                 double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
+                if (holdUntil[i] > tick) sp *= tune.holdPace;
                 wx = (ux * cs - uz * sn) * sp;
                 wz = (ux * sn + uz * cs) * sp;
             }

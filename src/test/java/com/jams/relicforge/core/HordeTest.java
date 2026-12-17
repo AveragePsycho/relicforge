@@ -272,6 +272,76 @@ class HordeTest {
     }
 
     @Test
+    void aFarFigureStepsOutAsAWalkingBodyOnItsOwnSpot() {
+        VoxelTerrain t = ground(192, 64);
+        HordeDirector d = new HordeDirector(t, new HordeTuning(), new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+            public int entitiesNear(int player) { return 0; }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+            public boolean unseen(int x, int y, int z) { return false; }   // the player sees everywhere
+            public int groundAt(int x, int z) { return x >= 0 && z >= 0 && x < t.sx && z < t.sz ? 64 : com.jams.relicforge.core.horde.FarFigures.UNLOADED; }
+        }, 1);
+        cityOver(d, 192, 64);
+        long k = CityField.key(2, 0);
+        d.city.add(k, 10);
+        d.setPlayers(new double[]{20.5, 64, 32.5}, 1);
+        boolean[] whole = {true};
+        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z) -> 64, whole);
+        java.util.List<double[]> figs = new java.util.ArrayList<>();
+        for (int i = 0; i < com.jams.relicforge.core.horde.FarFigures.shown(10, true); i++) figs.add(com.jams.relicforge.core.horde.FarFigures.place(k, i, spots, true, 5000));
+        for (int i = 0; i < 20; i++) { d.setTime(5000); d.tick(1); }
+        assertEquals(10, d.horde.size(), "every figure became a walking body, though every stand is in view");
+        int onSpot = 0;
+        for (int a = 0; a < d.horde.size(); a++)
+            for (double[] f : figs)
+                if (Math.hypot(d.horde.x(a) - f[0], d.horde.z(a) - f[2]) < 2.5) { onSpot++; break; }
+        assertTrue(onSpot >= 9, "on the spots the far figures stood: " + onSpot);
+    }
+
+    @Test
+    void aFigureYouWalkUpToStepsOutEvenWithTheCrowdFull() {
+        for (boolean night : new boolean[]{true, false}) {
+            VoxelTerrain t = ground(256, 64);
+            HordeTuning tune = new HordeTuning();
+            tune.localCap = 6;
+            HordeDirector d = new HordeDirector(t, tune, new HordeDirector.Host() {
+                public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+                public int entitiesNear(int player) { return 0; }
+                public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+                public int groundAt(int x, int z) { return x >= 0 && z >= 0 && x < t.sx && z < t.sz ? 64 : com.jams.relicforge.core.horde.FarFigures.UNLOADED; }
+            }, 1);
+            cityOver(d, 256, 64);
+            d.setPlayers(new double[]{8.5, 64, 32.5}, 1);
+            for (int i = 0; i < 40; i++) { d.setTime(5000); d.tick(night ? 1 : 0); }
+            // The crowd round the player is full, all of it far off.
+            for (int k = 0; k < 6; k++) d.horde.add(110.5f + k, 64, 30.5f, k, 20);
+            long cell = CityField.key(1, 0);
+            d.city.add(cell, 30);
+            int shownBefore = com.jams.relicforge.core.horde.FarFigures.shown(30, night);
+            long before = d.population(0);
+            for (int i = 0; i < 10; i++) { d.setTime(5000); d.tick(night ? 1 : 0); }
+            int shownAfter = com.jams.relicforge.core.horde.FarFigures.shown(d.city.count(cell), night);
+            assertTrue(shownAfter < shownBefore, (night ? "night" : "day") + ": figures within reach stepped out: " + shownBefore + " -> " + shownAfter);
+            assertTrue(d.figureEvictions > 0, "far idle bodies folded back to make room");
+            assertEquals(before, d.population(0));
+        }
+    }
+
+    @Test
+    void aHeldHunterFallsBehind() {
+        VoxelTerrain t = ground(96, 32);
+        HordeDirector d = director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{90.5, 64, 16.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        int a = d.horde.add(10.5f, 64, 10.5f, 1, 20), b = d.horde.add(10.5f, 64, 22.5f, 1, 20);
+        d.horde.setState(a, Horde.CHASE);
+        d.horde.setState(b, Horde.CHASE);
+        for (int i = 0; i < 60; i++) { d.horde.hold(d.horde.index(a), 2); d.tick(1); }
+        float xa = d.horde.x(d.horde.index(a)), xb = d.horde.x(d.horde.index(b));
+        assertTrue(xb - xa > 2, "the held one is behind: " + xa + " vs " + xb);
+    }
+
+    @Test
     void aHuntGivesUpPastTheCitysReach() {
         VoxelTerrain t = ground(400, 32);
         HordeDirector d = director(t, new HordeTuning(), null);
