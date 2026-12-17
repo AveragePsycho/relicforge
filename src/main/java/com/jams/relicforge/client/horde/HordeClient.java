@@ -170,6 +170,37 @@ public final class HordeClient {
         return a + (float) Math.toRadians(d) * f;
     }
 
+    /**
+     * A melee swing that hits no entity: the nearest crowd figure on the crosshair within reach (and before any block)
+     * is struck on the server (HordeStrikePacket), which hurts it and makes it a full Bloomed.
+     */
+    @SubscribeEvent
+    public static void attack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack() || GHOSTS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.gameMode == null) return;
+        if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY) return;
+        Vec3 eye = mc.player.getEyePosition(mc.getFrameTime()), look = mc.player.getViewVector(mc.getFrameTime());
+        double reach = mc.gameMode.getPickRange();
+        if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)
+            reach = Math.min(reach, mc.hitResult.getLocation().distanceTo(eye));
+        Vec3 end = eye.add(look.scale(reach));
+        float t = mc.level.getGameTime() + mc.getFrameTime();
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (var e : GHOSTS.int2ObjectEntrySet()) {
+            Ghost g = e.getValue();
+            float f = ease(g, t);
+            double x = Mth.lerp(f, g.px, g.x), y = Mth.lerp(f, g.py, g.y), z = Mth.lerp(f, g.pz, g.z);
+            if ((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z) > (reach + 1) * (reach + 1)) continue;
+            var hit = new net.minecraft.world.phys.AABB(x - 0.4, y, z - 0.4, x + 0.4, y + 1.9, z + 0.4).clip(eye, end);
+            if (hit.isEmpty()) continue;
+            double d = hit.get().distanceToSqr(eye);
+            if (d < bestD) { bestD = d; best = e.getIntKey(); }
+        }
+        if (best != 0) com.jams.relicforge.network.ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.HordeStrikePacket(best));
+    }
+
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
         if (e.getLevel().isClientSide()) { GHOSTS.clear(); FADING.clear(); }

@@ -95,6 +95,13 @@ public final class HordeService {
         return in != null && !in.cityMode && in.bounds.contains(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
     }
 
+    /** A melee swing at a crowd body (HordeStrikePacket). */
+    public static void strike(ServerPlayer p, int agentId) {
+        if (!(p.level() instanceof ServerLevel sl)) return;
+        Instance in = get(sl);
+        if (in != null) in.strike(p, agentId);
+    }
+
     public static Instance get(ServerLevel level) {
         return LEVELS.get(level.dimension());
     }
@@ -456,7 +463,7 @@ public final class HordeService {
             }
             // Never made inside a block (a body high on a heap, or a stand the world has since filled): the push out
             // of a wall throws an entity about. It stays an agent and tries again next pass.
-            if (!level.noCollision(zb, zb.getBoundingBox())) { zb.discard(); return false; }
+            if (!level.noCollision(zb, zb.getBoundingBox()) && !freeSpot(zb, x, y, z)) { zb.discard(); return false; }
             zb.addTag(TAG);
             zb.getPersistentData().putLong("rfHordeSeed", seed);
             zb.setPersistenceRequired();
@@ -568,6 +575,51 @@ public final class HordeService {
         @Override
         public boolean roofed(int x, int y, int z) {
             return !level.canSeeSky(new BlockPos(x, y, z));
+        }
+
+        /**
+         * A body high on a heap or brushing a wall: the nearest free spot within a block (its own block's middle, a step
+         * up, then the blocks round it), standing on something; false if none (it stays an agent and tries again).
+         */
+        private boolean freeSpot(BloomedFacsimile zb, float x, float y, float z) {
+            double bx = Math.floor(x) + 0.5, bz = Math.floor(z) + 0.5;
+            double[][] tries = {{bx, y, bz}, {x, y + 1, z}, {bx, Math.floor(y) + 1, bz}};
+            for (double[] t : tries) if (fits(zb, t[0], t[1], t[2])) return true;
+            for (int dy = 0; dy <= 1; dy++)
+                for (int k = 0; k < 8; k++) {
+                    double tx = bx + NavWorldDX[k], tz = bz + NavWorldDZ[k];
+                    if (fits(zb, tx, Math.floor(y) + dy, tz)) return true;
+                }
+            return false;
+        }
+
+        private static final int[] NavWorldDX = {1, 1, 0, -1, -1, -1, 0, 1}, NavWorldDZ = {0, 1, 1, 1, 0, -1, -1, -1};
+
+        private boolean fits(BloomedFacsimile zb, double x, double y, double z) {
+            zb.setPos(x, y, z);
+            if (!level.noCollision(zb, zb.getBoundingBox())) return false;
+            return !level.noCollision(zb, zb.getBoundingBox().move(0, -0.6, 0));   // something underfoot
+        }
+
+        /**
+         * A player's melee swing that met a crowd body (the client says which, HordeStrikePacket): within reach, it is
+         * hurt by the player's attack (scaled by the attack's charge, as vanilla does) and, alive, made a full Bloomed
+         * at once so the fight goes on with a real body.
+         */
+        public void strike(ServerPlayer p, int agentId) {
+            Horde h = director.horde;
+            int i = h.index(agentId);
+            if (i < 0) return;
+            double dx = h.x(i) - p.getX(), dy = h.y(i) + 1 - p.getEyeY(), dz = h.z(i) - p.getZ();
+            if (dx * dx + dy * dy + dz * dz > 6.5 * 6.5) return;
+            float charge = p.getAttackStrengthScale(0.5f);
+            p.resetAttackStrengthTicker();
+            float dmg = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * (0.2f + charge * charge * 0.8f);
+            level.playSound(null, h.x(i), h.y(i) + 1, h.z(i), charge > 0.9f ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_WEAK,
+                    SoundSource.PLAYERS, 1f, 1f);
+            if (h.hurt(agentId, dmg)) return;   // killed: drainDeaths makes the corpse
+            int pi = players.indexOf(p);
+            director.promoteNow(agentId, pi);
         }
 
         // ---------------------------------------------------------------- network

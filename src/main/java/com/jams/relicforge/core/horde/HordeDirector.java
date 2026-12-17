@@ -744,7 +744,7 @@ public final class HordeDirector {
 
     /** One body's standing for a Bloomed slot (lower score = more deserving). */
     private static final class Rank {
-        boolean live, forced, seen, keepSeen, awake;
+        boolean live, forced, seen, keepSeen, awake, touch;
         int handle, player, age, fd = FlowField.UNKNOWN;
         double score, x, z;
     }
@@ -846,14 +846,14 @@ public final class HordeDirector {
         java.util.Arrays.fill(room, tune.entityCap);
         java.util.ArrayList<Rank> in = new java.util.ArrayList<>(), out = new java.util.ArrayList<>();
         for (Rank r : all) {
-            if (r.player >= 0 && (room[r.player] > 0 || r.forced && room[r.player] > -tune.forceExtra)) { room[r.player]--; in.add(r); }
+            if (r.player >= 0 && (room[r.player] > 0 || r.forced && room[r.player] > -tune.forceExtra - (r.touch ? tune.touchExtra : 0))) { room[r.player]--; in.add(r); }
             else out.add(r);
         }
         // Hand back the Bloomed that lost their place, out of sight only, never fresh ones; past the hard ceiling (cap +
         // forceExtra) the worst go back even in view.
         for (int k = out.size() - 1; k >= 0; k--) {
             Rank r = out.get(k);
-            boolean over = r.player >= 0 && lives[r.player] > tune.entityCap + tune.forceExtra;
+            boolean over = r.player >= 0 && lives[r.player] > tune.entityCap + tune.forceExtra + tune.touchExtra;
             if (!r.live || (r.keepSeen && !over) || r.forced || r.age < tune.settleTicks) continue;
             if (host.release(r.handle)) {
                 swapDemotes++;
@@ -868,7 +868,8 @@ public final class HordeDirector {
             if (i < 0) continue;
             Integer was = swapped.get(r.handle);
             if (!r.forced && was != null && tick - was < tune.settleTicks) continue;
-            if (lives[r.player] >= tune.entityCap + (r.forced ? tune.forceExtra : 0)) continue;
+            // Within arm's reach a body is always a Bloomed (it can be hit and hits back), whatever the count.
+            if (lives[r.player] >= tune.entityCap + (r.forced ? tune.forceExtra : 0) + (r.touch ? tune.touchExtra : 0)) continue;
             if (!r.forced && r.seen && near(i, r.player) < tune.coverRange) {
                 int since = coverSince.computeIfAbsent(r.handle, k -> tick);
                 if (tick - since < tune.coverWait) { swapWaits++; continue; }
@@ -884,6 +885,19 @@ public final class HordeDirector {
                 if (!r.seen) swapHidden++;
             }
         }
+    }
+
+    /** Makes one agent a Bloomed now for player p (it was struck, or must be: arm's reach), whatever the count. */
+    public boolean promoteNow(int agentId, int p) {
+        int i = horde.index(agentId);
+        if (i < 0 || p < 0 || p >= players) return false;
+        if (!host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), p, true, horde.face(i), agentId)) return false;
+        horde.remove(agentId);
+        coverSince.remove(agentId);
+        promotedTotal++;
+        swapPromotes++;
+        swapForced++;
+        return true;
     }
 
     private double near(int i, int p) {
@@ -918,7 +932,8 @@ public final class HordeDirector {
             if (straight <= 24 && roofedHere < 0) roofedHere = host.roofed((int) Math.floor(x), (int) Math.floor(y + 1), (int) Math.floor(z)) ? 1 : 0;
             if (roofedHere == 1 && straight <= 24 && path < straight * 1.5 + 4
                     && host.roofed((int) Math.floor(px[p]), (int) Math.floor(py[p] + 1), (int) Math.floor(pz[p]))) score -= tune.buildingBonus;
-            boolean forced = awake && (path <= tune.forcePath || secs <= tune.forceSecs);
+            boolean touch = straight <= tune.touchRange && Math.abs(dy) < 3;
+            boolean forced = touch || awake && (path <= tune.forcePath || secs <= tune.forceSecs);
             if (best == null) best = new Rank();
             else if (!(forced && !best.forced) && score >= best.score) {
                 best.seen |= seen;
@@ -929,6 +944,7 @@ public final class HordeDirector {
             best.score = score;
             best.player = p;
             best.forced |= forced;
+            best.touch |= touch;
             best.seen = anySeen;
             best.keepSeen = keep;
         }

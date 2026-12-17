@@ -786,10 +786,25 @@ class HordeTest {
             if (id >= 0) d.horde.setState(id, Horde.CHASE);
         }
         for (int i = 0; i < 40; i++) d.tick(1);
-        assertTrue(host.live.size() <= tune.entityCap + tune.forceExtra, "made " + host.live.size());
+        assertTrue(host.live.size() <= tune.entityCap + tune.forceExtra + tune.touchExtra, "made " + host.live.size());
     }
 
     // --- sneaking (N1-N9) ---------------------------------------------------------------------------------------
+
+    @Test
+    void aBodyAtArmsLengthIsMadePastTheCap() {
+        VoxelTerrain t = ground(96, 64);
+        HordeTuning tune = new HordeTuning();
+        tune.entityCap = 2;
+        SwapHost host = new SwapHost(t);
+        HordeDirector d = swapDirector(t, tune, host, 60.5, 32.5, -1, 0);
+        // The cap is full with two hunters further off, both in view.
+        for (int k = 0; k < 2; k++) host.live.put(host.next++, new float[]{40.5f, 64, 30.5f + k, 1, -1000, 0});
+        int sleeper = d.horde.add(57.5f, 64, 32.5f, 3, 20);
+        d.horde.setState(sleeper, Horde.REST);
+        for (int i = 0; i < 6; i++) d.tick(0);
+        assertTrue(d.horde.index(sleeper) < 0, "the body three blocks away became a Bloomed");
+    }
 
     static HordeDirector calmOne(VoxelTerrain t, int sx, int sz, double px, double pz) {
         HordeDirector d = director(t, new HordeTuning(), null);

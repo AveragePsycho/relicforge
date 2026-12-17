@@ -84,7 +84,10 @@ public final class HordeTuning {
     /** Never handed back while a player can see it this close. */
     public double keepInView = 48;
     /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */
-    public int settleTicks = 100, coverWait = 20;
+    public int settleTicks = 40, coverWait = 10;
+    /** Within this (blocks, straight line) of a player a body is always a full Bloomed, up to touchExtra past the forced ceiling. */
+    public double touchRange = 6;
+    public int touchExtra = 16;
     public double coverRange = 16;
     /** Player look-ahead: seconds, at most this many blocks. */
     public double leadSecs = 2.5, leadMax = 40;
