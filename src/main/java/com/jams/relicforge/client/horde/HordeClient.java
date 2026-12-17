@@ -48,12 +48,12 @@ public final class HordeClient {
             Ghost g = GHOSTS.remove(id);
             if (g == null) return null;
             ClientLevel level = Minecraft.getInstance().level;
-            float now = level == null ? g.t0 : level.getGameTime() + Minecraft.getInstance().getFrameTime();
-            float f = ease(g, now);
-            float yaw = lerpAngle(f, g.pyaw, g.yaw);
+            float now = level == null ? 0 : level.getGameTime() + Minecraft.getInstance().getFrameTime();
+            pose(g, now);
+            float yaw = (float) HordeClient.P_YAW;
             // L6: hand the body the figure's stride and arms as drawn this frame, so it carries on from them.
-            double stride = g.stride + Math.hypot(g.x - g.px, g.z - g.pz) * f;
-            double moving = moving(g);
+            double stride = HordeClient.P_STRIDE;
+            double moving = HordeClient.P_MOVING;
             return new com.jams.relicforge.entity.BloomedFacsimile.Handoff(
                     (float) (Math.toDegrees(yaw) - 90.0),   // crowd facing is atan2(z, x); an entity's yaw faces (-sin, cos)
                     (float) ((stride * HordeClient.STRIDE) % (Math.PI * 2)), raise(g, moving), (float) moving);
@@ -69,8 +69,80 @@ public final class HordeClient {
     /** Figures that left (killed, folded, out of range), fading out where they were last drawn. */
     private static final java.util.ArrayList<Ghost> FADING = new java.util.ArrayList<>();
 
-    private static double moving(Ghost g) {
-        return Math.min(1, Math.hypot(g.x - g.px, g.z - g.pz) / g.dur * 12);
+    // ---------------------------------------------------------------- motion between updates
+
+    /**
+     * Server ticks ahead of the client clock (the least lag seen, drifting down slowly so a run of late packets is
+     * forgiven): sample times are server ticks, drawn at the client's time plus this, less each figure's delay.
+     */
+    private static double clockOff = Double.NaN;
+    /** Samples a figure keeps. */
+    private static final int HIST = 5;
+    // What pose() found: position, facing (atan2(z, x)), distance walked, 0..1 how fast.
+    private static double P_X, P_Y, P_Z, P_YAW, P_STRIDE, P_MOVING;
+
+    /**
+     * Where a figure is drawn at client time t: its path through the server's samples, played back a little behind
+     * (one update interval and a tick), so it walks at the pace it really went at, round the corners it really took,
+     * instead of easing from wherever it was drawn toward the newest point (which hurried, paused and cut corners
+     * whenever updates came unevenly). Facing follows the way it walks once it is moving.
+     */
+    private static void pose(Ghost g, float t) {
+        int n = g.hn;
+        if (g.delay < g.delayWant) g.delay = Math.min(g.delayWant, g.delay + 0.05f);
+        else if (g.delay > g.delayWant) g.delay = Math.max(g.delayWant, g.delay - 0.05f);
+        double r = t + (Double.isNaN(clockOff) ? 0 : clockOff) - g.delay;
+        int k = n - 1;
+        while (k > 0 && g.ht[k] > r) k--;
+        if (k >= n - 1 || n == 1) {
+            k = n - 1;
+            P_X = g.hx[k]; P_Y = g.hy[k]; P_Z = g.hz[k]; P_STRIDE = g.hs[k];
+            P_YAW = g.hyaw[k];
+            P_MOVING = 0;
+            if (n > 1) moveYaw(g, k - 1, k, 0);
+            return;
+        }
+        double span = Math.max(1e-3, g.ht[k + 1] - g.ht[k]);
+        double f = Math.max(0, Math.min(1, (r - g.ht[k]) / span));
+        P_X = g.hx[k] + (g.hx[k + 1] - g.hx[k]) * f;
+        P_Y = g.hy[k] + (g.hy[k + 1] - g.hy[k]) * f;
+        P_Z = g.hz[k] + (g.hz[k + 1] - g.hz[k]) * f;
+        P_STRIDE = g.hs[k] + (g.hs[k + 1] - g.hs[k]) * f;
+        P_YAW = lerpAngle((float) f, g.hyaw[k], g.hyaw[k + 1]);
+        double speed = (g.hs[k + 1] - g.hs[k]) / span;
+        P_MOVING = Math.min(1, speed * 12);
+        moveYaw(g, k, k + 1, speed);
+    }
+
+    /** Turns the drawn facing to the way samples a -> b go, more the faster it goes (sideways sliding otherwise). */
+    private static void moveYaw(Ghost g, int a, int b, double speed) {
+        double dx = g.hx[b] - g.hx[a], dz = g.hz[b] - g.hz[a];
+        if (dx * dx + dz * dz < 1e-4) return;
+        float w = (float) Math.max(0, Math.min(1, (speed - 0.02) / 0.05));
+        if (w > 0) P_YAW = lerpAngle(w, (float) P_YAW, (float) Math.atan2(dz, dx));
+    }
+
+    /** Adds a server sample (tick st) to a figure's path. */
+    private static void sample(Ghost g, int st, float x, float y, float z, float yaw) {
+        if (g.hn > 0 && st <= g.ht[g.hn - 1]) {
+            // A resend of the same tick (or out of order): replace the newest.
+            if (st < g.ht[g.hn - 1]) return;
+            g.hn--;
+        }
+        double walked = g.hn == 0 ? 0 : g.hs[g.hn - 1] + Math.hypot(x - g.hx[g.hn - 1], z - g.hz[g.hn - 1]);
+        if (g.hn > 0) {
+            double gap = st - g.ht[g.hn - 1];
+            if (gap > 0 && gap < 40) g.delayWant = (float) Math.min(12, gap + 1.5);
+            if (Math.hypot(x - g.hx[g.hn - 1], z - g.hz[g.hn - 1]) > 8) g.hn = 0;   // a jump (a fold and back): no slide across
+        }
+        if (g.hn == HIST) {
+            System.arraycopy(g.ht, 1, g.ht, 0, HIST - 1); System.arraycopy(g.hx, 1, g.hx, 0, HIST - 1);
+            System.arraycopy(g.hy, 1, g.hy, 0, HIST - 1); System.arraycopy(g.hz, 1, g.hz, 0, HIST - 1);
+            System.arraycopy(g.hyaw, 1, g.hyaw, 0, HIST - 1); System.arraycopy(g.hs, 1, g.hs, 0, HIST - 1);
+            g.hn--;
+        }
+        int i = g.hn++;
+        g.ht[i] = st; g.hx[i] = x; g.hy[i] = y; g.hz[i] = z; g.hyaw[i] = yaw; g.hs[i] = walked;
     }
 
     /** The arms' lift, 0 hanging to 1 straight out (as body() draws it). */
@@ -82,9 +154,12 @@ public final class HordeClient {
     }
 
     private static final class Ghost {
-        double px, py, pz, x, y, z, stride;
-        float pyaw, yaw;
-        long t0, seenAt;
+        long seenAt;
+        /** Server samples: tick, position, facing, distance walked; how many; playback delay (ticks) and its aim. */
+        final double[] ht = new double[HIST], hx = new double[HIST], hy = new double[HIST], hz = new double[HIST], hs = new double[HIST];
+        final float[] hyaw = new float[HIST];
+        int hn;
+        float delay = 5, delayWant = 5;
         int dur = 4;
         long seed;
         byte state, act;
@@ -129,24 +204,19 @@ public final class HordeClient {
         }
         tint = msg.tint();
         HordeWire.Snapshot s = HordeWire.read(msg.snapshot());
+        double off = s.tick - (now + pt);
+        clockOff = Double.isNaN(clockOff) || Math.abs(off - clockOff) > 60 ? off : Math.max(off, clockOff - 0.02);
         Vec3 me = Minecraft.getInstance().player == null ? Vec3.ZERO : Minecraft.getInstance().player.position();
         for (int k = 0; k < s.n; k++) {
             Ghost g = GHOSTS.get(s.id[k]);
             if (g == null) {
                 g = new Ghost();
-                g.px = g.x = s.x[k]; g.py = g.y = s.y[k]; g.pz = g.z = s.z[k];
-                g.pyaw = g.yaw = s.yaw[k];
                 // No fade in: new bodies appear out of sight, or on the spot of the far figure they take over from.
                 GHOSTS.put(s.id[k], g);
-            } else {
-                // Start the next ease from wherever it is drawn now.
-                float f = ease(g, now + pt);
-                g.px = Mth.lerp(f, g.px, g.x); g.py = Mth.lerp(f, g.py, g.y); g.pz = Mth.lerp(f, g.pz, g.z);
-                g.pyaw = lerpAngle(f, g.pyaw, g.yaw);
-                g.stride += Math.hypot(s.x[k] - g.px, s.z[k] - g.pz);
-                g.x = s.x[k]; g.y = s.y[k]; g.z = s.z[k];
-                g.yaw = s.yaw[k]; // the server's facing is already turned smoothly (capped a tick)
+                boolean near = Math.hypot(s.x[k] - me.x, s.z[k] - me.z) < HordeWire.NEAR;
+                g.delay = g.delayWant = (near ? HordeWire.NEAR_EVERY : HordeWire.FAR_EVERY) + 1.5f;
             }
+            sample(g, s.tick, s.x[k], s.y[k], s.z[k], s.yaw[k]);   // the server's facing is already turned smoothly
             if (s.hasSeed[k] && (g.lod == null || g.seed != s.seed[k])) {
                 g.seed = s.seed[k];
                 g.lod = com.jams.relicforge.core.infected.BloomLod.of(g.seed);
@@ -155,14 +225,8 @@ public final class HordeClient {
             }
             g.state = s.state[k];
             g.act = s.act[k];
-            g.t0 = now;
             g.seenAt = now;
-            g.dur = Math.hypot(s.x[k] - me.x, s.z[k] - me.z) < HordeWire.NEAR ? HordeWire.NEAR_EVERY : HordeWire.FAR_EVERY;
         }
-    }
-
-    private static float ease(Ghost g, float now) {
-        return Mth.clamp((now - g.t0) / g.dur, 0, 1);
     }
 
     private static float lerpAngle(float f, float a, float b) {
@@ -190,8 +254,8 @@ public final class HordeClient {
         double bestD = Double.MAX_VALUE;
         for (var e : GHOSTS.int2ObjectEntrySet()) {
             Ghost g = e.getValue();
-            float f = ease(g, t);
-            double x = Mth.lerp(f, g.px, g.x), y = Mth.lerp(f, g.py, g.y), z = Mth.lerp(f, g.pz, g.z);
+            pose(g, t);
+            double x = P_X, y = P_Y, z = P_Z;
             if ((x - eye.x) * (x - eye.x) + (z - eye.z) * (z - eye.z) > (reach + 1) * (reach + 1)) continue;
             var hit = new net.minecraft.world.phys.AABB(x - 0.4, y, z - 0.4, x + 0.4, y + 1.9, z + 0.4).clip(eye, end);
             if (hit.isEmpty()) continue;
@@ -244,22 +308,21 @@ public final class HordeClient {
     /** One figure at time t (a fading one is held where it went), full or mid detail by its distance. */
     private static void draw(RenderLevelStageEvent event, ClientLevel level, PoseStack pose, VertexConsumer vc, BlockPos.MutableBlockPos bp,
                              Ghost g, Vec3 c, float t, float a) {
-        float f = ease(g, t);
-        double x = Mth.lerp(f, g.px, g.x), y = Mth.lerp(f, g.py, g.y), z = Mth.lerp(f, g.pz, g.z);
+        pose(g, t);
+        double x = P_X, y = P_Y, z = P_Z, stride = P_STRIDE, moving = P_MOVING;
+        float yaw = (float) P_YAW;
         double dx = x - c.x, dy = y - c.y, dz = z - c.z, d2 = dx * dx + dz * dz;
         if (d2 > 128 * 128) return;
         if (!event.getFrustum().isVisible(new net.minecraft.world.phys.AABB(x - 0.4, y, z - 0.4, x + 0.4, y + 2, z + 0.4))) return;
         if (g.lod == null) { g.lod = com.jams.relicforge.core.infected.BloomLod.of(g.seed); g.mid = mid(g.lod); }
         // T2 with a margin (L3, L4): no flicker between details for a figure walking along the line.
         if (g.far ? d2 < MID_IN * MID_IN : d2 > MID_OUT * MID_OUT) g.far = !g.far;
-        float yaw = lerpAngle(f, g.pyaw, g.yaw);
-        double stride = g.stride + Math.hypot(g.x - g.px, g.z - g.pz) * f;
         int light = LevelRenderer.getLightColor(level, bp.set(Mth.floor(x), Mth.floor(y + 1), Mth.floor(z)));
         alpha = a;
         pose.pushPose();
         pose.translate(dx, dy, dz);
         pose.mulPose(Axis.YP.rotation((float) (Math.PI / 2 - yaw)));
-        body(pose, vc, g, g.far ? g.mid : g.lod, stride, moving(g), t, light);
+        body(pose, vc, g, g.far ? g.mid : g.lod, stride, moving, t, light);
         pose.popPose();
     }
 

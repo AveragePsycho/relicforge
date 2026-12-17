@@ -12,6 +12,8 @@ public final class HordeTuning {
     public double pressure = 0.03, pressureMax = 0.22;
     /** Body separation (personal space radius and push). */
     public double radius = 0.42, separation = 0.06;
+    /** Within spaceRange of a player a hunter won't step onto open ground another body stands on (one body a block). */
+    public double spaceRange = 10;
     /** Agents a 1x1 cell holds standing before they start to heap up, and pile height per agent past that. */
     public double cellCap = 1.2, pilePerAgent = 0.7;
     /** Pile growth/decay rate toward its target per tick, and the steepest step a pile keeps between cells. */

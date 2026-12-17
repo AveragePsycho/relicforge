@@ -899,7 +899,26 @@ public final class Horde {
         vz[i] += (float) ((wz - vz[i]) * tune.accel);
     }
 
-    private final double[] sepScratch = new double[2];
+    private final double[] sepScratch = new double[3];
+
+    /** Within spaceRange of a player (where bodies keep more room). */
+    private boolean spaced(float xi, float zi) {
+        for (int p = 0; p < sN; p++)
+            if ((spx[p] - xi) * (spx[p] - xi) + (spz[p] - zi) * (spz[p] - zi) < tune.spaceRange * tune.spaceRange) return true;
+        return false;
+    }
+
+    /**
+     * Near a player a hunter doesn't step onto open ground another body already stands on (it waits, it doesn't heap
+     * onto them); against walls it still may, so heaps still crest a wall to reach someone on top. Everything this close
+     * is a full Bloomed: a heap round someone caught in the middle would be a wall of them.
+     */
+    private boolean taken(int i, int to) {
+        if (state[i] != CHASE || !spaced(x[i], z[i])) return false;
+        NavChunk c = nav.slots[to >>> NavWorld.IDX_BITS];
+        int n = to & NavWorld.IDX_MASK;
+        return c.count[n] >= 1 && c.edge[n] == 0;
+    }
 
     private void move(int i) {
         if (node[i] < 0) return;
@@ -909,7 +928,9 @@ public final class Horde {
         int h = node[i];
         if (tx != cx || tz != cz) {
             int to = step(i, h, tx - cx, tz - cz);
-            if (to >= 0) {
+            if (to >= 0 && taken(i, to)) {
+                nx = x[i]; nz = z[i]; vx[i] *= 0.3f; vz[i] *= 0.3f;
+            } else if (to >= 0) {
                 h = to;
             } else {
                 // Slide: keep whichever axis can still move.

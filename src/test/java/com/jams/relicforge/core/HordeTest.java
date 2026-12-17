@@ -806,6 +806,24 @@ class HordeTest {
         assertTrue(d.horde.index(sleeper) < 0, "the body three blocks away became a Bloomed");
     }
 
+    @Test
+    void aCrowdRoundAPlayerLeavesRoomBetweenBodies() {
+        int[] within = new int[2];
+        for (int v = 0; v < 2; v++) {
+            VoxelTerrain t = ground(96, 96);
+            HordeTuning tune = new HordeTuning();
+            if (v == 0) tune.spaceRange = 0;
+            HordeDirector d = director(t, tune, null);
+            d.setPlayers(new double[]{48.5, 64, 48.5}, 1);
+            for (int i = 0; i < 60; i++) d.tick(1);
+            fill(d, new Random(3), 4, 4, 92, 20, 250);
+            for (int i = 0; i < 500; i++) d.tick(1);
+            for (int k = 0; k < d.horde.size(); k++)
+                if (Math.hypot(d.horde.x(k) - 48.5, d.horde.z(k) - 48.5) <= 6) within[v]++;
+        }
+        assertTrue(within[1] < within[0] * 0.4, "spacing near the player thins the ring: " + within[0] + " -> " + within[1]);
+    }
+
     static HordeDirector calmOne(VoxelTerrain t, int sx, int sz, double px, double pz) {
         HordeDirector d = director(t, new HordeTuning(), null);
         cityOver(d, sx, sz);
