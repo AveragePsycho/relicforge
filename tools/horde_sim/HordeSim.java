@@ -35,16 +35,17 @@ public class HordeSim {
     static class FakeHost implements HordeDirector.Host {
         final List<float[]> ents = new ArrayList<>(); // x y z seed? hp player
         boolean promoteOn;
-        public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+        public boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
             if (!promoteOn) return false;
             ents.add(new float[]{x, y, z, hp, player});
             return true;
         }
-        public int entitiesNear(int player) {
+        public int elitesNear(int player) {
             int n = 0;
             for (float[] e : ents) if ((int) e[4] == player) n++;
             return n;
         }
+        public int elites() { return ents.size(); }
         public boolean navAllowed(int cx, int cz) { return true; }
     }
 
@@ -269,7 +270,7 @@ public class HordeSim {
             g.setColor(new Color(255, 255, 255, 70));
             g.drawOval((int) ((p[0] - d.tune.flowRadius) * px), (int) ((p[2] - d.tune.flowRadius) * px), (int) (d.tune.flowRadius * 2 * px), (int) (d.tune.flowRadius * 2 * px));
             g.setColor(new Color(255, 80, 80, 90));
-            g.drawOval((int) ((p[0] - d.tune.promoteRadius) * px), (int) ((p[2] - d.tune.promoteRadius) * px), (int) (d.tune.promoteRadius * 2 * px), (int) (d.tune.promoteRadius * 2 * px));
+            g.drawOval((int) ((p[0] - d.tune.eliteRadius) * px), (int) ((p[2] - d.tune.eliteRadius) * px), (int) (d.tune.eliteRadius * 2 * px), (int) (d.tune.eliteRadius * 2 * px));
         }
         Horde h = d.horde;
         // Draw low agents first so a heap's top shows.

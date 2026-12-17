@@ -8,26 +8,19 @@ import java.util.Random;
  *   <li><b>city field</b> ({@link CityField}): counts per city cell, far from everyone;</li>
  *   <li><b>flow tier</b> ({@link Horde}): within {@link HordeTuning#flowRadius} of a player the counts become agents,
  *   steered by one {@link FlowField} from all players and noises; past {@link HordeTuning#foldRadius} they fold back;</li>
- *   <li><b>entity tier</b>: within {@link HordeTuning#promoteRadius} agents are handed to the {@link Host} to become
- *   real infected entities (capped per player); the host hands them back with {@link #demote}.</li>
+ *   <li><b>entity tier</b> (horde rework W4): every body stays an agent; the host gives the nearest ones invisible hit
+ *   proxies ({@link ProxyAssign}), and only the elite strains near a player become real entities ({@link #elitePass},
+ *   capped per player); the host hands those back with {@link #demote}.</li>
  * </ul>
- * Population is conserved exactly: city counts + agents + the host's live horde entities never changes except by
- * kills and deliberate regrowth. The game drives it once a tick; the offline sim and benchmark drive it too.
+ * Population is conserved exactly: city counts + agents + the host's elites never changes except by kills and
+ * deliberate regrowth. The game drives it once a tick; the offline sim and benchmark drive it too.
  */
 public final class HordeDirector {
     /** What the game provides. */
     public interface Host {
-        /** Makes a real entity for agent data; false if it can't (then the agent stays an agent). */
-        boolean promote(float x, float y, float z, long seed, float hp, int player);
-
         /** The body seed for an agent first made at a spot, from a random one (the Bloom stamps its kind in it there). */
         default long bodySeed(int x, int y, int z, long raw) {
             return raw;
-        }
-
-        /** As above; {@code awake} says whether the body was hunting (a sleeper close by is made without a target). */
-        default boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
-            return promote(x, y, z, seed, hp, player);
         }
 
         /** May a body appear standing here now? (By day the city keeps its crowd indoors: the host says which stands are.) */
@@ -40,45 +33,27 @@ public final class HordeDirector {
             return true;
         }
 
-        /** Live horde entities currently counted against player p (only used when the host doesn't {@link #reportsLive}). */
-        int entitiesNear(int player);
-
-        /** Whether the host reports its live Bloomed ({@link #live}) and hands them back on {@link #release}. */
-        default boolean reportsLive() {
+        /**
+         * Makes an elite (a full Bloomed with its strain's signature moves, horde rework W4) for agent data, hunting
+         * player p if {@code awake}; false if it can't (no room for an entity there, in plain view up close: it stays an
+         * agent and tries again). {@code face} radians, atan2(z, x). The host hands it back with {@link #demote}.
+         */
+        default boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
             return false;
         }
 
-        /** Each live Bloomed: a handle, where it stands, whether it hunts, ticks since it was made. */
-        default void live(LiveSink sink) {
+        /** Elites the host has out now counted against player p (nearest player), and in all. */
+        default int elitesNear(int player) {
+            return 0;
         }
 
-        /** Hand one back now (the host calls {@link HordeDirector#demote} with its body and removes it). */
-        default boolean release(int handle) {
-            return false;
-        }
-
-        /** As {@link #promote}, carrying the agent's facing (radians, atan2(z, x)) and id so the swap doesn't show. */
-        default boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
-            return promote(x, y, z, seed, hp, player, awake);
-        }
-
-        /** A clear line from player p's eyes to the chest of a body standing at (x, y, z). */
-        default boolean clearLine(int player, double x, double y, double z) {
-            return true;
+        default int elites() {
+            return 0;
         }
 
         /** Ground height at (x, z) as the far crowd reads it (first free y over the top block), or FarFigures.UNLOADED. */
         default int groundAt(int x, int z) {
             return FarFigures.UNLOADED;
-        }
-
-        /** Under a roof (indoors). */
-        default boolean roofed(int x, int y, int z) {
-            return false;
-        }
-
-        interface LiveSink {
-            void add(int handle, double x, double y, double z, boolean awake, int age);
         }
 
         /** May the nav be built for this chunk now (loaded, and within a city or a pursuit's reach)? */
@@ -103,7 +78,11 @@ public final class HordeDirector {
 
     /** Timings of the last tick, nanoseconds: nav upkeep, field slices, crowd step, tier moves. */
     public long nsNav, nsField, nsHorde, nsTiers;
+    /** Of nsTiers, the last elite pass (W4, every 5 ticks; 0 between). */
+    public long nsElites;
     public int promotedTotal, foldedTotal, materializedTotal;
+    /** Elites made and handed back since start. */
+    public long elitesMade, elitesBack;
 
     public HordeDirector(HordeTerrain terrain, HordeTuning tune, Host host, long seed) {
         this.tune = tune;
@@ -116,15 +95,6 @@ public final class HordeDirector {
     }
 
     public int tickCount() { return tick; }
-
-    // Each player's look (unit vector) and velocity (blocks a tick), for swapping by sight.
-    private double[] lx = new double[4], ly = new double[4], lz = new double[4], pvx = new double[4], pvz = new double[4];
-
-    /** Where player p looks and how fast it moves; set after {@link #setPlayers} (a player with none looks nowhere). */
-    public void setView(int p, double lookX, double lookY, double lookZ, double velX, double velZ) {
-        if (p >= lx.length) return;
-        lx[p] = lookX; ly[p] = lookY; lz[p] = lookZ; pvx[p] = velX; pvz[p] = velZ;
-    }
 
     // How each player is sensed (N2): sight range multiplier (stance, light), how far their steps carry.
     private float[] sightMul = new float[4], hearR = new float[4];
@@ -141,9 +111,6 @@ public final class HordeDirector {
         if (sightMul.length < n) { sightMul = new float[n * 2]; hearR = new float[n * 2]; }
         for (int i = 0; i < n; i++) { sightMul[i] = 1f; hearR[i] = 5f; }
         if (px.length < n) { px = new double[n * 2]; py = new double[n * 2]; pz = new double[n * 2]; }
-        if (lx.length < n) {
-            lx = new double[n * 2]; ly = new double[n * 2]; lz = new double[n * 2]; pvx = new double[n * 2]; pvz = new double[n * 2];
-        }
         for (int i = 0; i < n; i++) { px[i] = xyz[i * 3]; py[i] = xyz[i * 3 + 1]; pz[i] = xyz[i * 3 + 2]; }
         players = n;
     }
@@ -164,7 +131,7 @@ public final class HordeDirector {
         return city.total() + horde.size() + marching() + hostEntities;
     }
 
-    /** An entity the host lets go (no players near, out of combat) becomes an agent again, or a city count. */
+    /** An elite the host lets go (no prey, no players near) becomes an agent again, or a city count. */
     public void demote(float x, float y, float z, long seed, float hp) {
         demote(x, y, z, seed, hp, Float.NaN, false);
     }
@@ -175,7 +142,7 @@ public final class HordeDirector {
         if (id < 0) { city.add(CityField.keyAt(x, z), 1); return -1; }
         if (!Float.isNaN(face)) horde.setFace(id, face);
         if (awake) horde.setState(id, Horde.CHASE);
-        swapped.put(id, tick);
+        elitesBack++;
         return id;
     }
 
@@ -550,7 +517,13 @@ public final class HordeDirector {
         long t3 = System.nanoTime();
         tickMarches();
         if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
-        if (tick % 5 == 0) { promote(); figurePass(); }
+        nsElites = 0;
+        if (tick % 5 == 0) {
+            long e0 = System.nanoTime();
+            elitePass();
+            nsElites = System.nanoTime() - e0;
+            figurePass();
+        }
         if (tick % 100 == 0) city.drift(night, rng);
         for (int k = 0; k < noises; k++) {
             if (--noise[k * 5 + 4] <= 0) {
@@ -718,292 +691,61 @@ public final class HordeDirector {
         }
     }
 
-    private void promote() {
+    // ---------------------------------------------------------------- elites (W4)
+
+    /** Whether a body of this seed may become an elite: a Bulwark, Quillgunner or Ward grown to stage 2 or 3. */
+    public static boolean eliteKind(long seed) {
+        com.jams.relicforge.core.infected.BloomKind k = com.jams.relicforge.core.infected.BloomKind.of(seed);
+        if (k.stage() < 2) return false;
+        com.jams.relicforge.core.infected.BloomStrain s = k.strain();
+        return s == com.jams.relicforge.core.infected.BloomStrain.BULWARK || s == com.jams.relicforge.core.infected.BloomStrain.QUILLGUNNER
+                || s == com.jams.relicforge.core.infected.BloomStrain.WARD;
+    }
+
+    private long[] eliteCand = new long[16];
+    private int[] eliteRoom = new int[4];
+    private final int[] who1 = {0};
+
+    /**
+     * Every 5 ticks: awake (hunting or alerted) elite-kind bodies within {@link HordeTuning#eliteRadius} of a player
+     * become elites while that player and the server have room, nearest first. Common strains never do.
+     */
+    void elitePass() {
         if (players == 0) return;
-        if (host.reportsLive()) { swap(); return; }
-        int[] room = new int[players];
-        for (int p = 0; p < players; p++) room[p] = tune.entityCap - host.entitiesNear(p);
-        int[] who = {0};
-        // Nearest first: gather candidates with their distance.
-        int n = horde.size();
-        long[] cand = new long[n];
-        int cn = 0;
+        int global = tune.eliteGlobalCap - host.elites();
+        if (global <= 0) return;
+        if (eliteRoom.length < players) eliteRoom = new int[players * 2];
+        boolean any = false;
+        for (int p = 0; p < players; p++) { eliteRoom[p] = tune.eliteCap - host.elitesNear(p); any |= eliteRoom[p] > 0; }
+        if (!any) return;
+        int n = horde.size(), c = 0;
+        double r = tune.eliteRadius;
         for (int i = 0; i < n; i++) {
-            double d = nearestPlayer(horde.x(i), horde.z(i), who);
-            if (d <= tune.promoteRadius && room[who[0]] > 0)
-                cand[cn++] = (long) (d * 1000) << 32 | horde.id(i);
+            byte st = horde.state(i);
+            if (st != Horde.CHASE && st != Horde.ALERT) continue;
+            if (!eliteKind(horde.seed(i))) continue;
+            double d = nearestPlayer(horde.x(i), horde.z(i), who1);
+            if (d > r || eliteRoom[who1[0]] <= 0) continue;
+            if (c == eliteCand.length) eliteCand = java.util.Arrays.copyOf(eliteCand, c * 2);
+            eliteCand[c++] = (long) (d * 1000) << 32 | horde.id(i);
         }
-        java.util.Arrays.sort(cand, 0, cn);
-        for (int k = 0; k < cn; k++) {
-            int agent = (int) cand[k];
+        if (c == 0) return;
+        java.util.Arrays.sort(eliteCand, 0, c);
+        for (int k = 0; k < c && global > 0; k++) {
+            int agent = (int) eliteCand[k];
             int i = horde.index(agent);
             if (i < 0) continue;
-            nearestPlayer(horde.x(i), horde.z(i), who);
-            if (room[who[0]] <= 0) continue;
-            if (host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), who[0], horde.state(i) == Horde.CHASE,
+            nearestPlayer(horde.x(i), horde.z(i), who1);
+            int p = who1[0];
+            if (eliteRoom[p] <= 0) continue;
+            if (host.elite(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), p, horde.state(i) == Horde.CHASE,
                     horde.face(i), agent)) {
                 horde.remove(agent);
-                room[who[0]]--;
+                eliteRoom[p]--;
+                global--;
                 promotedTotal++;
+                elitesMade++;
             }
         }
-    }
-
-    // ---------------------------------------------------------------- swapping by sight (S1-S6 A)
-
-    /** Swap counts since start: promotes, demotes, of those out of every player's view, cover waits, forced promotes. */
-    public long swapPromotes, swapDemotes, swapHidden, swapWaits, swapForced;
-    /** Agent id -> tick it last changed kind (an agent made from a Bloomed). */
-    private final java.util.HashMap<Integer, Integer> swapped = new java.util.HashMap<>();
-    /** Agent id -> tick it started waiting for cover. */
-    private final java.util.HashMap<Integer, Integer> coverSince = new java.util.HashMap<>();
-    /** (body key, player) -> tick << 1 | clear: line-of-sight results, kept 10 ticks. */
-    private final java.util.HashMap<Long, Integer> sight = new java.util.HashMap<>();
-    private int sightLeft;
-    // Scratch for one pass.
-    private double[] qx = new double[4], qz = new double[4];
-
-    /** One body's standing for a Bloomed slot (lower score = more deserving). */
-    private static final class Rank {
-        boolean live, forced, seen, keepSeen, awake, touch, buried;
-        int handle, player, age, fd = FlowField.UNKNOWN;
-        double score, x, z;
-    }
-
-    /** Each hunting Bloomed's path distance at the last pass (tenths), to tell whether it is still gaining. */
-    private java.util.HashMap<Integer, Integer> leadFd = new java.util.HashMap<>();
-    public long frontHolds, frontBuried;
-    /** Hand-backs by why: over the ceiling, seen past keepInView, out of sight (buried ones are frontBuried). */
-    public long releaseOver, releaseSeenFar, releaseHidden;
-    private int[] seenReleaseAt = new int[4];
-    private java.util.HashMap<Integer, Integer> buriedPasses = new java.util.HashMap<>();
-    private int[] buriedLast = new int[4];
-
-    /**
-     * Keeps the full Bloomed at the front of a hunting pack: crowd bodies level with or ahead of a hunting Bloomed that is
-     * still closing in are held back (they would run past a body that starts from a standstill and steps round
-     * obstacles); a Bloomed already buried in the pack (enough hunters a block or more ahead of it close by) may go back
-     * even in view, the crowd round it covering the swap, and gives its place to one at the front.
-     */
-    private void front(java.util.List<Rank> all) {
-        java.util.HashMap<Integer, Integer> next = new java.util.HashMap<>(), nextBuried = new java.util.HashMap<>();
-        if (buriedLast.length < players) buriedLast = java.util.Arrays.copyOf(buriedLast, players * 2);
-        int n = horde.size();
-        int[] fdA = null;
-        for (Rank r : all) {
-            if (!r.live || !r.awake || r.player < 0 || r.fd == FlowField.UNKNOWN) continue;
-            if (fdA == null) {
-                fdA = new int[n];
-                for (int i = 0; i < n; i++)
-                    fdA[i] = horde.state(i) == Horde.CHASE && horde.node(i) >= 0 ? field.dist(horde.node(i)) : FlowField.UNKNOWN;
-            }
-            Integer prev = leadFd.get(r.handle);
-            next.put(r.handle, r.fd);
-            boolean gaining = prev == null || r.fd < prev;
-            double reach = Math.max(tune.frontReach, tune.buriedReach);
-            int ahead = 0;
-            for (int i = 0; i < n; i++) {
-                if (fdA[i] == FlowField.UNKNOWN) continue;
-                double dx = horde.x(i) - r.x, dz = horde.z(i) - r.z, d2 = dx * dx + dz * dz;
-                if (d2 > reach * reach) continue;
-                if (gaining && d2 <= tune.frontReach * tune.frontReach && fdA[i] <= r.fd + tune.frontMargin * 10) {
-                    horde.hold(i, 6);
-                    frontHolds++;
-                }
-                if (d2 <= tune.buriedReach * tune.buriedReach && fdA[i] < r.fd - 10) ahead++;
-            }
-            // Buried only if it stays so for a while, is no fresh body, isn't right by the player (there everyone is "level"
-            // round them), and one at a time per player: otherwise the pack's own jostling swaps bodies back and forth.
-            int passes = ahead >= tune.buriedCount ? buriedPasses.getOrDefault(r.handle, 0) + 1 : 0;
-            if (passes > 0) nextBuried.put(r.handle, passes);
-            double toPlayer = Math.hypot(r.x - px[r.player], r.z - pz[r.player]);
-            if (passes >= tune.buriedPassesNeeded && r.age >= tune.buriedAge && toPlayer >= tune.buriedMinDist
-                    && tick - buriedLast[r.player] >= tune.buriedEvery) {
-                r.keepSeen = false;
-                r.score += tune.buriedPenalty;
-                r.buried = true;
-                buriedLast[r.player] = tick;
-            }
-        }
-        leadFd = next;
-        buriedPasses = nextBuried;
-    }
-
-    /**
-     * Picks which bodies near players are full Bloomed: scored by time to reach a player along the field (walls count),
-     * in view, awake, sharing a building, with each player looked ahead along their movement; the best take each
-     * player's {@link HordeTuning#entityCap} slots. A Bloomed no longer among them goes back out of sight only; a close
-     * one in view waits a moment for cover before it swaps. Bodies keep what they became {@link HordeTuning#settleTicks}.
-     */
-    private void swap() {
-        if (qx.length < players) { qx = new double[players * 2]; qz = new double[players * 2]; }
-        for (int p = 0; p < players; p++) {
-            double vx = pvx[p] * 20 * tune.leadSecs, vz = pvz[p] * 20 * tune.leadSecs, l = Math.hypot(vx, vz);
-            if (l > tune.leadMax) { vx *= tune.leadMax / l; vz *= tune.leadMax / l; }
-            qx[p] = px[p] + vx;
-            qz[p] = pz[p] + vz;
-        }
-        sightLeft = tune.sightBudget;
-        if (tick % 200 == 0) {
-            sight.values().removeIf(v -> tick - (v >> 1) > 20);
-            swapped.values().removeIf(v -> tick - v > tune.settleTicks);
-            coverSince.keySet().removeIf(id -> horde.index(id) < 0);
-        }
-        java.util.ArrayList<Rank> all = new java.util.ArrayList<>();
-        int[] lives = new int[players];
-        host.live((handle, x, y, z, awake, age) -> {
-            Rank r = rank(x, y, z, awake, tune.runSpeed, -1 - handle);
-            if (r == null) {
-                // No player anywhere near: it goes back (nobody can see it).
-                r = new Rank();
-                r.score = Double.MAX_VALUE;
-                r.player = -1;
-            } else lives[r.player]++;
-            r.live = true;
-            r.handle = handle;
-            r.age = age;
-            r.score -= tune.keepBonus;
-            r.x = x; r.z = z; r.awake = awake;
-            int hn = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
-            r.fd = hn < 0 ? FlowField.UNKNOWN : field.dist(hn);
-            all.add(r);
-        });
-        for (int i = 0; i < horde.size(); i++) {
-            int id = horde.id(i);
-            Rank r = rank(horde.x(i), horde.y(i), horde.z(i), horde.state(i) == Horde.CHASE, horde.pace(i), id);
-            if (r == null) continue;
-            r.handle = id;
-            all.add(r);
-        }
-        front(all);
-        all.sort((a, b) -> a.forced != b.forced ? (a.forced ? -1 : 1) : Double.compare(a.score, b.score));
-        int[] room = new int[players];
-        java.util.Arrays.fill(room, tune.entityCap);
-        java.util.ArrayList<Rank> in = new java.util.ArrayList<>(), out = new java.util.ArrayList<>();
-        for (Rank r : all) {
-            if (r.player >= 0 && (room[r.player] > 0 || r.forced && room[r.player] > -tune.forceExtra - (r.touch ? tune.touchExtra : 0))) { room[r.player]--; in.add(r); }
-            else out.add(r);
-        }
-        // Hand back the Bloomed that lost their place, out of sight only, never fresh ones; past the hard ceiling (cap +
-        // forceExtra) the worst go back even in view.
-        for (int k = out.size() - 1; k >= 0; k--) {
-            Rank r = out.get(k);
-            boolean over = r.player >= 0 && lives[r.player] > tune.entityCap + tune.forceExtra + tune.touchExtra;
-            if (!r.live || (r.keepSeen && !over) || r.forced || r.age < tune.releaseAge) continue;
-            // A body someone can see goes back at most once every seenReleaseEvery ticks per player (unless over the
-            // ceiling): the swap is meant to happen out of sight; in view it is a last resort, never a stream.
-            if (r.seen && !over && r.player >= 0) {
-                if (seenReleaseAt.length < players) seenReleaseAt = java.util.Arrays.copyOf(seenReleaseAt, players * 2);
-                if (tick - seenReleaseAt[r.player] < tune.seenReleaseEvery) continue;
-            }
-            if (host.release(r.handle)) {
-                swapDemotes++;
-                if (r.seen && r.player >= 0) seenReleaseAt[r.player] = tick;
-                if (over) releaseOver++; else if (r.buried) { } else if (r.seen) releaseSeenFar++; else releaseHidden++;
-                if (r.buried) frontBuried++;
-                if (!r.seen) swapHidden++;
-                if (r.player >= 0) lives[r.player]--;
-            }
-        }
-        // Make the agents that earned a place, as room frees.
-        for (Rank r : in) {
-            if (r.live) continue;
-            int i = horde.index(r.handle);
-            if (i < 0) continue;
-            Integer was = swapped.get(r.handle);
-            if (!r.forced && was != null && tick - was < tune.settleTicks) continue;
-            // Within arm's reach a body is always a Bloomed (it can be hit and hits back), whatever the count.
-            if (lives[r.player] >= tune.entityCap + (r.forced ? tune.forceExtra : 0) + (r.touch ? tune.touchExtra : 0)) continue;
-            if (!r.forced && r.seen && near(i, r.player) < tune.coverRange) {
-                int since = coverSince.computeIfAbsent(r.handle, k -> tick);
-                if (tick - since < tune.coverWait) { swapWaits++; continue; }
-            }
-            if (host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), r.player, horde.state(i) == Horde.CHASE,
-                    horde.face(i), r.handle)) {
-                horde.remove(r.handle);
-                coverSince.remove(r.handle);
-                lives[r.player]++;
-                promotedTotal++;
-                swapPromotes++;
-                if (r.forced) swapForced++;
-                if (!r.seen) swapHidden++;
-            }
-        }
-    }
-
-    /** Makes one agent a Bloomed now for player p (it was struck, or must be: arm's reach), whatever the count. */
-    public boolean promoteNow(int agentId, int p) {
-        int i = horde.index(agentId);
-        if (i < 0 || p < 0 || p >= players) return false;
-        if (!host.promote(horde.x(i), horde.y(i), horde.z(i), horde.seed(i), horde.hp(i), p, true, horde.face(i), agentId)) return false;
-        horde.remove(agentId);
-        coverSince.remove(agentId);
-        promotedTotal++;
-        swapPromotes++;
-        swapForced++;
-        return true;
-    }
-
-    private double near(int i, int p) {
-        return Math.hypot(horde.x(i) - px[p], horde.z(i) - pz[p]);
-    }
-
-    /** A body's best standing over all players, or null if none is within {@link HordeTuning#swapRadius}. */
-    private Rank rank(double x, double y, double z, boolean awake, double pace, int key) {
-        boolean any = false;
-        for (int p = 0; p < players && !any; p++)
-            any = Math.min(Math.hypot(x - px[p], z - pz[p]), Math.hypot(x - qx[p], z - qz[p])) <= tune.swapRadius;
-        if (!any) return null;
-        int h = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
-        int fd = h < 0 ? FlowField.UNKNOWN : field.dist(h);
-        int roofedHere = -1; // asked only when a player is close
-        Rank best = null;
-        for (int p = 0; p < players; p++) {
-            double dx = x - px[p], dy = y - py[p], dz = z - pz[p];
-            double e = Math.min(Math.sqrt(dx * dx + dz * dz), Math.hypot(x - qx[p], z - qz[p]));
-            if (e > tune.swapRadius || Math.abs(dy) > tune.swapRadius) continue;
-            // Path length: the field (walls, doors, floors) unless it reads less than the straight line (a noise
-            // nearer than the player); unknown = far round.
-            double path = fd == FlowField.UNKNOWN ? e * 2 + 16 : Math.max(e, fd / 10.0);
-            double secs = path / Math.max(0.02, pace * 20) + (awake ? 0 : 8);
-            boolean seen = false;
-            double straight = Math.sqrt(dx * dx + dz * dz);
-            if (straight <= tune.swapRadius) {
-                double ex = dx, ey = dy + 1.5 - 1.62, ez = dz, l = Math.sqrt(ex * ex + ey * ey + ez * ez);
-                if (l < 2 || (ex * lx[p] + ey * ly[p] + ez * lz[p]) / l >= 0.34) seen = clear(p, x, y, z, key);
-            }
-            double score = secs - (seen ? tune.viewBonus : 0);
-            if (straight <= 24 && roofedHere < 0) roofedHere = host.roofed((int) Math.floor(x), (int) Math.floor(y + 1), (int) Math.floor(z)) ? 1 : 0;
-            if (roofedHere == 1 && straight <= 24 && path < straight * 1.5 + 4
-                    && host.roofed((int) Math.floor(px[p]), (int) Math.floor(py[p] + 1), (int) Math.floor(pz[p]))) score -= tune.buildingBonus;
-            boolean touch = straight <= tune.touchRange && Math.abs(dy) < 3;
-            boolean forced = touch || awake && (path <= tune.forcePath || secs <= tune.forceSecs);
-            if (best == null) best = new Rank();
-            else if (!(forced && !best.forced) && score >= best.score) {
-                best.seen |= seen;
-                best.keepSeen |= seen && straight <= tune.keepInView;
-                continue;
-            }
-            boolean anySeen = best.seen | seen, keep = best.keepSeen | (seen && straight <= tune.keepInView);
-            best.score = score;
-            best.player = p;
-            best.forced |= forced;
-            best.touch |= touch;
-            best.seen = anySeen;
-            best.keepSeen = keep;
-        }
-        return best;
-    }
-
-    /** Line of sight from player p to a body, cached 10 ticks; past the pass's budget, the last answer (or not seen). */
-    private boolean clear(int p, double x, double y, double z, int key) {
-        long k = (long) key << 8 | p;
-        Integer v = sight.get(k);
-        if (v != null && (tick - (v >> 1) < 10 || sightLeft <= 0)) return (v & 1) != 0;
-        if (sightLeft <= 0) return false;
-        sightLeft--;
-        boolean c = host.clearLine(p, x, y, z);
-        sight.put(k, tick << 1 | (c ? 1 : 0));
-        return c;
     }
 }

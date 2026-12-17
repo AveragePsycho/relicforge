@@ -59,48 +59,23 @@ public final class HordeTuning {
     public double farRadius = 256;
     /** New agents appear at least this far from every player (out of plain sight). */
     public double appearMinDist = 40;
-    /** Entity tier: agents this close to a player become real entities, up to entityCap per player. */
-    public double promoteRadius = 24;
-    public int entityCap = 40;
-    /** Swapping by sight (S1-S6): bodies within this of a player (or where they'll be) are scored for a Bloomed slot. */
-    public double swapRadius = 64;
-    /** Seconds the score takes off for a body in view, and for one in the same building as the player. */
-    public double viewBonus = 4, buildingBonus = 3;
-    /** Seconds a Bloomed already made keeps over an agent (so near-equal bodies don't trade places). */
-    public double keepBonus = 4;
     /**
-     * Always a Bloomed when awake and this many path blocks or seconds from a player, up to forceExtra past the cap
-     * (a charging crowd at night runs ~3.4 blocks a second: seconds alone would force the whole front of it).
+     * Entity tier (horde rework W4). Hit proxies: per player the nearest proxyCap bodies within proxyRadius get an
+     * invisible hitbox entity; one keeps it until past proxyKeep of every player or ranked past proxyKeepRank; at most
+     * proxyGlobalCap server-wide, and at most proxyNewPerTick new entities made a tick (the rest reuse the pool).
      */
-    public double forcePath = 4, forceSecs = 1.2;
-    public int forceExtra = 8;
+    public double proxyRadius = 24, proxyKeep = 28;
+    public int proxyCap = 48, proxyKeepRank = 64, proxyGlobalCap = 192, proxyNewPerTick = 4;
     /**
-     * Front keeping: hunting bodies within frontReach of a hunting Bloomed that is still gaining on its prey, and level
-     * with it or ahead along the path (within frontMargin blocks), run at holdPace, so the Bloomed stay at the front.
-     * A hunting Bloomed with buriedCount or more hunting bodies within buriedReach ahead of it by a block is buried in the
-     * pack: it may go back even in view (the crowd covers it) and scores buriedPenalty seconds worse.
+     * Elites: awake Bulwark, Quillgunner and Ward bodies at stage 2+ within eliteRadius of a player become full
+     * Bloomed (their signature moves), at most eliteCap a player and eliteGlobalCap server-wide; one goes back after
+     * eliteGiveUp ticks with no target, or once past eliteFar of every player. Until bodies and entities draw from the
+     * same bake (W7), the change happens out of every player's sight or eliteUnseen blocks or more from them.
      */
-    public double frontReach = 6, frontMargin = 1.5, holdPace = 0.6;
-    public int buriedCount = 5;
-    public double buriedReach = 5, buriedPenalty = 6;
-    /** ...and only after buriedPassesNeeded swap passes in a row, buriedAge ticks old, buriedMinDist from the player,
-     *  one per player every buriedEvery ticks. */
-    public int buriedPassesNeeded = 4, buriedAge = 200, buriedEvery = 40;
-    public double buriedMinDist = 12;
-    /** Never handed back while a player can see it this close. */
-    public double keepInView = 48;
-    /** Ticks a body stays what it became; ticks a close promote in view waits for cover; promotes this close wait. */
-    public int settleTicks = 40, coverWait = 10;
-    /** A Bloomed is only handed back once this old; one in view at most once every seenReleaseEvery ticks per player. */
-    public int releaseAge = 100, seenReleaseEvery = 20;
-    /** Within this (blocks, straight line) of a player a body is always a full Bloomed, up to touchExtra past the forced ceiling. */
-    public double touchRange = 6;
-    public int touchExtra = 16;
-    public double coverRange = 16;
-    /** Player look-ahead: seconds, at most this many blocks. */
-    public double leadSecs = 2.5, leadMax = 40;
-    /** Line-of-sight checks a swap pass (one every 5 ticks), each kept 10 ticks. */
-    public int sightBudget = 300;
+    public double eliteRadius = 32, eliteFar = 64, eliteUnseen = 20;
+    public int eliteCap = 6, eliteGlobalCap = 16, eliteGiveUp = 200;
+    /** Hunting bodies held back (Horde.hold) run at this share of their pace. */
+    public double holdPace = 0.6;
     /** Flow agents allowed within flowRadius of one player, and server-wide. */
     public int localCap = 300, globalCap = 1000;
     /** Most agents one city cell lets out per materialize pass (every 20 ticks). */
@@ -115,7 +90,7 @@ public final class HordeTuning {
     public int noiseLead = 300;
 
     // ---- fighting (W5, Combat)
-    /** Agents fight in the sim (attacks, hits where they land, limbs, knockback); off: the old swap-on-strike. */
+    /** Agents fight in the sim (attacks, hits where they land, limbs, knockback); off: bodies don't attack (strikes still land). */
     public boolean simCombat = true;
     /** Bodies within attackScan of a player are looked at; a blow reaches reach blocks past the body's edge. */
     public double attackScan = 3.5, reach = 1.5;

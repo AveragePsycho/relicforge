@@ -24,6 +24,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import com.jams.relicforge.entity.BloomedFacsimile;
+import com.jams.relicforge.entity.BloomedProxy;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
@@ -52,14 +53,18 @@ import java.util.UUID;
  *
  * <p>Each tick: the director moves the three tiers; arrows and gunshots ({@link #shot}) hit flow-tier agents through
  * its spatial hash; crowd pushes strain weak blocks (glass, wooden doors, fences) until they give, never in a settled
- * chunk; promoted agents become tagged zombies (stand-ins until the infected entity exists) and are handed back when
- * no player is near; and each player gets a snapshot of the crowd round them ({@link HordePacket}).
+ * chunk; the bodies nearest players get hit proxies ({@link BloomedProxy}: invisible hitboxes, so whatever is written
+ * against entities reaches them), the elite strains near players become full Bloomed for their signature moves and go
+ * back when they lose interest (horde rework W4); and each player gets a snapshot of the crowd round them
+ * ({@link HordePacket}).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class HordeService {
     private HordeService() {}
 
     public static final String TAG = "relicforge_horde";
+    /** A Bloomed with this tag is left as it is by a running horde (test bodies: {@code /relicforge bloomed ...}). */
+    public static final String KEEP = "relicforge_keep";
     private static final Map<ResourceKey<Level>, Instance> LEVELS = new HashMap<>();
 
     /**
@@ -123,17 +128,18 @@ public final class HordeService {
         Instance in = LEVELS.remove(level.dimension());
         if (in == null) return;
         in.fights.releaseAll();
+        in.dropProxies();
         if (in.cityMode) {
-            // Everything goes back into the count: the Bloomed near nobody, then the walking crowd.
-            for (Mob z : in.live) {
+            // Everything goes back into the count: the elites near nobody, then the walking crowd.
+            for (Mob z : in.elites) {
                 if (z.isAlive()) in.city().add(CityField.keyAt(z.getX(), z.getZ()), 1);
                 z.discard();
             }
-            in.live.clear();
+            in.elites.clear();
             in.data.capture(in);
             in.data.live = null;
         } else {
-            for (Mob z : in.live) z.discard();
+            for (Mob z : in.elites) z.discard();
         }
         in.stopped = true;
     }
@@ -280,12 +286,53 @@ public final class HordeService {
         if (in != null && in.level == level) in.tick();
     }
 
-    /** Horde Bloomed saved with their chunk come back under the running city horde (so they can be handed back). */
+    /**
+     * A Bloomed coming into a level whose horde runs (R9): an elite saved with its chunk comes back under the horde
+     * (so it can be handed back); any other Bloomed that isn't a thrall, named or kept becomes a crowd agent where it
+     * stands (next tick: an entity can't be taken away while it joins).
+     */
     @SubscribeEvent
     public static void joined(net.minecraftforge.event.entity.EntityJoinLevelEvent e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof Mob m) || !m.getTags().contains(TAG)) return;
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof BloomedFacsimile b)) return;
         Instance in = LEVELS.get(level.dimension());
-        if (in != null && in.cityMode && !in.live.contains(m)) in.live.add(m);
+        if (in == null) return;
+        if (HordeDirector.eliteKind(b.bodySeed())) {
+            if (b.getTags().contains(TAG) && !in.elites.contains(b)) in.elites.add(b);
+            return;
+        }
+        if (b.isThrall() || b.hasCustomName() || b.getTags().contains(KEEP)) return;
+        in.toAgents.add(b);
+    }
+
+    // ------------------------------------------------------------------------------------------ hit proxies (W4)
+
+    private static Instance of(BloomedProxy p) {
+        return p.level() instanceof ServerLevel sl ? LEVELS.get(sl.dimension()) : null;
+    }
+
+    /** Whether a proxy still stands for a live agent of a running horde (else blows pass it by). */
+    public static boolean proxyReady(BloomedProxy p) {
+        Instance in = of(p);
+        return in != null && p.hordeId() != 0 && in.director.horde.index(p.hordeId()) >= 0 && in.proxyOf(p.hordeId()) == p;
+    }
+
+    /** What a proxy took (vanilla's hurt: armour, enchantments, effects already applied) goes on to its agent. */
+    public static void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing) {
+        Instance in = of(p);
+        if (in != null) in.proxyHurt(p, src, taken, killing);
+    }
+
+    /** A proxy's vanilla death (loot, XP and the death event went that way): its agent goes, paid for. */
+    public static void proxyDied(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src) {
+        Instance in = of(p);
+        if (in != null) in.proxyDied(p, src);
+    }
+
+    /** Knockback a proxy took becomes its agent's knock (strength, the way it is thrown). */
+    public static void proxyKnocked(BloomedProxy p, double strength, double dx, double dz) {
+        Instance in = of(p);
+        if (in == null || p.hordeId() == 0) return;
+        in.director.horde.knock(p.hordeId(), dx, dz, strength * 2.5);
     }
 
     @SubscribeEvent
@@ -337,11 +384,31 @@ public final class HordeService {
     // ------------------------------------------------------------------------------------------ one level
 
     public static final class Instance implements HordeDirector.Host, com.jams.relicforge.core.horde.Combat.Host {
+        /** PerfProbe sections (W4): the proxies' tick and assignment; elites made and handed back (and saved ones taken in). */
+        static final int PROXIES = com.jams.relicforge.core.perf.PerfProbe.section("horde.proxies");
+        static final int ELITES = com.jams.relicforge.core.perf.PerfProbe.section("horde.elites");
         final ServerLevel level;
         final LevelTerrain terrain;
         public final HordeDirector director;
         final AABB bounds;
-        final List<Mob> live = new ArrayList<>();
+        /** Elites out now (full Bloomed of the elite strains, W4). */
+        final List<BloomedFacsimile> elites = new ArrayList<>();
+        /** Elite entity id -> tick it last had a target (or was made). */
+        private final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap eliteSeen = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+        /** Bloomed that came into the level to be made agents (R9). */
+        final List<BloomedFacsimile> toAgents = new ArrayList<>();
+        // Hit proxies: by agent id, the idle pool (with the tick each went idle), the assignment pass.
+        private final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<BloomedProxy> proxies = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+        private final java.util.ArrayDeque<BloomedProxy> idleProxies = new java.util.ArrayDeque<>();
+        private final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap idleSince = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+        private final com.jams.relicforge.core.horde.ProxyAssign assign = new com.jams.relicforge.core.horde.ProxyAssign();
+        /** The proxies in use, packed (the tick walks this, no iterator). */
+        private BloomedProxy[] active = new BloomedProxy[64];
+        private int activeN;
+        /** Stats: proxies made, reassigned from the pool, let go; elites made/back are the director's. */
+        long proxiesMade, proxiesReused, proxiesReleased, proxyKills, eliteDemotes;
+        /** Server ns spent on proxies and elites, last 400 ticks (W4 budget: 0.15 ms a player with 48 proxies). */
+        final long[] proxyNs = new long[400];
         final WallBreaker breaker = new WallBreaker();
         private final Map<UUID, Viewer> viewers = new HashMap<>();
         private final HordeWire wire = new HordeWire();
@@ -360,12 +427,6 @@ public final class HordeService {
         private double[] xyz = new double[12];
         /** Per player: last x, z and eased velocity x, z (blocks a tick). */
         private final Map<UUID, double[]> motion = new HashMap<>();
-        /** Agent ids just made Bloomed -> tick: kept off the "gone" list a moment, so the client draws one or the other. */
-        private final it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap handedOff = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
-        /** A Bloomed went back this tick: send the crowd now, so its figure arrives with the entity's removal. */
-        private boolean sendNow;
-        /** Testbench tint: crowd figures blue, Bloomed glowing. */
-        boolean tint;
         // Fighting (W5): scratch for hit points and area hits, the players' keys this tick, deaths waiting on loot.
         final double[] hitAt = new double[3];
         final int[] areaIds = new int[512];
@@ -426,8 +487,6 @@ public final class HordeService {
                 v[3] = v[3] * 0.8 + mz * 0.2;
                 v[0] = p.getX();
                 v[1] = p.getZ();
-                Vec3 look = p.getLookAngle();
-                director.setView(i, look.x, look.y, look.z, v[2], v[3]);
                 float[] sn = sense(p);
                 director.setSense(i, sn[0], sn[1]);
             }
@@ -451,7 +510,13 @@ public final class HordeService {
             fights.endTick();
             h.drainPushes(this::pushed);
             breaker.tick();
-            if (tick % 20 == 0) entities();
+            long tp = System.nanoTime();
+            proxies();
+            long tpe = System.nanoTime() - tp;
+            agentsFromSaved();
+            if (tick % 20 == 0) elitesBack();
+            long tel = System.nanoTime() - tp - tpe;
+            proxyNs[tick % proxyNs.length] = tpe + tel;
             send();
             long dt = System.nanoTime() - t0;
             ticks[tick % ticks.length] = dt;
@@ -462,12 +527,27 @@ public final class HordeService {
                 probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_CROWD, director.nsHorde);
                 probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_TIERS, director.nsTiers);
                 probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_INSTANCE, dt);
+                probe.add(PROXIES, tpe);
+                probe.add(ELITES, tel + director.nsElites);
             }
         }
 
-        /** Bloomed entities this horde has out (the benchmark counts them). */
+        /** Real entities this horde has out: elites and hit proxies in use (the benchmark counts them). */
         public int liveCount() {
-            return live.size();
+            return elites.size() + proxies.size();
+        }
+
+        public int eliteCount() {
+            return elites.size();
+        }
+
+        public int proxyCount() {
+            return proxies.size();
+        }
+
+        /** Crowd bodies killed in this horde's life, however they died. */
+        public int kills() {
+            return kills;
         }
 
         // Arrows in flight hit flow-tier agents they pass through.
@@ -510,12 +590,7 @@ public final class HordeService {
                     || s.is(com.jams.relicforge.registry.ModBlocks.BARRICADE_BOARDS.get());   // thread D: boards hold longer (pushed)
         }
 
-        // ---------------------------------------------------------------- entity tier (stand-in zombies)
-
-        @Override
-        public boolean promote(float x, float y, float z, long seed, float hp, int player) {
-            return promote(x, y, z, seed, hp, player, true);
-        }
+        // ---------------------------------------------------------------- entity tier: elites (W4)
 
         @Override
         public boolean standOk(int x, int y, int z, boolean night) {
@@ -542,23 +617,21 @@ public final class HordeService {
             return true;
         }
 
+        /**
+         * An elite: a full Bloomed of the agent's seed with its health share and lost parts, hunting player p if it was.
+         * Until entities draw from the same bake as the crowd (W7) it is only made out of every player's sight or
+         * {@link HordeTuning#eliteUnseen} blocks or more from them, so nobody watches the body change.
+         */
         @Override
-        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake) {
-            return promote(x, y, z, seed, hp, player, awake, Float.NaN, 0);
-        }
-
-        @Override
-        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
+        public boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
+            if (!unseen((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)) && nearestPlayer(x, z) < director.tune.eliteUnseen)
+                return false;
             BloomedFacsimile zb = com.jams.relicforge.registry.ModEntities.BLOOMED.get().create(level);
             if (zb == null) return false;
-            zb.moveTo(x, y, z, (float) (Math.floorMod(seed, 360)), 0);
-            if (!Float.isNaN(face)) {
-                // The agent's facing (atan2(z, x)) as a yaw: the body keeps the way it was turned.
-                float yaw = (float) Math.toDegrees(face) - 90f;
-                zb.moveTo(x, y, z, yaw, 0);
-                zb.setYHeadRot(yaw);
-                zb.setYBodyRot(yaw);
-            }
+            float yaw = Float.isNaN(face) ? (float) Math.floorMod(seed, 360) : (float) Math.toDegrees(face) - 90f;
+            zb.moveTo(x, y, z, yaw, 0);
+            zb.setYHeadRot(yaw);
+            zb.setYBodyRot(yaw);
             // Never made inside a block (a body high on a heap, or a stand the world has since filled): the push out
             // of a wall throws an entity about. It stays an agent and tries again next pass.
             if (!level.noCollision(zb, zb.getBoundingBox()) && !freeSpot(zb, x, y, z)) { zb.discard(); return false; }
@@ -566,23 +639,250 @@ public final class HordeService {
             zb.getPersistentData().putLong("rfHordeSeed", seed);
             zb.setPersistenceRequired();
             zb.bloom(seed);
-            // An agent's health is out of the tuning's (a plain body's); a Bloomed's own is its kind's.
             float share = Math.min(1f, hp / director.tune.health);
             zb.setHealth(Math.max(1, share * zb.getMaxHealth()));
+            int idx = director.horde.index(agentId);
             if (awake && player < players.size()) zb.setTarget(players.get(player)); // a sleeper wakes on its own senses
-            if (agentId != 0) {
-                // Going to see a noise: it goes on doing so.
-                int idx = director.horde.index(agentId);
-                float[] ap = idx < 0 ? null : director.horde.alertPoint(idx);
-                if (ap != null) zb.alertTo(ap[0], ap[1], 300);
-                if (awake && idx >= 0) zb.rushFrom(director.horde.vx(idx), director.horde.vz(idx));
-            }
-            if (agentId != 0) zb.setHordeId(agentId);
-            if (tint) zb.setGlowingTag(true);
+            float[] ap = idx < 0 ? null : director.horde.alertPoint(idx);
+            if (ap != null) zb.alertTo(ap[0], ap[1], 300);
+            zb.setHordeId(agentId);
             if (!level.addFreshEntity(zb)) return false;
-            live.add(zb);
-            if (agentId != 0) handedOff.put(agentId, tick);
+            elites.add(zb);
+            eliteSeen.put(zb.getId(), tick);
             return true;
+        }
+
+        @Override
+        public int elitesNear(int player) {
+            if (player >= players.size()) return 0;
+            ServerPlayer p = players.get(player);
+            double r = director.tune.eliteFar;
+            int n = 0;
+            for (Mob z : elites) if (z.isAlive() && z.distanceToSqr(p) < r * r) n++;
+            return n;
+        }
+
+        @Override
+        public int elites() {
+            return elites.size();
+        }
+
+        private double nearestPlayer(double x, double z) {
+            double best = Double.MAX_VALUE;
+            for (ServerPlayer p : players) best = Math.min(best, (p.getX() - x) * (p.getX() - x) + (p.getZ() - z) * (p.getZ() - z));
+            return Math.sqrt(best);
+        }
+
+        /**
+         * Every 20 ticks: an elite that has had no target for {@link HordeTuning#eliteGiveUp} ticks goes back to being a
+         * crowd body (out of sight, or far enough off), and one past {@link HordeTuning#eliteFar} of every player
+         * always does. Dead and removed ones are forgotten.
+         */
+        private void elitesBack() {
+            HordeTuning t = director.tune;
+            for (int i = elites.size() - 1; i >= 0; i--) {
+                BloomedFacsimile z = elites.get(i);
+                if (z.isRemoved() || !z.isAlive() || z.level() != level) { eliteSeen.remove(z.getId()); elites.remove(i); continue; }
+                if (z.getTarget() != null || !eliteSeen.containsKey(z.getId())) eliteSeen.put(z.getId(), tick);
+                double far = nearestPlayer(z.getX(), z.getZ());
+                boolean gone = far > t.eliteFar;
+                boolean bored = tick - eliteSeen.get(z.getId()) >= t.eliteGiveUp
+                        && (far >= t.eliteUnseen || unseen(z.getBlockX(), z.getBlockY(), z.getBlockZ()));
+                if (!gone && !bored) continue;
+                // The way its body was turned (what was drawn) and where it was going to see a noise go with it.
+                float face = (float) Math.toRadians(z.yBodyRot + 90f);
+                int agent = director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
+                        z.getHealth() / z.getMaxHealth() * t.health, face, z.getTarget() != null);
+                double[] ap = z.alertPoint();
+                if (agent >= 0 && ap != null) director.horde.setAlert(agent, ap[0], ap[1]);
+                eliteSeen.remove(z.getId());
+                z.discard();
+                elites.remove(i);
+                eliteDemotes++;
+            }
+        }
+
+        /**
+         * R9: Bloomed that came into the level (saved with their chunk before W4, an egg) are crowd agents now: one at
+         * its spot with its seed and health share, or a count in its city cell where the nav isn't built there yet.
+         */
+        private void agentsFromSaved() {
+            if (toAgents.isEmpty()) return;
+            for (BloomedFacsimile b : toAgents) {
+                if (b.isRemoved() || !b.isAlive() || b.level() != level) continue;
+                long seed = b.bodySeed();
+                float hp = b.getHealth() / b.getMaxHealth() * director.tune.health;
+                int id = director.horde.add((float) b.getX(), (float) b.getY(), (float) b.getZ(), seed, hp);
+                if (id < 0) director.city.add(CityField.keyAt(b.getX(), b.getZ()), 1);
+                else {
+                    director.horde.setFace(id, (float) Math.toRadians(b.yBodyRot + 90f));
+                    if (b.getTarget() != null) director.horde.setState(id, Horde.CHASE);
+                }
+                b.discard();
+                fromSaved++;
+            }
+            toAgents.clear();
+        }
+
+        long fromSaved;
+
+        // ---------------------------------------------------------------- entity tier: hit proxies (W4)
+
+        /** The proxy standing for agent {@code agentId}, or null. */
+        public BloomedProxy proxyOf(int agentId) {
+            return proxies.get(agentId);
+        }
+
+        /**
+         * Each tick: every proxy stands where its agent stands (a heal it took goes back to the agent; every 5 ticks its
+         * slows and stuns too); proxies whose agent is gone go idle. Every 2 ticks the assignment pass
+         * ({@link com.jams.relicforge.core.horde.ProxyAssign}) lets go of far ones and gives the nearest bodies one,
+         * from the idle pool first, making at most {@link HordeTuning#proxyNewPerTick} new entities a tick. Idle ones
+         * are discarded after 40 ticks.
+         */
+        private void proxies() {
+            Horde h = director.horde;
+            boolean effects = tick % 5 == 0;
+            for (int k = activeN - 1; k >= 0; k--) {
+                BloomedProxy p = active[k];
+                int id = p.hordeId();
+                int i = h.index(id);
+                if (p.isRemoved() || !p.isAlive()) { unlist(p); if (proxies.get(id) == p) { proxies.remove(id); h.setProxied(id, false); } continue; }
+                if (i < 0) { idle(id); continue; }
+                float healed = p.healed();
+                if (healed > 0) h.setHealthShare(id, p.getHealth() / p.getMaxHealth());
+                if (effects) {
+                    h.setSlow(id, p.slowShare());
+                    int stun = p.stunTicks();
+                    if (stun > 0) h.stun(id, Math.min(stun, 5));
+                }
+                p.follow(h.hp(i) / director.tune.health, h.lostParts(i) & 0xFF, h.x(i), h.y(i), h.z(i), yawOf(h.face(i)));
+            }
+            if (tick % 2 == 0) {
+                int np = players.size();
+                assign.pass(h, np, xyz, director.tune, proxies.size());
+                for (int k = 0; k < assign.releaseN; k++) idle(assign.release[k]);
+                int made = 0;
+                for (int k = 0; k < assign.assignN; k++) {
+                    int id = assign.assign[k];
+                    int i = h.index(id);
+                    if (i < 0) continue;
+                    BloomedProxy p = idleProxies.poll();
+                    if (p != null) { idleSince.remove(p.getId()); proxiesReused++; }
+                    else {
+                        if (made >= director.tune.proxyNewPerTick) break;
+                        p = com.jams.relicforge.registry.ModEntities.BLOOMED_PROXY.get().create(level);
+                        if (p == null) break;
+                        p.assign(id, h.seed(i), h.hp(i) / director.tune.health, h.lostParts(i) & 0xFF, h.x(i), h.y(i), h.z(i), yawOf(h.face(i)));
+                        if (!level.addFreshEntity(p)) break;
+                        made++;
+                        proxiesMade++;
+                        list(id, p);
+                        continue;
+                    }
+                    p.assign(id, h.seed(i), h.hp(i) / director.tune.health, h.lostParts(i) & 0xFF, h.x(i), h.y(i), h.z(i), yawOf(h.face(i)));
+                    list(id, p);
+                }
+            }
+            // Idle ones nobody took within 2 s go.
+            while (!idleProxies.isEmpty()) {
+                BloomedProxy p = idleProxies.peek();
+                if (!p.isRemoved() && tick - idleSince.get(p.getId()) < 40) break;
+                idleProxies.poll();
+                idleSince.remove(p.getId());
+                p.discard();
+            }
+        }
+
+        private void list(int id, BloomedProxy p) {
+            proxies.put(id, p);
+            director.horde.setProxied(id, true);
+            if (activeN == active.length) active = Arrays.copyOf(active, activeN * 2);
+            active[activeN++] = p;
+        }
+
+        private void unlist(BloomedProxy p) {
+            for (int k = 0; k < activeN; k++)
+                if (active[k] == p) { active[k] = active[--activeN]; active[activeN] = null; return; }
+        }
+
+        /** Agent {@code id}'s proxy goes to the idle pool (unpickable, standing where it was) or, if dead, away. */
+        private void idle(int id) {
+            BloomedProxy p = proxies.remove(id);
+            director.horde.setProxied(id, false);
+            if (p == null) return;
+            unlist(p);
+            proxiesReleased++;
+            if (p.isRemoved() || !p.isAlive()) return;
+            p.assign(0, p.seed(), 1f, 0, p.getX(), p.getY(), p.getZ(), p.getYRot());
+            idleProxies.add(p);
+            idleSince.put(p.getId(), tick);
+        }
+
+        /** Every proxy goes (the horde stops). */
+        void dropProxies() {
+            for (BloomedProxy p : proxies.values()) p.discard();
+            for (BloomedProxy p : idleProxies) p.discard();
+            proxies.clear();
+            Arrays.fill(active, null);
+            activeN = 0;
+            idleProxies.clear();
+            idleSince.clear();
+        }
+
+        /** The agent's facing (atan2(z, x)) as an entity yaw. */
+        private static float yawOf(float face) {
+            return (float) Math.toDegrees(face) - 90f;
+        }
+
+        void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing) {
+            int id = p.hordeId();
+            Horde h = director.horde;
+            int i = h.index(id);
+            if (i < 0 || killing) return;   // a killing blow: vanilla's death (proxyDied) takes the agent
+            // Where it was struck: along the projectile's flight or the attacker's look, through the body's box;
+            // the chest when nothing says.
+            double hx = p.getX(), hy = p.getY() + 1.2, hz = p.getZ(), dx = 0, dz = 0;
+            net.minecraft.world.entity.Entity direct = src.getDirectEntity();
+            Vec3 from = null, dir = null;
+            if (direct instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getDeltaMovement().lengthSqr() > 1e-6) {
+                dir = pr.getDeltaMovement().normalize();
+                from = pr.position().subtract(dir.scale(2));
+            } else if (direct instanceof net.minecraft.world.entity.LivingEntity le) {
+                from = le.getEyePosition();
+                dir = le.getLookAngle();
+            }
+            byte cause = com.jams.relicforge.core.horde.Combat.OTHER;
+            if (from != null) {
+                var hit = p.getBoundingBox().clip(from, from.add(dir.scale(8)));
+                if (hit.isPresent()) { hx = hit.get().x; hy = hit.get().y; hz = hit.get().z; }
+                double l = Math.hypot(dir.x, dir.z);
+                if (l > 1e-6) { dx = dir.x / l; dz = dir.z / l; }
+                cause = direct instanceof net.minecraft.world.entity.projectile.Projectile ? com.jams.relicforge.core.horde.Combat.SHOT
+                        : com.jams.relicforge.core.horde.Combat.MELEE;
+            }
+            if (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) cause = com.jams.relicforge.core.horde.Combat.BLAST;
+            int who = indexOf(src.getEntity() instanceof ServerPlayer sp ? sp : null);
+            if (h.hurtAt(id, taken, hx, hy, hz, dx, dz, who, cause, true)) {
+                // Its head took more than vanilla knew (a head blow): the crowd's own death paid for it (HordeFights).
+                idle(id);
+            }
+        }
+
+        void proxyDied(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src) {
+            int id = p.hordeId();
+            if (id == 0) return;
+            byte cause = src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? com.jams.relicforge.core.horde.Combat.BLAST
+                    : src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile ? com.jams.relicforge.core.horde.Combat.SHOT
+                    : src.getEntity() != null ? com.jams.relicforge.core.horde.Combat.MELEE : com.jams.relicforge.core.horde.Combat.OTHER;
+            boolean head = src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getY() > p.getY() + 1.5;
+            if (director.horde.removeKilled(id, cause, head)) {
+                kills++;
+                proxyKills++;
+                com.jams.relicforge.bloom.dress.BloomVoices.say(level, p.getX(), p.getY(), p.getZ(), p.seed(), "death");
+            }
+            if (proxies.get(id) == p) proxies.remove(id);
+            unlist(p);
         }
 
         @Override
@@ -593,68 +893,13 @@ public final class HordeService {
         }
 
         @Override
-        public int entitiesNear(int player) {
-            if (player >= players.size()) return 0;
-            ServerPlayer p = players.get(player);
-            int n = 0;
-            for (Mob z : live) if (z.isAlive() && z.distanceToSqr(p) < 48 * 48) n++;
-            return n;
-        }
-
-        @Override
         public boolean navAllowed(int cx, int cz) {
             if (!level.hasChunk(cx, cz)) return false;
             if (cityMode) return director.city.withinReach(cx * 16 + 8, cz * 16 + 8, director.tune.pursuitReach + 16);
             return bounds == null || bounds.intersects(cx * 16, bounds.minY, cz * 16, cx * 16 + 16, bounds.maxY, cz * 16 + 16);
         }
 
-        /** Forgets dead stand-ins (the director decides who goes back: {@link #release}). */
-        private void entities() {
-            live.removeIf(z -> z.isRemoved() || !z.isAlive());
-            if (tint) for (Mob z : live) z.setGlowingTag(true);
-        }
-
-        /** Testbench swap view on or off; returns the new state. */
-        public boolean toggleTint() {
-            tint = !tint;
-            for (Mob z : live) z.setGlowingTag(tint);
-            return tint;
-        }
-
-        @Override
-        public boolean reportsLive() {
-            return true;
-        }
-
-        @Override
-        public void live(HordeDirector.Host.LiveSink sink) {
-            for (Mob z : live) {
-                if (z.isRemoved() || !z.isAlive()) continue;
-                sink.add(z.getId(), z.getX(), z.getY(), z.getZ(), z.getTarget() != null, z.tickCount);
-            }
-        }
-
-        @Override
-        public boolean release(int handle) {
-            for (int i = live.size() - 1; i >= 0; i--) {
-                Mob z = live.get(i);
-                if (z.getId() != handle) continue;
-                if (z.isRemoved() || !z.isAlive()) return false;
-                // Keeps its facing and whether it hunted.
-                // The way its body was turned (what was drawn), not where its head looked.
-                float face = (float) Math.toRadians(z.yBodyRot + 90f);
-                int agent = director.demote((float) z.getX(), (float) z.getY(), (float) z.getZ(), z.getPersistentData().getLong("rfHordeSeed"),
-                        z.getHealth() / z.getMaxHealth() * director.tune.health, face, z.getTarget() != null);
-                double[] ap = z instanceof BloomedFacsimile b ? b.alertPoint() : null;
-                if (agent >= 0 && ap != null) director.horde.setAlert(agent, ap[0], ap[1]);
-                z.discard();
-                live.remove(i);
-                sendNow = true;
-                return true;
-            }
-            return false;
-        }
-
+        /** A clear line from player p's eyes to the chest of a body at (x, y, z) (a crowd blow needs one, W5). */
         @Override
         public boolean clearLine(int player, double x, double y, double z) {
             if (player >= players.size()) return false;
@@ -668,11 +913,6 @@ public final class HordeService {
         public int groundAt(int x, int z) {
             if (!level.hasChunk(x >> 4, z >> 4)) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
             return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
-        }
-
-        @Override
-        public boolean roofed(int x, int y, int z) {
-            return !level.canSeeSky(new BlockPos(x, y, z));
         }
 
         /**
@@ -710,7 +950,6 @@ public final class HordeService {
          * A player's melee swing that met a crowd body (the client says which, HordeStrikePacket). Within reach it lands
          * where the crosshair meets the body (the ray is recomputed here from the player's eye and look): the attack's
          * charge, enchantment bonus, a crit, sweep, knockback, fire aspect and the weapon's wear, as on any mob (W5).
-         * With {@link HordeTuning#simCombat} off, a body that lives is made a full Bloomed at once (the old swap).
          */
         public void strike(ServerPlayer p, int agentId) {
             fights.strike(p, agentId);
@@ -746,9 +985,7 @@ public final class HordeService {
 
         private void send() {
             fights.sendEvents(players, viewers);
-            boolean nearTick = tick % HordeWire.NEAR_EVERY == 0 || sendNow, farTick = tick % HordeWire.FAR_EVERY == 0;
-            sendNow = false;
-            if (!handedOff.isEmpty()) handedOff.int2IntEntrySet().removeIf(e -> tick - e.getIntValue() > 10);
+            boolean nearTick = tick % HordeWire.NEAR_EVERY == 0, farTick = tick % HordeWire.FAR_EVERY == 0;
             Horde h = director.horde;
             viewers.keySet().removeIf(u -> players.stream().noneMatch(p -> p.getUUID().equals(u)));
             for (ServerPlayer p : players) {
@@ -777,7 +1014,7 @@ public final class HordeService {
                 }
                 Arrays.sort(ids, 0, m);
                 IntOpenHashSet goneSet = new IntOpenHashSet();
-                for (int id : v.onClient) if (!visible.contains(id) && !handedOff.containsKey(id)) goneSet.add(id);
+                for (int id : v.onClient) if (!visible.contains(id)) goneSet.add(id);
                 if (m == 0 && goneSet.isEmpty()) continue;
                 wire.reset();
                 wire.write(p.getBlockX(), p.getBlockZ(), tick, h, ids, m, v.seeded::contains);
@@ -785,7 +1022,7 @@ public final class HordeService {
                 int[] gone = goneSet.toIntArray();
                 for (int id : gone) { v.onClient.remove(id); v.seeded.remove(id); }
                 byte[] bytes = wire.bytes();
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone, tint));
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone));
                 long size = bytes.length + gone.length * 3L + 6;
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] = size;
@@ -863,19 +1100,25 @@ public final class HordeService {
                     n, sum / n / 1e6, s[(int) (n * 0.95)] / 1e6, s[Math.min(n - 1, (int) (n * 0.99))] / 1e6, s[n - 1] / 1e6));
             out.add(String.format("Last tick split: nav %.2f, field %.2f, crowd %.2f, tiers %.2f ms",
                     director.nsNav / 1e6, director.nsField / 1e6, director.nsHorde / 1e6, director.nsTiers / 1e6));
-            out.add(String.format("Agents %d, stand-in Bloomed %d, city count %d, kills %d, blocks broken %d",
-                    director.horde.size(), live.size(), director.city.total(), kills, broken));
+            out.add(String.format("Agents %d, elites %d, city count %d, kills %d, blocks broken %d",
+                    director.horde.size(), elites.size(), director.city.total(), kills, broken));
             if (cityMode) out.add(String.format("City: %d cells, packs called %d, hordes called %d, district alert here %.1f",
                     director.city.cells(), cityHorde.packs, cityHorde.hordes,
                     players.isEmpty() ? 0f : com.jams.relicforge.bloom.dress.DistrictAlert.value(level, players.get(0).blockPosition())));
             {
-                HordeDirector d = director;
-                double secs = Math.max(1, tick / 20.0), moves = d.swapPromotes + d.swapDemotes;
-                out.add(String.format("Swaps: %.2f promotes/s, %.2f hand-backs/s, %.0f%% out of view, %d cover waits, %d forced",
-                        d.swapPromotes / secs, d.swapDemotes / secs, moves == 0 ? 100.0 : 100.0 * d.swapHidden / moves, d.swapWaits, d.swapForced));
-                out.add(String.format("Front keeping: %d holds, %d buried Bloomed swapped toward the front", d.frontHolds, d.frontBuried));
-                out.add(String.format("Hand-backs by reason: %d out of sight, %d seen far off, %d over the ceiling, %d buried",
-                        d.releaseHidden, d.releaseSeenFar, d.releaseOver, d.frontBuried));
+                double secs = Math.max(1, tick / 20.0);
+                int np = Math.max(1, players.size()), m = Math.min(tick, proxyNs.length);
+                long[] ps = Arrays.copyOf(proxyNs, m);
+                Arrays.sort(ps);
+                double psum = 0;
+                for (long t : ps) psum += t;
+                out.add(String.format("Hit proxies: %d in use (cap %d a player), %d idle in the pool; made %d, reused %d, let go %d, %d killed as entities",
+                        proxies.size(), director.tune.proxyCap, idleProxies.size(), proxiesMade, proxiesReused, proxiesReleased, proxyKills));
+                out.add(String.format("Proxies + elites cost: mean %.3f ms a tick (%.3f a player), p99 %.3f, max %.3f",
+                        m == 0 ? 0 : psum / m / 1e6, m == 0 ? 0 : psum / m / 1e6 / np, m == 0 ? 0 : ps[Math.min(m - 1, (int) (m * 0.99))] / 1e6,
+                        m == 0 ? 0 : ps[m - 1] / 1e6));
+                out.add(String.format("Elites: %d out (cap %d a player, %d in all), %.2f made/s, %d handed back, %d Bloomed turned agents on load",
+                        elites.size(), director.tune.eliteCap, director.tune.eliteGlobalCap, director.elitesMade / secs, eliteDemotes, fromSaved));
             }
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));

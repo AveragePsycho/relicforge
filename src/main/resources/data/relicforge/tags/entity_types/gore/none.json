@@ -7,6 +7,7 @@
     "minecraft:blaze", "minecraft:shulker", "minecraft:guardian", "minecraft:elder_guardian", "minecraft:bee",
     "minecraft:silverfish", "minecraft:endermite", "minecraft:chicken", "minecraft:parrot",
     "minecraft:rabbit", "minecraft:frog", "minecraft:turtle", "minecraft:dolphin", "minecraft:strider",
-    "minecraft:warden", "minecraft:snow_golem", "minecraft:armor_stand"
+    "minecraft:warden", "minecraft:snow_golem", "minecraft:armor_stand",
+    "relicforge:bloomed_proxy"
   ]
 }

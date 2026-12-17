@@ -15,7 +15,7 @@ public final class BloomKin {
     /** The stage a bite from {@code e} carries (1-3 for the Bloomed, 2 for a risen copy, 0 for a turned creature), or -1. */
     public static int biteStage(Entity e) {
         if (RisenCopies.ownerOf(e).isPresent()) return 2;
-        if (e instanceof BloomedFacsimile b) return b.kind().stage();
+        if (e instanceof com.jams.relicforge.entity.BloomedLike b) return b.kind().stage();
         if (e instanceof Mob m && BloomTurning.turned(m)) return 0;
         return -1;
     }

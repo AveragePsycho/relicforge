@@ -16,43 +16,22 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * The flow-tier horde on the client (outbreak brief B): agents from {@link HordePacket} snapshots, kept in
  * {@link CrowdRenderer#FRAME}'s {@code CrowdBodies} (horde rework W2) and drawn there from their baked bodies. What
- * is left here: taking packets in, the melee pick on crowd agents, and the hand-over to a promoted Bloomed entity
- * (until W4 removes swapping).
+ * is left here: taking packets in, the melee pick on crowd agents without a hit proxy, dropping a body that became an
+ * elite, and placing hit proxies on the bodies drawn (horde rework W4).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class HordeClient {
     private HordeClient() {}
 
     static {
-        // A Bloomed made from a crowd figure takes its place: the figure goes as the body's first tick comes.
+        // An elite made from a crowd body takes its place (W4): the body goes as the entity's first tick comes.
         com.jams.relicforge.entity.BloomedFacsimile.clientClaim = id -> {
             CrowdBodies b = CrowdRenderer.FRAME.bodies;
             int s = b.slot(id);
-            if (s < 0) return null;
-            ClientLevel level = Minecraft.getInstance().level;
-            float now = level == null ? 0 : level.getGameTime() + Minecraft.getInstance().getFrameTime();
-            b.play(s, now);
-            float yaw = b.pyaw[s];
-            // L6: hand the body the figure's stride and arms as drawn this frame, so it carries on from them.
-            double stride = b.pstride[s];
-            double moving = b.pmoving[s];
-            com.jams.relicforge.entity.BloomedFacsimile.Handoff h = new com.jams.relicforge.entity.BloomedFacsimile.Handoff(
-                    (float) (Math.toDegrees(yaw) - 90.0),   // crowd facing is atan2(z, x); an entity's yaw faces (-sin, cos)
-                    (float) ((stride * HordeClient.STRIDE) % (Math.PI * 2)), raise(b.state[s], b.act[s], moving), (float) moving);
-            b.remove(s);
-            return h;
+            if (s >= 0) b.remove(s);
         };
-    }
-
-    /** Leg swing per block walked the entity's hand-over expects (sin(stride * STRIDE)). */
-    private static final double STRIDE = 1.6;
-
-    /** The arms' lift, 0 hanging to 1 straight out, as the hand-over expects it. */
-    private static float raise(byte state, byte act, double moving) {
-        boolean chase = state == com.jams.relicforge.core.horde.Horde.CHASE;
-        boolean sleeper = state == com.jams.relicforge.core.horde.Horde.REST;
-        boolean lean = !chase && act == com.jams.relicforge.core.horde.IdleLife.LEAN && moving < 0.3;
-        return chase ? 1f : lean || sleeper ? 0.05f : 0.15f + 0.45f * (float) moving;
+        // A hit proxy stands where its body is drawn, so the crosshair meets what the player sees.
+        com.jams.relicforge.entity.BloomedProxy.clientPos = CrowdRenderer::position;
     }
 
     public static int count() {
@@ -66,7 +45,6 @@ public final class HordeClient {
         float pt = Minecraft.getInstance().getFrameTime();
         CrowdBodies b = CrowdRenderer.FRAME.bodies;
         for (int id : msg.gone()) CrowdRenderer.FRAME.gone(id, now + pt);
-        CrowdRenderer.tint(msg.tint());
         HordeWire.Snapshot s = HordeWire.read(msg.snapshot());
         b.clock(s.tick, now + pt);
         Vec3 me = Minecraft.getInstance().player == null ? Vec3.ZERO : Minecraft.getInstance().player.position();

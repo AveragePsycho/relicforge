@@ -57,6 +57,11 @@ public final class Horde {
     int[] atkUntil = new int[256], stillUntil = new int[256], cTick = new int[256], lineT = new int[256];
     byte[] linePrey = new byte[256];
     boolean[] lineOk = new boolean[256];
+    // Entity tier (W4): has a hit proxy (reached through its entity: the sim's own rays and areas pass it by), a
+    // speed multiplier read off that proxy's effects (slows, roots), and stunned until (no moving, no attacking).
+    boolean[] proxied = new boolean[256];
+    float[] slow = new float[256];
+    int[] stunUntil = new int[256];
     /** The game clock the idle activities are read on (the full Bloomed read the same one); the crowd's tick if unset. */
     private long time = -1;
     /** Milling groups: per region, the sum of members' x, z and their count (from the last tick). */
@@ -422,6 +427,9 @@ public final class Horde {
         alertUntil[i] = alertStart[i] = searchFrom[i] = 0;
         seenT[i] = tick;
         holdUntil[i] = 0;
+        proxied[i] = false;
+        slow[i] = 1f;
+        stunUntil[i] = 0;
         stats(i, s);
         node[i] = h;
         nodeVer[i] = nav.chunkOf(h).version;
@@ -481,6 +489,7 @@ public final class Horde {
             System.arraycopy(wear, last * 4, wear, i * 4, 4);
             atkUntil[i] = atkUntil[last]; stillUntil[i] = stillUntil[last]; cTick[i] = cTick[last]; lineT[i] = lineT[last];
             linePrey[i] = linePrey[last]; lineOk[i] = lineOk[last];
+            proxied[i] = proxied[last]; slow[i] = slow[last]; stunUntil[i] = stunUntil[last];
             byId.put(id[i], i);
         }
     }
@@ -519,6 +528,81 @@ public final class Horde {
     /** Holds a hunting body back for some ticks (it runs at {@link HordeTuning#holdPace} of its pace). */
     public void hold(int i, int ticks) { holdUntil[i] = Math.max(holdUntil[i], tick + ticks); }
 
+    // ---------------------------------------------------------------- entity tier (W4)
+
+    /** Whether a hit proxy stands in for this body (by index): blows reach it through that entity only. */
+    public boolean proxied(int i) { return proxied[i]; }
+
+    /** Marks a body as having (or no longer having) a hit proxy; false if unknown. */
+    public boolean setProxied(int agentId, boolean on) {
+        int i = byId.get(agentId);
+        if (i < 0) return false;
+        proxied[i] = on;
+        if (!on) { slow[i] = 1f; stunUntil[i] = 0; }
+        return true;
+    }
+
+    /** Its speed share from slows on its proxy (1 none, 0 rooted). */
+    public float slowOf(int i) { return slow[i]; }
+
+    /** Sets the speed share its proxy's effects leave it (slowness, roots, freezes): 0..1. */
+    public void setSlow(int agentId, float mul) {
+        int i = byId.get(agentId);
+        if (i >= 0) slow[i] = Math.max(0f, Math.min(1f, mul));
+    }
+
+    /**
+     * Stunned for {@code ticks}: it stands, its wind-up is broken and it starts no attack (a hold it has lets go), as a
+     * Facsimile under a stun does. Calling it again only ever lengthens it.
+     */
+    public void stun(int agentId, int ticks) {
+        int i = byId.get(agentId);
+        if (i < 0 || ticks <= 0) return;
+        int until = tick + ticks;
+        if (until <= stunUntil[i]) return;
+        stunUntil[i] = until;
+        stillUntil[i] = Math.max(stillUntil[i], until);
+        if (atkState[i] == Combat.HOLD) combat.free(atkPrey[i]);
+        // Recovering until the stun ends, holding no player's slot (prey -1 counts against nobody).
+        atkState[i] = Combat.RECOVER;
+        atkPrey[i] = -1;
+        atkUntil[i] = Math.max(atkUntil[i], until);
+    }
+
+    /** Whether it is stunned now (by index). */
+    public boolean stunned(int i) { return stunUntil[i] > tick; }
+
+    /** Sets its health as a share of a whole body (0..1): a proxy that was healed (a Ward's mending) passes it on. */
+    public void setHealthShare(int agentId, float share) {
+        int i = byId.get(agentId);
+        if (i >= 0) hp[i] = Math.max(0.01f, Math.min(1f, share)) * tune.health;
+    }
+
+    /**
+     * Removes a body whose death was paid for elsewhere (its hit proxy died as an entity: loot, XP and the death event
+     * went that way): a DIED event, the death counted by cause, no death record (nothing drains it, so nothing pays
+     * twice). False if unknown.
+     */
+    public boolean removeKilled(int agentId, byte cause, boolean headOff) {
+        int i = byId.get(agentId);
+        if (i < 0) return false;
+        if (headOff && (lost[i] & AgentEvents.LOST_HEAD) == 0) {
+            lost[i] |= AgentEvents.LOST_HEAD;
+            combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
+        }
+        combat.log.add(id[i], AgentEvents.DIED, cause == Combat.BLAST ? 1 : 0, x[i], z[i]);
+        combat.deaths[Math.min(3, cause)]++;
+        if (atkState[i] == Combat.HOLD) combat.free(atkPrey[i]);
+        removeAt(i);
+        return true;
+    }
+
+    /** Indices (not ids) of the bodies standing in the blocks within r of (px, pz), into out; how many. No allocation. */
+    public int indicesNear(double px, double pz, double r, int[] out) {
+        freshHash();
+        return hash.collect(this, px, pz, r, out);
+    }
+
     /** Turns one body to a facing at once (a Bloomed handed back keeps the way it faced). */
     public void setFace(int agentId, float f) {
         int i = byId.get(agentId);
@@ -543,6 +627,7 @@ public final class Horde {
         atkPrey = Arrays.copyOf(atkPrey, n); killer = Arrays.copyOf(killer, n); wear = Arrays.copyOf(wear, n * 4);
         atkUntil = Arrays.copyOf(atkUntil, n); stillUntil = Arrays.copyOf(stillUntil, n); cTick = Arrays.copyOf(cTick, n);
         lineT = Arrays.copyOf(lineT, n); linePrey = Arrays.copyOf(linePrey, n); lineOk = Arrays.copyOf(lineOk, n);
+        proxied = Arrays.copyOf(proxied, n); slow = Arrays.copyOf(slow, n); stunUntil = Arrays.copyOf(stunUntil, n);
     }
 
     // ---------------------------------------------------------------- damage
@@ -591,6 +676,7 @@ public final class Horde {
             lastCell = cell;
             final double fdx = dx, fdy = dy, fdz = dz;
             hash.query(this, px, pz, 1.0, i -> {
+                if (proxied[i]) return;   // W4: its hit proxy takes the blow as an entity
                 double tt = rayBox(ox, oy, oz, fdx, fdy, fdz, x[i] - 0.3, y[i], z[i] - 0.3, x[i] + 0.3, y[i] + 1.9, z[i] + 0.3);
                 if (tt >= 0 && tt < bestT[0]) { bestT[0] = tt; best[0] = i; }
             });
@@ -652,9 +738,15 @@ public final class Horde {
      * {@code killer}: the player index (as in setSenses) or -1. Events go to {@link Combat#log}. True on a kill.
      */
     public boolean hurtAt(int agentId, float amount, double hx, double hy, double hz, double dirX, double dirZ, int killer, byte cause) {
+        return hurtAt(agentId, amount, hx, hy, hz, dirX, dirZ, killer, cause, false);
+    }
+
+    /** As above; {@code armourDone}: the amount already has the body's armour taken off (a hit proxy's vanilla hurt). */
+    public boolean hurtAt(int agentId, float amount, double hx, double hy, double hz, double dirX, double dirZ, int killer, byte cause,
+                          boolean armourDone) {
         int i = byId.get(agentId);
         if (i < 0 || amount <= 0) return false;
-        amount *= 1f - Math.min(20, armor[i]) / 25f;
+        if (!armourDone) amount *= 1f - Math.min(20, armor[i]) / 25f;
         // The hit point in the body's own frame: forward along its facing, left of it, up from its feet.
         double rx = hx - x[i], rz = hz - z[i], ry = hy - y[i];
         double fx = Math.cos(face[i]), fz = Math.sin(face[i]);
@@ -805,6 +897,7 @@ public final class Horde {
         double rr = (r + 0.3) * (r + 0.3);
         for (int k = 0; k < n && m < out.length; k++) {
             int i = nearScratch[k];
+            if (proxied[i]) continue;   // W4: reached through its hit proxy
             double dx = x[i] - px, dz = z[i] - pz;
             double dy = py < y[i] ? y[i] - py : py > y[i] + 1.9 ? py - y[i] - 1.9 : 0;
             if (dx * dx + dz * dz + dy * dy <= rr) out[m++] = id[i];
@@ -1133,6 +1226,10 @@ public final class Horde {
             wz = 0;
             sep[0] *= 0.5;
             sep[1] *= 0.5;
+        }
+        if (slow[i] < 1f) {   // W4: its proxy is slowed or rooted
+            wx *= slow[i];
+            wz *= slow[i];
         }
         wx += sep[0] * tune.separation;
         wz += sep[1] * tune.separation;

@@ -122,12 +122,13 @@ class HordeTest {
 
     static HordeDirector director(VoxelTerrain t, HordeTuning tune, List<float[]> ents) {
         return new HordeDirector(t, tune, new HordeDirector.Host() {
-            public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+            public boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
                 if (ents == null) return false;
                 ents.add(new float[]{x, y, z, hp});
                 return true;
             }
-            public int entitiesNear(int player) { return ents == null ? 0 : ents.size(); }
+            public int elitesNear(int player) { return ents == null ? 0 : ents.size(); }
+            public int elites() { return ents == null ? 0 : ents.size(); }
             public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
         }, 1);
     }
@@ -489,8 +490,20 @@ class HordeTest {
             }
             assertEquals(pop - kills, d.population(ents.size()), "tick " + tk);
         }
-        assertTrue(d.promotedTotal > 0 && d.materializedTotal > 0 && d.foldedTotal > 0);
-        assertTrue(ents.size() <= tune.entityCap);
+        // The player goes far off (a crowd that kept up with them now stands behind): it folds back into the count.
+        p[0] = 250; p[2] = 250;
+        d.setPlayers(p, 1);
+        for (int tk = 0; tk < 40; tk++) {
+            d.tick(0);
+            for (int i = ents.size() - 1; i >= 0; i--) {
+                float[] e = ents.get(i);
+                if (Math.hypot(e[0] - p[0], e[2] - p[2]) > 32) { d.demote(e[0], e[1], e[2], 3, e[3]); ents.remove(i); }
+            }
+            assertEquals(pop - kills, d.population(ents.size()));
+        }
+        assertTrue(d.promotedTotal > 0, "elites made: " + d.promotedTotal);
+        assertTrue(d.materializedTotal > 0 && d.foldedTotal > 0, d.materializedTotal + " made, " + d.foldedTotal + " folded");
+        assertTrue(ents.size() <= tune.eliteCap, "elites out: " + ents.size());
         d.foldAll();
         assertEquals(0, d.horde.size());
         assertEquals(pop - kills, d.population(ents.size()));
@@ -668,176 +681,7 @@ class HordeTest {
         assertTrue(facing > 20, "most turn toward it: " + facing);
     }
 
-    // --- swapping by sight (S1-S6 A) ----------------------------------------------------------------------------
-
-    /** A host holding fake Bloomed: reports them, hands them back, sees through air only. */
-    static final class SwapHost implements HordeDirector.Host {
-        final VoxelTerrain t;
-        HordeDirector d;
-        final java.util.Map<Integer, float[]> live = new java.util.HashMap<>(); // handle -> x, y, z, awake, made tick, face
-        final java.util.List<Integer> madeFrom = new java.util.ArrayList<>();
-        int next = 1;
-        double[] eye = {0, 0, 0};
-
-        SwapHost(VoxelTerrain t) { this.t = t; }
-
-        public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
-
-        @Override
-        public boolean promote(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
-            live.put(next++, new float[]{x, y, z, awake ? 1 : 0, d.tickCount(), face});
-            madeFrom.add(agentId);
-            return true;
-        }
-
-        public int entitiesNear(int player) { return live.size(); }
-        public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
-        @Override public boolean reportsLive() { return true; }
-
-        @Override
-        public void live(LiveSink sink) {
-            live.forEach((h, v) -> sink.add(h, v[0], v[1], v[2], v[3] > 0, d.tickCount() - (int) v[4]));
-        }
-
-        @Override
-        public boolean release(int handle) {
-            float[] v = live.remove(handle);
-            if (v == null) return false;
-            d.demote(v[0], v[1], v[2], 1L, 20, v[5], v[3] > 0);
-            return true;
-        }
-
-        @Override
-        public boolean clearLine(int player, double x, double y, double z) {
-            double ex = eye[0], ey = eye[1], ez = eye[2], tx = x, ty = y + 1.5, tz = z;
-            int steps = (int) (Math.hypot(tx - ex, tz - ez) * 4) + 1;
-            for (int k = 1; k < steps; k++) {
-                double f = k / (double) steps;
-                if (t.solid((int) Math.floor(ex + (tx - ex) * f), (int) Math.floor(ey + (ty - ey) * f), (int) Math.floor(ez + (tz - ez) * f))) return false;
-            }
-            return true;
-        }
-    }
-
-    static HordeDirector swapDirector(VoxelTerrain t, HordeTuning tune, SwapHost host, double x, double z, double lookX, double lookZ) {
-        HordeDirector d = new HordeDirector(t, tune, host, 1);
-        host.d = d;
-        host.eye = new double[]{x, 64 + 1.62, z};
-        d.setPlayers(new double[]{x, 64, z}, 1);
-        d.setView(0, lookX, 0, lookZ, 0, 0);
-        for (int i = 0; i < 60; i++) d.tick(0); // nav and field
-        return d;
-    }
-
-    @Test
-    void aBodyInViewIsMadeBeforeOneBehindAWall() {
-        VoxelTerrain t = ground(96, 96);
-        // A long wall just east of the player: a body beyond it is near in a line but far round.
-        t.fill(52, 64, 4, 52, 70, 92, true);
-        HordeTuning tune = new HordeTuning();
-        tune.entityCap = 1;
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 48.5, 48.5, -1, 0); // looking west
-        int behind = d.horde.add(58.5f, 64, 48.5f, 1L, 20);    // 10 blocks, round the wall ~90
-        int inView = d.horde.add(20.5f, 64, 48.5f, 2L, 20);    // 28 blocks, in plain view
-        for (int i = 0; i < 10; i++) d.tick(0);
-        assertEquals(java.util.List.of(inView), host.madeFrom, "the one in view got the slot, not the one behind the wall");
-        assertTrue(d.horde.index(behind) >= 0);
-    }
-
-    @Test
-    void aHuntingBodyAtArmsLengthIsAlwaysMade() {
-        VoxelTerrain t = ground(64, 64);
-        HordeTuning tune = new HordeTuning();
-        tune.entityCap = 0;
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 32.5, 32.5, 1, 0);
-        int close = d.horde.add(28.5f, 64, 32.5f, 3L, 20);     // behind the player, 4 blocks
-        d.horde.setState(close, Horde.CHASE);
-        for (int i = 0; i < 6; i++) d.tick(0);
-        assertEquals(java.util.List.of(close), host.madeFrom, "made even with no room");
-        assertEquals(1, d.swapForced);
-    }
-
-    @Test
-    void aBloomedInViewIsKeptAndGoesBackOnceUnseen() {
-        VoxelTerrain t = ground(96, 96);
-        HordeTuning tune = new HordeTuning();
-        tune.entityCap = 0;
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 48.5, 48.5, -1, 0);
-        host.live.put(100, new float[]{28.5f, 64, 48.5f, 0, -500, 1.25f}); // 20 blocks west, in view, old
-        for (int i = 0; i < 40; i++) d.tick(0);
-        assertTrue(host.live.containsKey(100), "never handed back while watched");
-        d.setView(0, 1, 0, 0, 0, 0); // turns round
-        for (int i = 0; i < 10 && host.live.containsKey(100); i++) d.tick(0);
-        assertFalse(host.live.containsKey(100), "handed back once nobody sees it");
-        assertEquals(1, d.horde.size());
-        assertEquals(1.25f, d.horde.face(0), 0.2f, "keeps the way it faced");
-        assertEquals(1, d.swapHidden);
-    }
-
-    @Test
-    void aCloseSwapInViewWaitsForCover() {
-        VoxelTerrain t = ground(64, 64);
-        HordeTuning tune = new HordeTuning();
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 32.5, 32.5, -1, 0);
-        int agent = d.horde.add(22.5f, 64, 32.5f, 4L, 20); // asleep, 10 blocks, in view
-        for (int i = 0; i < 10; i++) d.tick(0);
-        assertTrue(host.madeFrom.isEmpty(), "waits a moment while watched");
-        d.setView(0, 1, 0, 0, 0, 0);
-        for (int i = 0; i < 10; i++) d.tick(0);
-        assertEquals(java.util.List.of(agent), host.madeFrom, "made the moment the player looks away");
-    }
-
-    @Test
-    void aFastPlayerLoadsBodiesAhead() {
-        VoxelTerrain t = ground(160, 48);
-        HordeTuning tune = new HordeTuning();
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 10.5, 24.5, 1, 0);
-        int ahead = d.horde.add(84.5f, 64, 24.5f, 5L, 20); // 74 blocks ahead: past the swap radius
-        for (int i = 0; i < 10; i++) d.tick(0);
-        assertTrue(host.madeFrom.isEmpty(), "standing still, too far to matter");
-        d.setView(0, 1, 0, 0, 0.4, 0); // sprint-flying east
-        for (int i = 0; i < 10; i++) d.tick(0);
-        assertEquals(java.util.List.of(ahead), host.madeFrom, "made before the player gets there");
-    }
-
-    @Test
-    void aChargingCrowdOnlyForcesAFewPastTheCap() {
-        VoxelTerrain t = ground(96, 64);
-        HordeTuning tune = new HordeTuning();
-        tune.entityCap = 10;
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 60.5, 32.5, -1, 0);
-        // A packed, hunting crowd right in front of the player (the yard at night).
-        Random r = new Random(9);
-        for (int k = 0; k < 120; k++) {
-            int id = d.horde.add(48 + r.nextFloat() * 10, 64, 26 + r.nextFloat() * 13, r.nextLong(), 20);
-            if (id >= 0) d.horde.setState(id, Horde.CHASE);
-        }
-        for (int i = 0; i < 40; i++) d.tick(1);
-        assertTrue(host.live.size() <= tune.entityCap + tune.forceExtra + tune.touchExtra, "made " + host.live.size());
-    }
-
     // --- sneaking (N1-N9) ---------------------------------------------------------------------------------------
-
-    @Test
-    void aBodyAtArmsLengthIsMadePastTheCap() {
-        VoxelTerrain t = ground(96, 64);
-        HordeTuning tune = new HordeTuning();
-        tune.entityCap = 2;
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 60.5, 32.5, -1, 0);
-        // The cap is full with two hunters further off, both in view.
-        for (int k = 0; k < 2; k++) host.live.put(host.next++, new float[]{40.5f, 64, 30.5f + k, 1, -1000, 0});
-        int sleeper = d.horde.add(57.5f, 64, 32.5f, 3, 20);
-        d.horde.setState(sleeper, Horde.REST);
-        for (int i = 0; i < 6; i++) d.tick(0);
-        assertTrue(d.horde.index(sleeper) < 0, "the body three blocks away became a Bloomed");
-    }
 
     @Test
     void aCrowdRoundAPlayerLeavesRoomBetweenBodies() {
@@ -855,33 +699,6 @@ class HordeTest {
                 if (Math.hypot(d.horde.x(k) - 48.5, d.horde.z(k) - 48.5) <= 6) within[v]++;
         }
         assertTrue(within[1] < within[0] * 0.4, "spacing near the player thins the ring: " + within[0] + " -> " + within[1]);
-    }
-
-    @Test
-    void aChargingCrowdDoesNotChurnBloomed() {
-        VoxelTerrain t = ground(160, 96);
-        HordeTuning tune = new HordeTuning();
-        SwapHost host = new SwapHost(t);
-        HordeDirector d = swapDirector(t, tune, host, 140.5, 48.5, -1, 0);
-        host.eye = new double[]{140.5, 65.62, 48.5};
-        Random r = new Random(5);
-        for (int k = 0; k < 300; k++) {
-            int id = d.horde.add(5 + r.nextFloat() * 60, 64, 8 + r.nextFloat() * 80, r.nextLong(), 20);
-            if (id >= 0) d.horde.setState(id, Horde.CHASE);
-        }
-        long p0 = 0, q0 = 0;
-        for (int i = 0; i < 1400; i++) {
-            // The Bloomed walk at an entity's pace toward the player, stopping at arm's length.
-            for (float[] v : host.live.values()) {
-                double dx = 140.5 - v[0], dz = 48.5 - v[2], l = Math.hypot(dx, dz);
-                if (v[3] > 0 && l > 1.5) { v[0] += (float) (dx / l * 0.13); v[2] += (float) (dz / l * 0.13); }
-            }
-            d.tick(1);
-            if (i == 600) { p0 = d.swapPromotes; q0 = d.swapDemotes; }
-        }
-        double secs = 800 / 20.0;
-        double pr = (d.swapPromotes - p0) / secs, de = (d.swapDemotes - q0) / secs;
-        assertTrue(de < 2.5, "hand-backs a second once the crowd has arrived: " + de);
     }
 
     static HordeDirector calmOne(VoxelTerrain t, int sx, int sz, double px, double pz) {

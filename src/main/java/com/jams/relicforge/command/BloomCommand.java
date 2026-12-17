@@ -106,6 +106,7 @@ public final class BloomCommand {
         b.setYHeadRot(yaw);
         b.setYBodyRot(yaw);
         b.bloom(kind.stamp(level.getRandom().nextLong()));
+        b.addTag(com.jams.relicforge.horde.HordeService.KEEP);   // W4 R9: a running horde leaves test bodies as they are
         if (still) {
             b.setNoAi(true);
             b.setPersistenceRequired();

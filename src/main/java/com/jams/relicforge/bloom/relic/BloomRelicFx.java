@@ -292,7 +292,7 @@ public final class BloomRelicFx {
 
     /** Host Rising: what died Spored to you stands back up as a Turned Bloomed fighting for you a while. */
     static void rise(CastContext ctx, LivingEntity dead, int ticks) {
-        if (!spored(dead) || dead instanceof Player || EffectPrimitives.boss(dead) || dead instanceof BloomedFacsimile) return;
+        if (!spored(dead) || dead instanceof Player || EffectPrimitives.boss(dead) || dead instanceof com.jams.relicforge.entity.BloomedLike) return;
         if (dead.getBbHeight() < 0.6f) return;   // a chicken doesn't stand up as a body
         ServerLevel level = ctx.level();
         LivingEntity caster = ctx.caster();

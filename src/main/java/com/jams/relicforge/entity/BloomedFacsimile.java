@@ -22,10 +22,10 @@ import java.util.Locale;
 /**
  * One of the Bloomed (outbreak thread A): a body the Bloom took in a city, built as a Facsimile from the strain, stage and
  * biome stamped in its seed (core.infected). It carries no relics (its powers are the fungus's, thread E) and its numbers
- * come from its kind, not its parts. The horde promotes its agents into these, and they go back to being agents with the
- * same seed, so a body looks the same each time it comes near.
+ * come from its kind, not its parts. The horde makes its elite strains into these near players (horde rework W4), and
+ * they go back to being agents with the same seed; every other body stays a crowd agent.
  */
-public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.bloom.moves.BloomBody {
+public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.bloom.moves.BloomBody, BloomedLike {
     public BloomedFacsimile(EntityType<? extends Facsimile> type, Level level) {
         super(type, level);
         // A window or a wooden door is a way through when it hunts in a city (bloom.BloomBreach), at a price.
@@ -55,35 +55,13 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             setBody(BloomBodies.genome(g.seed()));
     }
 
-    // --- the crowd figure it was (swapping by sight, S1-S6) ------------------------------------------------------
+    // --- the crowd body it was (an elite, horde rework W4) ------------------------------------------------------
 
     private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> HORDE_ID =
             net.minecraft.network.syncher.SynchedEntityData.defineId(BloomedFacsimile.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
-    /**
-     * Client: called with the crowd id on its first tick, so the crowd figure is dropped as the body appears; answers
-     * how the figure was drawn that frame ({@link Handoff}), or null if it had none.
-     */
-    public static java.util.function.IntFunction<Handoff> clientClaim = id -> null;
+    /** Client: called with the crowd id on its first tick, so the crowd body is dropped as the entity appears. */
+    public static java.util.function.IntConsumer clientClaim = id -> {};
     private boolean claimed;
-
-    /**
-     * The crowd figure's pose as it became this body (L6), client only, for the body's first frames to start from:
-     * {@code yaw} degrees (entity convention); {@code stride} the walk cycle's phase in radians (legs swing as
-     * sin(stride): 0 legs together going forward with the left, pi/2 left leg furthest forward); {@code raise} the arms'
-     * lift, 0 hanging to 1 held straight out in front; {@code moving} 0 standing to 1 walking at full stride.
-     */
-    public record Handoff(float yaw, float stride, float raise, float moving) {}
-
-    /** The pose it was handed (null when made any other way); {@link #handoffAge} ticks since. */
-    public Handoff handoff;
-
-    /** (Client, FacsimileModel) the walk clock offset that puts its legs where the figure's were, and on which clock. */
-    public float handoffSwing = Float.NaN;
-    public boolean handoffRun;
-
-    public int handoffAge() {
-        return tickCount;
-    }
 
     @Override
     protected void defineSynchedData() {
@@ -115,17 +93,7 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         if (level().isClientSide() && !claimed) {
             claimed = true;
             int id = entityData.get(HORDE_ID);
-            if (id != 0) {
-                // Pick up exactly where the crowd figure was turned (it lags the server a few ticks), and ease on from there.
-                handoff = clientClaim.apply(id);
-                if (handoff != null) {
-                    float y = handoff.yaw();
-                    setYRot(y);
-                    yRotO = y;
-                    yBodyRot = yBodyRotO = y;
-                    yHeadRot = yHeadRotO = y;
-                }
-            }
+            if (id != 0) clientClaim.accept(id);
         }
         super.tick();
         if (!level().isClientSide()) pickNavigation();
@@ -254,15 +222,6 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         float max = (float) Math.max(0.05, getAttributeValue(Attributes.MOVEMENT_SPEED));
         float cur = getSpeed();
         super.setSpeed(speed > cur ? Math.min(speed, cur + max * 0.1f) : Math.max(speed, cur - max * 0.34f));
-    }
-
-    /**
-     * Made from a hunting crowd body (front keeping): its speed eases on from most of a run instead of from a standstill,
-     * so it doesn't fall to the back of the pack it came out of (still eased and slowed into turns: no lurch at the swap).
-     */
-    public void rushFrom(double vx, double vz) {
-        if (Math.hypot(vx, vz) < 0.05) return;
-        super.setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.6));
     }
 
     /** Shows one of its moves on the body (a Facsimile pose the client already draws), or none. */

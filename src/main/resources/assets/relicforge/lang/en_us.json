@@ -1030,6 +1030,7 @@
   "entity.relicforge.blight_resin": "Blight Resin",
   "item.relicforge.facsimile_spawn_egg": "Facsimile Spawn Egg",
   "entity.relicforge.bloomed": "Bloomed",
+  "entity.relicforge.bloomed_proxy": "Bloomed",
   "entity.relicforge.bloomed.named": "%s %s",
   "entity.relicforge.bloomed.stage.1": "Turned",
   "entity.relicforge.bloomed.stage.2": "Rooted",

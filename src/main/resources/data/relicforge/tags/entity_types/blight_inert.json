@@ -4,6 +4,7 @@
     "minecraft:armor_stand",
     "minecraft:wither",
     "minecraft:ender_dragon",
-    {"id": "dummmmmmy:target_dummy", "required": false}
+    {"id": "dummmmmmy:target_dummy", "required": false},
+    "relicforge:bloomed_proxy"
   ]
 }

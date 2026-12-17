@@ -37,8 +37,6 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private BodyGenome genome;
     private String skinMaterial = "skin_waxy";
     private double[][] anim;
-    /** Ticks a Bloomed made from a crowd figure takes to ease from the figure's pose into its own. */
-    private static final float HANDOFF_TICKS = 8;
     /** Every bone's frame this render, in body space: the animation with the walking limbs on their footholds. */
     private Mat4[] frames;
     /** A mutant rising out of the ground (blocks still under it) or convulsing as it mutates (its age). */
@@ -101,24 +99,6 @@ public class FacsimileModel extends EntityModel<Facsimile> {
             limbSwing = entity.runStride(pt);
             limbSwingAmount = entity.runPace(pt);
         }
-        // Made from a crowd figure (the horde's swap): its legs pick up the figure's stride where it was, and for its
-        // first HANDOFF_TICKS its stride width and arms ease from the figure's into its own, so nothing jumps.
-        double handoffBlend = 1;
-        BloomedFacsimile.Handoff handoff = entity instanceof BloomedFacsimile bf ? bf.handoff : null;
-        if (handoff != null) {
-            BloomedFacsimile bf = (BloomedFacsimile) entity;
-            boolean run = entity.gait().equals("sprint");
-            if (Float.isNaN(bf.handoffSwing) || bf.handoffRun != run) {
-                // The crowd's legs swing as sin(stride) (pi/2 = left leg furthest forward); ours as cos(phase) on the
-                // left (forward +), so phase = stride - pi/2, and phase = limbSwing x tempo x 0.6662.
-                double rate = BodyAnimator.tempo(body.scale()) * 0.6662;
-                bf.handoffSwing = (float) ((handoff.stride() - Math.PI / 2) / rate - limbSwing);
-                bf.handoffRun = run;
-            }
-            limbSwing += bf.handoffSwing;
-            handoffBlend = Math.min(1, ageInTicks / HANDOFF_TICKS);
-            if (handoffBlend < 1) limbSwingAmount = (float) Mth.lerp(handoffBlend, handoff.moving(), limbSwingAmount);
-        }
         BodyAnimator.Input in = new BodyAnimator.Input(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch,
                 holding, holding && genome.has("unseen"), entity.windingUp(), entity.rushing(), attackTime,
                 entity.getId() * 0x9E3779B97F4A7C15L, entity.gait(), genome.has("owl"),
@@ -134,15 +114,6 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         heave = (float) BodyAnimator.heave(flight, body.scale());
         stepLag = entity.stepLag(ageInTicks - entity.tickCount);
         anim = BodyAnimator.pose(body, in);
-        if (handoff != null && handoffBlend < 1) {
-            // Arms from the figure's lift (0 hanging, 1 straight out in front: +x forward) to their own pose.
-            for (int i = 0; i < anim.length; i++) {
-                BodyAssembly.Placed b = body.bones().get(i);
-                if (b.kind() != BodyAssembly.Kind.ARM || b.chain() > 1) continue;
-                double from = b.chain() == 0 ? handoff.raise() * 90 : 0;
-                anim[i][0] = Mth.lerp(handoffBlend, from, anim[i][0]);
-            }
-        }
         // Where the renderer is drawing the body this frame (turned onto a wall or a ceiling if it's on
         // one), so world footholds land on the right spot.
         float partial = ageInTicks - entity.tickCount;

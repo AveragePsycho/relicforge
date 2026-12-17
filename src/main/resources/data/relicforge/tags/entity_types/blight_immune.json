@@ -8,6 +8,7 @@
     "minecraft:armor_stand",
     "relicforge:mutant_facsimile",
     "relicforge:department_head",
-    "relicforge:archivist_part"
+    "relicforge:archivist_part",
+    "relicforge:bloomed_proxy"
   ]
 }

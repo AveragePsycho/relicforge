@@ -65,6 +65,21 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build(RelicForge.id("bloomed").toString()));
 
+    /**
+     * A crowd body's hit proxy (horde rework W4, BloomedProxy): an invisible hitbox following one horde agent. Never
+     * drawn, never saved, no AI; MISC so it counts against no spawn cap; the server never sends it moving (the client
+     * snaps it to the drawn body).
+     */
+    public static final RegistryObject<EntityType<com.jams.relicforge.entity.BloomedProxy>> BLOOMED_PROXY = ENTITIES.register("bloomed_proxy",
+            () -> EntityType.Builder.<com.jams.relicforge.entity.BloomedProxy>of(com.jams.relicforge.entity.BloomedProxy::new, MobCategory.MISC)
+                    .sized(0.6f, 1.9f)
+                    .clientTrackingRange(3)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .setShouldReceiveVelocityUpdates(false)
+                    .noSummon()
+                    .noSave()
+                    .build(RelicForge.id("bloomed_proxy").toString()));
+
     /** The risen copy of a player who died with the Bloom in them in a city (outbreak thread A, RisenCopy). */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.RisenCopy>> RISEN_COPY = ENTITIES.register("risen_copy",
             () -> EntityType.Builder.<com.jams.relicforge.entity.RisenCopy>of(com.jams.relicforge.entity.RisenCopy::new, MobCategory.MONSTER)
@@ -295,6 +310,7 @@ public final class ModEntities {
             event.put(ANNEX_CONSTRUCT.get(), com.jams.relicforge.entity.AnnexConstruct.createAttributes().build());
             event.put(MIMIC_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(BLOOMED.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
+            event.put(BLOOMED_PROXY.get(), com.jams.relicforge.entity.BloomedProxy.createAttributes().build());
             event.put(RISEN_COPY.get(), com.jams.relicforge.entity.RisenCopy.createAttributes().build());
             event.put(BLIGHT_TENDER.get(), com.jams.relicforge.entity.BlightTender.createAttributes().build());
             event.put(HEGEMON_BUD.get(), com.jams.relicforge.entity.HegemonBud.createAttributes().build());

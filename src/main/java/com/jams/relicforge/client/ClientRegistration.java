@@ -32,6 +32,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.SUNKEN_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.WINGED_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOOMED.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLOOMED_PROXY.get(), NoopRenderer::new);   // W4: the crowd draws the body
         event.registerEntityRenderer(ModEntities.RISEN_COPY.get(), com.jams.relicforge.client.bloom.RisenCopyRenderer::new);
         event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.DEPARTMENT_HEAD.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);

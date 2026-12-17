@@ -104,12 +104,16 @@ final class HordeFights {
             return true;
         }
         float before = p.getHealth() + p.getAbsorptionAmount();
-        p.hurt(source(ax, ay, az), damage);
+        // A body with a hit proxy strikes as that entity (W4): thorns, death messages, a pet's defence and the bite
+        // (BloomPlayers.onDamage) follow the entity path; one without keeps the crowd's own damage type.
+        com.jams.relicforge.entity.BloomedProxy proxy = in.proxyOf(agentId);
+        boolean asEntity = proxy != null && proxy.isAlive();
+        p.hurt(asEntity ? in.level.damageSources().mobAttack(proxy) : source(ax, ay, az), damage);
         boolean hurt = p.getHealth() + p.getAbsorptionAmount() < before;
         if (!hurt) return false;
         hitsTaken++;
-        // A blow from the Bloom's own is a bite (as the entity's is, through BloomPlayers.onDamage).
-        com.jams.relicforge.bloom.BloomPlayers.bite(p, Math.max(1, BloomKind.of(seed).stage()));
+        // A blow from the Bloom's own is a bite (the entity's goes through BloomPlayers.onDamage).
+        if (!asEntity) com.jams.relicforge.bloom.BloomPlayers.bite(p, Math.max(1, BloomKind.of(seed).stage()));
         p.knockback(0.35, ax - p.getX(), az - p.getZ());
         p.hurtMarked = true;
         voice(ax, ay, az, seed, "attack");
@@ -201,7 +205,6 @@ final class HordeFights {
             if (wear > 0) weapon.hurtAndBreak(wear, p, pl -> pl.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         }
         p.causeFoodExhaustion(0.1f);
-        if (!in.director.tune.simCombat && !killed && h.index(agentId) >= 0) in.director.promoteNow(agentId, who);
     }
 
     /** Fire aspect on a body: {@code hits} more blows of 1, one a second. */

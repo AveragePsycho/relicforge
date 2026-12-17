@@ -31,15 +31,17 @@ public class HordeBench {
         int[] ents = new int[4];
         List<float[]> entList = new ArrayList<>();
         HordeDirector.Host host = new HordeDirector.Host() {
-            public boolean promote(float x, float y, float z, long seed, float hp, int player) {
+            // W4: only the elite strains become entities (the rest stay agents with hit proxies).
+            public boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) {
                 entList.add(new float[]{x, y, z, hp, player});
                 return true;
             }
-            public int entitiesNear(int player) {
+            public int elitesNear(int player) {
                 int n = 0;
                 for (float[] e : entList) if ((int) e[4] == player) n++;
                 return n;
             }
+            public int elites() { return entList.size(); }
             public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < W / 16 && cz < W / 16; }
         };
         HordeDirector d = new HordeDirector(t, tune, host, 7);
@@ -106,6 +108,11 @@ public class HordeBench {
         for (int i = 0; i < 4; i++) known.add(new HashSet<>());
         long killNs = 0;
         int burstKills = 0;
+        // W4: the hit-proxy assignment pass (every 2 ticks), as the server runs it; proxies in use are the marks it leaves.
+        com.jams.relicforge.core.horde.ProxyAssign pa = new com.jams.relicforge.core.horde.ProxyAssign();
+        long[] paNs = new long[ticks / 2 + 1];
+        int paN = 0, inUse = 0;
+        long paChurn = 0;
         for (int tk = 0; tk < ticks; tk++) {
             walk(p, 300 + tk);
             d.setPlayers(p, 4);
@@ -131,6 +138,16 @@ public class HordeBench {
             }
             d.horde.drainPushes((x, y, z, n) -> { });
             demote(d, entList, p, meleeKills);
+            if (tk % 2 == 0) {
+                inUse = 0;
+                for (int i = 0; i < d.horde.size(); i++) if (d.horde.proxied(i)) inUse++;
+                long a0 = System.nanoTime();
+                pa.pass(d.horde, 4, p, tune, inUse);
+                paNs[paN++] = System.nanoTime() - a0;
+                for (int k = 0; k < pa.releaseN; k++) d.horde.setProxied(pa.release[k], false);
+                for (int k = 0; k < pa.assignN; k++) d.horde.setProxied(pa.assign[k], true);
+                paChurn += pa.releaseN + pa.assignN;
+            }
             total[tk] = dt;
             sNav += d.nsNav; sField += d.nsField; sHorde += d.nsHorde; sTiers += d.nsTiers;
             agentsSum += d.horde.size();
@@ -164,8 +181,12 @@ public class HordeBench {
         double secs = ticks / 20.0;
         System.out.printf("ticks %d (%.0f s game time), nav chunks %d, nav nodes %d, field nodes settled %d%n",
                 ticks, secs, d.nav.chunks(), d.nav.nodeCount(), d.field.lastSettled);
-        System.out.printf("agents mean %.0f, entities mean %.1f (cap %d per player), promoted %d, folded %d, materialized %d%n",
-                agentsSum / (double) ticks, entsSum / (double) ticks, tune.entityCap, d.promotedTotal, d.foldedTotal, d.materializedTotal);
+        System.out.printf("agents mean %.0f, elites mean %.1f (cap %d per player), elites made %d, folded %d, materialized %d%n",
+                agentsSum / (double) ticks, entsSum / (double) ticks, tune.eliteCap, d.promotedTotal, d.foldedTotal, d.materializedTotal);
+        long[] pas = Arrays.copyOf(paNs, paN);
+        Arrays.sort(pas);
+        System.out.printf("proxy assignment (4 players, every 2 ticks): mean %.4f ms  p99 %.4f  max %.4f; %d in use at the end, %.1f changes/s%n",
+                mean(pas), pas[(int) (paN * 0.99)] / 1e6, pas[paN - 1] / 1e6, inUse, paChurn / secs);
         System.out.printf("tick ms: mean %.3f  p50 %.3f  p95 %.3f  p99 %.3f  max %.3f%n",
                 mean(total), sorted[ticks / 2] / 1e6, sorted[(int) (ticks * 0.95)] / 1e6, sorted[(int) (ticks * 0.99)] / 1e6, sorted[ticks - 1] / 1e6);
         System.out.printf("split ms: nav %.3f  field %.3f  crowd %.3f  tiers %.3f%n",
@@ -272,8 +293,6 @@ public class HordeBench {
             HordeTuning tune = new HordeTuning();
             tune.simCombat = fight;
             HordeDirector.Host host = new HordeDirector.Host() {
-                public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
-                public int entitiesNear(int player) { return 0; }
                 public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < W / 16 && cz < W / 16; }
             };
             HordeDirector d = new HordeDirector(t, tune, host, 7);

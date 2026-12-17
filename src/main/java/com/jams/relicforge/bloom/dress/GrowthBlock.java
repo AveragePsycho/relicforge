@@ -76,7 +76,7 @@ public abstract class GrowthBlock extends Block {
 
     /** Whether {@code e} is one of the Bloom's own, which pass through growth without disturbing it. */
     public static boolean bloomed(Entity e) {
-        if (e instanceof BloomedFacsimile || e instanceof RisenCopy) return true;
+        if (e instanceof com.jams.relicforge.entity.BloomedLike || e instanceof RisenCopy) return true;
         return e instanceof Mob m && BloomTurning.turned(m);
     }
 
