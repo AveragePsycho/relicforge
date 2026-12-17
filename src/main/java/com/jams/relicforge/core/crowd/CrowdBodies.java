@@ -1,0 +1,281 @@
+package com.jams.relicforge.core.crowd;
+
+import com.jams.relicforge.core.bake.BakedBody;
+
+/**
+ * Every crowd agent the client knows (horde rework W2), as parallel primitive arrays indexed by slot: the server's
+ * samples, playback state, the body it is drawn with, its clip state and what this frame found. No object per body on
+ * the hot path; a removed slot is filled by the last one. Arrays grow by doubling (the only allocation).
+ *
+ * <p>Playback ({@link #play}) is the old {@code HordeClient.pose}/{@code sample} math unchanged in behaviour: each agent
+ * walks its path through the server's samples a little behind (one update interval and a tick), at the pace it really
+ * went, facing the way it walks once it is moving.
+ *
+ * <p>One thread (the client main thread: packets and frames both run there).
+ */
+public final class CrowdBodies {
+    /** Samples a body keeps. */
+    public static final int HIST = 5;
+    /** No time yet (goneAt, dieAt): NaN. */
+    public static final float NEVER = Float.NaN;
+
+    public int n;
+    private int cap;
+    private final IdSlots slots = new IdSlots();
+
+    // ---- server samples and playback
+    public int[] id;
+    /** Samples, HIST per slot: server tick, position, distance walked; facing (atan2(z, x)). */
+    public double[] ht, hx, hy, hz, hs;
+    public float[] hyaw;
+    public int[] hn;
+    public float[] delay, delayWant;
+    public long[] seed;
+    public boolean[] hasSeed;
+    public byte[] state, act;
+    public long[] seenAt;
+    /** When the server said it went (fading out where it was), when it died (falling): NaN if not. */
+    public float[] goneAt, dieAt;
+
+    // ---- what this frame's playback found (read by the melee pick and proxies)
+    public double[] px, py, pz, pstride;
+    public float[] pyaw, pmoving, pspeed;
+    /** Squared distance to the camera, set each frame. */
+    public float[] d2;
+
+    // ---- drawing
+    /** The body drawn (a stand-in until the bake is in; null before either). */
+    public BakedBody[] body;
+    /** Tier last frame (Governor constants; NONE when not drawn). */
+    public byte[] tier;
+    /** Bit 1: limps (from the seed). */
+    public byte[] gait;
+    public int[] lost;
+    /** Packed light, the frame it was sampled, the block it was sampled at. */
+    public int[] light, lightFrame, lightX, lightY, lightZ;
+    public float[] hurtUntil;
+
+    // ---- clips (ClipPick)
+    public byte[] main, prev;
+    public float[] switchT, movePhase, lastT, prevMovePhase;
+    public double[] lastWalked;
+    public byte[] shot;
+    public float[] shotT;
+
+    /**
+     * Server ticks ahead of the client clock (the least lag seen, drifting down slowly so a run of late packets is
+     * forgiven): sample times are server ticks, drawn at the client's time plus this, less each body's delay.
+     */
+    public double clockOff = Double.NaN;
+
+    public CrowdBodies() {
+        alloc(64);
+    }
+
+    private void alloc(int c) {
+        cap = c;
+        id = grow(id, c);
+        ht = grow(ht, c * HIST); hx = grow(hx, c * HIST); hy = grow(hy, c * HIST); hz = grow(hz, c * HIST); hs = grow(hs, c * HIST);
+        hyaw = grow(hyaw, c * HIST);
+        hn = grow(hn, c);
+        delay = grow(delay, c); delayWant = grow(delayWant, c);
+        seed = grow(seed, c);
+        hasSeed = grow(hasSeed, c);
+        state = grow(state, c); act = grow(act, c);
+        seenAt = grow(seenAt, c);
+        goneAt = grow(goneAt, c); dieAt = grow(dieAt, c);
+        px = grow(px, c); py = grow(py, c); pz = grow(pz, c); pstride = grow(pstride, c);
+        pyaw = grow(pyaw, c); pmoving = grow(pmoving, c); pspeed = grow(pspeed, c); d2 = grow(d2, c);
+        body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
+        tier = grow(tier, c); gait = grow(gait, c);
+        lost = grow(lost, c);
+        light = grow(light, c); lightFrame = grow(lightFrame, c); lightX = grow(lightX, c); lightY = grow(lightY, c); lightZ = grow(lightZ, c);
+        hurtUntil = grow(hurtUntil, c);
+        main = grow(main, c); prev = grow(prev, c);
+        switchT = grow(switchT, c); movePhase = grow(movePhase, c); lastT = grow(lastT, c); prevMovePhase = grow(prevMovePhase, c);
+        lastWalked = grow(lastWalked, c);
+        shot = grow(shot, c);
+        shotT = grow(shotT, c);
+    }
+
+    /** The slot of an agent, or -1. */
+    public int slot(int agentId) {
+        return slots.get(agentId);
+    }
+
+    /** The slot of an agent, made if new ({@code delay} in ticks: one update interval and a bit). */
+    public int add(int agentId, float startDelay) {
+        int s = slots.get(agentId);
+        if (s >= 0) return s;
+        if (n == cap) alloc(cap * 2);
+        s = n++;
+        slots.put(agentId, s);
+        id[s] = agentId;
+        hn[s] = 0;
+        delay[s] = delayWant[s] = startDelay;
+        seed[s] = 0;
+        hasSeed[s] = false;
+        state[s] = act[s] = 0;
+        seenAt[s] = 0;
+        goneAt[s] = dieAt[s] = NEVER;
+        body[s] = null;
+        tier[s] = Governor.NONE;
+        gait[s] = 0;
+        lost[s] = 0;
+        light[s] = 0;
+        lightFrame[s] = Integer.MIN_VALUE / 2;
+        lightX[s] = lightY[s] = lightZ[s] = Integer.MIN_VALUE;
+        hurtUntil[s] = -1e9f;
+        main[s] = prev[s] = -1;
+        switchT[s] = -1e9f;
+        movePhase[s] = prevMovePhase[s] = 0;
+        lastT[s] = NEVER;
+        lastWalked[s] = 0;
+        shot[s] = -1;
+        shotT[s] = 0;
+        return s;
+    }
+
+    /** Frees a slot: the last slot moves into it. */
+    public void remove(int s) {
+        slots.remove(id[s]);
+        int last = --n;
+        if (s != last) {
+            move(last, s);
+            slots.put(id[s], s);
+        }
+        body[last] = null;
+    }
+
+    public void clear() {
+        for (int i = 0; i < n; i++) body[i] = null;
+        n = 0;
+        slots.clear();
+        clockOff = Double.NaN;
+    }
+
+    /** Drops every slot's body (new body data): each bakes again from its seed. */
+    public void clearBodies() {
+        for (int i = 0; i < n; i++) {
+            body[i] = null;
+            main[i] = -1;
+        }
+    }
+
+    private void move(int a, int b) {
+        id[b] = id[a];
+        System.arraycopy(ht, a * HIST, ht, b * HIST, HIST);
+        System.arraycopy(hx, a * HIST, hx, b * HIST, HIST);
+        System.arraycopy(hy, a * HIST, hy, b * HIST, HIST);
+        System.arraycopy(hz, a * HIST, hz, b * HIST, HIST);
+        System.arraycopy(hs, a * HIST, hs, b * HIST, HIST);
+        System.arraycopy(hyaw, a * HIST, hyaw, b * HIST, HIST);
+        hn[b] = hn[a]; delay[b] = delay[a]; delayWant[b] = delayWant[a];
+        seed[b] = seed[a]; hasSeed[b] = hasSeed[a]; state[b] = state[a]; act[b] = act[a]; seenAt[b] = seenAt[a];
+        goneAt[b] = goneAt[a]; dieAt[b] = dieAt[a];
+        px[b] = px[a]; py[b] = py[a]; pz[b] = pz[a]; pstride[b] = pstride[a];
+        pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
+        body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
+        light[b] = light[a]; lightFrame[b] = lightFrame[a]; lightX[b] = lightX[a]; lightY[b] = lightY[a]; lightZ[b] = lightZ[a];
+        hurtUntil[b] = hurtUntil[a];
+        main[b] = main[a]; prev[b] = prev[a]; switchT[b] = switchT[a]; movePhase[b] = movePhase[a]; lastT[b] = lastT[a];
+        prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a];
+    }
+
+    /** Folds a snapshot's server tick into the clock offset ({@code now} = client game time plus partial tick). */
+    public void clock(int serverTick, double now) {
+        double off = serverTick - now;
+        clockOff = Double.isNaN(clockOff) || Math.abs(off - clockOff) > 60 ? off : Math.max(off, clockOff - 0.02);
+    }
+
+    /** Adds a server sample (tick st) to a body's path. */
+    public void sample(int s, int st, float x, float y, float z, float yaw) {
+        int o = s * HIST;
+        int k = hn[s];
+        if (k > 0 && st <= ht[o + k - 1]) {
+            // A resend of the same tick (or out of order): replace the newest.
+            if (st < ht[o + k - 1]) return;
+            k = --hn[s];
+        }
+        double walked = k == 0 ? 0 : hs[o + k - 1] + Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]);
+        if (k > 0) {
+            double gap = st - ht[o + k - 1];
+            if (gap > 0 && gap < 40) delayWant[s] = (float) Math.min(12, gap + 1.5);
+            if (Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]) > 8) k = hn[s] = 0;   // a jump (a fold and back): no slide across
+        }
+        if (k == HIST) {
+            System.arraycopy(ht, o + 1, ht, o, HIST - 1); System.arraycopy(hx, o + 1, hx, o, HIST - 1);
+            System.arraycopy(hy, o + 1, hy, o, HIST - 1); System.arraycopy(hz, o + 1, hz, o, HIST - 1);
+            System.arraycopy(hyaw, o + 1, hyaw, o, HIST - 1); System.arraycopy(hs, o + 1, hs, o, HIST - 1);
+            k = --hn[s];
+        }
+        int i = o + k;
+        hn[s] = k + 1;
+        ht[i] = st; hx[i] = x; hy[i] = y; hz[i] = z; hyaw[i] = yaw; hs[i] = walked;
+    }
+
+    /**
+     * Where body {@code s} is drawn at client time t, into px/py/pz, pyaw (atan2(z, x)), pstride (distance walked),
+     * pmoving (0..1) and pspeed (blocks a tick along its path).
+     */
+    public void play(int s, float t) {
+        int o = s * HIST;
+        int n = hn[s];
+        if (n == 0) return;
+        if (delay[s] < delayWant[s]) delay[s] = Math.min(delayWant[s], delay[s] + 0.05f);
+        else if (delay[s] > delayWant[s]) delay[s] = Math.max(delayWant[s], delay[s] - 0.05f);
+        double r = t + (Double.isNaN(clockOff) ? 0 : clockOff) - delay[s];
+        int k = n - 1;
+        while (k > 0 && ht[o + k] > r) k--;
+        if (k >= n - 1 || n == 1) {
+            k = n - 1;
+            px[s] = hx[o + k]; py[s] = hy[o + k]; pz[s] = hz[o + k]; pstride[s] = hs[o + k];
+            pyaw[s] = hyaw[o + k];
+            pmoving[s] = 0;
+            pspeed[s] = 0;
+            if (n > 1) moveYaw(s, o + k - 1, o + k, 0);
+            return;
+        }
+        int a = o + k, b = a + 1;
+        double span = Math.max(1e-3, ht[b] - ht[a]);
+        double f = Math.max(0, Math.min(1, (r - ht[a]) / span));
+        px[s] = hx[a] + (hx[b] - hx[a]) * f;
+        py[s] = hy[a] + (hy[b] - hy[a]) * f;
+        pz[s] = hz[a] + (hz[b] - hz[a]) * f;
+        pstride[s] = hs[a] + (hs[b] - hs[a]) * f;
+        pyaw[s] = lerpAngle((float) f, hyaw[a], hyaw[b]);
+        double speed = (hs[b] - hs[a]) / span;
+        pmoving[s] = (float) Math.min(1, speed * 12);
+        pspeed[s] = (float) speed;
+        moveYaw(s, a, b, speed);
+    }
+
+    /** Turns the drawn facing to the way samples a -> b go, more the faster it goes (sideways sliding otherwise). */
+    private void moveYaw(int s, int a, int b, double speed) {
+        double dx = hx[b] - hx[a], dz = hz[b] - hz[a];
+        if (dx * dx + dz * dz < 1e-4) return;
+        float w = (float) Math.max(0, Math.min(1, (speed - 0.02) / 0.05));
+        if (w > 0) pyaw[s] = lerpAngle(w, pyaw[s], (float) Math.atan2(dz, dx));
+    }
+
+    /** As the old code: the difference wrapped through degrees (Mth.wrapDegrees), radians in and out. */
+    static float lerpAngle(float f, float a, float b) {
+        float d = wrapDegrees(Math.toDegrees(b - a));
+        return a + (float) Math.toRadians(d) * f;
+    }
+
+    /** Mth.wrapDegrees(double), as a float. */
+    static float wrapDegrees(double deg) {
+        double d = deg % 360.0;
+        if (d >= 180.0) d -= 360.0;
+        if (d < -180.0) d += 360.0;
+        return (float) d;
+    }
+
+    private static int[] grow(int[] a, int c) { return a == null ? new int[c] : java.util.Arrays.copyOf(a, c); }
+    private static long[] grow(long[] a, int c) { return a == null ? new long[c] : java.util.Arrays.copyOf(a, c); }
+    private static float[] grow(float[] a, int c) { return a == null ? new float[c] : java.util.Arrays.copyOf(a, c); }
+    private static double[] grow(double[] a, int c) { return a == null ? new double[c] : java.util.Arrays.copyOf(a, c); }
+    private static byte[] grow(byte[] a, int c) { return a == null ? new byte[c] : java.util.Arrays.copyOf(a, c); }
+    private static boolean[] grow(boolean[] a, int c) { return a == null ? new boolean[c] : java.util.Arrays.copyOf(a, c); }
+}
