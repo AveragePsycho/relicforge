@@ -55,7 +55,8 @@ public final class PlayerKeys {
             "relicforge_badge_clue", "relicforge_badge_roll", "relicforge_badge_glyphs", "relicforge_horde",
             "_city_sites", "groundzero_table", "workshop_empty",
             "relicforge_bloom", "relicforge_bloom_turning", "relicforge_bloom_turned", "_bloom_players",
-            "relicforge_bloom_cry", "relicforge_curtain_rustle", "_bloom_dressing", "relicforge_snare_held");
+            "relicforge_bloom_cry", "relicforge_curtain_rustle", "_bloom_dressing", "relicforge_snare_held",
+            "relicforge_keep");   // horde W4: an entity tag on a test-spawned Bloomed (the horde leaves it be), never a player's
 
     private static final Map<String, WipeSection> SORTED = new HashMap<>();
 
