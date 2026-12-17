@@ -8,12 +8,14 @@ import java.util.Arrays;
  * and sent as gaps (one byte for most). An agent's body seed goes only the first time that player sees it. Near
  * agents are sent every {@link #NEAR_EVERY} ticks, far ones every {@link #FAR_EVERY}; the client interpolates.
  *
- * <p>Per agent: id gap (varint, usually 1 byte), x and z (2 bytes each), y (2 bytes), facing (1), state + idle activity + seed flag (1),
- * plus 8 seed bytes once. About 9 bytes steady.
+ * <p>Per agent: id gap (varint, usually 1 byte), x and z (2 bytes each), y (2 bytes), facing (1), state + idle activity + seed flag + lost flag (1),
+ * plus 8 seed bytes once, plus 1 lost-parts byte for a wounded body. About 9 bytes steady.
  */
 public final class HordeWire {
     public static final int NEAR = 48, NEAR_EVERY = 4, FAR_EVERY = 10;
     public static final int FLAG_SEED = 0x80;
+    /** State byte bit: one more byte follows (after any seed), the body's lost parts (AgentEvents.LOST_*), sent while non-zero (W5). */
+    public static final int FLAG_LOST = 0x40;
 
     private byte[] buf = new byte[1024];
     private int pos;
@@ -56,11 +58,13 @@ public final class HordeWire {
             double yaw = h.face(i);
             put((int) Math.round(yaw / (Math.PI * 2) * 256) & 0xFF);
             boolean sendSeed = !known.test(ids[k]);
-            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0));
+            int lost = h.lostParts(i) & 0xFF;
+            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0) | (lost != 0 ? FLAG_LOST : 0));
             if (sendSeed) {
                 long s = h.seed(i);
                 for (int b = 7; b >= 0; b--) put((int) (s >>> (b * 8)));
             }
+            if (lost != 0) put(lost);
         }
     }
 
@@ -74,6 +78,8 @@ public final class HordeWire {
         public byte[] act;
         public long[] seed;
         public boolean[] hasSeed;
+        /** Lost parts (AgentEvents.LOST_* bits; 0 whole). */
+        public byte[] lost;
     }
 
     public static Snapshot read(byte[] b) {
@@ -85,7 +91,7 @@ public final class HordeWire {
         s.tick = readVar(b, p);
         int n = s.n = readVar(b, p);
         s.id = new int[n]; s.x = new float[n]; s.y = new float[n]; s.z = new float[n]; s.yaw = new float[n];
-        s.state = new byte[n]; s.act = new byte[n]; s.seed = new long[n]; s.hasSeed = new boolean[n];
+        s.state = new byte[n]; s.act = new byte[n]; s.seed = new long[n]; s.hasSeed = new boolean[n]; s.lost = new byte[n];
         int prev = 0;
         for (int k = 0; k < n; k++) {
             prev += readVar(b, p);
@@ -103,6 +109,7 @@ public final class HordeWire {
                 s.seed[k] = v;
                 s.hasSeed[k] = true;
             }
+            if ((st & FLAG_LOST) != 0) s.lost[k] = b[p[0]++];
         }
         return s;
     }

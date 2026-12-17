@@ -34,10 +34,13 @@ public final class BakeCache {
     /** Open-addressed seed table: node index or -1. */
     private final int[] table;
     private final int mask;
-    /** Nodes waiting to bake (ring of node indices with their seeds, to skip any evicted since). */
-    private final int[] queueNode, fullNode;
-    private final long[] queueSeed, fullSeed;
-    private int qHead, qSize, fHead, fSize;
+    /**
+     * Nodes waiting to bake, and nodes waiting for full meshes: two first-in first-out lists threaded through the nodes
+     * (a node is in each at most once and leaves it when dropped, so nothing stale ever fills them).
+     */
+    private final int[] qPrev, qNext, fPrev, fNext;
+    private final boolean[] inQ, inF;
+    private int qHead = -1, qTail = -1, fHead = -1, fTail = -1;
     private int inFlight;
     private final ConcurrentLinkedQueue<Done> done = new ConcurrentLinkedQueue<>();
 
@@ -63,10 +66,12 @@ public final class BakeCache {
         table = new int[size];
         java.util.Arrays.fill(table, -1);
         mask = size - 1;
-        queueNode = new int[this.capacity];
-        queueSeed = new long[this.capacity];
-        fullNode = new int[this.capacity];
-        fullSeed = new long[this.capacity];
+        qPrev = new int[this.capacity];
+        qNext = new int[this.capacity];
+        fPrev = new int[this.capacity];
+        fNext = new int[this.capacity];
+        inQ = new boolean[this.capacity];
+        inF = new boolean[this.capacity];
     }
 
     /** The baked body for a seed, or null while it bakes (queued now if it wasn't). Never blocks. */
@@ -77,31 +82,23 @@ public final class BakeCache {
             return state[n] == READY ? body[n] : null;
         }
         n = insert(seed);
-        if (n < 0) return null;
+        if (n < 0) return null;   // every node is baking: asked again next frame
         state[n] = QUEUED;
-        if (qSize < capacity) {
-            int at = (qHead + qSize) % capacity;
-            queueNode[at] = n;
-            queueSeed[at] = seed;
-            qSize++;
-        }
+        pushQ(n);
         return null;
     }
 
     /** Asks for a seed's full meshes (a hero candidate); they arrive on a later pump. */
     public void needFull(long seed) {
         int n = find(seed);
-        if (n < 0 || wantFull[n]) return;
+        if (n < 0) return;
         wantFull[n] = true;
-        if (state[n] == READY) queueFull(n, seed);
+        if (state[n] == READY) queueFull(n);
     }
 
-    private void queueFull(int n, long seed) {
-        if (body[n].hasFull() || fullBusy[n] || fSize >= capacity) return;
-        int at = (fHead + fSize) % capacity;
-        fullNode[at] = n;
-        fullSeed[at] = seed;
-        fSize++;
+    private void queueFull(int n) {
+        if (body[n].hasFull() || fullBusy[n] || inF[n]) return;
+        pushF(n);
     }
 
     /** Takes in finished bakes and starts queued ones (at most maxInFlight running) on {@code worker}. */
@@ -114,6 +111,7 @@ public final class BakeCache {
             if (d.full()) {
                 fullBusy[n] = false;
                 if (d.body() != null) body[n] = d.body();
+                else wantFull[n] = false;   // failed: a later needFull asks again
                 continue;
             }
             if (d.error() != null) {
@@ -123,14 +121,13 @@ public final class BakeCache {
             }
             body[n] = d.body();
             state[n] = READY;
-            if (wantFull[n]) queueFull(n, d.seed());
+            if (wantFull[n]) queueFull(n);
         }
-        while (inFlight < maxInFlight && fSize > 0) {
-            int n = fullNode[fHead];
-            long seed = fullSeed[fHead];
-            fHead = (fHead + 1) % capacity;
-            fSize--;
-            if (key[n] != seed || state[n] != READY || body[n].hasFull() || fullBusy[n]) continue;
+        while (inFlight < maxInFlight && fHead >= 0) {
+            int n = fHead;
+            unlinkF(n);
+            long seed = key[n];
+            if (state[n] != READY || body[n].hasFull() || fullBusy[n]) continue;
             fullBusy[n] = true;
             inFlight++;
             BakedBody b = body[n];
@@ -144,12 +141,11 @@ public final class BakeCache {
                 done.add(new Done(seed, out, true, null));
             });
         }
-        while (inFlight < maxInFlight && qSize > 0) {
-            int n = queueNode[qHead];
-            long seed = queueSeed[qHead];
-            qHead = (qHead + 1) % capacity;
-            qSize--;
-            if (key[n] != seed || state[n] != QUEUED) continue;
+        while (inFlight < maxInFlight && qHead >= 0) {
+            int n = qHead;
+            unlinkQ(n);
+            long seed = key[n];
+            if (state[n] != QUEUED) continue;
             state[n] = BAKING;
             inFlight++;
             boolean full = wantFull[n];
@@ -185,6 +181,46 @@ public final class BakeCache {
         return n;
     }
 
+    // ---------------------------------------------------------------------------------------------------------- queues
+
+    private void pushQ(int n) {
+        if (inQ[n]) return;
+        inQ[n] = true;
+        qPrev[n] = qTail;
+        qNext[n] = -1;
+        if (qTail >= 0) qNext[qTail] = n;
+        else qHead = n;
+        qTail = n;
+    }
+
+    private void unlinkQ(int n) {
+        if (!inQ[n]) return;
+        inQ[n] = false;
+        if (qPrev[n] >= 0) qNext[qPrev[n]] = qNext[n];
+        else qHead = qNext[n];
+        if (qNext[n] >= 0) qPrev[qNext[n]] = qPrev[n];
+        else qTail = qPrev[n];
+    }
+
+    private void pushF(int n) {
+        if (inF[n]) return;
+        inF[n] = true;
+        fPrev[n] = fTail;
+        fNext[n] = -1;
+        if (fTail >= 0) fNext[fTail] = n;
+        else fHead = n;
+        fTail = n;
+    }
+
+    private void unlinkF(int n) {
+        if (!inF[n]) return;
+        inF[n] = false;
+        if (fPrev[n] >= 0) fNext[fPrev[n]] = fNext[n];
+        else fHead = fNext[n];
+        if (fNext[n] >= 0) fPrev[fNext[n]] = fPrev[n];
+        else fTail = fPrev[n];
+    }
+
     // ---------------------------------------------------------------------------------------------------------- table
 
     private static int hash(long seed) {
@@ -202,7 +238,10 @@ public final class BakeCache {
         }
     }
 
-    /** A node for a new seed: a fresh one, or the least recently used that isn't baking. -1 if every node is busy. */
+    /**
+     * A node for a new seed: a fresh one, or the least recently used that isn't baking (a queued one is dropped from its
+     * queue; a result still on its way for a dropped seed finds no node and is let go). -1 if every node is busy.
+     */
     private int insert(long seed) {
         int n;
         if (used < capacity) {
@@ -253,6 +292,8 @@ public final class BakeCache {
                 i = j;
             }
         }
+        unlinkQ(n);
+        unlinkF(n);
         state[n] = EMPTY;
         body[n] = null;
     }

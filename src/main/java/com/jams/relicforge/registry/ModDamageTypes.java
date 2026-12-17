@@ -53,6 +53,8 @@ public final class ModDamageTypes {
     /** Ring two's Page-turn wiping whoever it passes over. */
     public static final ResourceKey<DamageType> PAGE_TURN = key("page_turn");
     public static final ResourceKey<DamageType> GAZE = key("gaze");
+    /** A blow from a crowd body of the Bloom (horde rework W5: no entity behind it, so it is its own type; not in {@link #ALL}). */
+    public static final ResourceKey<DamageType> BLOOMED = key("bloomed");
 
     public static final List<ResourceKey<DamageType>> ALL =
             List.of(SLASHING, PIERCING, SCALDING, COLD, CORROSIVE, CHEMICAL_BURN, PSYCHIC, KINETIC, SHOCK, VOID, HEMORRHAGE,
