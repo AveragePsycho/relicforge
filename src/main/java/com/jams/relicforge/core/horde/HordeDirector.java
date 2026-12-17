@@ -421,16 +421,108 @@ public final class HordeDirector {
      * {@link #WAIT} if the figure that would go stands past the flow tier (take from this cell later).
      */
     private int figureStand(long k) {
+        return figureStand(k, tune.appearMinDist, tune.flowRadius);
+    }
+
+    /** As above, for a figure between minD and maxD of the nearest player (nearer: NO_FIGURE, further: WAIT). */
+    private int figureStand(long k, double minD, double maxD) {
+        return figureStand(k, minD, maxD, city.count(k));
+    }
+
+    /** As above, for taking bodies until {@code lowest - 1} are left (the figure that hides then). */
+    private int figureStand(long k, double minD, double maxD, int lowest) {
         int count = city.count(k);
-        int before = FarFigures.shown(count, nightNow), after = FarFigures.shown(count - 1, nightNow);
+        int before = FarFigures.shown(count, nightNow), after = FarFigures.shown(lowest - 1, nightNow);
         if (after >= before) return NO_FIGURE;
         double[] f = FarFigures.place(k, before - 1, spotsOf(k), nightNow, clock());
         if (f == null) return NO_FIGURE;
         double dd = nearestPlayer(f[0], f[2], null);
-        if (dd < tune.appearMinDist) return NO_FIGURE;
-        if (dd > tune.flowRadius) return WAIT;
+        if (dd < minD) return NO_FIGURE;
+        if (dd > maxD) return WAIT;
         figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
         return standNear(f[0], f[1], f[2]);
+    }
+
+    public long figureHandoffs, figureEvictions;
+
+    /**
+     * Far figures a player is walking up to (within figureReach) always become walking bodies before they are lost
+     * from view (clients draw them down to 24 blocks): every 5 ticks, on their own spots, the local cap notwithstanding
+     * (the furthest idle body of that player's crowd folds back into the count to make room).
+     */
+    private void figurePass() {
+        if (players == 0 || city.cells() == 0) return;
+        int[] who = {0};
+        int[] local = null;
+        for (int c = 0; c < city.cells(); c++) {
+            if (city.countAt(c) == 0) continue;
+            long k = city.keyOf(c);
+            double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
+            if (nearestPlayer(cx, cz, null) > tune.figureReach + 24) continue;
+            int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
+            for (int m = 0; m < 4 && city.count(k) > 0; m++) {
+                // By day only a tenth stand outside: hiding one figure takes the indoor bodies that go with it too
+                // (they step out as sleepers indoors, out of sight, as the walking crowd's own would).
+                int count = city.count(k), before = FarFigures.shown(count, nightNow), c2 = count - 1;
+                while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
+                int extra = count - 1 - c2;
+                int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+                if (h < 0) break;
+                long raw = figRaw;
+                int[] extras = new int[extra];
+                boolean ok = true;
+                for (int e = 0; e < extra && ok; e++) {
+                    extras[e] = nav.anyStand(x0, z0, CityField.CELL, hh -> host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow)
+                            && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh)), rng);
+                    ok = extras[e] >= 0;
+                }
+                if (!ok) break;
+                nearestPlayer(nav.x(h) + 0.5, nav.z(h) + 0.5, who);
+                if (local == null) {
+                    local = new int[players];
+                    int[] w = {0};
+                    for (int i = 0; i < horde.size(); i++) if (nearestPlayer(horde.x(i), horde.z(i), w) <= tune.flowRadius) local[w[0]]++;
+                }
+                boolean room = true;
+                // Room for the figure's own body (the indoor sleepers with it may run past the local cap: they lie still).
+                while (room && (local[who[0]] + 1 > tune.localCap || horde.size() + 1 > tune.globalCap)) {
+                    room = evict(who[0]);
+                    if (room) local[who[0]]--;
+                }
+                if (!room) break;
+                int got = city.take(k, 1 + extra);
+                if (got < 1 + extra) { city.add(k, got); break; }
+                int made = 0;
+                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) >= 0) made++;
+                else city.add(k, 1);
+                for (int e : extras) {
+                    if (horde.add(e, host.bodySeed(nav.x(e), nav.y(e), nav.z(e), rng.nextLong())) >= 0) made++;
+                    else city.add(k, 1);
+                }
+                local[who[0]] += made;
+                materializedTotal += made;
+                figureHandoffs++;
+            }
+        }
+    }
+
+    /** Folds player p's furthest crowd body past figureReach + 16 (an idle one first) back into the count; false if none. */
+    private boolean evict(int p) {
+        int best = -1;
+        double bd = -1;
+        int[] w = {0};
+        for (int i = 0; i < horde.size(); i++) {
+            byte st = horde.state(i);
+            double d = nearestPlayer(horde.x(i), horde.z(i), w);
+            if (w[0] != p || d <= tune.figureReach + 16) continue;
+            double score = d + (st == Horde.CHASE || st == Horde.ALERT ? 0 : 1000);
+            if (score > bd) { bd = score; best = i; }
+        }
+        if (best < 0) return false;
+        city.add(CityField.keyAt(horde.x(best), horde.z(best)), 1);
+        horde.remove(horde.id(best));
+        figureEvictions++;
+        return true;
     }
 
     /** A stand at or next to a point (within 2 blocks across, 2 up or down), or -1. */
@@ -457,7 +549,7 @@ public final class HordeDirector {
         long t3 = System.nanoTime();
         tickMarches();
         if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
-        if (tick % 5 == 0) promote();
+        if (tick % 5 == 0) { promote(); figurePass(); }
         if (tick % 100 == 0) city.drift(night, rng);
         for (int k = 0; k < noises; k++) {
             if (--noise[k * 5 + 4] <= 0) {

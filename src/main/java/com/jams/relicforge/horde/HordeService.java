@@ -712,6 +712,8 @@ public final class HordeService {
                 out.add(String.format("Front keeping: %d holds, %d buried Bloomed swapped toward the front", d.frontHolds, d.frontBuried));
             }
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
+            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
+                    director.figureHandoffs, director.figureEvictions));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
             for (ServerPlayer p : players) {

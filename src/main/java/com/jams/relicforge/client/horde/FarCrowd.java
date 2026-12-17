@@ -54,7 +54,7 @@ public final class FarCrowd {
      * Figures are drawn from where new walking bodies may appear (nearer, a cell's count has already stepped out as
      * agents, each on its figure's own spot: core.horde.FarFigures) out to at most OUTER.
      */
-    static final double INNER = 40, OUTER = 256;
+    static final double INNER = 24, OUTER = 256;
     /** Mesh builds a frame. */
     static final int BUILDS_PER_FRAME = 6;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */

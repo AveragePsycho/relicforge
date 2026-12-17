@@ -222,7 +222,6 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
      */
     @Override
     public void setSpeed(float speed) {
-        if (rush > 0 && !level().isClientSide()) rush--;
         if (level() == null || level().isClientSide() || tickCount <= 0) {
             super.setSpeed(speed);
             return;
@@ -236,24 +235,18 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
                 else if (off > 30) speed *= 0.7f;
             }
         }
-        if (rush > 0) {   // made from a running crowd body: it keeps running, no slow start
-            super.setSpeed(speed);
-            return;
-        }
         float max = (float) Math.max(0.05, getAttributeValue(Attributes.MOVEMENT_SPEED));
         float cur = getSpeed();
         super.setSpeed(speed > cur ? Math.min(speed, cur + max * 0.1f) : Math.max(speed, cur - max * 0.34f));
     }
 
-    private int rush;
-
     /**
-     * Made from a hunting crowd body (front keeping): it carries on at the crowd body's velocity, and its speed skips the
-     * usual slow start for its first 20 speed updates, so it doesn't fall to the back of the pack it came out of.
+     * Made from a hunting crowd body (front keeping): its speed eases on from most of a run instead of from a standstill,
+     * so it doesn't fall to the back of the pack it came out of (still eased and slowed into turns: no lurch at the swap).
      */
     public void rushFrom(double vx, double vz) {
-        rush = 20;
-        setDeltaMovement(vx, getDeltaMovement().y, vz);
+        if (Math.hypot(vx, vz) < 0.05) return;
+        super.setSpeed((float) (getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.6));
     }
 
     /** Shows one of its moves on the body (a Facsimile pose the client already draws), or none. */

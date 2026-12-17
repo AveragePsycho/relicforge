@@ -51,6 +51,8 @@ public final class HordeTuning {
      */
     public double marchReach = 256, marchRelease = 8;
     public int marchEvery = 2, marchBatch = 3;
+    /** Far figures within figureReach of a player become walking bodies on their spots; clients draw them to figureMin. */
+    public double figureReach = 72, figureMin = 16;
     /** Far crowd sent to clients (L1): cells within this of a player. */
     public double farRadius = 256;
     /** New agents appear at least this far from every player (out of plain sight). */

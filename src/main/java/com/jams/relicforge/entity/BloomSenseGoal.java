@@ -63,7 +63,7 @@ final class BloomSenseGoal extends Goal {
         double gain = 0;
         ServerPlayer saw = null, heard = null;
         for (ServerPlayer p : level.players()) {
-            if (p.isSpectator() || p.isCreative() || !p.isAlive()) continue;
+            if (p.isSpectator() || p.isCreative() && !testYard(level) || !p.isAlive()) continue;
             double dx = p.getX() - f.getX(), dz = p.getZ() - f.getZ(), d = Math.sqrt(dx * dx + dz * dz);
             if (d > 48 || Math.abs(p.getY() - f.getY()) > 24) continue;
             float[] st = com.jams.relicforge.horde.HordeService.sense(p);
@@ -98,9 +98,14 @@ final class BloomSenseGoal extends Goal {
         }
     }
 
+    /** The testbench yard: creative players count as prey there, so the crowd can be watched hunting while testing. */
+    private boolean testYard(ServerLevel level) {
+        return com.jams.relicforge.horde.HordeService.inYard(level, f.blockPosition());
+    }
+
     /** Hunting: refreshed by its own sight or a nearby Bloomed's on the same prey; lost after loseTicks unseen. */
     private void keepTrack(ServerLevel level, LivingEntity prey, long now, boolean night) {
-        if (!prey.isAlive() || prey instanceof ServerPlayer sp && (sp.isSpectator() || sp.isCreative()) || f.distanceToSqr(prey) > 96 * 96) {
+        if (!prey.isAlive() || prey instanceof ServerPlayer sp && (sp.isSpectator() || sp.isCreative() && !testYard(level)) || f.distanceToSqr(prey) > 96 * 96) {
             f.setTarget(null);
             return;
         }
