@@ -1,5 +1,6 @@
 package com.jams.relicforge.core;
 
+import com.jams.relicforge.core.horde.AgentEvents;
 import com.jams.relicforge.core.horde.CityField;
 import com.jams.relicforge.core.horde.FlowField;
 import com.jams.relicforge.core.horde.Horde;
@@ -951,5 +952,21 @@ class HordeTest {
         for (int i = 0; i < 200; i++) { d.setSense(0, 1.5f, 10f); d.tick(0); }
         byte st = d.horde.state(d.horde.index(id));
         assertTrue(st == Horde.ALERT || st == Horde.CHASE, "sprinting right by wakes it (to look, and then it sees you): " + st);
+    }
+
+    @Test
+    void agentEventsKeepTheNewestWhenFull() {
+        AgentEvents q = new AgentEvents(4);
+        for (int k = 1; k <= 6; k++) q.add(k, AgentEvents.HIT, AgentEvents.LOST_LEG_R, k * 10);
+        assertEquals(4, q.size());
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        q.drain((id, type, arg, tick) -> {
+            ids.add(id);
+            assertEquals(AgentEvents.HIT, type);
+            assertEquals(AgentEvents.LOST_LEG_R, arg);
+            assertEquals(id * 10, tick);
+        });
+        assertEquals(java.util.List.of(3, 4, 5, 6), ids);
+        assertEquals(0, q.size());
     }
 }
