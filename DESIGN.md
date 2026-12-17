@@ -4532,3 +4532,9 @@ step, the station that wants it answers, and a wordless route tag (the Traveller
   Traveller of a piece they carry, and every station whose game someone else opens within 8 blocks of them (a newcomer
   learns the route by standing by a friend). Both grant the display-less `workshop/seen/<station>`; the book reads it
   beside `workshop/station/<station>`, so the red ribbon and page sound mark the new page as before.
+- **T5 (step 4). A stranger's job in every Abandoned Smithy.** A Forge Shelf beside the ruin's anvil holds a cold Common iron
+  cast (a blade, dagger, hatchet, pickaxe, shovel or hoe), poured and set but never hammered, its Traveller punched once.
+  The shelf sets it out when the site first loads (`SiteJob` tag, `workshop/SiteJobs`), so every ruin rolls its own. A new
+  player's first forging is finishing it at a smithy that already stands: the anvil heats it, then hammer and quench. The
+  floor shows where the missing stations stood: a scorched blackstone square where a grinding mill was, a ring of four spent
+  candles where a font stood.

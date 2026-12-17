@@ -20,6 +20,8 @@ public final class SitePlans {
 
     /** How many Abandoned Smithy templates there are. */
     public static final int SMITHY_VARIANTS = 3;
+    /** The block entity tag that has a shelf set out a stranger's half-finished job when the site loads (T5). */
+    public static final String SITE_JOB = "SiteJob";
     /** The barrel's loot table. */
     public static final String SMITHY_LOOT = "relicforge:chests/site_smithy";
 
@@ -157,6 +159,17 @@ public final class SitePlans {
         rf(p, dryX > W / 2 ? CHIMNEY_X + 2 : CHIMNEY_X - 2, FLOOR + 1, D - 1, "hammer_rack", "facing", "north");
         if (smithyShelf(v)) rf(p, dryX, FLOOR + 1, D / 2, "forge_shelf", "facing", dryFacing);
         else rf(p, dryX, FLOOR + 1, D / 2, "quench_trough", "facing", dryFacing, "tier", "crude");
+        // Workshop guidance T5 (Jams 2026-12-17): a stranger's job left on a shelf beside the anvil, a cold cast with its
+        // Traveller (the shelf fills it in when the site loads: workshop.SiteJobs), so the first forging finishes someone's work.
+        p.container(tx(CHIMNEY_X + 1), FLOOR + 1, tz(D / 2), "relicforge:forge_shelf",
+                Map.of("id", "relicforge:forge_shelf", SITE_JOB, "1"), "facing", "north");
+        // Where the missing stations stood: a scorched square where a grinding mill was, a ring of spent candles where a
+        // font stood. The route reads off the floor.
+        int sx = dryX > W / 2 ? W - 2 : 2;
+        h(p, sx, FLOOR, D - 2, "polished_blackstone");
+        int fx = dryX > W / 2 ? 7 : 3, fz = 2;
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}})
+            h(p, fx + d[0], FLOOR + 1, fz + d[1], "white_candle", "candles", "1", "lit", "false", "waterlogged", "false");
         p.container(tx(dryX), FLOOR + 1, tz(c.z0() == 0 ? D - 1 : 1), "minecraft:barrel",
                 Map.of("id", "minecraft:barrel", "LootTable", SMITHY_LOOT), "facing", "up", "open", "false");
         // A worn rug of two wools round the anvil: a brown border round a red middle under the anvil, two border tiles worn away.

@@ -15314,3 +15314,6 @@ started).
 - Step 3 (T8, T6): `workshop/Watchers` (Traveller and onlooker grants; hooked in `WorkshopService.open`,
   `CastingService.open`, `WorkshopEvents.traveller`), `advancements/workshop/seen/*.json`, `GuideUnlocks` reads seen as
   station, `GuideScreen.open` + `ForgePath.HERE` hold the path page on the held piece's stop.
+- Step 4 (T5): `SitePlans` adds the job shelf (`SITE_JOB`) and floor marks; templates regenerated with
+  `tools/sites/run.sh`; `ShelfBlockEntity.onLoad` fills it from `workshop/SiteJobs`. Smithies already generated keep
+  their old contents.
