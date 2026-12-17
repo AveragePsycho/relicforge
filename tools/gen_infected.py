@@ -80,6 +80,10 @@ CLOTH_RGB = dict(dye_top=0xEEEEEE, dye_top2=0xB8B8B8, dye_low=0xEEEEEE, dye_low2
 SKIN_TINT = {"overgrown": "#b4b898", "ashen": "#cac4ba"}
 
 
+# the gore atlas mats a body-horror growth may use (lod colours)
+FLESH_RGB = {"muscle": 0x8E2A2A, "gum": 0xB25A5A, "teeth": 0xD8D0B0, "bone": 0xDCD4C0, "pustule": 0xC8B060, "membrane": 0xB07870}
+
+
 def key_rgb(key, biome):
     if key == "dark":
         return 0x1C1614
@@ -87,6 +91,8 @@ def key_rgb(key, biome):
         return int(SKIN_TINT[biome][1:], 16)
     if key in CLOTH_RGB:
         return CLOTH_RGB[key]
+    if key in FLESH_RGB:
+        return FLESH_RGB[key]
     return PAL[biome]["mould2" if key == "vein" else key]
 
 
@@ -275,8 +281,8 @@ def cube(fr, to, mat):
 
 
 def mat_of(key, biome):
-    if key in ("dark",):
-        return "dark"
+    if key in ("dark", "muscle", "gum", "teeth", "bone", "pustule", "membrane"):
+        return key
     if key == "skin":
         return "skin"
     if key in CLOTH:
@@ -886,7 +892,23 @@ def build_all():
                     pid = f"inf_head_blind{st}_{biome}"
                     build_head(pid, hv, extra, biome)
                     entry["head"] = pid
+                if strain == "dweller" and os.environ.get("DWELLER_OPT"):
+                    import dweller_heads
+                    rp, hg = dweller_heads.OPTIONS[os.environ["DWELLER_OPT"]](st, random.Random(900 + st))
+                    hv = rp(head_vox(st == 1))
+                    extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
+                    extra = [e for e in extra if e[1]]
+                    big = {}
+                    for G, pts, role in extra:
+                        big.update({tuple(np.round((G @ np.array([*p, 1.0]))[:3]).astype(int)): m for p, m in pts.items()})
+                    if big:
+                        entry.setdefault("lod", []).append(lod_box(1, big, C_HEAD, biome))
+                    pid = f"inf_head_dweller{st}_{biome}"
+                    build_head(pid, hv, extra, biome)
+                    entry["head"] = pid
                 g = fn(st, r)
+                if strain == "dweller" and os.environ.get("DWELLER_OPT"):
+                    g.items = [it for it in g.items if it[0] != "head"]
                 nt = nh = 0
                 for host, G, pts, role in g.items:
                     if host == "body":
@@ -940,7 +962,7 @@ def build_all():
                 # Wear that would clip a growth (or float where the Blind's skull is gone) is left off this kind.
                 no = []
                 for name, (host, pts) in WEAR_FRAMES.items():
-                    if strain == "blind" and host == "head":
+                    if (strain == "blind" or (strain == "dweller" and os.environ.get("DWELLER_OPT"))) and host == "head":
                         no.append(name)
                     elif any(touches(pts, gpts) for gpts in grown[host]):
                         no.append(name)

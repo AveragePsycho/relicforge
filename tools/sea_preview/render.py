@@ -72,7 +72,13 @@ def panel(body, yaw, pitch, size=(320, 340), bg=(14, 34, 40)):
     pts = np.array([p for q in sc.quads for p in q[0]])
     view = P.view_matrix(yaw, pitch)
     vp = np.array([(view @ P.TO_MODEL @ np.array([*p, 1.0]))[:2] for p in pts])
-    lo, hi = vp.min(0), vp.max(0)
+    fit = vp
+    close = float(os.environ.get("CLOSE", "0"))
+    if close > 0:
+        # close-up: framed on the top share of the figure (a head)
+        ys = pts[:, 1]
+        fit = vp[ys >= ys.min() + (1 - close) * (ys.max() - ys.min())]
+    lo, hi = fit.min(0), fit.max(0)
     s = min((size[0] - 30) / max(1e-6, hi[0] - lo[0]), (size[1] - 60) / max(1e-6, hi[1] - lo[1]))
     mid = (lo + hi) / 2
     img = P.render(sc, size, view @ P.TO_MODEL, s, (size[0] / 2 - mid[0] * s, size[1] / 2 + 14 - mid[1] * s))
