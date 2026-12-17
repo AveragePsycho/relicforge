@@ -26,7 +26,7 @@ public final class HordeBenchGameTests {
     public static void theHordeBenchWritesAServerReport(GameTestHelper t) {
         ServerLevel level = t.getLevel();
         BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(4096, 0, 0);
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        ServerPlayer p = MockPlayers.inLevel(t);
         p.teleportTo(level, o.getX() + 0.5, o.getY() + 1, o.getZ() + 0.5, 90, 0);
         HordeBenchCommand.Run run = HordeBenchCommand.start(level, p, o, 60, 40, 20, 2, false, null);
         t.succeedWhen(() -> {

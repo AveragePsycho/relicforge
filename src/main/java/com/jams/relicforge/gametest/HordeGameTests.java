@@ -78,7 +78,7 @@ public final class HordeGameTests {
                 level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
                 for (int y = 0; y < 4; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
             }
-        ServerPlayer p = t.makeMockServerPlayerInLevel();
+        ServerPlayer p = MockPlayers.inLevel(t);
         p.setGameMode(GameType.CREATIVE);   // chased, never struck
         p.teleportTo(level, o.getX() + 16.5, o.getY(), o.getZ() + 16.5, 0, 0);
         HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,

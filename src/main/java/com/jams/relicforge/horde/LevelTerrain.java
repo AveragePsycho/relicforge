@@ -62,19 +62,22 @@ final class LevelTerrain implements HordeTerrain {
         }
         int from = Math.max(y0, bottom), to = Math.min(y1, top - 1);
         if (from > to) return true;
+        // Row by row over the band only. (PalettedContainer.getAll can't be used here: in 1.20.1 it calls back once per
+        // distinct palette entry, not once per block, so the nav saw next to nothing solid.)
         for (int si = c.getSectionIndex(from); si <= c.getSectionIndex(to); si++) {
             LevelChunkSection s = c.getSection(si);
             if (s.hasOnlyAir()) continue;
             int sy = net.minecraft.core.SectionPos.sectionToBlockCoord(c.getSectionYFromSectionIndex(si));
-            int[] i = {0};
-            s.getStates().getAll(st -> {
-                int idx = i[0]++;
-                if (!st.blocksMotion()) return;
-                int y = sy + (idx >> 8);
-                if (y < y0 || y > y1) return;
-                int b = (y - y0) << 8 | (idx & 255);
-                bits[b >>> 6] |= 1L << b;
-            });
+            int ly0 = Math.max(from, sy) - sy, ly1 = Math.min(to, sy + 15) - sy;
+            for (int ly = ly0; ly <= ly1; ly++) {
+                int base = (sy + ly - y0) << 8;
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++) {
+                        if (!s.getBlockState(x, ly, z).blocksMotion()) continue;
+                        int b = base | z << 4 | x;
+                        bits[b >>> 6] |= 1L << b;
+                    }
+            }
         }
         return true;
     }
