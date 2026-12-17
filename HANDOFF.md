@@ -15298,3 +15298,10 @@ started).
 - Tests: `TestbenchPlanTest` (fits, every station at level 5, no overlaps, every relicforge block exists) and
   GameTest `TestbenchGameTests` (builds it in `structures/testbench_empty.nbt`, 64x16x72, from
   `tools/gen_gametest_plot.py`).
+
+**Workshop guidance (2026-12-17, design https://claude.ai/artifact/Jttc17hbkVYPoyFTgpwG8D, Jams all A + heat rework).**
+- Step H (heat rework): `CastingService` leaves artifact casts cold (`WorkpieceNbt.cold`, `everHeated`);
+  `WorkshopService` anvil heats a cast for SHAPE or QUENCH at any level (Brazier room part = no coal) and opens the
+  hammering at once; `StationLevel.anvilReheats` removed; `HeatHud` hides for a cold cast.
+- Next: step 1 Traveller tag + per-stage piece looks (T3, T1), step 2 station tells + dead/ready states (T2, T7), step 3
+  guide opens on the path + watching writes pages (T8, T6), step 4 Smithy half-done job (T5), step 5 short route (T4).

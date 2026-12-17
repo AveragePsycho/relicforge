@@ -120,7 +120,7 @@ public class WorkpieceItem extends Item {
                 int s = (WorkpieceNbt.workableTicks(stack, level.getGameTime()) + 19) / 20;
                 tooltip.add(Component.translatable("tooltip.relicforge.workpiece.hot", pct + "%", String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60))
                         .withStyle(ChatFormatting.RED));
-            } else if (w.done(Stage.HEAT)) {
+            } else if (w.done(Stage.HEAT) || WorkpieceNbt.everHeated(stack)) {
                 tooltip.add(Component.translatable("tooltip.relicforge.workpiece.cold").withStyle(ChatFormatting.BLUE));
             }
         }

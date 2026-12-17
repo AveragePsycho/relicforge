@@ -4500,3 +4500,13 @@ Every Relic Forge screen belongs to one of two families and says which in its cl
 theirs from their own art class. Every press makes a sound through `UiSounds` (paper screens sound like paper: page,
 card, pin, stamp), and moving onto something pressable ticks once. Escape and the inventory key both close a screen;
 none pauses the game. `ScreenRulesTest` keeps these true.
+
+## Workshop guidance (Jams 2026-12-17, all A; design doc https://claude.ai/artifact/Jttc17hbkVYPoyFTgpwG8D)
+
+Players learn each forging step in the world, never from chat: the piece looks unfinished in the way that names its next
+step, the station that wants it answers, and a wordless route tag (the Traveller) rides on every cast. Built in steps.
+- **H. Heat only while forging.** An artifact cast leaves its mold cold, with no cooling clock and no heat bar; it keeps as
+  long as the smith likes. The Forge Anvil heats it at any level and the hammering opens straight from the fire (a Brazier
+  in its room heats without coal; the first heat costs no purity). The hot stretch runs from the anvil to the trough; a
+  piece that cools before the quench goes back to the anvil or a Reheating Forge. Nothing after the quench needs heat.
+  Relic and sundry casts keep their own setting rules.

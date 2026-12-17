@@ -547,6 +547,7 @@ public final class CastingService {
         w.scores.put(Stage.CAST, purity);
         if (msg.skip()) w.skipped = true;
         ItemStack piece = WorkpieceNbt.create(w, Alloying.base(c.clutch), c.taken, now);
+        WorkpieceNbt.cold(piece); // heat rework: it sets cold in the mold; the anvil heats it for the forging
         // A blueprint's mold is broken to free the casting.
         if (level.getBlockEntity(c.table) instanceof CastingTableBlockEntity be && MoldItem.once(be.get(0))) {
             be.set(0, ItemStack.EMPTY);
@@ -566,7 +567,9 @@ public final class CastingService {
             WorkState x = WorkpieceNbt.read(piece);
             x.seed = com.jams.relicforge.core.random.Seeds.combine(c.seed, i + 1);
             x.base = MoldItem.base(other.get(0));
-            CastRelease.hold(level, p, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now), player, CastRelease.setTicks(level, c.hearth));
+            ItemStack extra = WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now);
+            WorkpieceNbt.cold(extra);
+            CastRelease.hold(level, p, extra, player, CastRelease.setTicks(level, c.hearth));
             if (MoldItem.once(other.get(0))) {
                 other.set(0, ItemStack.EMPTY);
                 level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);

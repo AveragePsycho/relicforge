@@ -52,11 +52,6 @@ public final class StationLevel {
         return 10 + (int) Math.round(1.5 * (clamp(level) - 1));
     }
 
-    /** Whether the anvil can reheat a work itself (its brazier, from level 2). */
-    public static boolean anvilReheats(int level) {
-        return level >= 2;
-    }
-
     /** The highest material melt level a kiln of {@code level} can melt (its heat ceiling). */
     public static boolean melts(int kilnLevel, int meltLevel) {
         return clamp(kilnLevel) >= meltLevel;

@@ -45,6 +45,8 @@ public final class HeatHud {
         long now = mc.level.getGameTime();
         double heat = WorkpieceNbt.heat(stack, now);
         int left = WorkpieceNbt.workableTicks(stack, now);
+        // Heat rework (Jams 2026-12-17): a cast is cold work except while it's being forged, so a cold cast shows no clock.
+        if (heat <= 0 && WorkpieceNbt.read(stack).cast()) return;
         // Above the action-bar message (the burn warning) and the armour row.
         int x = width / 2 - W / 2, y = height - (gui.shouldDrawSurvivalElements() ? 86 : 74);
         // A brass-framed bar, the Spatial Core's HUD look (rf310).

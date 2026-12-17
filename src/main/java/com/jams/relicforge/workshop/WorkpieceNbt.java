@@ -236,6 +236,18 @@ public final class WorkpieceNbt {
         return heat < WORKABLE ? 0 : (int) Math.ceil((heat - WORKABLE) * COOL_TICKS);
     }
 
+    /** Whether it has ever been heated (a fresh cast leaves its mold cold: heat rework, Jams 2026-12-17). */
+    public static boolean everHeated(ItemStack stack) {
+        CompoundTag t = stack.getTagElement(ROOT);
+        return t != null && t.contains("HeatedAt");
+    }
+
+    /** Leaves it cold, with no cooling clock: how a cast comes out of its mold. */
+    public static void cold(ItemStack stack) {
+        CompoundTag t = stack.getTagElement(ROOT);
+        if (t != null) t.remove("HeatedAt");
+    }
+
     public static void heatNow(ItemStack stack, long gameTime) {
         stack.getOrCreateTagElement(ROOT).putLong("HeatedAt", gameTime);
     }

@@ -282,22 +282,30 @@ public final class WorkshopService {
         }
 
         // The furnace also reheats a work that's past its heat stage.
-        // rf750: and a cast work's anvil reheats it in its brazier from level 2.
-        boolean anvilFire = station == Station.FORGE_ANVIL && w.cast() && next == Stage.SHAPE && heat < WorkpieceNbt.WORKABLE
-                && StationLevel.anvilReheats(Math.max(1, Stations.level(player.level(), pos)));
+        // Heat rework (Jams 2026-12-17): only the forging needs heat. A cast leaves its mold cold, and the Forge Anvil heats it
+        // at any level, for its hammering or for the quench that ends it; a Brazier in its room heats without coal.
+        boolean anvilFire = station == Station.FORGE_ANVIL && w.cast() && (next == Stage.SHAPE || next == Stage.QUENCH)
+                && heat < WorkpieceNbt.WORKABLE;
         if (station == Station.BELLOWS_FURNACE && (w.done(Stage.HEAT) || w.done(Stage.CAST)) || anvilFire) {
             if (heat >= 0.6) {
                 tell(player, Component.translatable("message.relicforge.workshop.still_hot"), ChatFormatting.YELLOW);
                 return;
             }
-            if (!fuel(player)) return;
-            w.reheat();
+            boolean brazier = anvilFire && Stations.rig(player.level(), pos).count("brazier") > 0;
+            if (!brazier && !fuel(player)) return;
+            // A cast's first heat is the forging's own, not a reheat: it costs no purity.
+            if (WorkpieceNbt.everHeated(stack)) w.reheat();
             WorkpieceNbt.write(stack, w);
             WorkpieceNbt.heatNow(stack, now);
             ServerLevel level = player.serverLevel();
             Vec3 c = Vec3.atCenterOf(pos);
             level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("flare"), SoundSource.BLOCKS, 0.6f, 0.7f);
             StationFx.play(level, StationMove.PUMP, StationFx.colour(w.rarity), c.add(0, 0.3, 0));
+            // At the anvil the hammering opens straight from the fire.
+            if (anvilFire && next == Stage.SHAPE) {
+                open(player, pos, hand, stack, w, next, tier, 1.0, false);
+                return;
+            }
             tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
             return;
         }
