@@ -310,8 +310,8 @@ public final class WorkshopService {
             return;
         }
         if (!station.runs(w, next)) {
-            tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
-                    Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.YELLOW);
+            // Workshop guidance T2: a thunk, no words; the station the work wants answers on the smith's own client.
+            com.jams.relicforge.juice.Juice.refused(player, -1, com.jams.relicforge.core.juice.JuiceRules.Refusal.OTHER);
             return;
         }
         // Relic forging rework (R7 A): lumen that set before it reached the trough is air-set, not refused.
@@ -320,7 +320,7 @@ public final class WorkshopService {
             return;
         }
         if (next.needsHeat() && heat < WorkpieceNbt.WORKABLE) {
-            tell(player, Component.translatable("message.relicforge.workshop.too_cold"), ChatFormatting.BLUE);
+            com.jams.relicforge.juice.Juice.refused(player, -1, com.jams.relicforge.core.juice.JuiceRules.Refusal.OTHER); // T2: the anvil answers
             return;
         }
         boolean blaze = false;
@@ -941,9 +941,9 @@ public final class WorkshopService {
             return;
         }
         int pct = (int) Math.round(w.score(msg.stage()) * 100);
-        tell(player, Component.translatable("message.relicforge.workshop.stage_done",
-                Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
-                Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.GOLD);
+        // Workshop guidance T3: the score only; where it goes next is on its Traveller, and that station answers.
+        tell(player, Component.translatable("message.relicforge.workshop.stage_scored",
+                Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%"), ChatFormatting.GOLD);
     }
 
     /** An honest facet takes at least this long (two faces; more faces take longer, but this is the floor). */

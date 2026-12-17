@@ -4517,3 +4517,12 @@ step, the station that wants it answers, and a wordless route tag (the Traveller
   tooltip the card draws the route's stations as their block icons joined by a cord: done ones punched and faded, the next
   one framed in brass, one not standing within 12 blocks a dashed ghost; Shift with the next one missing turns the card
   over to that station's recipe. It replaces the "Next: the X" line. No words on it.
+- **T2 + T7 (step 2). Stations answer and settle,** on the smith's own client only (`client/workshop/ClientGuidance`).
+  Holding a workpiece, the nearest station within 12 blocks that its next stage wants gives its tell every three seconds,
+  and soon after each stage: the anvil a faint ring and a glance of its head, the trough a hiss and splash, the mill a turn
+  of its wheel, the beam a tip, the font's flames leaning toward the piece, the Inlay Bench a puff of chalk, the altar a
+  chime and a turn of its rings, the Jeweller's lap a spin, a furnace a flare. A cold cast due at the hammer or the trough
+  is answered by the anvil. Using the piece on the wrong station gives only the refused thunk, and the right one answers at
+  once. The "wrong station", "too cold" and "Next: the X" lines are gone; a stage's score still shows. A station core
+  below level 1 now and then knocks dully, glances loose and breathes ash; when its build reaches level 1 it settles with
+  a true ring, a set and a ring of sparks, and each later level answers with a smaller chime.

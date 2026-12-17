@@ -15308,3 +15308,6 @@ started).
 - Step 1 (T1, T3): `client/workshop/WorkpieceModels` (wraps the workpiece model; tint 40 = stage colour, sprue and
   traveller models in `models/item/workpiece/`), `item/TravellerTooltip` + `client/workshop/TravellerCard` (tooltip card,
   registered in `ClientRegistration.registerTooltipCards`), `WorkState.route()` (`TravellerRouteTest`). Not seen in game yet.
+- Step 2 (T2, T7): `client/workshop/ClientGuidance` (tells by station, wrong-station answer via RightClickBlock, level
+  watch through client-side `Stations.level`); server wrong-station and too-cold refusals are `Juice.refused` thunks;
+  stage results say `message.relicforge.workshop.stage_scored`. Not seen in game yet.

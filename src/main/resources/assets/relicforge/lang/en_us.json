@@ -1685,6 +1685,7 @@
   "message.relicforge.workshop.too_cold": "Too cold to work: heat it at the Forge Anvil",
   "message.relicforge.workshop.no_fuel": "The furnace needs coal or charcoal",
   "message.relicforge.workshop.stage_done": "%s %s. Next: the %s",
+  "message.relicforge.workshop.stage_scored": "%s %s",
   "message.relicforge.workshop.refunded": "Nothing could be made, so the inputs come back",
   "message.relicforge.workshop.promoted": "Rose to %s",
   "message.relicforge.workshop.partial": "Formed only as %s",
