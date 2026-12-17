@@ -62,10 +62,17 @@ public final class BloomTells {
         return since < 4 ? (float) (since / 4) : (float) (1 - (since - 4) / (COUGH_TICKS - 4));
     }
 
+    // Jams 2026-12-16: one fill per thread pixel (thousands a frame, each a draw) took 120 fps to 27 at Rooting. The
+    // threads are now painted into one screen-sized image, repainted only when the reach or the sway step changes
+    // (about twice a second at rest), and drawn with a single blit.
+    private static DynamicTexture screenTex;
+    private static ResourceLocation screenLoc;
+    private static long screenKey = Long.MIN_VALUE;
+
     private static void render(ForgeGui gui, GuiGraphics g, float partial, int w, int h) {
         Minecraft mc = gui.getMinecraft();
         Player p = mc.player;
-        if (p == null || p.isSpectator()) return;
+        if (p == null || p.isSpectator() || w <= 0 || h <= 0) return;
         BloomInfection.Level lvl = level(p);
         if (lvl == BloomInfection.Level.CLEAR) return;
         float c = cough(p, partial);
@@ -76,38 +83,74 @@ public final class BloomTells {
             screenLevel = lvl;
             screenW = w;
             screenH = h;
+            screenKey = Long.MIN_VALUE;
+            if (screenTex != null) {
+                screenTex.close();
+                screenTex = null;
+            }
         }
-        if (lvl != BloomInfection.Level.EXPOSED) vignette(g, w, h, lvl == BloomInfection.Level.ROOTING ? 80 : 40);
-        double time = (p.level().getGameTime() + partial) * 0.05;
+        if (screenTex == null) {
+            screenTex = new DynamicTexture(w, h, true);
+            screenLoc = mc.getTextureManager().register("relicforge_bloom_tells", screenTex);
+        }
+        int reachStep = Math.round(reach * 20);
+        long swayStep = p.level().getGameTime() / 10;
+        long key = (long) lvl.ordinal() << 56 | (long) reachStep << 40 | (swayStep & 0xFFFFFFFFFFL);
+        if (key != screenKey) {
+            paint(screenTex.getPixels(), w, h, lvl, reachStep / 20f, swayStep * 10 * 0.05);
+            screenTex.upload();
+            screenKey = key;
+        }
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.blit(screenLoc, 0, 0, 0, 0, w, h, w, h);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
+    private static void paint(NativeImage img, int w, int h, BloomInfection.Level lvl, float reach, double time) {
+        if (img == null) return;
+        img.fillRect(0, 0, w, h, 0);
+        if (lvl != BloomInfection.Level.EXPOSED) vignette(img, w, h, lvl == BloomInfection.Level.ROOTING ? 80 : 40);
         for (BloomThreads.Px px : screen) {
             int a = BloomThreads.alpha(px, reach);
             if (a <= 8) continue;
             int sway = (int) Math.round(Math.sin(time + px.thread() * 1.7) * 0.7 * Math.min(1, px.t() * 2));
             int x = px.x() + sway * px.nx(), y = px.y() + sway * px.ny();
-            g.fill(x, y, x + 1, y + 1, (a << 24) | (px.node() ? NODE : CREAM));
+            if (x < 0 || y < 0 || x >= w || y >= h) continue;
+            over(img, x, y, a, px.node() ? NODE : CREAM);
         }
         if (lvl == BloomInfection.Level.ROOTING) {
             for (int[] cap : BloomThreads.caps(w, h)) {
                 int x = cap[0], y = cap[1];
-                g.fill(x + 1, y + 1, x + 6, y + 2, 0xE6000000 | CAP);
-                g.fill(x, y + 2, x + 7, y + 4, 0xE6000000 | CAP);
-                g.fill(x, y + 4, x + 7, y + 5, 0xE6000000 | CAP_DARK);
-                g.fill(x + 1, y + 5, x + 6, y + 6, 0xC8000000 | CREAM);
+                rect(img, w, h, x + 1, y + 1, x + 6, y + 2, 0xE6, CAP);
+                rect(img, w, h, x, y + 2, x + 7, y + 4, 0xE6, CAP);
+                rect(img, w, h, x, y + 4, x + 7, y + 5, 0xE6, CAP_DARK);
+                rect(img, w, h, x + 1, y + 5, x + 6, y + 6, 0xC8, CREAM);
             }
         }
     }
 
     /** A faint earthy darkening in stepped bands round the screen's rim. */
-    private static void vignette(GuiGraphics g, int w, int h, int max) {
+    private static void vignette(NativeImage img, int w, int h, int max) {
         int steps = 8, bw = Math.max(1, w / 50), bh = Math.max(1, h / 50);
-        for (int i = 0; i < steps; i++) {
+        for (int i = steps - 1; i >= 0; i--) {
             int a = max * (steps - i) / steps / 3;
-            int col = (a << 24) | 0x282218;
-            g.fill(i * bw, 0, (i + 1) * bw, h, col);
-            g.fill(w - (i + 1) * bw, 0, w - i * bw, h, col);
-            g.fill(0, i * bh, w, (i + 1) * bh, col);
-            g.fill(0, h - (i + 1) * bh, w, h - i * bh, col);
+            rect(img, w, h, 0, 0, (i + 1) * bw, h, a, 0x282218);
+            rect(img, w, h, w - (i + 1) * bw, 0, w, h, a, 0x282218);
+            rect(img, w, h, 0, 0, w, (i + 1) * bh, a, 0x282218);
+            rect(img, w, h, 0, h - (i + 1) * bh, w, h, a, 0x282218);
         }
+    }
+
+    private static void rect(NativeImage img, int w, int h, int x0, int y0, int x1, int y1, int a, int rgb) {
+        for (int y = Math.max(0, y0); y < Math.min(h, y1); y++)
+            for (int x = Math.max(0, x0); x < Math.min(w, x1); x++) over(img, x, y, a, rgb);
+    }
+
+    /** Lays a colour over what's painted, keeping the stronger alpha (bands overlap; the edge ends up darkest). */
+    private static void over(NativeImage img, int x, int y, int a, int rgb) {
+        int old = img.getPixelRGBA(x, y);
+        if ((old >>> 24) >= a) return;
+        img.setPixelRGBA(x, y, abgr(a, rgb));
     }
 
     // --- the hand ------------------------------------------------------------------------------------------
