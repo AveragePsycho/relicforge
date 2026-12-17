@@ -1767,7 +1767,7 @@
   "guide.relicforge.page.stages.trough": "§6Trough:§r the tongs follow the hand into the bath and out. Lift before the gap passes the white line, and dip again once it's green. Left hanging 30 seconds, it drops in by itself.",
   "guide.relicforge.page.stages.media": "The liquid is chosen before quenching. Oil is gentle but leaves it softer. Essence is the fastest and most potent, but strains soonest.",
   "guide.relicforge.page.relics.elements": "Every element in a ring. Some sing together and some clash. At the altar, clashing rings push each other out of line, and singing pairs held in line steady the work.",
-  "guide.relicforge.page.heat.cooling": "A cast leaves its mold cold and keeps as long as you like. The Forge Anvil heats it for the hammering, and from then it cools over two minutes, shown over your hotbar. Below 30% the anvil and trough won't take it: heat it again at the anvil or a Reheating Forge.",
+  "guide.relicforge.page.heat.cooling": "A cast stays cold until the Forge Anvil heats it, then cools over two minutes, shown over your hotbar. Below 30% the anvil and trough won't take it: heat it again.",
   "guide.relicforge.page.heat.tongs": "A hot workpiece burns bare hands. Forge Tongs in the other hand carry it safely.",
   "guide.relicforge.page.quality.grades": "Stage scores set the quality, from Flawed to Perfect, and each stage ends on a card graded S to D against your best. Sneaking and using a station empty-handed is practice.",
   "guide.relicforge.page.quality.aids": "Forge Flux (one per stage), blaze powder for the furnace and mastery from finished forgings all widen the windows. Bone meal, sand, clay and redstone make four flux.",
