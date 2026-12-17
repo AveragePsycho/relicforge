@@ -106,6 +106,16 @@ public final class BloomDressing extends SavedData {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel level)) return;
+        // The horde benchmark (W0) times this as bloom.dressing.
+        com.jams.relicforge.core.perf.PerfProbe.SERVER.begin(com.jams.relicforge.core.perf.BenchSections.BLOOM_DRESSING);
+        try {
+            levelTick(level);
+        } finally {
+            com.jams.relicforge.core.perf.PerfProbe.SERVER.end(com.jams.relicforge.core.perf.BenchSections.BLOOM_DRESSING);
+        }
+    }
+
+    private static void levelTick(ServerLevel level) {
         LongLinkedOpenHashSet q = PENDING.get(level);
         if (q != null && !q.isEmpty() && !CityOutbreak.present(level.getServer())) q.clear();
         Job job = JOBS.get(level);

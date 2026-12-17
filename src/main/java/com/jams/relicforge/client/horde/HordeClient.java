@@ -273,6 +273,16 @@ public final class HordeClient {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || GHOSTS.isEmpty() && FADING.isEmpty()) return;
+        // The horde benchmark (W0) times this as horde.render.crowd.
+        com.jams.relicforge.core.perf.PerfProbe.CLIENT.begin(com.jams.relicforge.core.perf.BenchSections.RENDER_CROWD);
+        try {
+            renderCrowd(event);
+        } finally {
+            com.jams.relicforge.core.perf.PerfProbe.CLIENT.end(com.jams.relicforge.core.perf.BenchSections.RENDER_CROWD);
+        }
+    }
+
+    private static void renderCrowd(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) return;
@@ -318,6 +328,7 @@ public final class HordeClient {
         // T2 with a margin (L3, L4): no flicker between details for a figure walking along the line.
         if (g.far ? d2 < MID_IN * MID_IN : d2 > MID_OUT * MID_OUT) g.far = !g.far;
         int light = LevelRenderer.getLightColor(level, bp.set(Mth.floor(x), Mth.floor(y + 1), Mth.floor(z)));
+        com.jams.relicforge.core.perf.PerfProbe.CLIENT.add(com.jams.relicforge.core.perf.BenchSections.COUNT_CROWD, 1);
         alpha = a;
         pose.pushPose();
         pose.translate(dx, dy, dz);

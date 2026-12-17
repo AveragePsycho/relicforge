@@ -19,6 +19,7 @@ on:
       - 'gradlew'
       - 'tools/lang_style_check.py'
       - 'tools/qa/ledger.py'
+      - 'tools/horde_sim/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: [master]
@@ -34,6 +35,7 @@ on:
       - 'gradlew'
       - 'tools/lang_style_check.py'
       - 'tools/qa/ledger.py'
+      - 'tools/horde_sim/**'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
@@ -73,6 +75,15 @@ jobs:
 
       - name: Core tests
         run: bash ./gradlew test --stacktrace
+
+      # Horde sim gate (horde rework W0): the offline horde benchmark on the runner, plain javac + java, no Minecraft.
+      # Fails when tick mean/p99/max or a split is over tools/horde_sim/limits.properties (2x the runner's figures).
+      - name: Horde sim gate
+        run: |
+          mkdir -p build/horde_gate
+          javac --release 17 -nowarn -sourcepath src/main/java -d build/horde_gate tools/horde_sim/HordeBench.java tools/horde_sim/NavBuildBench.java
+          java -cp build/horde_gate NavBuildBench
+          java -cp build/horde_gate HordeBench 2400 --check tools/horde_sim/limits.properties
 
       # The jar players install, with Ponder and Flywheel inside (jarJar): proves the bundled versions resolve.
       - name: Package (with bundled Ponder and Flywheel)

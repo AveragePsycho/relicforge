@@ -7,11 +7,18 @@ import java.util.*;
  * player alone, ~30,000 counted infected, night (everyone out), a gunshot noise every 10 s and a burst of 50 kills.
  * Prints tick cost (mean / p50 / p95 / p99 / max, split by part), agent and entity counts, nav and field sizes, and
  * the horde traffic each player would get from {@link HordeWire}.
- *   java HordeBench [ticks]
+ *   java HordeBench [ticks] [--check limits.properties]
+ * With --check (the CI gate, horde rework W0) it exits 1 when the tick mean, p99 or max, or the mean of a split (nav,
+ * field, crowd, tiers), is over its limit in the file (ms; a missing key is not checked).
  */
 public class HordeBench {
     public static void main(String[] a) {
-        int ticks = a.length > 0 ? Integer.parseInt(a[0]) : 2400;
+        int ticks = 2400;
+        String limitsFile = null;
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].equals("--check")) limitsFile = a[++i];
+            else ticks = Integer.parseInt(a[i]);
+        }
         int W = 512;
         VoxelTerrain t = new VoxelTerrain(0, 60, 0, W, 34, W);
         t.fill(0, 60, 0, W - 1, 63, W - 1, true);
@@ -148,9 +155,44 @@ public class HordeBench {
                 sNav / 1e6 / ticks, sField / 1e6 / ticks, sHorde / 1e6 / ticks, sTiers / 1e6 / ticks);
         System.out.printf("burst: %d kills (40 shots + 2 blasts) in %.3f ms%n", burstKills, killNs / 1e6);
         for (int pl = 0; pl < 4; pl++) System.out.printf("wire player %d: %.1f kB/s%n", pl, wirePer[pl] / secs / 1000);
+        if (limitsFile != null) {
+            double[] got = {mean(total), sorted[(int) (ticks * 0.99)] / 1e6, sorted[ticks - 1] / 1e6,
+                    sNav / 1e6 / ticks, sField / 1e6 / ticks, sHorde / 1e6 / ticks, sTiers / 1e6 / ticks};
+            String[] keys = {"tick.mean", "tick.p99", "tick.max", "split.nav", "split.field", "split.crowd", "split.tiers"};
+            if (!check(limitsFile, keys, got)) gateFailed = true;
+        }
         long popEnd = d.population(entList.size());
         System.out.printf("population after warm-up %d, end %d, kills %d (burst %d + entity %d): %s%n", popWarm, popEnd,
                 burstKills + meleeKills[0], burstKills, meleeKills[0], popWarm - popEnd == burstKills + meleeKills[0] ? "conserved" : "MISMATCH");
+        if (gateFailed) System.exit(1);
+    }
+
+    static boolean gateFailed;
+
+    /** Prints each figure against its limit; false when any is over. */
+    static boolean check(String file, String[] keys, double[] got) {
+        Properties lim = new Properties();
+        try (java.io.Reader r = new java.io.FileReader(file)) {
+            lim.load(r);
+        } catch (java.io.IOException e) {
+            System.out.println("gate: cannot read " + file + ": " + e);
+            return false;
+        }
+        boolean ok = true;
+        System.out.println("gate (" + file + "):");
+        for (int i = 0; i < keys.length; i++) {
+            String v = lim.getProperty(keys[i]);
+            if (v == null) {
+                System.out.printf("  %-12s %8.3f ms  (no limit)%n", keys[i], got[i]);
+                continue;
+            }
+            double limit = Double.parseDouble(v.trim());
+            boolean over = got[i] > limit;
+            ok &= !over;
+            System.out.printf("  %-12s %8.3f ms  limit %8.3f  %s%n", keys[i], got[i], limit, over ? "OVER" : "ok");
+        }
+        System.out.println(ok ? "gate: ok" : "gate: FAILED (a figure is over its limit; see above)");
+        return ok;
     }
 
     static double mean(long[] v) {
@@ -172,13 +214,16 @@ public class HordeBench {
         p[11] = 380;
     }
 
+    /** Seeded, so a run is the same every time (the CI gate). */
+    static final Random MELEE = new Random(5);
+
     static void demote(HordeDirector d, List<float[]> ents, double[] p, int[] kills) {
         for (int i = ents.size() - 1; i >= 0; i--) {
             float[] e = ents.get(i);
             double best = 1e9;
             for (int pl = 0; pl < 4; pl++) best = Math.min(best, Math.hypot(e[0] - p[pl * 3], e[2] - p[pl * 3 + 2]));
             if (best > 32) { d.demote(e[0], e[1], e[2], 1, e[3]); ents.remove(i); }
-            else if (i % 60 == 0 && Math.random() < 0.02) { ents.remove(i); kills[0]++; } // the odd entity killed in melee
+            else if (i % 60 == 0 && MELEE.nextFloat() < 0.02f) { ents.remove(i); kills[0]++; } // the odd entity killed in melee
         }
     }
 }

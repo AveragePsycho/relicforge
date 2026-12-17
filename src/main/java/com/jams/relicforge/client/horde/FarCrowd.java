@@ -150,6 +150,16 @@ public final class FarCrowd {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        // The horde benchmark (W0) times this as horde.render.far.
+        com.jams.relicforge.core.perf.PerfProbe.CLIENT.begin(com.jams.relicforge.core.perf.BenchSections.RENDER_FAR);
+        try {
+            renderFar(event);
+        } finally {
+            com.jams.relicforge.core.perf.PerfProbe.CLIENT.end(com.jams.relicforge.core.perf.BenchSections.RENDER_FAR);
+        }
+    }
+
+    private static void renderFar(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || COUNTS.isEmpty() && MARCHES.isEmpty() && CELLS.isEmpty()) return;

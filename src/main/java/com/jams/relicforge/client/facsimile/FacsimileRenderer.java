@@ -25,6 +25,23 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
 
     @Override
     public void render(Facsimile entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
+        // The horde benchmark (W0) times Bloomed bodies as horde.render.bodies and counts them.
+        if (!(entity instanceof com.jams.relicforge.entity.BloomedFacsimile)) {
+            renderBody(entity, yaw, partialTicks, pose, buffers, light);
+            return;
+        }
+        com.jams.relicforge.core.perf.PerfProbe probe = com.jams.relicforge.core.perf.PerfProbe.CLIENT;
+        probe.begin(com.jams.relicforge.core.perf.BenchSections.RENDER_BODIES);
+        try {
+            renderBody(entity, yaw, partialTicks, pose, buffers, light);
+        } finally {
+            probe.end(com.jams.relicforge.core.perf.BenchSections.RENDER_BODIES);
+            if (probe.enabled() && !com.jams.relicforge.client.ShaderPacks.inShadowPass()) // a body drawn, not its shadow pass
+                probe.add(com.jams.relicforge.core.perf.BenchSections.COUNT_BODIES, 1);
+        }
+    }
+
+    private void renderBody(Facsimile entity, float yaw, float partialTicks, PoseStack pose, MultiBufferSource buffers, int light) {
         BodyStats s = entity.stats();
         shadowRadius = s == null ? 0.5f : (float) Math.max(0.3, s.width() * 0.45);
         // 2026-11-03: far off in the dark, a friend's shape (ImposterRender).
