@@ -31,6 +31,12 @@ import java.util.stream.Stream;
  *   java CrowdBench preview out.json
  */
 public final class CrowdBench {
+    /**
+     * CROWD_INSTANCED=1 (W3): the GPU path's CPU side instead of the emitter: per drawn body an id lookup, the matrix
+     * palette, the masks and the instance written as Flywheel's writer does (612 bytes into direct memory). The vertex
+     * work itself is the GPU's and isn't timed here.
+     */
+    static final boolean INSTANCED = System.getenv("CROWD_INSTANCED") != null;
     /** CROWD_NULL_SINK=1: vertices go nowhere (the emitter's own math, without the buffer writes). */
     static final boolean NULL_SINK = System.getenv("CROWD_NULL_SINK") != null;
     static final BloomKind[] KINDS = {
@@ -104,7 +110,8 @@ public final class CrowdBench {
         BodyEmitter e = new BodyEmitter();
         e.view(view, normal);
         BufferSink sink = new BufferSink();
-        CrowdFrame.Draw draw = (body, tier, world, x, y, z, yaw, light, overlay, alpha, lost) ->
+        InstanceSink inst = new InstanceSink(f);
+        CrowdFrame.Draw draw = INSTANCED ? inst : (body, tier, world, x, y, z, yaw, light, overlay, alpha, lost) ->
                 e.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
         java.util.concurrent.Executor direct = Runnable::run;
@@ -124,19 +131,20 @@ public final class CrowdBench {
         for (int i = 0; i < frames; i++) {
             t += 1 / 3f;
             if ((long) t != tick) { tick = (long) t; feed(f, tick, n, ang, dist, head, speed); }
-            long v0 = sink.verts;
+            long v0 = INSTANCED ? inst.verts : sink.verts;
             long a0 = mx.getCurrentThreadAllocatedBytes();
             long s0 = System.nanoTime();
             f.frame(tick, t, 0, 65, 0, false, pack, draw, light);
             whole[i] = System.nanoTime() - s0;
             bytes += mx.getCurrentThreadAllocatedBytes() - a0;
             play[i] = f.playNs; tier[i] = f.tierNs; pose[i] = f.poseNs; drw[i] = f.drawNs;
-            verts += sink.verts - v0;
+            verts += (INSTANCED ? inst.verts : sink.verts) - v0;
             drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
             demoted += f.governor.demoted; planned += f.planned;
         }
         System.out.printf("bodies %d, frames %d, shader-pack budget %s, promotions %s, sink %s%n", n, frames, pack,
-                f.governor.promote, NULL_SINK ? "none" : "36-byte entity vertices into a ByteBuffer");
+                f.governor.promote, INSTANCED ? "GPU path: 612-byte instances (vertices below are the GPU's)"
+                        : NULL_SINK ? "none" : "36-byte entity vertices into a ByteBuffer");
         System.out.printf("drawn/frame %.1f (full %.1f, mid %.1f, far %.1f, skipped %.1f, demoted %.1f), vertices/frame %.0f (budgeted %.0f, budget %d)%n",
                 drawn / (double) frames, heroes / (double) frames, mids / (double) frames, fars / (double) frames, skipped / (double) frames,
                 demoted / (double) frames, verts / (double) frames, planned / (double) frames, f.budget);
@@ -147,6 +155,38 @@ public final class CrowdBench {
         System.out.printf("allocated: %d bytes over %d frames (%.1f per frame)%n", bytes, frames, bytes / (double) frames);
         // Unbudgeted: every visible body at its wanted tier (what the governor saves).
         System.out.println("sink checksum " + sink.b.position());
+    }
+
+    /** The GPU path's per-body CPU work, as client/crowd/flywheel/InstancedBackend and CrowdInstanceType's writer do it. */
+    static final class InstanceSink implements CrowdFrame.Draw {
+        final CrowdFrame f;
+        final it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<float[]> byId = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+        final ByteBuffer b = ByteBuffer.allocateDirect(4 << 20).order(ByteOrder.nativeOrder());
+        long verts;
+
+        InstanceSink(CrowdFrame f) {
+            this.f = f;
+        }
+
+        @Override
+        public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
+                         int overlay, float alpha, int lost) {
+            float[] rows = byId.get(f.drawingId);
+            if (rows == null) byId.put(f.drawingId, rows = new float[com.jams.relicforge.core.crowd.gpu.Palette.FLOATS]);
+            com.jams.relicforge.core.crowd.gpu.Palette.compute(body, world, x + 100, y + 64, z - 50, yaw, rows);
+            int hidden = com.jams.relicforge.core.crowd.gpu.Palette.hiddenMask(body, lost);
+            int stumps = com.jams.relicforge.core.crowd.gpu.Palette.stumpMask(body, hidden);
+            if (b.remaining() < 612) b.clear();
+            int o = b.position();
+            b.putInt(o, -1).putShort(o + 4, (short) overlay).putShort(o + 6, (short) (overlay >>> 16))
+                    .putShort(o + 8, (short) light).putShort(o + 10, (short) (light >>> 16)).putInt(o + 12, hidden)
+                    .putInt(o + 16, stumps).putFloat(o + 20, (float) x).putFloat(o + 24, (float) y).putFloat(o + 28, (float) z)
+                    .putFloat(o + 32, 2);
+            int p = o + 36;
+            for (int i = 0, n = body.parts * 12; i < n; i++, p += 4) b.putFloat(p, rows[i]);
+            b.position(o + 612);
+            verts += com.jams.relicforge.core.crowd.gpu.GpuMesh.vertices(body, tier == Governor.FULL && body.full == null ? Governor.MID : tier);
+        }
     }
 
     static void stat(String name, long[] ns) {

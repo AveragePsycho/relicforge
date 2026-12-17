@@ -3,6 +3,7 @@ package com.jams.relicforge.client.crowd;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.client.ShaderPacks;
+import com.jams.relicforge.client.crowd.flywheel.InstancedCrowd;
 import com.jams.relicforge.core.bake.BakeCache;
 import com.jams.relicforge.core.crowd.CrowdFrame;
 import com.jams.relicforge.core.facsimile.BodyPool;
@@ -36,7 +37,7 @@ public final class CrowdRenderer {
 
     public static final CrowdFrame FRAME = new CrowdFrame();
     private static final BatchedBackend BATCHED = new BatchedBackend();
-    /** The backend in use (W3 swaps in an instanced one). */
+    /** The batched path's backend. The GPU path (W3, {@link InstancedCrowd}) runs its own frame before the level draws. */
     public static CrowdBackend backend = BATCHED;
 
     public static final int PLAY = PerfProbe.section("horde.render.play");
@@ -70,6 +71,7 @@ public final class CrowdRenderer {
     /** Testbench swap view: crowd figures drawn flat blue. */
     public static void tint(boolean on) {
         BATCHED.emitter.tint = on;
+        InstancedCrowd.tint(on);
     }
 
     /** The drawn position of an agent this frame, false if unknown (W4's proxies snap to it). */
@@ -79,7 +81,21 @@ public final class CrowdRenderer {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || FRAME.bodies.n == 0) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        // The GPU path (W3) ran this frame's crowd before the level drew: only its faint bodies are left, drawn here.
+        // Its shadows come from the instances themselves (Colorwheel), so the shadow pass draws nothing more.
+        if (InstancedCrowd.ranThisFrame()) {
+            if (!ShaderPacks.inShadowPass()) {
+                PerfProbe.CLIENT.begin(BenchSections.RENDER_CROWD);
+                try {
+                    InstancedCrowd.drawDeferred(event, BATCHED);
+                } finally {
+                    PerfProbe.CLIENT.end(BenchSections.RENDER_CROWD);
+                }
+            }
+            return;
+        }
+        if (FRAME.bodies.n == 0) return;
         // The horde benchmark (W0) times the whole as horde.render.crowd, as it timed the old figures.
         PerfProbe.CLIENT.begin(BenchSections.RENDER_CROWD);
         try {
@@ -87,6 +103,11 @@ public final class CrowdRenderer {
         } finally {
             PerfProbe.CLIENT.end(BenchSections.RENDER_CROWD);
         }
+    }
+
+    /** The batched backend (the GPU path hands it the bodies it can't draw yet). */
+    public static BatchedBackend batched() {
+        return BATCHED;
     }
 
     private static void draw(RenderLevelStageEvent event) {
@@ -97,6 +118,28 @@ public final class CrowdRenderer {
         long alloc0 = probe ? allocated() : 0;
         boolean shadow = ShaderPacks.inShadowPass();
         boolean pack = shadow || ShaderPacks.inUse();
+        float[] clip = null;
+        if (!shadow) {
+            CLIP.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
+            CLIP.get(CLIP16);
+            clip = CLIP16;
+        }
+        Vec3 cam = event.getCamera().getPosition();
+        CrowdBackend be = backend;
+        be.begin(event, shadow);
+        frame(level, cam.x, cam.y, cam.z, event.getPartialTick(), clip, shadow, pack, be);
+        long e0 = System.nanoTime();
+        be.end();
+        if (probe) counters(System.nanoTime() - e0, be.vertices(), alloc0);
+    }
+
+    /**
+     * One crowd frame into {@code draw}: bake upkeep, frustum ({@code clip16}: projection x view, column-major, for
+     * camera-relative boxes; null = no culling, as in the shadow pass), light, then {@link CrowdFrame#frame}. The batched
+     * path calls it at AFTER_ENTITIES, the GPU path (W3) before the level draws.
+     */
+    public static void frame(ClientLevel level, double cx, double cy, double cz, float partialTick, float[] clip16,
+                             boolean shadow, boolean pack, CrowdFrame.Draw draw) {
         BodyPool pool = RelicContent.bodies();
         if (pool != cacheFrom) {
             // New body data (first use or a resource reload): bakes start over.
@@ -107,42 +150,38 @@ public final class CrowdRenderer {
         }
         if (cache != null && !shadow) cache.pump(BAKER);
         lightLevel = level;
-        Vec3 cam = event.getCamera().getPosition();
-        if (shadow) {
-            FRAME.frustum.all();
-        } else {
-            CLIP.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
-            CLIP.get(CLIP16);
-            FRAME.frustum.set(CLIP16);
-        }
+        if (clip16 == null) FRAME.frustum.all();
+        else FRAME.frustum.set(clip16);
         FRAME.noOverlay = OverlayTexture.NO_OVERLAY;
         FRAME.hurtOverlay = OverlayTexture.pack(0, true);
         // FarCrowd draws the city's counts, not agents: nothing takes over an agent past 64 blocks, so agents keep
         // today's 128-block line (the governor drops the farthest first when the budget is short).
         FRAME.farCells = false;
-        FRAME.timing = probe;
+        FRAME.timing = PerfProbe.CLIENT.enabled();
         long gameTime = level.getGameTime();
-        float t = gameTime + event.getPartialTick();
-        CrowdBackend be = backend;
-        be.begin(event, shadow);
-        FRAME.frame(gameTime, t, cam.x, cam.y, cam.z, shadow, pack, be, LIGHT);
-        long e0 = System.nanoTime();
-        be.end();
-        long endNs = System.nanoTime() - e0;
-        if (probe) {
-            PerfProbe p = PerfProbe.CLIENT;
-            p.add(PLAY, FRAME.playNs);
-            p.add(TIER, FRAME.tierNs);
-            p.add(POSE, FRAME.poseNs);
-            p.add(DRAW, FRAME.drawNs + endNs);
-            p.add(BenchSections.COUNT_CROWD, FRAME.drawn);
-            p.add(COUNT_VERTS, be.vertices());
-            p.add(COUNT_HERO, FRAME.heroes);
-            p.add(COUNT_NEAR, FRAME.mids);
-            p.add(COUNT_FAR, FRAME.fars);
-            p.add(COUNT_DEMOTED, FRAME.governor.demoted);
-            p.add(COUNT_ALLOC, Math.max(0, allocated() - alloc0));
-        }
+        float t = gameTime + partialTick;
+        FRAME.frame(gameTime, t, cx, cy, cz, shadow, pack, draw, LIGHT);
+    }
+
+    /** The frame's PerfProbe counters ({@code endNs}: the backend's own finishing time; {@code alloc0}: from {@link #allocatedNow}). */
+    public static void counters(long endNs, int vertices, long alloc0) {
+        PerfProbe p = PerfProbe.CLIENT;
+        p.add(PLAY, FRAME.playNs);
+        p.add(TIER, FRAME.tierNs);
+        p.add(POSE, FRAME.poseNs);
+        p.add(DRAW, FRAME.drawNs + endNs);
+        p.add(BenchSections.COUNT_CROWD, FRAME.drawn);
+        p.add(COUNT_VERTS, vertices);
+        p.add(COUNT_HERO, FRAME.heroes);
+        p.add(COUNT_NEAR, FRAME.mids);
+        p.add(COUNT_FAR, FRAME.fars);
+        p.add(COUNT_DEMOTED, FRAME.governor.demoted);
+        p.add(COUNT_ALLOC, Math.max(0, allocated() - alloc0));
+    }
+
+    /** Bytes this thread has allocated so far (for the alloc counter). */
+    public static long allocatedNow() {
+        return allocated();
     }
 
     private static long allocated() {
