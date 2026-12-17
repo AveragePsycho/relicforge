@@ -954,8 +954,11 @@ def build_all():
                     else:
                         extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
                     extra = [e for e in extra if e[1]]
+                    # No far-body box for the feelers or tufts (one box round the feelers was far too big on the horde:
+                    # Jams 2026-12-17); only a hung jaw gets one.
                     big = {}
-                    for G, pts, role in extra:
+                    jaw_only = extra[:1] if (DWELLER_OPT == "G" and rp.jaw and not getattr(rp, "pixel", False)) else []
+                    for G, pts, role in (jaw_only if DWELLER_OPT == "G" else extra):
                         big.update({tuple(np.round((G @ np.array([*p, 1.0]))[:3]).astype(int)): m for p, m in pts.items()})
                     if big:
                         entry.setdefault("lod", []).append(lod_box(1, big, C_HEAD, biome))
