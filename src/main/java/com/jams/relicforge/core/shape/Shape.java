@@ -42,7 +42,7 @@ public enum Shape {
     CLUB_FISTS("club_fists", Slot.ARMS, "inf_arm_bare_club_overgrown", Roots.ARMS, 1.2, 0.7),
     SPORE_BARREL("spore_barrel", Slot.ARMS, "inf_arm_bare_barrel2_overgrown", Roots.ARMS, 1.2, 0.7),
     BRACKET_SHELL("bracket_shell", Slot.HIDE, "", List.of("inf_bulwark2_overgrown_t0@shell"), 1, 1),
-    BLOOM_CROWN("bloom_crown", Slot.SENSES, "", List.of("inf_dweller3_overgrown_h0@crown", "inf_dweller3_overgrown_h1@crown"), 1, 1);
+    BLOOM_CROWN("bloom_crown", Slot.SENSES, "", List.of("inf_crown_cap@crown", "inf_crown_skirt@crown"), 1, 1);
 
     public enum Slot { ARMS, HIDE, SENSES, LEGS }
 
