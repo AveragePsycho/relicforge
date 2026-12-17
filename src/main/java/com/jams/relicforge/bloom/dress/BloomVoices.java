@@ -40,6 +40,15 @@ public final class BloomVoices {
         level.playSound(null, b.getX(), b.getY(), b.getZ(), ev, SoundSource.HOSTILE, volume, pitch);
     }
 
+    /** As above for a crowd body (horde rework W5: no entity), by where it stands and its body seed. */
+    public static void say(ServerLevel level, double x, double y, double z, long seed, String what) {
+        SoundEvent ev = BloomSounds.get("voice." + set(BloomKind.of(seed)) + "." + what);
+        if (ev == null) return;
+        float pitch = 0.9f + Math.floorMod(seed >>> 24, 21L) / 100f;
+        float volume = what.equals("idle") ? 0.8f : what.equals("alert") ? 1.6f : 1.1f;
+        level.playSound(null, x, y, z, ev, SoundSource.HOSTILE, volume, pitch);
+    }
+
     /** It has seen someone: a cry (not more than one every few seconds), which the crowd hears. */
     public static void spotted(BloomedFacsimile b) {
         if (!(b.level() instanceof ServerLevel level)) return;

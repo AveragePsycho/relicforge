@@ -155,6 +155,8 @@ public final class HordeClient {
 
     private static final class Ghost {
         long seenAt;
+        /** Lost parts last seen (W5, AgentEvents.LOST_* bits). */
+        byte lost;
         /** Server samples: tick, position, facing, distance walked; how many; playback delay (ticks) and its aim. */
         final double[] ht = new double[HIST], hx = new double[HIST], hy = new double[HIST], hz = new double[HIST], hs = new double[HIST];
         final float[] hyaw = new float[HIST];
@@ -225,6 +227,10 @@ public final class HordeClient {
             }
             g.state = s.state[k];
             g.act = s.act[k];
+            if (s.lost[k] != g.lost) {   // W5: its lost parts changed (or a late viewer's first sight of a wounded body)
+                g.lost = s.lost[k];
+                com.jams.relicforge.core.horde.AgentEvents.CLIENT.add(s.id[k], com.jams.relicforge.core.horde.AgentEvents.LOST, g.lost & 0xFF, s.tick);
+            }
             g.seenAt = now;
         }
     }
