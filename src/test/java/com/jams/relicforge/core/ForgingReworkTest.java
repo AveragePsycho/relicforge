@@ -92,7 +92,8 @@ class ForgingReworkTest {
             seen.add(s);
             w.scores.put(s, 0.9);
         }
-        assertEquals(Stage.CAST_ORDER, seen);
+        // T4: the first route stops after the finish; Soul and Inscribe are the second loop.
+        assertEquals(List.of(Stage.CAST, Stage.SHAPE, Stage.QUENCH, Stage.FINISH), seen);
         // A ring has no finishing pass yet: it skips the finish.
         WorkState ring = new WorkState();
         ring.kind = JobKind.ARTIFACT;

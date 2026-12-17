@@ -25,8 +25,8 @@ public final class ForgePath extends Anim {
             new Stop("quench_trough", Icon.workpiece(0.6), "guide.relicforge.ui.path.gear.quench", false),
             new Stop("grindstone_mill", Icon.workpiece(0.2), "guide.relicforge.ui.path.gear.finish", true),
             new Stop("fitters_bench", Icon.of("fitting"), "guide.relicforge.ui.path.gear.fit", true),
-            new Stop("soul_font", Icon.artifact("blade", "iron", "rare"), "guide.relicforge.ui.path.gear.soul", false),
-            new Stop("inlay_bench", Icon.artifact("blade", "iron", "rare"), "guide.relicforge.ui.path.gear.inscribe", false));
+            new Stop("soul_font", Icon.artifact("blade", "iron", "rare"), "guide.relicforge.ui.path.gear.soul", true),
+            new Stop("inlay_bench", Icon.artifact("blade", "iron", "rare"), "guide.relicforge.ui.path.gear.inscribe", true));
 
     public static final List<Stop> RELIC = List.of(
             new Stop("relic_forge", Icon.shard("rare", 10), "guide.relicforge.ui.path.relic.stock", false),

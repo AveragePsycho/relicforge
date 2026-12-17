@@ -45,6 +45,13 @@ public final class WorkState {
     public long keystone;
     /** Relic forging rework (R17 A): whether a fusion's relics were kindred, so its promotion keeps what they share. */
     public boolean kindred;
+    /**
+     * Workshop guidance T4 (Jams 2026-12-17): a cast piece's route ends after the quench and its finishing pass; the Soul
+     * Font and the Inlay Bench are a second loop a finished piece comes back for. True once it has come back.
+     */
+    public boolean loop;
+    /** The XP its first finish already paid, so the second only pays what the loop added. */
+    public long paid;
     /** Relic forging rework step 2 (R9 A): the part recut at the Jeweller's Bench ({@link Recut#mark}), or "". */
     public String recut = "";
     /** rf750: the pour's integrity, 0..1 (how evenly the mold filled: cold shuts and spills cost it). */
@@ -168,6 +175,7 @@ public final class WorkState {
         if (cast()) {
             for (Stage c : Stage.CAST_ORDER) {
                 if (c == Stage.FINISH && finish() == null) continue;
+                if (!loop && looped(c)) continue;
                 if (!done(c)) return c;
             }
             return null;
@@ -192,7 +200,7 @@ public final class WorkState {
     public java.util.List<Stage> route() {
         java.util.List<Stage> out = new java.util.ArrayList<>();
         if (cast()) {
-            for (Stage c : Stage.CAST_ORDER) if (!(c == Stage.FINISH && finish() == null)) out.add(c);
+            for (Stage c : Stage.CAST_ORDER) if (!(c == Stage.FINISH && finish() == null) && (loop || !looped(c))) out.add(c);
         } else if (sundryCast()) {
             out.addAll(Stage.SUNDRY_ORDER);
         } else if (relicCast()) {
@@ -201,6 +209,11 @@ public final class WorkState {
             for (Stage s = Stage.HEAT; s != null; s = s.next(elements.size())) out.add(s);
         }
         return out;
+    }
+
+    /** T4: the stages of a cast piece's second loop (binding and runes), run only once it comes back. */
+    public static boolean looped(Stage s) {
+        return s == Stage.SOUL || s == Stage.INSCRIBE;
     }
 
     public boolean finished() {

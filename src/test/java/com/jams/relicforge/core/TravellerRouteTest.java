@@ -20,8 +20,17 @@ class TravellerRouteTest {
     }
 
     @Test
-    void aBladeRunsTheWholeCastRouteWithItsGrind() {
-        assertEquals(List.of(Stage.CAST, Stage.SHAPE, Stage.QUENCH, Stage.FINISH, Stage.SOUL, Stage.INSCRIBE), cast("blade").route());
+    void aBladeIsDoneAfterItsGrind() {
+        assertEquals(List.of(Stage.CAST, Stage.SHAPE, Stage.QUENCH, Stage.FINISH), cast("blade").route());
+    }
+
+    @Test
+    void theSecondLoopAddsSoulAndInscription() {
+        WorkState w = cast("blade");
+        w.loop = true;
+        assertEquals(List.of(Stage.CAST, Stage.SHAPE, Stage.QUENCH, Stage.FINISH, Stage.SOUL, Stage.INSCRIBE), w.route());
+        for (Stage s : List.of(Stage.CAST, Stage.SHAPE, Stage.QUENCH, Stage.FINISH)) w.scores.put(s, 0.5);
+        assertEquals(Stage.SOUL, w.next());
     }
 
     @Test

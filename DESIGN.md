@@ -4538,3 +4538,8 @@ step, the station that wants it answers, and a wordless route tag (the Traveller
   player's first forging is finishing it at a smithy that already stands: the anvil heats it, then hammer and quench. The
   floor shows where the missing stations stood: a scorched blackstone square where a grinding mill was, a ring of four spent
   candles where a font stood.
+- **T4 (step 5). A short first route.** A cast piece is done after its quench and finishing pass (Common rank, no runes),
+  usable at once. The Soul Font and the Inlay Bench are a second loop: using a finished piece on a Soul Font with a
+  sacrifice laid on it, or on an Inlay Bench, takes it back up as a work (its Traveller now showing the two loop stops),
+  keeping its fittings, enchantments, name and wear. Finishing it again pays only the XP the loop added. The guide's gear
+  path marks both stops as optional.

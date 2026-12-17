@@ -15317,3 +15317,7 @@ started).
 - Step 4 (T5): `SitePlans` adds the job shelf (`SITE_JOB`) and floor marks; templates regenerated with
   `tools/sites/run.sh`; `ShelfBlockEntity.onLoad` fills it from `workshop/SiteJobs`. Smithies already generated keep
   their old contents.
+- Step 5 (T4): `WorkState.loop`/`paid`/`looped()` (next/route skip Soul+Inscribe for a cast unless `loop`),
+  `WorkpieceNbt` Loop/Paid, `workshop/SecondLoop` (keep the work on the finished artifact's `RelicforgeWork` tag, reopen
+  at Soul Font/Inlay Bench, carry fittings/enchantments/name/damage back), `WorkshopService` hooks; `ForgePath.GEAR` soul
+  and inscribe optional. Artifacts finished before this have no `RelicforgeWork` tag and can't loop. Not seen in game yet.

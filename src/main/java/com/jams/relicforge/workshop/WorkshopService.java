@@ -254,6 +254,11 @@ public final class WorkshopService {
         if (station == Station.FORGE_ANVIL && tryRepair(player, pos, state)) return;
         // A brew carried to the altar plays its rings there too (alchemy, rf113).
         if (station == Station.RESONANCE_ALTAR && com.jams.relicforge.alchemy.LabService.useAltar(player, pos, state)) return;
+        // Workshop guidance T4: a finished cast piece brought back opens into its workpiece for the second loop.
+        if (SecondLoop.reopen(player, pos, station)) {
+            useStation(player, pos, state, station);
+            return;
+        }
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         // Forging rework step 4: a gem cut at the Jeweller's Bench, an ingot drawn at the Wire Bench (no workpiece).
@@ -274,6 +279,11 @@ public final class WorkshopService {
         Stage next = w.next();
         long now = player.level().getGameTime();
         double heat = WorkpieceNbt.heat(stack, now);
+        // T4: a cast piece made before the short route, already past its quench and finish, is finished where it stands.
+        if (w.cast() && next == null && w.open == null) {
+            finish(player, hand, stack, w, pos);
+            return;
+        }
         // rf486: a stage left open (the game closed without a result, the player logged off) is settled first.
         if (w.open != null) {
             PENDING.remove(player.getUUID());
@@ -1328,6 +1338,8 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
                 result = ArtifactNbt.toStack(a);
                 // rf753: a cast piece keeps how it was made; each step's score leans the stat it feeds.
                 if (w.cast()) result.getOrCreateTag().putString(ArtifactNbt.WORKMANSHIP, com.jams.relicforge.core.workshop.Workmanship.of(w).encode());
+                SecondLoop.keep(result, stack, w); // T4: it can come back for its binding and runes
+                if (w.loop) SecondLoop.restore(result, stack); // ... and keeps what it carried round the loop
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
                 com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf490: its guide page
@@ -1345,9 +1357,10 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         player.setItemInHand(hand, result);
         com.jams.relicforge.journey.Journeys.touch(player, "forge");
         // rf396: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
-        if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
-        if (!w.skipped) WorkshopEvents.forged(player);
-        if (!w.skipped) com.jams.relicforge.leaf.ascend.AscendSmith.forged(player, o.quality()); // the Smith-Born's trials
+        // T4: the second loop pays only what it added, and counts as the same forging.
+        if (!w.skipped) StatService.award(player, Math.max(0, Grading.xp(o.rarity(), o.quality()) - w.paid));
+        if (!w.skipped && !w.loop) WorkshopEvents.forged(player);
+        if (!w.skipped && !w.loop) com.jams.relicforge.leaf.ascend.AscendSmith.forged(player, o.quality()); // the Smith-Born's trials
         if (!w.skipped && o.rarity().ordinal() >= com.jams.relicforge.core.relic.Rarity.FABLED.ordinal()) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/forged_fabled");
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 
