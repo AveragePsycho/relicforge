@@ -26,6 +26,11 @@ public final class HordeYard {
 
     /** Builds the yard at {@code o} (the operator's feet) and starts its horde with {@code count} infected. */
     public static HordeService.Instance build(ServerLevel level, BlockPos o, int count) {
+        return build(level, o, count, null);
+    }
+
+    /** As above with the crowd's seed fixed (the benchmark); null: from the level seed. */
+    public static HordeService.Instance build(ServerLevel level, BlockPos o, int count, Long seed) {
         BlockState air = Blocks.AIR.defaultBlockState(), floor = Blocks.POLISHED_ANDESITE.defaultBlockState(),
                 wall = Blocks.STONE_BRICKS.defaultBlockState(), glass = Blocks.GLASS_PANE.defaultBlockState(),
                 mark = Blocks.YELLOW_CONCRETE.defaultBlockState();
@@ -55,7 +60,7 @@ public final class HordeYard {
             for (int z = -2; z <= 2; z++) level.setBlock(m.set(o.getX() + x, o.getY(), o.getZ() + z), mark, 2 | 16);
 
         AABB box = new AABB(o.getX() + WEST - 2, o.getY() - 4, o.getZ() - HALF - 2, o.getX() + EAST + 2, o.getY() + HIGH, o.getZ() + HALF + 2);
-        HordeService.Instance in = HordeService.start(level, o.getY() - 4, o.getY() + HIGH, box);
+        HordeService.Instance in = HordeService.start(level, o.getY() - 4, o.getY() + HIGH, box, seed);
         in.alwaysNight = true;
         // City cells over the yard; the crowd is stocked in the western ones (well out of sight of the platform).
         int cx0 = Math.floorDiv(o.getX() + WEST, CityField.CELL), cx1 = Math.floorDiv(o.getX() + EAST, CityField.CELL);

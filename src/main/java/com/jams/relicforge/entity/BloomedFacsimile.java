@@ -98,6 +98,20 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
 
     @Override
     public void tick() {
+        if (!level().isClientSide()) {
+            tickBody();
+            return;
+        }
+        // The horde benchmark (W0): time in Bloomed ticks on the client, summed over the client tick.
+        com.jams.relicforge.core.perf.PerfProbe.CLIENT_TICK.begin(com.jams.relicforge.core.perf.BenchSections.CLIENT_TICK);
+        try {
+            tickBody();
+        } finally {
+            com.jams.relicforge.core.perf.PerfProbe.CLIENT_TICK.end(com.jams.relicforge.core.perf.BenchSections.CLIENT_TICK);
+        }
+    }
+
+    private void tickBody() {
         if (level().isClientSide() && !claimed) {
             claimed = true;
             int id = entityData.get(HORDE_ID);

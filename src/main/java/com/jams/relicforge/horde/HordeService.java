@@ -108,8 +108,13 @@ public final class HordeService {
 
     /** Starts (or replaces) the horde in a level over the nav band [minY, maxY]; {@code bounds} limits it (null: anywhere). */
     public static Instance start(ServerLevel level, int minY, int maxY, AABB bounds) {
+        return start(level, minY, maxY, bounds, null);
+    }
+
+    /** As above with the crowd's seed fixed (the benchmark, so every run is the same crowd); null: from the level seed. */
+    public static Instance start(ServerLevel level, int minY, int maxY, AABB bounds, Long seed) {
         stop(level);
-        Instance in = new Instance(level, minY, maxY, bounds);
+        Instance in = new Instance(level, minY, maxY, bounds, false, seed);
         LEVELS.put(level.dimension(), in);
         return in;
     }
@@ -308,10 +313,14 @@ public final class HordeService {
         }
 
         Instance(ServerLevel level, int minY, int maxY, AABB bounds, boolean cityMode) {
+            this(level, minY, maxY, bounds, cityMode, null);
+        }
+
+        Instance(ServerLevel level, int minY, int maxY, AABB bounds, boolean cityMode, Long seed) {
             this.level = level;
             this.terrain = new LevelTerrain(level, minY, maxY);
             this.bounds = bounds;
-            this.director = new HordeDirector(terrain, new HordeTuning(), this, level.getSeed() ^ 0x48_4F_52_44_45L);
+            this.director = new HordeDirector(terrain, new HordeTuning(), this, seed != null ? seed : level.getSeed() ^ 0x48_4F_52_44_45L);
             this.cityMode = cityMode;
             if (cityMode) {
                 data = CityHordeData.of(level);
@@ -374,7 +383,21 @@ public final class HordeService {
             breaker.tick();
             if (tick % 20 == 0) entities();
             send();
-            ticks[tick % ticks.length] = System.nanoTime() - t0;
+            long dt = System.nanoTime() - t0;
+            ticks[tick % ticks.length] = dt;
+            com.jams.relicforge.core.perf.PerfProbe probe = com.jams.relicforge.core.perf.PerfProbe.SERVER;
+            if (probe.enabled()) { // the horde benchmark (W0): the director's own split, and this whole tick
+                probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_NAV, director.nsNav);
+                probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_FIELD, director.nsField);
+                probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_CROWD, director.nsHorde);
+                probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_TIERS, director.nsTiers);
+                probe.add(com.jams.relicforge.core.perf.BenchSections.HORDE_INSTANCE, dt);
+            }
+        }
+
+        /** Bloomed entities this horde has out (the benchmark counts them). */
+        public int liveCount() {
+            return live.size();
         }
 
         // Arrows in flight hit flow-tier agents they pass through.
