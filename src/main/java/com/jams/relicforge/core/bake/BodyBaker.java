@@ -87,6 +87,15 @@ public final class BodyBaker {
         return b.withFull(meshes(entries(b.source, plan), null, plan, g, b.skinMaterial, dyes));
     }
 
+    /**
+     * Per bone of an assembled body, 3x4 row-major: from the bone's own frame at rest to its part's frame, welded bones
+     * folded in as the bake folds them (identity for a part's own bone). The hero layer (horde rework W6) moves carved
+     * wound quads, which are in a bone's frame, into the part mesh with it.
+     */
+    public static double[][] welds(BodyAssembly.Assembled body) {
+        return plan(body).weld();
+    }
+
     // ---------------------------------------------------------------------------------------------------------- parts
 
     /**

@@ -22,6 +22,27 @@ public final class CrowdFrame implements AgentEvents.Sink {
                   int overlay, float alpha, int lostMask);
     }
 
+    /**
+     * The hero layer (horde rework W6, client/crowd/hero): the nearest few bodies at full detail get planted feet,
+     * clearance, reach and carved wounds. Called between pose and draw; null for none (the bench, tests).
+     */
+    public interface Hero {
+        /** Start of a frame (not the shadow pass). */
+        void begin(float t);
+
+        /**
+         * After Pose, for a FULL body: may turn parts in {@code world} (body pixels) and returns the body to draw (a
+         * carved copy of it, or the same one). {@code clip}: the clip leading its pose (ClipSet).
+         */
+        BakedBody adjust(CrowdBodies bodies, int slot, BakedBody body, float[] world, int clip, float t);
+
+        /** The lost mask a body is drawn with (may add BodyEmitter.NO_STUMP where it shows a carved stump). */
+        int lost(int agentId, BakedBody drawn, int lost);
+
+        /** Every event drained, before the frame's own handling. */
+        void event(int agentId, byte type, int arg);
+    }
+
     /** Packed light at a block. */
     public interface Light {
         int at(int x, int y, int z);
@@ -52,6 +73,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public final CrowdBodies bodies = new CrowdBodies();
     public final Governor governor = new Governor();
     public final CrowdFrustum frustum = new CrowdFrustum();
+    /** The hero layer, or null. */
+    public Hero hero;
     private final ClipPick pick = new ClipPick();
     private BakeCache cache;
     private float[] world = new float[16 * 12];
@@ -94,6 +117,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
 
     @Override
     public void event(int agentId, byte type, int arg, int tick) {
+        if (hero != null) hero.event(agentId, type, arg);
         int s = bodies.slot(agentId);
         if (s < 0) return;
         switch (type) {
@@ -129,6 +153,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         frameNo++;
         CrowdBodies b = bodies;
         if (!shadow) {
+            if (hero != null) hero.begin(t);
             AgentEvents.CLIENT.drain(this);
             // Drop what's done: stale, faded out, fallen and faded.
             for (int i = b.n - 1; i >= 0; i--) {
@@ -225,12 +250,17 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 }
                 Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
                         headYaw, headPitch, world);
+                int lostMask = shadow ? 0 : b.lost[i];
+                if (hero != null && !shadow && tier == Governor.FULL) {
+                    body = hero.adjust(b, i, body, world, pick.blend < 0.5f ? pick.a : pick.b, t);
+                    lostMask = hero.lost(b.id[i], body, lostMask);
+                }
                 int lt = light(i, body, light);
                 int overlay = b.hurtUntil[i] > t ? hurtOverlay : noOverlay;
                 long p1 = System.nanoTime();
                 if (timing) poseSum += p1 - p0;
                 draw.body(body, tier, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], lt, overlay, alpha,
-                        shadow ? 0 : b.lost[i]);
+                        lostMask);
                 drawSum += System.nanoTime() - p1;
                 drawn++;
                 if (tier == Governor.FULL) heroes++;

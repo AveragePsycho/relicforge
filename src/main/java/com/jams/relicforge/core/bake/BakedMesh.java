@@ -54,6 +54,14 @@ public final class BakedMesh {
         this.box = b;
     }
 
+    /**
+     * A mesh from quads laid out as above (the hero layer's carved parts, horde rework W6). The arrays are kept, not
+     * copied: the caller hands them over.
+     */
+    public static BakedMesh of(float[] q, byte[] flags, int[] src, int quads) {
+        return quads == 0 ? EMPTY : new BakedMesh(q, flags, src, quads);
+    }
+
     public int vertices() {
         return quads * 4;
     }

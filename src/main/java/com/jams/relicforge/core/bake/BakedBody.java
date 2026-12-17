@@ -116,6 +116,15 @@ public final class BakedBody {
                 scale, height, width, rig, clips, standIn, source, skinMaterial);
     }
 
+    /**
+     * The same body drawing other full meshes (the hero layer's carved wounds, horde rework W6): everything else, clips
+     * and mid/far meshes included, is shared.
+     */
+    public BakedBody withMeshes(BakedMesh[] fullMeshes) {
+        if (fullMeshes.length != parts) throw new IllegalArgumentException("parts");
+        return withFull(fullMeshes);
+    }
+
     public boolean hasFull() {
         return full != null;
     }
