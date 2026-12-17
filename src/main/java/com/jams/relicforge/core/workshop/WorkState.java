@@ -185,6 +185,24 @@ public final class WorkState {
         return s;
     }
 
+    /**
+     * Workshop guidance (T3, the Traveller): every stage this work runs, in order, done or not. A cast work's finishing pass
+     * shows only when its kind has one, a relic cast's attunement only with two or more elements.
+     */
+    public java.util.List<Stage> route() {
+        java.util.List<Stage> out = new java.util.ArrayList<>();
+        if (cast()) {
+            for (Stage c : Stage.CAST_ORDER) if (!(c == Stage.FINISH && finish() == null)) out.add(c);
+        } else if (sundryCast()) {
+            out.addAll(Stage.SUNDRY_ORDER);
+        } else if (relicCast()) {
+            for (Stage c : Stage.RELIC_ORDER) if (!(c == Stage.RESONANCE && elements.size() < 2)) out.add(c);
+        } else {
+            for (Stage s = Stage.HEAT; s != null; s = s.next(elements.size())) out.add(s);
+        }
+        return out;
+    }
+
     public boolean finished() {
         return next() == null;
     }

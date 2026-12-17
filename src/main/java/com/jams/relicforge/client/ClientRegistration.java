@@ -138,6 +138,7 @@ public final class ClientRegistration {
         // Assemblies step 3b: a forged piece draws from its core and the fittings it carries.
         com.jams.relicforge.client.workshop.ComposedModels.wrap(event);
         com.jams.relicforge.client.gun.GunModels.wrap(event); // Assemblies 4c: guns drawn from their parts
+        com.jams.relicforge.client.workshop.WorkpieceModels.wrap(event); // workshop guidance T1/T3: a cast in its kind's shape
         // Bloom v3: the particulate film, drawn from one world-wide speck field blended across its neighbours.
         var films = new java.util.IdentityHashMap<net.minecraft.client.resources.model.BakedModel, net.minecraft.client.resources.model.BakedModel>();
         for (var state : com.jams.relicforge.bloom.dress.BloomBlocks.FILM.get().getStateDefinition().getPossibleStates()) {
@@ -157,6 +158,12 @@ public final class ClientRegistration {
         }
     }
 
+    /** Workshop guidance T3: the Traveller card in a workpiece's tooltip. */
+    @SubscribeEvent
+    public static void registerTooltipCards(net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(com.jams.relicforge.item.TravellerTooltip.class, com.jams.relicforge.client.workshop.TravellerCard::new);
+    }
+
     /** rf205: the rotor's turning ring is a model of its own. */
     @SubscribeEvent
     public static void registerAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
@@ -165,6 +172,7 @@ public final class ClientRegistration {
         com.jams.relicforge.client.form.FormModels.register(event); // rf252: the forms written as data
         com.jams.relicforge.client.workshop.ComposedModels.register(event); // Assemblies 3b: cores and fittings
         com.jams.relicforge.client.gun.GunModels.register(event); // Assemblies 4c: gun parts and frames
+        com.jams.relicforge.client.workshop.WorkpieceModels.register(event); // workshop guidance: sprue and Traveller
 
     }
 

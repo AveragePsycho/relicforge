@@ -115,6 +115,10 @@ public final class RelicItemColors {
                         .toArray(net.minecraft.world.level.ItemLike[]::new));
         // The workpiece: layer 0 glows with its heat, layer 1 (the rune) in its rank's colour.
         event.register((stack, tintIndex) -> {
+            if (tintIndex == com.jams.relicforge.client.workshop.WorkpieceModels.STAGE) {
+                var level = net.minecraft.client.Minecraft.getInstance().level;
+                return com.jams.relicforge.client.workshop.WorkpieceModels.colour(stack, level == null ? -1 : level.getGameTime());
+            }
             if (tintIndex == 0) {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 return com.jams.relicforge.workshop.WorkpieceNbt.heatColor(level == null ? 0.5

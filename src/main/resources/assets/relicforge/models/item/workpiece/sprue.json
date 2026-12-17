@@ -1,0 +1,85 @@
+{
+ "credit": "Relic Forge, workshop guidance T1: a cast's sprue stub (drawn at the far end of the piece)",
+ "textures": {
+  "metal": "relicforge:item/model/hammered",
+  "particle": "relicforge:item/model/hammered"
+ },
+ "elements": [
+  {
+   "from": [
+    7.2,
+    8,
+    7.2
+   ],
+   "to": [
+    8.8,
+    10,
+    8.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "south": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "east": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "west": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "up": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "down": {
+     "texture": "#metal",
+     "tintindex": 40
+    }
+   }
+  },
+  {
+   "from": [
+    6.6,
+    10,
+    6.6
+   ],
+   "to": [
+    9.4,
+    10.8,
+    9.4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "south": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "east": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "west": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "up": {
+     "texture": "#metal",
+     "tintindex": 40
+    },
+    "down": {
+     "texture": "#metal",
+     "tintindex": 40
+    }
+   }
+  }
+ ]
+}

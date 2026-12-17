@@ -4510,3 +4510,10 @@ step, the station that wants it answers, and a wordless route tag (the Traveller
   in its room heats without coal; the first heat costs no purity). The hot stretch runs from the anvil to the trough; a
   piece that cools before the quench goes back to the anvil or a Reheating Forge. Nothing after the quench needs heat.
   Relic and sundry casts keep their own setting rules.
+- **T1 + T3 (step 1). The piece and its Traveller.** A cast piece is drawn in its kind's own shape from the pour (the bare
+  core for kinds with fittings, the whole model for the rest), tinted by where it is on its route: rough sand-grey with a
+  sprue stub fresh from the mold, black scale after the hammer, blued once quenched, bright once finished, a faint violet
+  glint once bound, and glowing toward the heat's colour while hot. A Traveller card hangs from its grip on a cord. In the
+  tooltip the card draws the route's stations as their block icons joined by a cord: done ones punched and faded, the next
+  one framed in brass, one not standing within 12 blocks a dashed ghost; Shift with the next one missing turns the card
+  over to that station's recipe. It replaces the "Next: the X" line. No words on it.

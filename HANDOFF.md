@@ -15305,3 +15305,6 @@ started).
   hammering at once; `StationLevel.anvilReheats` removed; `HeatHud` hides for a cold cast.
 - Next: step 1 Traveller tag + per-stage piece looks (T3, T1), step 2 station tells + dead/ready states (T2, T7), step 3
   guide opens on the path + watching writes pages (T8, T6), step 4 Smithy half-done job (T5), step 5 short route (T4).
+- Step 1 (T1, T3): `client/workshop/WorkpieceModels` (wraps the workpiece model; tint 40 = stage colour, sprue and
+  traveller models in `models/item/workpiece/`), `item/TravellerTooltip` + `client/workshop/TravellerCard` (tooltip card,
+  registered in `ClientRegistration.registerTooltipCards`), `WorkState.route()` (`TravellerRouteTest`). Not seen in game yet.

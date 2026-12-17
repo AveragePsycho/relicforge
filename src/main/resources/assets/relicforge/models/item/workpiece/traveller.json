@@ -1,0 +1,106 @@
+{
+ "credit": "Relic Forge, workshop guidance T3: the Traveller, a route card wired to a cast",
+ "textures": {
+  "card": "relicforge:item/model/card",
+  "cord": "relicforge:item/model/cord",
+  "particle": "relicforge:item/model/card"
+ },
+ "elements": [
+  {
+   "from": [
+    7.85,
+    6.2,
+    7.85
+   ],
+   "to": [
+    8.15,
+    8,
+    8.15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cord"
+    },
+    "south": {
+     "texture": "#cord"
+    },
+    "east": {
+     "texture": "#cord"
+    },
+    "west": {
+     "texture": "#cord"
+    },
+    "up": {
+     "texture": "#cord"
+    },
+    "down": {
+     "texture": "#cord"
+    }
+   }
+  },
+  {
+   "from": [
+    7.9,
+    6.0,
+    7.9
+   ],
+   "to": [
+    10.4,
+    6.3,
+    8.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cord"
+    },
+    "south": {
+     "texture": "#cord"
+    },
+    "east": {
+     "texture": "#cord"
+    },
+    "west": {
+     "texture": "#cord"
+    },
+    "up": {
+     "texture": "#cord"
+    },
+    "down": {
+     "texture": "#cord"
+    }
+   }
+  },
+  {
+   "from": [
+    8.6,
+    2.4,
+    7.85
+   ],
+   "to": [
+    11.4,
+    6.0,
+    8.15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#card"
+    },
+    "south": {
+     "texture": "#card"
+    },
+    "east": {
+     "texture": "#card"
+    },
+    "west": {
+     "texture": "#card"
+    },
+    "up": {
+     "texture": "#card"
+    },
+    "down": {
+     "texture": "#card"
+    }
+   }
+  }
+ ]
+}

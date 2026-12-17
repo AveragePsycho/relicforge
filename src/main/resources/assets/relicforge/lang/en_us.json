@@ -1610,7 +1610,6 @@
   "tooltip.relicforge.workpiece.pattern": "Pattern: %s",
   "tooltip.relicforge.workpiece.drawn": "%s (%s)",
   "tooltip.relicforge.workpiece.score": "%s: %s",
-  "tooltip.relicforge.workpiece.next": "Next: the %s",
   "tooltip.relicforge.workpiece.hot": "Glowing hot (%s), workable for %s",
   "tooltip.relicforge.workpiece.cold": "Cooled: reheat it at the Reheating Forge",
   "tooltip.relicforge.workpiece.reheats": "Reheated %s times",

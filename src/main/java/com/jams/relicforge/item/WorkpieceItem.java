@@ -65,6 +65,23 @@ public class WorkpieceItem extends Item {
         p.displayClientMessage(Component.translatable("message.relicforge.workshop.burn").withStyle(ChatFormatting.RED), true);
     }
 
+    /** Workshop guidance T3: the Traveller card, every station of the route in order, the done ones punched. */
+    @Override
+    public java.util.Optional<net.minecraft.world.inventory.tooltip.TooltipComponent> getTooltipImage(ItemStack stack) {
+        if (!WorkpieceNbt.is(stack)) return java.util.Optional.empty();
+        WorkState w = WorkpieceNbt.read(stack);
+        java.util.List<String> stations = new java.util.ArrayList<>();
+        java.util.List<Boolean> done = new java.util.ArrayList<>();
+        Stage next = w.next();
+        int at = -1;
+        for (Stage s : w.route()) {
+            if (s == next && at < 0) at = stations.size();
+            stations.add(Station.next(w, s).id());
+            done.add(w.done(s));
+        }
+        return stations.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(new TravellerTooltip(stations, done, at));
+    }
+
     @Override
     public boolean isFoil(ItemStack stack) {
         return false;
@@ -108,11 +125,7 @@ public class WorkpieceItem extends Item {
             if (s == Stage.QUENCH) line.append(Component.literal(String.format(Locale.ROOT, " (%s)", w.medium.id())));
             tooltip.add(line.withStyle(c));
         }
-        Stage next = w.next();
-        if (next != null) {
-            tooltip.add(Component.translatable("tooltip.relicforge.workpiece.next",
-                    Component.translatable("block.relicforge." + Station.next(w, next).id())).withStyle(ChatFormatting.GOLD));
-        }
+        // Workshop guidance T3: the route is drawn on the Traveller card below (getTooltipImage), not named in words.
         if (level != null) {
             double heat = WorkpieceNbt.heat(stack, level.getGameTime());
             int pct = (int) Math.round(heat * 100);
