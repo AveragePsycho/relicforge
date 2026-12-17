@@ -156,7 +156,7 @@ public final class BodyEmitter {
         }
     }
 
-    static boolean lostRole(byte role, int lost) {
+    public static boolean lostRole(byte role, int lost) {
         return switch (role) {
             case BakedBody.ARM_UPPER_L, BakedBody.ARM_LOWER_L -> (lost & AgentEvents.LOST_ARM_L) != 0;
             case BakedBody.ARM_UPPER_R, BakedBody.ARM_LOWER_R -> (lost & AgentEvents.LOST_ARM_R) != 0;
