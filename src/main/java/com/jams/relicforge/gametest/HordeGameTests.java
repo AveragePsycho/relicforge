@@ -72,7 +72,7 @@ public final class HordeGameTests {
     @GameTest(template = "testbench_empty", timeoutTicks = 300, batch = "horde_proxies")
     public static void bloomedProxiesStandForTheCrowd(GameTestHelper t) {
         ServerLevel level = t.getLevel();
-        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(0, 0, 8192);
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);   // the plot's own (ticking) chunks
         for (int x = 0; x < 32; x++)
             for (int z = 0; z < 32; z++) {
                 level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
@@ -139,7 +139,8 @@ public final class HordeGameTests {
                 }))
                 .thenExecuteAfter(3, guard(cleanup, () -> {
                     if (in.kills() != before[2] + 1) throw fail("kills went " + before[2] + " -> " + in.kills() + ", expected one");
-                    if (!hit[2].isRemoved()) throw fail("the dead proxy is still in the level");
+                    if (!hit[2].isRemoved()) throw fail("the dead proxy is still in the level (dead " + hit[2].isDeadOrDying()
+                            + ", ticks " + hit[2].tickCount + ", entity ticking there " + level.isPositionEntityTicking(hit[2].blockPosition()) + ")");
                     if (level.getEntitiesOfClass(ExperienceOrb.class, hit[2].getBoundingBox().inflate(4)).isEmpty())
                         throw fail("the kill dropped no XP");
                     if (hit[2].hurt(level.damageSources().playerAttack(p), 5f)) throw fail("a dead proxy took a blow");
