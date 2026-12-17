@@ -25,6 +25,8 @@ public final class BodyEmitter {
     public static final int FULL_BRIGHT = 0xF000F0;
     /** Stump colour: the Bloom's spore gore (GoreFluid.SPORE). */
     public static final int STUMP_RGB = 0x6E5C30;
+    /** A lost-mask flag (above the AgentEvents.LOST_* bits): no stump box, the hero layer carved one (W6). */
+    public static final int NO_STUMP = 1 << 8;
 
     // View: camera-relative world to the pose stack's space (3x4 row-major), and the normal matrix (3x3).
     private float v00 = 1, v01, v02, v03, v10, v11 = 1, v12, v13, v20, v21, v22 = 1, v23;
@@ -86,6 +88,10 @@ public final class BodyEmitter {
         float k20 = n20 * c - n22 * sn, k21 = n21, k22 = n20 * sn + n22 * c;
 
         int parts = body.parts;
+        if ((lost & NO_STUMP) != 0) {
+            stumps = false;
+            lost &= ~NO_STUMP;
+        }
         boolean anyLost = lost != 0;
         if (anyLost) markHidden(body, lost);
         int written = 0;

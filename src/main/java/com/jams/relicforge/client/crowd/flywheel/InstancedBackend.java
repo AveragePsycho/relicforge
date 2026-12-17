@@ -3,6 +3,7 @@ package com.jams.relicforge.client.crowd.flywheel;
 import com.jams.relicforge.client.crowd.BatchedBackend;
 import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.crowd.CrowdFrame;
+import com.jams.relicforge.core.crowd.BodyEmitter;
 import com.jams.relicforge.core.crowd.Governor;
 import com.jams.relicforge.core.crowd.gpu.GpuMesh;
 import com.jams.relicforge.core.crowd.gpu.Palette;
@@ -149,7 +150,8 @@ final class InstancedBackend implements CrowdFrame.Draw {
         in.parts = body.parts;
         int hidden = Palette.hiddenMask(body, lost);
         in.hidden = hidden;
-        in.stumps = Palette.stumpMask(body, hidden);
+        // (A hero whose socket is carved (W6, BodyEmitter.NO_STUMP) shows no stump box.)
+        in.stumps = (lost & BodyEmitter.NO_STUMP) != 0 ? 0 : Palette.stumpMask(body, hidden);
         in.light = light;
         in.overlay = overlay;
         in.argb = tint ? 0xFF4D80FF : 0xFFFFFFFF;

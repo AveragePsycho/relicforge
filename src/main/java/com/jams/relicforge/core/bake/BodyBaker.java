@@ -88,6 +88,15 @@ public final class BodyBaker {
     }
 
     /**
+     * Per bone of an assembled body, 3x4 row-major: from the bone's own frame at rest to its part's frame, welded bones
+     * folded in as the bake folds them (identity for a part's own bone). The hero layer (horde rework W6) moves carved
+     * wound quads, which are in a bone's frame, into the part mesh with it.
+     */
+    public static double[][] welds(BodyAssembly.Assembled body) {
+        return plan(body).weld();
+    }
+
+    /**
      * Bakes a body for {@link BonedBody} (horde rework W7): one mesh per bone, in the bone's own space with its stretch
      * applied, drawn on the live pose (FacsimileModel's bone frames: animation, IK, clearance, the Blight's mangling).
      * No bone is welded: any bone can be moved by something live. Faces are removed only when hidden inside another

@@ -68,6 +68,11 @@ public final class CrowdRenderer {
     private static final float[] CLIP16 = new float[16];
     private static final java.lang.management.ThreadMXBean THREADS = java.lang.management.ManagementFactory.getThreadMXBean();
 
+    /** The bake worker (the hero layer, W6, carves wounds on it too). */
+    public static Executor baker() {
+        return BAKER;
+    }
+
     /** Testbench swap view: crowd figures drawn flat blue. */
     public static void tint(boolean on) {
         BATCHED.emitter.tint = on;
