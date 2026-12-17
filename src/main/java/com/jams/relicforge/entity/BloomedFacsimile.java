@@ -50,7 +50,9 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
         super.readAdditionalSaveData(tag);
         // Saved before the wardrobe (2026-12-16): its old clothes parts are gone, so it's dressed again from its seed.
         BodyGenome g = genome();
-        if (g != null && body() == null && BloomBodies.bloomed(g)) setBody(BloomBodies.genome(g.seed()));
+        // Likewise one whose kind has been redrawn since (the Dweller's head, 2026-12-17): a head that isn't its kind's.
+        if (g != null && BloomBodies.bloomed(g) && (body() == null || !g.head().equals(BloomBodies.genome(g.seed()).head())))
+            setBody(BloomBodies.genome(g.seed()));
     }
 
     // --- the crowd figure it was (swapping by sight, S1-S6) ------------------------------------------------------

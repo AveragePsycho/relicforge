@@ -280,6 +280,11 @@ def cube(fr, to, mat):
     return {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to], "mat": mat}
 
 
+# The Dweller's head (Jams 2026-12-17, v2 approved): G = jaw forced open, feelers from the throat, the city film's
+# particulate mould (tools/dweller_heads.py). The other letters are the rejected mockups, kept to compare against.
+DWELLER_OPT = os.environ.get("DWELLER_OPT", "G")
+
+
 def mat_of(key, biome):
     if key in ("dark", "muscle", "gum", "teeth", "bone", "pustule", "membrane"):
         return key
@@ -766,7 +771,7 @@ def build_leg(cut, plated_biome=None):
 def arm_extras(strain, st, biome, rng):
     """(variant, [(G, pts, role)]) for the arm a strain grows at a stage, or None for the plain one; per side."""
     out = {}
-    if strain == "dweller" and os.environ.get("DWELLER_OPT") == "G":
+    if strain == "dweller" and DWELLER_OPT == "G":
         return {"l": (f"mould{st}l", []), "r": (f"mould{st}r", [])}
     if strain == "dweller" and st >= 2:
         out["l"] = ("wrapped", [])
@@ -898,6 +903,18 @@ def build_all():
     for st in (1, 2, 3):
         for biome in BIOMES:
             part("skin", f"inf_skin_{st}_{biome}", skin={"material": f"skin_infected_{st}", "tints": [SKIN_TINT[biome]]})
+    # The old Fruiting Dweller's cap and skirt, kept for the Metamorph's Bloom Crown shape (core/shape/Shape) after the
+    # Dweller's head was redrawn (2026-12-17).
+    crown_rng = random.Random(_h("dweller", 3))
+    crown = {}
+    for x in range(-8, 9):
+        for z in range(-8, 9):
+            if 6.2 ** 2 < x * x + z * z <= 8.6 ** 2:
+                for y in range(1, 3 + (abs(x + z) % 2)):
+                    crown[(x, -y, z)] = "cap" if y == 1 else "cap2"
+    for gid, pts in (("inf_crown_cap", cap_pts(8, "cap", "gill", "spot", crown_rng, 3)), ("inf_crown_skirt", crown)):
+        part("growth", gid, provides=["infected"], attach=["inf_h0"],
+             bones=[vox_bone("g", declip(pts, T(4, 8, 4), [HEAD_BOX]), C_HEAD @ T(4, 8, 4), "overgrown")])
     manifest = {}
     for strain, fn in STRAINS.items():
         for st in (1, 2, 3):
@@ -920,11 +937,11 @@ def build_all():
                     pid = f"inf_head_blind{st}_{biome}"
                     build_head(pid, hv, extra, biome)
                     entry["head"] = pid
-                if strain == "dweller" and os.environ.get("DWELLER_OPT"):
+                if strain == "dweller" and DWELLER_OPT:
                     import dweller_heads
-                    rp, hg = dweller_heads.OPTIONS[os.environ["DWELLER_OPT"]](st, random.Random(900 + st))
+                    rp, hg = dweller_heads.OPTIONS[DWELLER_OPT](st, random.Random(900 + st))
                     hv = rp(head_vox(st == 1))
-                    if os.environ["DWELLER_OPT"] == "G":
+                    if DWELLER_OPT == "G":
                         # Off the head's own voxels (its mouth is a cavity now, so not the whole head box).
                         def off_head(pts, G):
                             out = {}
@@ -946,7 +963,7 @@ def build_all():
                     build_head(pid, hv, extra, biome)
                     entry["head"] = pid
                 g = fn(st, r)
-                if strain == "dweller" and os.environ.get("DWELLER_OPT"):
+                if strain == "dweller" and DWELLER_OPT:
                     g.items = [it for it in g.items if it[0] != "head"]
                 nt = nh = 0
                 for host, G, pts, role in g.items:
@@ -974,7 +991,7 @@ def build_all():
                     entry.setdefault("lod", []).append(lod_box(0 if host == "body" else 1, pts, C @ G, biome))
                     part("growth", gid, provides=["infected"], attach=["inf_" + sockname], bones=[vox_bone("g", pts, C @ G, biome, role=role)])
                     entry["growths"].append([gid, "inf_" + sockname])
-                if strain == "dweller" and os.environ.get("DWELLER_OPT") == "G":
+                if strain == "dweller" and DWELLER_OPT == "G":
                     cubes = [cube(a, b, mat_of(m, biome)) for a, b, m in mould_specks(st, 70 + st)]
                     gid = f"inf_{key}_mould"
                     part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "rooted", "cubes": cubes}])
@@ -1007,7 +1024,7 @@ def build_all():
                 # Wear that would clip a growth (or float where the Blind's skull is gone) is left off this kind.
                 no = []
                 for name, (host, pts) in WEAR_FRAMES.items():
-                    if (strain == "blind" or (strain == "dweller" and os.environ.get("DWELLER_OPT"))) and host == "head":
+                    if (strain == "blind" or (strain == "dweller" and DWELLER_OPT)) and host == "head":
                         no.append(name)
                     elif any(touches(pts, gpts) for gpts in grown[host]):
                         no.append(name)
