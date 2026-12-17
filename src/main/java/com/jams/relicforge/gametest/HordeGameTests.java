@@ -81,6 +81,7 @@ public final class HordeGameTests {
         ServerPlayer p = MockPlayers.inLevel(t);
         p.setGameMode(GameType.CREATIVE);   // chased, never struck
         p.teleportTo(level, o.getX() + 16.5, o.getY(), o.getZ() + 16.5, 0, 0);
+        level.getChunkSource().move(p);   // its connection isn't ticked, so the chunks round it must be told (entities tick there)
         HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
                 new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 34, o.getY() + 8, o.getZ() + 34));
         Runnable cleanup = () -> {
