@@ -1,0 +1,256 @@
+import com.jams.relicforge.core.bake.BakeCache;
+import com.jams.relicforge.core.bake.BakedBody;
+import com.jams.relicforge.core.bake.BakedMesh;
+import com.jams.relicforge.core.bake.ClipSet;
+import com.jams.relicforge.core.bake.Pose;
+import com.jams.relicforge.core.crowd.BodyEmitter;
+import com.jams.relicforge.core.crowd.CrowdFrame;
+import com.jams.relicforge.core.crowd.Governor;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.data.PoolLoader;
+import com.jams.relicforge.core.horde.AgentEvents;
+import com.jams.relicforge.core.infected.BloomKind;
+import com.jams.relicforge.core.infected.BloomStrain;
+
+import java.lang.management.ManagementFactory;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.stream.Stream;
+
+/**
+ * Horde rework W2 micro bench: plays N crowd bodies of mixed kinds through the real CrowdFrame (playback, culling,
+ * governor, clips, pose) and BodyEmitter into a fake vertex sink that writes the entity vertex format to a ByteBuffer,
+ * as BufferBuilder does. Prints ns per frame, per body and per vertex, and bytes allocated per frame.
+ *   java CrowdBench bench [bodies=600] [frames=3000]
+ *   java CrowdBench preview out.json
+ */
+public final class CrowdBench {
+    /** CROWD_NULL_SINK=1: vertices go nowhere (the emitter's own math, without the buffer writes). */
+    static final boolean NULL_SINK = System.getenv("CROWD_NULL_SINK") != null;
+    static final BloomKind[] KINDS = {
+            new BloomKind(BloomStrain.DWELLER, 1, 0), new BloomKind(BloomStrain.DWELLER, 2, 0), new BloomKind(BloomStrain.DWELLER, 3, 0),
+            new BloomKind(BloomStrain.WARD, 2, 0), new BloomKind(BloomStrain.STACK, 3, 0), new BloomKind(BloomStrain.BULWARK, 3, 0),
+            new BloomKind(BloomStrain.QUILLGUNNER, 2, 0), new BloomKind(BloomStrain.BLIND, 3, 1)};
+
+    /** Entity format: position 12, colour 4, uv 8, overlay 4, light 4, normal 4 = 36 bytes. */
+    static final class BufferSink implements BodyEmitter.VertexSink {
+        final ByteBuffer b = ByteBuffer.allocateDirect(64 << 20).order(ByteOrder.nativeOrder());
+        long verts;
+        float sum;
+
+        @Override
+        public void vertex(float x, float y, float z, float r, float g, float bl, float a, float u, float v, int overlay, int light,
+                           float nx, float ny, float nz) {
+            if (NULL_SINK) { verts++; sum += x + y + z + u + v + nx; return; }
+            if (b.remaining() < 36) b.clear();
+            b.putFloat(x).putFloat(y).putFloat(z);
+            b.put((byte) (r * 255)).put((byte) (g * 255)).put((byte) (bl * 255)).put((byte) (a * 255));
+            b.putFloat(u).putFloat(v);
+            b.putShort((short) (overlay & 0xFFFF)).putShort((short) (overlay >> 16));
+            b.putShort((short) (light & 0xFFFF)).putShort((short) (light >> 16));
+            b.put((byte) (nx * 127)).put((byte) (ny * 127)).put((byte) (nz * 127)).put((byte) 0);
+            verts++;
+        }
+    }
+
+    static BodyPool pool() throws Exception {
+        Path data = Path.of("src/main/resources/data/relicforge/relicforge");
+        List<PoolLoader.RawFile> files = new ArrayList<>();
+        try (Stream<Path> s = Files.walk(data.resolve("facsimile"))) {
+            for (Path p : s.filter(f -> f.toString().endsWith(".json")).sorted().toList())
+                files.add(new PoolLoader.RawFile("relicforge", data.relativize(p).toString().replace('\\', '/'), Files.readString(p)));
+        }
+        return BodyPool.load(files).pool();
+    }
+
+    public static void main(String[] args) throws Exception {
+        String mode = args.length > 0 ? args[0] : "bench";
+        if (mode.equals("preview")) { preview(args[1]); return; }
+        int n = args.length > 1 ? Integer.parseInt(args[1]) : 600;
+        int frames = args.length > 2 ? Integer.parseInt(args[2]) : 3000;
+        boolean pack = args.length > 3 && args[3].equals("pack");
+        BodyPool pool = pool();
+        BakeCache cache = new BakeCache(512, pool, 2);
+        CrowdFrame f = new CrowdFrame();
+        f.cache(cache);
+        f.farCells = false;   // as in game: agents draw to 128 blocks
+        // CROWD_FIXED=1: no promotions with headroom (the wanted tiers only), for a fixed amount of work per frame.
+        f.governor.promote = System.getenv("CROWD_FIXED") == null;
+        Random r = new Random(1);
+        // Half in front of the camera (looking +x), half behind; distances weighted near, 3..96 blocks.
+        double[] ang = new double[n], dist = new double[n], head = new double[n], speed = new double[n];
+        for (int i = 0; i < n; i++) {
+            int s = f.bodies.add(i + 1, 5.5f);
+            f.bodies.seed[s] = KINDS[i % KINDS.length].stamp(1000 + i);
+            f.bodies.hasSeed[s] = true;
+            f.bodies.seenAt[s] = 1000;
+            f.bodies.state[s] = (byte) (i % 3 == 0 ? 1 : 0);
+            boolean front = i % 2 == 0;
+            ang[i] = (front ? 0 : Math.PI) + (r.nextDouble() - 0.5) * 1.4;
+            dist[i] = 3 + 93 * Math.pow(r.nextDouble(), 1.6);
+            head[i] = r.nextDouble() * Math.PI * 2;
+            speed[i] = r.nextInt(4) == 0 ? 0 : 0.04 + r.nextDouble() * 0.16;
+        }
+        // Camera at the origin, eye 65, looking +x: view = Ry(90 deg) (x -> -z); projection 70 deg, 16:9.
+        float[] view = {0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0}, normal = {0, 0, 1, 0, 1, 0, -1, 0, 0};
+        float[] clip = clip(view);
+        f.frustum.set(clip);
+        BodyEmitter e = new BodyEmitter();
+        e.view(view, normal);
+        BufferSink sink = new BufferSink();
+        CrowdFrame.Draw draw = (body, tier, world, x, y, z, yaw, light, overlay, alpha, lost) ->
+                e.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
+        CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
+        java.util.concurrent.Executor direct = Runnable::run;
+        f.timing = true;
+        // Warm up: bake all, settle tiers, let the JIT finish.
+        long tick = 1000;
+        float t = tick;
+        for (int i = 0; i < 1500; i++) {
+            t += 1 / 3f;
+            if ((long) t != tick) { tick = (long) t; feed(f, tick, n, ang, dist, head, speed); }
+            cache.pump(direct);
+            f.frame(tick, t, 0, 65, 0, false, pack, draw, light);
+        }
+        com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long[] whole = new long[frames], play = new long[frames], tier = new long[frames], pose = new long[frames], drw = new long[frames];
+        long verts = 0, bytes = 0, drawn = 0, heroes = 0, mids = 0, fars = 0, skipped = 0, demoted = 0, planned = 0;
+        for (int i = 0; i < frames; i++) {
+            t += 1 / 3f;
+            if ((long) t != tick) { tick = (long) t; feed(f, tick, n, ang, dist, head, speed); }
+            long v0 = sink.verts;
+            long a0 = mx.getCurrentThreadAllocatedBytes();
+            long s0 = System.nanoTime();
+            f.frame(tick, t, 0, 65, 0, false, pack, draw, light);
+            whole[i] = System.nanoTime() - s0;
+            bytes += mx.getCurrentThreadAllocatedBytes() - a0;
+            play[i] = f.playNs; tier[i] = f.tierNs; pose[i] = f.poseNs; drw[i] = f.drawNs;
+            verts += sink.verts - v0;
+            drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
+            demoted += f.governor.demoted; planned += f.planned;
+        }
+        System.out.printf("bodies %d, frames %d, shader-pack budget %s, promotions %s, sink %s%n", n, frames, pack,
+                f.governor.promote, NULL_SINK ? "none" : "36-byte entity vertices into a ByteBuffer");
+        System.out.printf("drawn/frame %.1f (full %.1f, mid %.1f, far %.1f, skipped %.1f, demoted %.1f), vertices/frame %.0f (budgeted %.0f, budget %d)%n",
+                drawn / (double) frames, heroes / (double) frames, mids / (double) frames, fars / (double) frames, skipped / (double) frames,
+                demoted / (double) frames, verts / (double) frames, planned / (double) frames, f.budget);
+        stat("frame", whole); stat("play", play); stat("tier", tier); stat("pose", pose); stat("draw", drw);
+        double meanWhole = Arrays.stream(whole).average().orElse(0), meanDraw = Arrays.stream(drw).average().orElse(0);
+        System.out.printf("ns/body drawn %.0f, ns/vertex (draw) %.2f, learned ns/budgeted vertex %.2f%n", meanWhole / (drawn / (double) frames),
+                meanDraw / (verts / (double) frames), f.nsPerVertex(pack));
+        System.out.printf("allocated: %d bytes over %d frames (%.1f per frame)%n", bytes, frames, bytes / (double) frames);
+        // Unbudgeted: every visible body at its wanted tier (what the governor saves).
+        System.out.println("sink checksum " + sink.b.position());
+    }
+
+    static void stat(String name, long[] ns) {
+        long[] s = ns.clone();
+        Arrays.sort(s);
+        double mean = Arrays.stream(s).average().orElse(0);
+        System.out.printf("  %-6s mean %.3f ms  p50 %.3f  p99 %.3f  max %.3f%n", name, mean / 1e6, s[s.length / 2] / 1e6,
+                s[(int) (s.length * 0.99)] / 1e6, s[s.length - 1] / 1e6);
+    }
+
+    /** Server samples: near bodies every 4 ticks, far every 10, as the wire sends them. */
+    static void feed(CrowdFrame f, long tick, int n, double[] ang, double[] dist, double[] head, double[] speed) {
+        f.bodies.clock((int) tick, tick - 0.5);
+        for (int i = 0; i < n; i++) {
+            boolean near = dist[i] < 48;
+            if (tick % (near ? 4 : 10) != i % (near ? 4 : 10)) continue;
+            double x = Math.cos(ang[i]) * dist[i], z = Math.sin(ang[i]) * dist[i];
+            double w = speed[i] * tick;
+            // Pace back and forth along a heading (a 12-block beat), so bodies stay where they were put.
+            double beat = w % 24, along = beat < 12 ? beat : 24 - beat;
+            double dir = beat < 12 ? head[i] : head[i] + Math.PI;
+            x += Math.cos(head[i]) * along;
+            z += Math.sin(head[i]) * along;
+            f.bodies.sample(i, (int) tick, (float) x, 64, (float) z, (float) dir);
+            f.bodies.seenAt[i] = tick;
+        }
+    }
+
+    /** Projection (70 deg vertical, 16:9, near 0.05, far 512) x view, column-major 4x4. */
+    static float[] clip(float[] v34) {
+        double fov = Math.toRadians(70), a = 16 / 9.0, zn = 0.05, zf = 512;
+        double fy = 1 / Math.tan(fov / 2), fx = fy / a;
+        double[][] p = {{fx, 0, 0, 0}, {0, fy, 0, 0}, {0, 0, (zf + zn) / (zn - zf), 2 * zf * zn / (zn - zf)}, {0, 0, -1, 0}};
+        double[][] v = {{v34[0], v34[1], v34[2], v34[3]}, {v34[4], v34[5], v34[6], v34[7]}, {v34[8], v34[9], v34[10], v34[11]}, {0, 0, 0, 1}};
+        float[] out = new float[16];
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 4; c++) {
+                double s = 0;
+                for (int k = 0; k < 4; k++) s += p[r][k] * v[k][c];
+                out[c * 4 + r] = (float) s;
+            }
+        return out;
+    }
+
+    // ---------------------------------------------------------------------------------------------------- preview
+
+    /** Records quads (4 vertices each) for the preview renderer. */
+    static final class QuadSink implements BodyEmitter.VertexSink {
+        final StringBuilder out;
+        int k;
+        boolean first = true;
+        double ox, oy, oz;
+        final float[] p = new float[12];
+        float u0, v0, u1, v1, nx, ny, nz;
+        int rgb;
+
+        QuadSink(StringBuilder out) { this.out = out; }
+
+        @Override
+        public void vertex(float x, float y, float z, float r, float g, float b, float a, float u, float v, int overlay, int light,
+                           float nx, float ny, float nz) {
+            p[k * 3] = (float) ((x - ox) * 16); p[k * 3 + 1] = (float) ((y - oy) * 16); p[k * 3 + 2] = (float) ((z - oz) * 16);
+            if (k == 0) { u0 = u; v0 = v; this.nx = nx; this.ny = ny; this.nz = nz;
+                rgb = Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255); }
+            if (k == 2) { u1 = u; v1 = v; }
+            if (++k < 4) return;
+            k = 0;
+            out.append(first ? "" : ",").append("{\"p\":[");
+            for (int i = 0; i < 12; i++) out.append(i > 0 ? "," : "").append(p[i]);
+            out.append("],\"uv\":[").append(u0).append(',').append(v0).append(',').append(u1).append(',').append(v1)
+                    .append("],\"rgb\":").append(rgb).append(",\"n\":[").append(this.nx).append(',').append(this.ny).append(',').append(this.nz).append("]}");
+            first = false;
+        }
+    }
+
+    /** Three kinds at the governor's three tiers (as drawn at 6, 18 and 40 blocks), mid-stride, plus a lost arm. */
+    static void preview(String path) throws Exception {
+        BodyPool pool = pool();
+        float[] view = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}, normal = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        BodyEmitter e = new BodyEmitter();
+        e.view(view, normal);
+        StringBuilder out = new StringBuilder("[");
+        BloomKind[] kinds = {KINDS[2], KINDS[5], KINDS[7]};
+        int panel = 0;
+        for (BloomKind k : kinds) {
+            BakedBody b = BakeCache.bake(pool, k.stamp(7), true);
+            float[] w = new float[b.parts * 12];
+            Pose.compute(b, b.clips, ClipSet.WALK, 0.3f, w);
+            String[] names = {"FULL (6 blocks)", "MID (18 blocks)", "FAR (40 blocks)", "FULL, left arm lost"};
+            int[] tiers = {Governor.FULL, Governor.MID, Governor.FAR, Governor.FULL};
+            for (int c = 0; c < 4; c++) {
+                // Facing the viewer's left a little (crowd yaw: atan2(z, x)); the renderer's view looks at its front.
+                float yaw = (float) (Math.PI / 2);
+                QuadSink q = new QuadSink(out);
+                if (panel++ > 0) out.append(',');
+                out.append("{\"title\":\"").append(k.strain().name().toLowerCase()).append(k.stage()).append(" ").append(names[c])
+                        .append(" ").append(BodyEmitter.vertices(b, tiers[c])).append("v\",\"quads\":[");
+                q.first = true;
+                int lost = c == 3 ? AgentEvents.LOST_ARM_L : 0;
+                e.body(q, b, tiers[c], w, 0, 0, 0, yaw, 0xF000F0, 0, 1, lost, false, true);
+                out.append("]}");
+            }
+        }
+        out.append("]");
+        Files.writeString(Path.of(path), out);
+    }
+}
