@@ -54,7 +54,7 @@ import java.util.Map;
 public final class BloomDressing extends SavedData {
     static final String NAME = RelicForge.MODID + "_bloom_dressing";
     static final int PLANS_PER_TICK = 3;
-    /** Planning stops for the tick once it has taken this long (at least one chunk is always planned). */
+    /** Planning stops for the tick once it has taken this long (at least one section of a chunk is always planned). */
     static final long PLAN_BUDGET_NS = 1_000_000L;
     static final int WRITES_PER_TICK = 256;
     /** Writes wait while a player is this close (blocks). */
@@ -108,16 +108,38 @@ public final class BloomDressing extends SavedData {
         if (e.phase != TickEvent.Phase.END || !(e.level instanceof ServerLevel level)) return;
         LongLinkedOpenHashSet q = PENDING.get(level);
         if (q != null && !q.isEmpty() && !CityOutbreak.present(level.getServer())) q.clear();
-        if (q != null && !q.isEmpty()) {
-            int planned = 0, looked = 0, n = q.size();
+        Job job = JOBS.get(level);
+        if (job != null || (q != null && !q.isEmpty())) {
+            // Spark 2026-12-17: a whole chunk used to be planned before the budget was looked at (ticks of 190-270 ms as a
+            // city loaded). A chunk is now a job worked a section at a time, carried over ticks; one section always runs.
+            int planned = 0, looked = 0, n = q == null ? 0 : q.size(), sections = 0;
             long until = System.nanoTime() + PLAN_BUDGET_NS;
-            while (planned < PLANS_PER_TICK && looked < n && !q.isEmpty() && (planned == 0 || System.nanoTime() < until)) {
-                long key = q.removeFirstLong();
-                looked++;
-                switch (consider(level, key)) {
-                    case WAIT -> q.add(key);
-                    case PLANNED -> planned++;
-                    default -> {}
+            while (planned < PLANS_PER_TICK && ((sections == 0 && looked < 64) || System.nanoTime() < until)) {
+                if (job == null) {
+                    if (q == null || q.isEmpty() || looked >= n) break;
+                    long key = q.removeFirstLong();
+                    looked++;
+                    switch (consider(level, key)) {
+                        case WAIT -> q.add(key);
+                        case PLANNED -> job = JOBS.get(level);
+                        default -> {}
+                    }
+                    continue;
+                }
+                if (level.getChunkSource().getChunkNow(job.c.getPos().x, job.c.getPos().z) != job.c) {
+                    // Unloaded half way: it is planned again when it next loads.
+                    JOBS.remove(level);
+                    job = null;
+                    continue;
+                }
+                sections++;
+                if (job.step(level, WRITES.computeIfAbsent(level, k -> new ArrayDeque<>())::add)) {
+                    BloomDressing d = of(level);
+                    d.dressed.put(job.c.getPos().toLong(), level.getDayTime() / 24000L);
+                    d.setDirty();
+                    JOBS.remove(level);
+                    job = null;
+                    planned++;
                 }
             }
         }
@@ -141,10 +163,61 @@ public final class BloomDressing extends SavedData {
             if (!CityOutbreak.active(level.getServer()) || day - d.dressed.get(key) < REGROW_DAYS) return Outcome.SKIP;
             if (Dresser.h(level.getSeed(), cp.x, (int) day, cp.z, 31) >= 0.25) return Outcome.SKIP;
         }
-        dress(level, c);
-        d.dressed.put(key, day);
-        d.setDirty();
+        JOBS.put(level, new Job(level, c));
         return Outcome.PLANNED;
+    }
+
+    private static final Map<ServerLevel, Job> JOBS = new HashMap<>();
+
+    /** One chunk being planned, a section a step (the tick's budget is checked between steps). */
+    static final class Job {
+        final LevelChunk c;
+        final View view;
+        final boolean ashen;
+        int next;
+
+        Job(ServerLevel level, LevelChunk c) {
+            this.c = c;
+            this.view = new View(level, c);
+            ChunkPos cp = c.getPos();
+            this.ashen = level.getBiome(new BlockPos(cp.getMiddleBlockX(), 64, cp.getMiddleBlockZ())).is(BloomSites.ASHEN);
+        }
+
+        /** Plans the next section that has anything to grow on; true once the chunk is done. */
+        boolean step(ServerLevel level, java.util.function.Consumer<Write> sink) {
+            LevelChunkSection[] sections = c.getSections();
+            while (next < sections.length) {
+                int i = next++;
+                if (section(level, c, view, i, ashen, sink) >= 0) break;
+            }
+            return next >= sections.length;
+        }
+    }
+
+    /** Plans section {@code i} of {@code c}; the growth blocks planned, or -1 when the section was skipped unread. */
+    static int section(ServerLevel level, LevelChunk c, View view, int i, boolean ashen, java.util.function.Consumer<Write> sink) {
+        LevelChunkSection s = c.getSections()[i];
+        // Palette skips: nothing to grow in, or nowhere open to grow.
+        if (s.hasOnlyAir() || !s.maybeHas(BlockState::isAir)) return -1;
+        ChunkPos cp = c.getPos();
+        long seed = level.getSeed();
+        int sy = SectionPos.sectionToBlockCoord(c.getSectionYFromSectionIndex(i));
+        int sx = cp.getMinBlockX(), sz = cp.getMinBlockZ();
+        if (sy >= view.highest) return -1;
+        CitySite site = site(level, sx, sy, sz);
+        BlockPos mid = new BlockPos(sx + 8, sy + 8, sz + 8);
+        double roll = Dresser.h(seed, cp.x, sy, cp.z, 7);
+        int stage = DressRules.stage(BloomSites.edge(level, mid), roll);
+        List<Placement> plan = Dresser.plan(view, sx, sy, sz, site, stage, seed);
+        int count = 0;
+        for (Placement p : plan) {
+            Write w = toWrite(p, ashen);
+            if (w != null) {
+                sink.accept(w);
+                count++;
+            }
+        }
+        return count;
     }
 
     /** Plans every section of {@code c} and queues the writes; returns how many growth blocks were planned. */
@@ -156,30 +229,9 @@ public final class BloomDressing extends SavedData {
     static int dress(ServerLevel level, LevelChunk c, java.util.function.Consumer<Write> sink) {
         ChunkPos cp = c.getPos();
         boolean ashen = level.getBiome(new BlockPos(cp.getMiddleBlockX(), 64, cp.getMiddleBlockZ())).is(BloomSites.ASHEN);
-        long seed = level.getSeed();
         View view = new View(level, c);
         int count = 0;
-        LevelChunkSection[] sections = c.getSections();
-        for (int i = 0; i < sections.length; i++) {
-            LevelChunkSection s = sections[i];
-            // Palette skips: nothing to grow in, or nowhere open to grow.
-            if (s.hasOnlyAir() || !s.maybeHas(BlockState::isAir)) continue;
-            int sy = SectionPos.sectionToBlockCoord(c.getSectionYFromSectionIndex(i));
-            int sx = cp.getMinBlockX(), sz = cp.getMinBlockZ();
-            if (sy >= view.highest) continue;
-            CitySite site = site(level, sx, sy, sz);
-            BlockPos mid = new BlockPos(sx + 8, sy + 8, sz + 8);
-            double roll = Dresser.h(seed, cp.x, sy, cp.z, 7);
-            int stage = DressRules.stage(BloomSites.edge(level, mid), roll);
-            List<Placement> plan = Dresser.plan(view, sx, sy, sz, site, stage, seed);
-            for (Placement p : plan) {
-                Write w = toWrite(p, ashen);
-                if (w != null) {
-                    sink.accept(w);
-                    count++;
-                }
-            }
-        }
+        for (int i = 0; i < c.getSections().length; i++) count += Math.max(0, section(level, c, view, i, ashen, sink));
         return count;
     }
 
@@ -413,6 +465,7 @@ public final class BloomDressing extends SavedData {
     public static void onLevelUnload(LevelEvent.Unload e) {
         if (e.getLevel() instanceof ServerLevel level) {
             PENDING.remove(level);
+            JOBS.remove(level);
             WRITES.remove(level);
         }
     }

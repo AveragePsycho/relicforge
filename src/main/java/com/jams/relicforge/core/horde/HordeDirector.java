@@ -536,6 +536,7 @@ public final class HordeDirector {
         tick++;
         nightNow = night >= 0.5;
         long t0 = System.nanoTime();
+        nav.setClock(tick);
         upkeepNav();
         long t1 = System.nanoTime();
         upkeepField();
@@ -595,13 +596,17 @@ public final class HordeDirector {
                 }
                 if (!keep || !host.navAllowed(cx, cz)) nav.remove(cx, cz);
             }
+            nav.trimSnaps();
         }
     }
 
     // ---------------------------------------------------------------- field
 
     private int[] srcH = new int[8], srcC = new int[8];
-    private int lastFieldStart = -1000;
+    private int lastFieldStart = -1000, lastFieldBuild = -1000, lastTopo = -1, lastSrcN = -1;
+    private int[] lastSrcH = new int[8], lastSrcC = new int[8];
+    /** Field builds skipped because nothing they read had changed (stats). */
+    public long fieldReused;
 
     private void upkeepField() {
         if (!field.running() && tick - lastFieldStart >= tune.fieldEvery) {
@@ -619,8 +624,24 @@ public final class HordeDirector {
                 // A noise competes with players: louder noise starts nearer to "zero" (but a player beside you still wins).
                 srcH[n] = h; srcC[n++] = (int) (tune.noiseLead * (1 - noise[k * 5 + 3]));
             }
-            field.start(srcH, srcC, n, tune.fieldMaxCost);
-            lastFieldStart = tick;
+            // The field depends only on its sources and the nav's links: with neither changed since the last build,
+            // that build still holds (Spark 2026-12-17: 1.2 ms every tick was spent rebuilding the same field).
+            int topo = nav.topology();
+            boolean same = n == lastSrcN && topo == lastTopo && tick - lastFieldBuild < tune.fieldEvery * 10L;
+            for (int i = 0; same && i < n; i++) same = srcH[i] == lastSrcH[i] && srcC[i] == lastSrcC[i];
+            if (same) {
+                fieldReused++;
+                lastFieldStart = tick;
+            } else {
+                field.start(srcH, srcC, n, tune.fieldMaxCost);
+                lastFieldStart = tick;
+                lastFieldBuild = tick;
+                lastTopo = topo;
+                lastSrcN = n;
+                if (lastSrcH.length < n) { lastSrcH = new int[srcH.length]; lastSrcC = new int[srcH.length]; }
+                System.arraycopy(srcH, 0, lastSrcH, 0, n);
+                System.arraycopy(srcC, 0, lastSrcC, 0, n);
+            }
         }
         field.runFor((long) (tune.fieldBudgetMs * 1e6));
     }

@@ -47,6 +47,38 @@ final class LevelTerrain implements HordeTerrain {
         return st.blocksMotion();
     }
 
+    /**
+     * One pass over the chunk's sections (Spark 2026-12-17: the nav used to read each block through the palette several
+     * times a build). Rows under the world are solid, rows over it air; an unloaded chunk can't be read.
+     */
+    @Override
+    public boolean fillSolid(int cx, int cz, int y0, int y1, long[] bits) {
+        LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
+        if (c == null) return false;
+        int bottom = level.getMinBuildHeight(), top = level.getMaxBuildHeight();
+        for (int y = y0; y < Math.min(bottom, y1 + 1); y++) {
+            int base = (y - y0) << 8;
+            for (int i = 0; i < 256; i++) bits[(base + i) >>> 6] |= 1L << (base + i);
+        }
+        int from = Math.max(y0, bottom), to = Math.min(y1, top - 1);
+        if (from > to) return true;
+        for (int si = c.getSectionIndex(from); si <= c.getSectionIndex(to); si++) {
+            LevelChunkSection s = c.getSection(si);
+            if (s.hasOnlyAir()) continue;
+            int sy = net.minecraft.core.SectionPos.sectionToBlockCoord(c.getSectionYFromSectionIndex(si));
+            int[] i = {0};
+            s.getStates().getAll(st -> {
+                int idx = i[0]++;
+                if (!st.blocksMotion()) return;
+                int y = sy + (idx >> 8);
+                if (y < y0 || y > y1) return;
+                int b = (y - y0) << 8 | (idx & 255);
+                bits[b >>> 6] |= 1L << b;
+            });
+        }
+        return true;
+    }
+
     /** Sight is stopped by what you can't see through (glass and leaves let it by). */
     @Override
     public boolean opaque(int x, int y, int z) {

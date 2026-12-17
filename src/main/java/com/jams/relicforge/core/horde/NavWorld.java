@@ -32,6 +32,8 @@ public final class NavWorld {
 
     public NavWorld(HordeTerrain terrain) {
         this.terrain = terrain;
+        this.snapLo = terrain.minY() - 1;
+        this.snapHi = terrain.maxY() + MAX_CLIMB + 2;
     }
 
     public static long key(int cx, int cz) {
@@ -89,7 +91,12 @@ public final class NavWorld {
         } else {
             c = slots[s];
         }
-        fillNodes(c);
+        snapRound(cx, cz);
+        try {
+            fillNodes(c);
+        } finally {
+            java.util.Arrays.fill(ctx, null);
+        }
         // Versions are unique across the world, so a slot reused by another chunk never matches an old version.
         c.version = ++versions;
         rebuilds++;
@@ -127,6 +134,31 @@ public final class NavWorld {
 
     /** A block changed: its chunk (and the neighbour whose border links look into it) rebuild on the next budget. */
     public void blockChanged(int x, int y, int z) {
+        if (y < snapLo || y > snapHi) return;
+        snaps.remove(key(x >> 4, z >> 4)); // what it is now is unknown: read it afresh
+        markDirty(x, z);
+    }
+
+    /**
+     * A block changed and is now {@code solidNow}: as {@link #blockChanged(int, int, int)}, but only when it changes
+     * what the nav reads (outside the band, or solid before and after, nothing is rebuilt). Most block updates in a
+     * city (leaves, grass, fluids, crops, redstone) are of that kind; each used to rebuild a whole chunk.
+     */
+    public void blockChanged(int x, int y, int z, boolean solidNow) {
+        if (y < snapLo || y > snapHi) return;
+        Snap sn = snaps.get(key(x >> 4, z >> 4));
+        if (sn != null) {
+            int b = bit(x, y, z);
+            boolean was = (sn.bits[b >>> 6] & (1L << b)) != 0;
+            if (was == solidNow) return;
+            if (solidNow) sn.bits[b >>> 6] |= 1L << b;
+            else sn.bits[b >>> 6] &= ~(1L << b);
+            snapEdits++;
+        }
+        markDirty(x, z);
+    }
+
+    private void markDirty(int x, int z) {
         int cx = x >> 4, cz = z >> 4;
         if (has(cx, cz)) dirty.add(key(cx, cz));
         int lx = x & 15, lz = z & 15;
@@ -152,8 +184,97 @@ public final class NavWorld {
         return dirty.size();
     }
 
+    // ---------------------------------------------------------------- terrain snapshots
+
+    /**
+     * Solid bits of one chunk over the snapshot rows [snapLo, snapHi] (Spark 2026-12-17: a chunk build used to read
+     * every voxel through the chunk palette several times over, 1.9 ms a build). Bit index {@code (y-snapLo)<<8 | z<<4 | x}.
+     */
+    static final class Snap {
+        final long[] bits;
+        long stamp;
+
+        Snap(long[] bits, long stamp) {
+            this.bits = bits;
+            this.stamp = stamp;
+        }
+    }
+
+    /** Lowest and highest rows a build reads: stands sit in [minY, maxY]; a climb looks up to MAX_CLIMB + 2 above. */
+    private final int snapLo, snapHi;
+    private final java.util.HashMap<Long, Snap> snaps = new java.util.HashMap<>();
+    /** The 3x3 chunks round the one being built (null: not loaded, read the terrain). */
+    private final Snap[] ctx = new Snap[9];
+    private int ctxX, ctxZ;
+    /** Clock (ticks) for snapshot age; a neighbour's snapshot older than {@link #SNAP_STALE} is read afresh. */
+    private long clock;
+    static final int SNAP_STALE = 200;
+    /** Edits that changed a snapshot bit (and so were rebuilt); for the stats line. */
+    public long snapEdits;
+
+    public void setClock(long tick) {
+        clock = tick;
+    }
+
+    private int bit(int x, int y, int z) {
+        return (y - snapLo) << 8 | (z & 15) << 4 | (x & 15);
+    }
+
+    private void snapRound(int cx, int cz) {
+        ctxX = cx;
+        ctxZ = cz;
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++) {
+                long k = key(cx + dx, cz + dz);
+                Snap sn = snaps.get(k);
+                // The chunk being built is always read afresh (catches writes that sent no block update).
+                if (sn == null || (dx == 0 && dz == 0) || clock - sn.stamp > SNAP_STALE) {
+                    long[] bits = sn != null ? sn.bits : new long[((snapHi - snapLo + 1) * 256 + 63) >>> 6];
+                    if (sn != null) java.util.Arrays.fill(bits, 0L);
+                    if (terrain.fillSolid(cx + dx, cz + dz, snapLo, snapHi, bits)) {
+                        if (sn == null) snaps.put(k, sn = new Snap(bits, clock));
+                        else sn.stamp = clock;
+                    } else {
+                        snaps.remove(k);
+                        sn = null;
+                    }
+                }
+                ctx[(dz + 1) * 3 + dx + 1] = sn;
+            }
+    }
+
+    /** Solid, from the snapshots round the chunk being built (terrain past them). */
+    private boolean s(int x, int y, int z) {
+        if (y < snapLo || y > snapHi) return terrain.solid(x, y, z);
+        int dx = (x >> 4) - ctxX + 1, dz = (z >> 4) - ctxZ + 1;
+        if (dx < 0 || dx > 2 || dz < 0 || dz > 2) return terrain.solid(x, y, z);
+        Snap sn = ctx[dz * 3 + dx];
+        if (sn == null) return terrain.solid(x, y, z);
+        int b = bit(x, y, z);
+        return (sn.bits[b >>> 6] & (1L << b)) != 0;
+    }
+
+    /** Drops snapshots no built chunk can read (not built and no built neighbour). */
+    public void trimSnaps() {
+        snaps.keySet().removeIf(k -> {
+            int cx = (int) (k >> 32), cz = (int) (long) k;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++) if (has(cx + dx, cz + dz)) return false;
+            return true;
+        });
+    }
+
+    public int snapshots() {
+        return snaps.size();
+    }
+
+    /** Bumped whenever any chunk's nodes or links change (built, rebuilt or dropped). */
+    public int topology() {
+        return versions;
+    }
+
     private boolean stand(int x, int y, int z) {
-        return terrain.solid(x, y - 1, z) && !terrain.solid(x, y, z) && !terrain.solid(x, y + 1, z);
+        return s(x, y - 1, z) && !s(x, y, z) && !s(x, y + 1, z);
     }
 
     private void fillNodes(NavChunk c) {
@@ -164,9 +285,9 @@ public final class NavWorld {
         for (int col = 0; col < 256; col++) {
             c.colStart[col] = n;
             int x = bx + (col & 15), z = bz + (col >> 4);
-            boolean below = terrain.solid(x, y0 - 1, z), here = terrain.solid(x, y0, z);
+            boolean below = s(x, y0 - 1, z), here = s(x, y0, z);
             for (int yy = y0; yy <= y1; yy++) {
-                boolean above = terrain.solid(x, yy + 1, z);
+                boolean above = s(x, yy + 1, z);
                 if (below && !here && !above) {
                     if (n == ys.length) ys = java.util.Arrays.copyOf(ys, n * 2);
                     if (n <= IDX_MASK) ys[n++] = yy;
@@ -208,18 +329,18 @@ public final class NavWorld {
         int nx = x + DX[d], nz = z + DZ[d];
         // Level or a step up of one.
         if (stand(nx, y, nz)) return 0;
-        if (stand(nx, y + 1, nz) && !terrain.solid(x, y + 2, z)) return 1;
-        if (!terrain.solid(nx, y, nz) && !terrain.solid(nx, y + 1, nz)) {
+        if (stand(nx, y + 1, nz) && !s(x, y + 2, z)) return 1;
+        if (!s(nx, y, nz) && !s(nx, y + 1, nz)) {
             // Open: walk off and fall to the first footing below.
             for (int yy = y - 1; yy >= Math.max(terrain.minY() + 1, y - MAX_DROP); yy--) {
-                if (terrain.solid(nx, yy, nz)) break;
+                if (s(nx, yy, nz)) break;
                 if (stand(nx, yy, nz)) return (short) (yy - y);
             }
             return NavChunk.NO_LINK;
         }
         // A wall: climbable by a pile if there's a stand on it within reach and our column is open to that height.
         for (int yy = y + 2; yy <= y + MAX_CLIMB; yy++) {
-            if (terrain.solid(x, yy, z) || terrain.solid(x, yy + 1, z)) return NavChunk.NO_LINK;
+            if (s(x, yy, z) || s(x, yy + 1, z)) return NavChunk.NO_LINK;
             if (stand(nx, yy, nz)) return (short) (yy - y);
         }
         return NavChunk.NO_LINK;
@@ -228,11 +349,11 @@ public final class NavWorld {
     private short diagDy(int x, int y, int z, int d) {
         int nx = x + DX[d], nz = z + DZ[d];
         // Both side columns must be clear at body height, or the body would clip the corner.
-        if (terrain.solid(x + DX[d], y, z) || terrain.solid(x + DX[d], y + 1, z)) return NavChunk.NO_LINK;
-        if (terrain.solid(x, y, z + DZ[d]) || terrain.solid(x, y + 1, z + DZ[d])) return NavChunk.NO_LINK;
+        if (s(x + DX[d], y, z) || s(x + DX[d], y + 1, z)) return NavChunk.NO_LINK;
+        if (s(x, y, z + DZ[d]) || s(x, y + 1, z + DZ[d])) return NavChunk.NO_LINK;
         if (stand(nx, y, nz)) return 0;
-        if (stand(nx, y + 1, nz) && !terrain.solid(x, y + 2, z)) return 1;
-        if (stand(nx, y - 1, nz) && !terrain.solid(nx, y, nz) && !terrain.solid(nx, y + 1, nz)) return -1;
+        if (stand(nx, y + 1, nz) && !s(x, y + 2, z)) return 1;
+        if (stand(nx, y - 1, nz) && !s(nx, y, nz) && !s(nx, y + 1, nz)) return -1;
         return NavChunk.NO_LINK;
     }
 

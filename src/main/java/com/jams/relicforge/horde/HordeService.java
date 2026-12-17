@@ -246,7 +246,8 @@ public final class HordeService {
     public static void changed(BlockEvent.NeighborNotifyEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         Instance in = LEVELS.get(level.dimension());
-        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ());
+        // Only edits that change what bodies can stand in rebuild the nav (leaves, fluids, crops never do).
+        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ(), e.getState().blocksMotion());
     }
 
     @SubscribeEvent
@@ -768,8 +769,9 @@ public final class HordeService {
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
             out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
                     director.figureHandoffs, director.figureEvictions));
-            out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds; field last reached %d nodes",
-                    director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.field.lastSettled));
+            out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds (%d from edits), %d snapshots; field last reached %d nodes, %d builds skipped",
+                    director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.nav.snapEdits,
+                    director.nav.snapshots(), director.field.lastSettled, director.fieldReused));
             for (ServerPlayer p : players) {
                 Viewer v = viewers.get(p.getUUID());
                 if (v == null) continue;

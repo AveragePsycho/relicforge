@@ -56,6 +56,38 @@ class HordeTest {
         assertEquals(Integer.MIN_VALUE, n.linkDy(n.find(4, 64, 5), EAST));
     }
 
+    /** Spark 2026-12-17: edits that change nothing the nav reads rebuild nothing; real ones match a fresh build. */
+    @Test
+    void onlyRealEditsRebuild() {
+        VoxelTerrain t = ground(48, 32);
+        NavWorld n = nav(t);
+        long built = n.rebuilds;
+        n.blockChanged(8, 64, 8, false);            // air stays air (a leaf, a fluid level)
+        n.blockChanged(8, 63, 8, true);             // ground stays ground
+        n.blockChanged(8, 200, 8, true);            // far over the band
+        assertEquals(0, n.dirtyCount());
+        // A wall on a chunk border: both chunks rebuild, and the neighbour reads the new block from the snapshot.
+        t.fill(15, 64, 4, 15, 65, 4, true);
+        n.blockChanged(15, 64, 4, true);
+        n.blockChanged(15, 65, 4, true);
+        assertEquals(2, n.dirtyCount());
+        n.rebuildDirty(10);
+        assertEquals(built + 2, n.rebuilds);
+        NavWorld fresh = nav(t);
+        assertEquals(fresh.nodeCount(), n.nodeCount());
+        for (int x = 0; x < 48; x++)
+            for (int z = 0; z < 32; z++) {
+                int a = n.find(x, 64, z), b = fresh.find(x, 64, z);
+                assertEquals(b >= 0, a >= 0, "stand at " + x + "," + z);
+                if (a < 0) continue;
+                for (int d = 0; d < 8; d++) assertEquals(fresh.linkDy(b, d), n.linkDy(a, d), "link " + d + " at " + x + "," + z);
+            }
+        assertEquals(2, n.linkDy(n.find(16, 64, 4), 4), "from the next chunk the new wall is a climb");
+        // The same edit again changes nothing.
+        n.blockChanged(15, 64, 4, true);
+        assertEquals(0, n.dirtyCount());
+    }
+
     @Test
     void diagonalsNeverCutCorners() {
         VoxelTerrain t = ground(16, 16);

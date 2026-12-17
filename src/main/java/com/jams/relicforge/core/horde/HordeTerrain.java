@@ -13,6 +13,24 @@ public interface HordeTerrain {
         return solid(x, y, z);
     }
 
+    /**
+     * Fills {@code bits} with which blocks of chunk (cx, cz) are {@link #solid} over rows [y0, y1]: bit
+     * {@code (y-y0)<<8 | z<<4 | x} (local x, z). {@code bits} comes zeroed. False when the chunk can't be read now
+     * (not loaded): the caller then asks {@link #solid} block by block. Implementations read a chunk's storage in one
+     * pass; this default asks block by block.
+     */
+    default boolean fillSolid(int cx, int cz, int y0, int y1, long[] bits) {
+        int bx = cx << 4, bz = cz << 4;
+        for (int y = y0; y <= y1; y++)
+            for (int z = 0; z < 16; z++)
+                for (int x = 0; x < 16; x++)
+                    if (solid(bx + x, y, bz + z)) {
+                        int b = (y - y0) << 8 | z << 4 | x;
+                        bits[b >>> 6] |= 1L << b;
+                    }
+        return true;
+    }
+
     /** Lowest and highest y the nav is built for (a band round the city's streets and towers). */
     int minY();
 
