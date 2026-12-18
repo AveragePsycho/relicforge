@@ -38,12 +38,20 @@ public final class HordeClient {
         return CrowdRenderer.FRAME.bodies.n;
     }
 
+    /** The horde the bodies held are from (HordePacket.epoch). */
+    private static int epoch;
+
     public static void receive(HordePacket msg) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         long now = level.getGameTime();
         float pt = Minecraft.getInstance().getFrameTime();
         CrowdBodies b = CrowdRenderer.FRAME.bodies;
+        if (msg.epoch() != epoch) {
+            // Another horde than the last packet's: its ids and ticks start over, so none of the old bodies is its.
+            epoch = msg.epoch();
+            CrowdRenderer.FRAME.clear();
+        }
         for (int id : msg.gone()) CrowdRenderer.FRAME.gone(id, now + pt);
         HordeWire.Snapshot s = HordeWire.read(msg.snapshot());
         b.clock(s.tick, now + pt);

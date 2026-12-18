@@ -66,6 +66,8 @@ public final class HordeService {
     /** A Bloomed with this tag is left as it is by a running horde (test bodies: {@code /relicforge bloomed ...}). */
     public static final String KEEP = "relicforge_keep";
     private static final Map<ResourceKey<Level>, Instance> LEVELS = new HashMap<>();
+    /** Hordes started so far, from a start no two server runs share (a client may outlive a server). */
+    private static int EPOCHS = (int) (System.nanoTime() >>> 8) & 0xFFFFF;
 
     /**
      * How the Bloom senses a player now (N2): a multiplier on how far it sees them (crouched half, sprinting half again,
@@ -415,6 +417,8 @@ public final class HordeService {
         // Stats: whole tick cost (director + hits + entities + network), last 400 ticks.
         final long[] ticks = new long[400];
         int tick, kills, broken;
+        /** Which horde this is, for the client (HordePacket): ids and ticks start over with every new one. */
+        final int epoch = ++EPOCHS;
         boolean alwaysNight;
         /** A Bloom city's horde (calm senses, counts from {@link CityHordeData}); false for the test yard. */
         final boolean cityMode;
@@ -1022,7 +1026,7 @@ public final class HordeService {
                 int[] gone = goneSet.toIntArray();
                 for (int id : gone) { v.onClient.remove(id); v.seeded.remove(id); }
                 byte[] bytes = wire.bytes();
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(bytes, gone));
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new HordePacket(epoch, bytes, gone));
                 long size = bytes.length + gone.length * 3L + 6;
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] = size;
