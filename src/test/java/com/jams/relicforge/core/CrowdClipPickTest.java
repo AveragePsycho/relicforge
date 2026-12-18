@@ -37,27 +37,36 @@ class CrowdClipPickTest {
         p.pick(b, 0, 100, 1);
         assertEquals(ClipSet.WALK, p.a);
         assertEquals(0, p.blend);
+        // The run comes in by speed, but never faster than a blend in 6 ticks.
         at(b, 1, 0.14f);
         p.pick(b, 0, 101, 1);
         assertEquals(ClipSet.WALK, p.a);
         assertEquals(ClipSet.SPRINT, p.b);
+        assertEquals(1 / 6f, p.blend, 1e-4);
+        p.pick(b, 0, 104, 1);
         assertEquals(0.5f, p.blend, 1e-4);
         at(b, 2, 0.3f);
-        p.pick(b, 0, 102, 1);
+        p.pick(b, 0, 105, 1);
+        assertEquals(4 / 6f, p.blend, 1e-4);
+        p.pick(b, 0, 110, 1);
         assertEquals(1f, p.blend, 1e-6);
         assertEquals(ClipSet.SPRINT, p.b);
-        // Standing still: an idle by activity.
+        // Standing still: the run goes out, then the idle comes in against the walk.
         at(b, 2, 0);
         b.state[0] = Horde.WANDER;
         b.act[0] = IdleLife.LEAN;
-        p.pick(b, 0, 103, 1);
-        assertEquals(ClipSet.IDLE_LEAN, p.a);
-        // ... blended in from the walk over 6 ticks.
-        assertEquals(ClipSet.WALK, p.b);
-        assertEquals(1f, p.blend, 1e-6);
-        p.pick(b, 0, 106, 1);
+        p.pick(b, 0, 113, 1);
+        assertEquals(ClipSet.WALK, p.a);
         assertEquals(0.5f, p.blend, 1e-4);
-        p.pick(b, 0, 109.5f, 1);
+        p.pick(b, 0, 116, 1);
+        assertEquals(ClipSet.WALK, p.a);
+        assertEquals(0, p.blend, 1e-4);
+        p.pick(b, 0, 119, 1);
+        assertEquals(ClipSet.IDLE_LEAN, p.a);
+        assertEquals(ClipSet.WALK, p.b);
+        assertEquals(0.5f, p.blend, 1e-4);
+        p.pick(b, 0, 122.5f, 1);
+        assertEquals(ClipSet.IDLE_LEAN, p.a);
         assertEquals(0, p.blend);
         b.state[0] = Horde.REST;
         p.pick(b, 0, 200, 1);
@@ -135,5 +144,68 @@ class CrowdClipPickTest {
             }
         }
         assertTrue(limps > 0);
+    }
+
+    /** The clip weights as one vector, so a snap shows as a jump between two frames. */
+    private static float[] weights(ClipPick p) {
+        float[] w = new float[ClipSet.COUNT];
+        w[p.a] += 1 - p.blend;
+        w[p.b] += p.blend;
+        return w;
+    }
+
+    @Test
+    void noClipWeightEverStepsWhateverTheSamplesDo() {
+        // A body fed the worst the wire gives: speed that hops across the walk/run line and stalls every few samples.
+        ClipPick p = new ClipPick();
+        CrowdBodies b = one();
+        java.util.Random r = new java.util.Random(7);
+        float raw = 0.14f;
+        double walked = 0;
+        float[] before = null;
+        float worst = 0;
+        for (int f = 0; f < 4000; f++) {
+            float t = 100 + f * 0.25f;   // 80 frames a second
+            if (f % 16 == 0) raw = switch (r.nextInt(5)) { case 0 -> 0; case 1 -> 0.02f; case 2 -> 0.12f; case 3 -> 0.16f; default -> 0.3f; };
+            b.pspeed[0] = raw;
+            b.pyaw[0] = 0;
+            b.smooth(0, t);
+            walked += b.pspeed[0] * 0.25;
+            b.pstride[0] = walked;
+            if (f % 640 == 0) { b.state[0] = Horde.WANDER; b.act[0] = (byte) (f % 1280 == 0 ? IdleLife.LEAN : IdleLife.MILL); }
+            p.pick(b, 0, t, 1);
+            float[] now = weights(p);
+            if (before != null) for (int c = 0; c < now.length; c++) worst = Math.max(worst, Math.abs(now[c] - before[c]));
+            before = now;
+        }
+        // A quarter tick of a 6-tick smoothstep moves at most 1.5 x 0.25 / 6 = 0.0625.
+        assertTrue(worst < 0.08f, "largest weight step " + worst);
+    }
+
+    @Test
+    void facingAndSpeedEaseInsteadOfSnapping() {
+        CrowdBodies b = one();
+        b.pyaw[0] = 0; b.pspeed[0] = 0.05f;
+        b.smooth(0, 10);
+        assertEquals(0.05f, b.pspeed[0], 1e-6);   // first sight: raw
+        float yaw = 0, speed = 0.05f;
+        for (int f = 1; f <= 200; f++) {
+            float t = 10 + f * 0.25f;
+            b.pyaw[0] = 2.5f; b.pspeed[0] = 0.17f;   // a new segment: 143 degrees off and running
+            b.smooth(0, t);
+            assertTrue(Math.abs(b.pyaw[0] - yaw) <= 0.45f * 0.25f + 1e-5, "turn " + (b.pyaw[0] - yaw));
+            assertTrue(b.pspeed[0] - speed < 0.012f, "speed step " + (b.pspeed[0] - speed));
+            yaw = b.pyaw[0]; speed = b.pspeed[0];
+        }
+        assertEquals(2.5f, yaw, 0.01f);
+        assertEquals(0.17f, speed, 1e-3);
+        // The short way round the circle.
+        b.pyaw[0] = (float) (2.5 - 2 * Math.PI + 0.2);
+        b.smooth(0, 60.25f);
+        assertTrue(b.pyaw[0] > 2.5f, "turned the long way");
+        // Seen again after a gap: raw, no slow swing from a stale heading.
+        b.pyaw[0] = -1; b.pspeed[0] = 0;
+        b.smooth(0, 500);
+        assertEquals(-1f, b.pyaw[0], 1e-6);
     }
 }

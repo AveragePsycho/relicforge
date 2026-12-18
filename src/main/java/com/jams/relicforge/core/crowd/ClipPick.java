@@ -15,7 +15,10 @@ import com.jams.relicforge.core.horde.IdleLife;
  *   <li>Standing: the authored idles by activity (REST slumps, LEAN leans, SHUFFLE and MILL sway, the rest stand),
  *   phase by time with a per-seed offset and rate (0.8..1.2) so a crowd isn't in step; now and then a twitch of the
  *   head or an arm laid over it (the old crowd figure's jerks: one window in 37 ticks).</li>
- *   <li>A change between moving and standing blends over {@link #SWITCH_TICKS}.</li>
+ *   <li>Starting and stopping blend the idle against the stride over {@link #SWITCH_TICKS}, with a margin between the
+ *   speed that starts a walk and the one that ends it; the run only comes in once the stride is fully in. A change of
+ *   idle fades the same way. No weight ever steps, so nothing snaps (the speed and facing are eased by
+ *   {@link CrowdBodies#smooth}).</li>
  *   <li>One-shots (LUNGE, GRAB, HIT from AgentEvents) play additively, in over 2 ticks and out over 3; a death plays
  *   FALL as the main clip.</li>
  * </ul>
@@ -23,6 +26,8 @@ import com.jams.relicforge.core.horde.IdleLife;
 public final class ClipPick {
     public static final float WALK_TOP = 0.13f, SPRINT_FROM = 0.15f;
     public static final float SWITCH_TICKS = 6;
+    /** pmoving (speed x 12) above which a standing body starts to walk, and below which a walking one stops. */
+    public static final float MOVE_ON = 0.25f, MOVE_OFF = 0.1f;
     /** One-shot lengths in ticks. */
     public static final float LUNGE_TICKS = 10, GRAB_TICKS = 12, HIT_TICKS = 6, FALL_TICKS = 14;
     /** Idle loop lengths in ticks (the old figure's sway: sin(t * 0.07), sleepers half as fast). */
@@ -116,51 +121,66 @@ public final class ClipPick {
         s.lastT[i] = t;
 
         float speed = s.pspeed[i];
-        boolean moving = s.pmoving[i] > 0.2f;
-        int want;
-        float sprintW = 0;
+        boolean first = s.main[i] < 0;
+        // Moving or standing, with a margin so a body at the line doesn't flick between the two.
+        boolean moving = s.pmoving[i] > (s.moveOn[i] ? MOVE_OFF : MOVE_ON);
+        s.moveOn[i] = moving;
+        float dt = Float.isNaN(last) ? 0 : Math.max(0, Math.min(5, t - last));
         int lost = s.lost[i];
         boolean legLost = (lost & (com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R)) != 0;
-        if (moving) {
-            if (legLost) want = ClipSet.CRAWL;
-            else {
-                want = (s.gait[i] & LIMPS) != 0 ? ClipSet.LIMP : ClipSet.WALK;
-                sprintW = Math.max(0, Math.min(1, (speed - WALK_TOP) / (SPRINT_FROM - WALK_TOP)));
-            }
-            float loop = sprintW <= 0 ? loopBlocks(want, scale, speed)
-                    : loopBlocks(want, scale, speed) * (1 - sprintW) + loopBlocks(ClipSet.SPRINT, scale, speed) * sprintW;
+        int loco = legLost ? ClipSet.CRAWL : (s.gait[i] & LIMPS) != 0 ? ClipSet.LIMP : ClipSet.WALK;
+        float run = legLost ? 0 : Math.max(0, Math.min(1, (speed - WALK_TOP) / (SPRINT_FROM - WALK_TOP)));
+        // One eased weight: 0 standing, 1 striding, 1 to 2 the share of the run. It moves at most a full blend in
+        // SWITCH_TICKS, whatever the speed does (the walk/run band is narrow: raw, a pace on the line flicks).
+        float mw = s.moveW[i], goal = moving ? 1 + run : 0;
+        boolean fading = !first && t - s.switchT[i] < SWITCH_TICKS;
+        // An idle still fading into another finishes before the stride starts (two blends, not three).
+        if (fading && mw <= 0) goal = 0;
+        mw = first ? goal : goal > mw ? Math.min(goal, mw + dt / SWITCH_TICKS) : Math.max(goal, mw - dt / SWITCH_TICKS);
+        s.moveW[i] = mw;
+        float sprintW = legLost ? 0 : Math.max(0, mw - 1);
+        if (dd > 0) {
+            float loop = sprintW <= 0 ? loopBlocks(loco, scale, speed)
+                    : loopBlocks(loco, scale, speed) * (1 - sprintW) + loopBlocks(ClipSet.SPRINT, scale, speed) * sprintW;
             float ph = s.movePhase[i] + (float) (dd / loop);
             s.movePhase[i] = ph - (float) Math.floor(ph);
-        } else {
-            want = idleClip(s.state[i], s.act[i]);
         }
-        int cur = s.main[i];
-        if (cur != want) {
-            if (cur >= 0) {
-                s.prev[i] = (byte) cur;
-                s.prevMovePhase[i] = s.movePhase[i];
-                s.switchT[i] = t;
-            } else {
+
+        // The standing clip (main/prev hold only idles): a change of idle fades over SWITCH_TICKS.
+        int idle = idleClip(s.state[i], s.act[i]);
+        if (s.main[i] != idle) {
+            if (first || mw >= 1) {
+                // Unseen under the stride: swap it outright.
                 s.switchT[i] = -1e9f;
+                s.main[i] = (byte) idle;
+            } else if (mw <= 0 && !fading) {
+                s.prev[i] = s.main[i];
+                s.switchT[i] = t;
+                s.main[i] = (byte) idle;
             }
-            s.main[i] = (byte) want;
-            cur = want;
+            // Else part-way into or out of the stride, or mid-fade: keep the idle in hand until that blend is done.
+            idle = s.main[i];
         }
         float fade = 1 - Math.max(0, Math.min(1, (t - s.switchT[i]) / SWITCH_TICKS));
-        a = cur;
-        pa = phase(cur, s, i, seed, t);
-        if (fade > 0 && s.prev[i] >= 0 && s.prev[i] != cur) {
-            b = s.prev[i];
-            pb = moving(b) ? s.prevMovePhase[i] : idlePhase(b, seed, t);
-            blend = fade;
-        } else if (sprintW > 0) {
-            b = ClipSet.SPRINT;
-            pb = pa;
-            blend = sprintW;
+
+        if (mw >= 1) {
+            // Moving: the stride, run blended in by speed (eased by the playback, so it never steps).
+            a = loco;
+            pa = s.movePhase[i];
+            if (sprintW > 0) { b = ClipSet.SPRINT; pb = pa; blend = sprintW; }
+            else { b = a; pb = pa; blend = 0; }
+        } else if (mw <= 0) {
+            a = idle;
+            pa = idlePhase(idle, seed, t);
+            if (fade > 0 && s.prev[i] >= 0 && s.prev[i] != idle) { b = s.prev[i]; pb = idlePhase(b, seed, t); blend = fade; }
+            else { b = a; pb = pa; blend = 0; }
         } else {
-            b = a;
-            pb = pa;
-            blend = 0;
+            // Starting or stopping: the idle against the stride it is going to or coming from.
+            a = idle;
+            pa = idlePhase(idle, seed, t);
+            b = loco;
+            pb = s.movePhase[i];
+            blend = mw * mw * (3 - 2 * mw);
         }
 
         // One-shots from events, else an idle twitch.

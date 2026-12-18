@@ -40,6 +40,11 @@ public final class CrowdBodies {
     // ---- what this frame's playback found (read by the melee pick and proxies)
     public double[] px, py, pz, pstride;
     public float[] pyaw, pmoving, pspeed;
+    /** Eased facing and speed ({@link #smooth}), and when they were last eased (NEVER before the first frame). */
+    public float[] sYaw, sSpeed, sT;
+    /** ClipPick: how far into moving (0 standing .. 1 moving), and whether it counts as moving (with a margin). */
+    public float[] moveW;
+    public boolean[] moveOn;
     /** Squared distance to the camera, set each frame. */
     public float[] d2;
 
@@ -86,6 +91,8 @@ public final class CrowdBodies {
         goneAt = grow(goneAt, c); dieAt = grow(dieAt, c);
         px = grow(px, c); py = grow(py, c); pz = grow(pz, c); pstride = grow(pstride, c);
         pyaw = grow(pyaw, c); pmoving = grow(pmoving, c); pspeed = grow(pspeed, c); d2 = grow(d2, c);
+        sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c);
+        moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
         tier = grow(tier, c); gait = grow(gait, c);
         lost = grow(lost, c);
@@ -131,6 +138,9 @@ public final class CrowdBodies {
         movePhase[s] = prevMovePhase[s] = 0;
         lastT[s] = NEVER;
         lastWalked[s] = 0;
+        sT[s] = NEVER;
+        sYaw[s] = sSpeed[s] = moveW[s] = 0;
+        moveOn[s] = false;
         shot[s] = -1;
         shotT[s] = 0;
         return s;
@@ -175,6 +185,7 @@ public final class CrowdBodies {
         goneAt[b] = goneAt[a]; dieAt[b] = dieAt[a];
         px[b] = px[a]; py[b] = py[a]; pz[b] = pz[a]; pstride[b] = pstride[a];
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
+        sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; moveOn[b] = moveOn[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
         light[b] = light[a]; lightFrame[b] = lightFrame[a]; lightX[b] = lightX[a]; lightY[b] = lightY[a]; lightZ[b] = lightZ[a];
         hurtUntil[b] = hurtUntil[a];
@@ -248,6 +259,36 @@ public final class CrowdBodies {
         pmoving[s] = (float) Math.min(1, speed * 12);
         pspeed[s] = (float) speed;
         moveYaw(s, a, b, speed);
+    }
+
+    /** Ticks the eased speed takes to cover most of a change, and the same for the facing. */
+    static final float SPEED_EASE = 3f, YAW_EASE = 2.5f;
+    /** The most the drawn facing turns, radians a tick. */
+    static final float TURN_MAX = 0.45f;
+
+    /**
+     * Eases this frame's facing and speed (call after {@link #play}; it rewrites pyaw, pspeed and pmoving). The path
+     * is straight lines between the server's samples, so its direction and speed change in steps at every sample (five
+     * times a second up close): drawn raw, a body snapped to each new heading and its clips flicked between walk and
+     * run. A body seen for the first time, or again after a gap, takes the raw values.
+     */
+    public void smooth(int s, float t) {
+        float last = sT[s], dt = t - last;
+        if (Float.isNaN(last) || dt < 0 || dt > 10) {
+            sYaw[s] = pyaw[s];
+            sSpeed[s] = pspeed[s];
+        } else if (dt > 0) {
+            // Slowing eases twice as fast as speeding up: a body that has stopped shouldn't stride on the spot.
+            float ease = pspeed[s] < sSpeed[s] ? SPEED_EASE * 0.5f : SPEED_EASE;
+            sSpeed[s] += (pspeed[s] - sSpeed[s]) * (1 - (float) Math.exp(-dt / ease));
+            float d = (float) Math.toRadians(wrapDegrees(Math.toDegrees(pyaw[s] - sYaw[s])));
+            float step = d * (1 - (float) Math.exp(-dt / YAW_EASE)), max = TURN_MAX * dt;
+            sYaw[s] += Math.max(-max, Math.min(max, step));
+        }
+        sT[s] = t;
+        pyaw[s] = sYaw[s];
+        pspeed[s] = sSpeed[s];
+        pmoving[s] = Math.min(1, sSpeed[s] * 12);
     }
 
     /** Turns the drawn facing to the way samples a -> b go, more the faster it goes (sideways sliding otherwise). */

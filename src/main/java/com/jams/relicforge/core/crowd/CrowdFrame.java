@@ -183,7 +183,10 @@ public final class CrowdFrame implements AgentEvents.Sink {
             if (b.hn[i] == 0) continue;
             float die = b.dieAt[i], gone = b.goneAt[i];
             float at = !Float.isNaN(die) ? die : !Float.isNaN(gone) ? gone : t;
-            if (!shadow) b.play(i, at);
+            if (!shadow) {
+                b.play(i, at);
+                b.smooth(i, at);
+            }
             double dx = b.px[i] - cx, dy = b.py[i] - cy, dz = b.pz[i] - cz;
             float d2 = (float) (dx * dx + dz * dz);
             b.d2[i] = d2;
