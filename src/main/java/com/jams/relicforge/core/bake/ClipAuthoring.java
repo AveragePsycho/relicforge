@@ -60,12 +60,14 @@ final class ClipAuthoring {
                 }
             }
             case ClipSet.IDLE_SLUMP -> {
-                // Slumped (0.45 rad), arms hanging, head drooped, still swaying a little.
-                if (role == BakedBody.CHEST) o[0] -= 30 + s * 1.5;
-                if (upperArm) o[0] -= 55 - s * 2;
-                if (lowerArm) o[0] -= 6;
+                // A sag on top of the body's own posture (R3 round 2: the posture carries the hunch and the arm carriage, so
+                // this stays small: a 30 degree slump and arms dropped 55 put every resting body in one bent-over pose,
+                // arms swung behind it), head drooped a little more, still swaying a little.
+                if (role == BakedBody.CHEST) o[0] -= 6 + s * 1.5;
+                if (upperArm) o[0] -= 4 - s * 1.5;
+                if (lowerArm) o[0] -= 3;
                 if (role == BakedBody.HEAD) {
-                    o[0] -= 18;
+                    o[0] -= 6;
                     o[2] += s * 4;
                 }
             }
@@ -73,8 +75,9 @@ final class ClipAuthoring {
                 // Weight on one hip, the trunk counter-leaning, the head lolled over, one arm hanging lower.
                 if (role == BakedBody.CHEST) o[2] -= 7 + s;
                 if (role == BakedBody.HEAD) o[2] += 10 + s * 2;
-                if (role == BakedBody.ARM_UPPER_L) o[0] -= 40;
-                if (role == BakedBody.ARM_UPPER_R) o[0] -= 25 - s;
+                // (Arms only a little lower: the posture's carriage already says how they hang.)
+                if (role == BakedBody.ARM_UPPER_L) o[0] -= 5;
+                if (role == BakedBody.ARM_UPPER_R) o[0] -= 2 - s;
             }
             case ClipSet.CLIMB -> {
                 // Clawing up a pile: arms reaching high in turn, legs stepping, trunk bent in, head up.
@@ -94,8 +97,8 @@ final class ClipAuthoring {
                     o[1] += 10 * e;
                 }
                 if (upperArm) {
-                    o[0] -= 25 * e;
-                    o[2] += side * 18 * e;
+                    o[0] -= 12 * e;
+                    o[2] += side * 24 * e;
                 }
             }
             case ClipSet.FALL -> {
@@ -116,7 +119,11 @@ final class ClipAuthoring {
             case ClipSet.TWITCH_ARM -> {
                 // A flick of the left arm back (HordeClient: 0.9 rad), then still.
                 double e = t < 0.3 ? Math.sin(Math.PI * t / 0.3) : 0;
-                if (role == BakedBody.ARM_UPPER_L) o[0] -= 51 * e;
+                // (Out more than back, so an arm already hanging doesn't swing behind the body.)
+                if (role == BakedBody.ARM_UPPER_L) {
+                    o[0] -= 6 * e;
+                    o[2] -= 32 * e;
+                }
                 if (role == BakedBody.ARM_LOWER_L) o[0] += 20 * e;
             }
             default -> { }
