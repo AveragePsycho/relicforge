@@ -415,12 +415,13 @@ public final class HordeDirector {
         return sp;
     }
 
-    static final int NO_FIGURE = -2, WAIT = -3, NO_STAND = -4;
+    static final int NO_FIGURE = -2, WAIT = -3, NO_STAND = -4, NEAR = -5;
 
     /**
      * Taking one body out of cell k: if that hides one of its far figures (players see them out to 256 blocks), the
      * stand on that figure's own spot, so the walking body takes over right where it stood ({@link #figRaw} its seed);
-     * {@link #NO_STAND} if no stand is there; {@link #NO_FIGURE} if no figure goes (or it is nearer than figures are drawn);
+     * {@link #NO_STAND} if no stand is there; {@link #NO_FIGURE} if no figure goes; {@link #NEAR} if it is nearer than
+     * figures are drawn ({@link #figRaw} still its seed);
      * {@link #WAIT} if the figure that would go stands past the flow tier (take from this cell later).
      */
     private int figureStand(long k) {
@@ -450,7 +451,7 @@ public final class HordeDirector {
     /** Times a far figure's spot had no stand (kept and retried); for the stats line. */
     public long figureNoStand;
 
-    /** As above, for a figure between minD and maxD of the nearest player (nearer: NO_FIGURE, further: WAIT). */
+    /** As above, for a figure between minD and maxD of the nearest player (nearer: NEAR, further: WAIT). */
     private int figureStand(long k, double minD, double maxD) {
         return figureStand(k, minD, maxD, city.count(k));
     }
@@ -462,10 +463,11 @@ public final class HordeDirector {
         if (after >= before) return NO_FIGURE;
         double[] f = FarFigures.place(k, before - 1, spotsOf(k), nightNow, clock());
         if (f == null) return NO_FIGURE;
-        double dd = nearestPlayer(f[0], f[2], null);
-        if (dd < minD) return NO_FIGURE;
-        if (dd > maxD) return WAIT;
         figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
+        double dd = nearestPlayer(f[0], f[2], null);
+        if (dd < minD) return NEAR;
+        if (dd > maxD) return WAIT;
+        figX = f[0]; figZ = f[2];
         int h = standNear(f[0], f[1], f[2]);
         if (h >= 0 && !noStandSince.isEmpty()) noStandSince.remove(k);
         return h < 0 ? NO_STAND : h;
@@ -495,7 +497,16 @@ public final class HordeDirector {
                 while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
                 int extra = count - 1 - c2;
                 int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+                if (h == NO_STAND && buildUnder(figX, figZ)) h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
                 if (h == NO_STAND) { figureNoStand++; break; }   // kept: tried again next pass
+                if (h == NEAR) {
+                    // The cell's top figure is nearer than clients draw figures: nobody sees it go, but it held back
+                    // every figure under it (taken top down), so those stayed drawn as the player walked into them and
+                    // vanished at the draw radius. Its body steps out out of sight in the cell instead.
+                    h = nav.anyStand(x0, z0, CityField.CELL, hh -> host.unseen(nav.x(hh), nav.y(hh), nav.z(hh))
+                            && nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null) >= tune.figureMin, rng);
+                    if (h >= 0) figureNearOut++;
+                }
                 if (h < 0) break;
                 long raw = figRaw;
                 int[] extras = new int[extra];
@@ -559,6 +570,28 @@ public final class HordeDirector {
         horde.remove(horde.id(best));
         figureEvictions++;
         return true;
+    }
+
+    /** Last figure place {@link #figureStand} looked at. */
+    private double figX, figZ;
+    public long figureNavBuilds, figureNearOut;
+
+    /**
+     * A figure walked up to before the nav round it was built (a player running in outpaces the nav budget) has no
+     * stand under it and would vanish at figureMin instead of stepping out: build the chunks it may stand on now,
+     * at most one a pass. True if one was built.
+     */
+    private boolean buildUnder(double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        for (int dz = -2; dz <= 2; dz += 2)
+            for (int dx = -2; dx <= 2; dx += 2) {
+                int cx = (bx + dx) >> 4, cz = (bz + dz) >> 4;
+                if (nav.has(cx, cz) || !host.navAllowed(cx, cz)) continue;
+                nav.build(cx, cz);
+                figureNavBuilds++;
+                return true;
+            }
+        return false;
     }
 
     /**

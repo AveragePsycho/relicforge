@@ -1201,8 +1201,8 @@ public final class HordeService {
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
             out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, past a full crowd: %d); "
-                    + "spot had no stand, kept for later: %d", director.figureHandoffs, director.figureEvictions, director.figureOverCap,
-                    director.figureNoStand));
+                    + "spot had no stand, kept for later: %d (nav built under one: %d); undrawn top figure out of sight: %d", director.figureHandoffs,
+                    director.figureEvictions, director.figureOverCap, director.figureNoStand, director.figureNavBuilds, director.figureNearOut));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds (%d from edits), %d snapshots; field last reached %d nodes, %d builds skipped",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.nav.snapEdits,
                     director.nav.snapshots(), director.field.lastSettled, director.fieldReused));

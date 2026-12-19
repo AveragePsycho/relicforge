@@ -143,7 +143,7 @@ public final class HordeGroundGameTests {
         Horde h = in.director.horde;
         int[] lastShown = {-1};
         double[][][] lastAt = {new double[0][]};
-        int[] stepped = {0}, waited = {0};
+        int[] stepped = {0}, waited = {0}, near = new int[64];
         t.onEachTick(guard(cleanup, () -> {
             boolean night = in.director.nightNow();
             int[] spots = in.director.figureSpots(cell);
@@ -160,6 +160,8 @@ public final class HordeGroundGameTests {
             if (lastShown[0] >= 0)
                 for (int f = shown; f < lastShown[0]; f++) {
                     double[] a = lastAt[0][f];
+                    // Nearer than clients draw figures (FarCrowd.INNER 24): nobody saw it, its body may come out anywhere out of sight.
+                    if (Math.hypot(a[0] - px[0], a[2] - pz) < 24) continue;
                     // Its body: the kind the cell's figures are drawn as (the stamp the far packet carries) over its dress.
                     long want = FarFigures.rawSeed(FarFigures.hash(cell, f)) | (long) (in.cellStamp(cell) & 0xFFFF) << 48;
                     double best = 99, mine = 99;
@@ -184,8 +186,14 @@ public final class HordeGroundGameTests {
                 at[f] = FarFigures.place(cell, f, spots, night, time);
                 if (at[f] == null) throw fail("figure " + f + " has no spot");
                 double d = Math.hypot(at[f][0] - px[0], at[f][2] - pz);
-                if (d < 40) throw fail("figure " + f + " still drawn " + (int) d + " blocks from the player");
+                // Drawn (24+) within 40 blocks: figurePass (every 5 ticks, 16-72 blocks) must take it within 10 ticks. A figure
+                // that has just come back (a body folded into the count) gets the same 10 ticks.
+                near[f] = d < 40 && d >= 24 ? near[f] + 1 : 0;
+                if (near[f] > 10) throw fail("figure " + f + " still drawn " + (int) d + " blocks from the player (shown "
+                        + lastShown[0] + " -> " + shown + "; no stand " + in.director.figureNoStand + ", nav built "
+                        + in.director.figureNavBuilds + ", near out " + in.director.figureNearOut + ")");
             }
+            for (int f = shown; f < near.length; f++) near[f] = 0;
             lastShown[0] = shown;
             lastAt[0] = at;
             // The player walks east.
