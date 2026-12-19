@@ -182,6 +182,14 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public int drawn, heroes, mids, fars, skipped, standIns, budget, planned;
     /** Tier changes this frame, and bodies drawn twice (cross-dissolving). */
     public int flips, dissolving;
+    /**
+     * FAR bodies past this (apparent blocks) pose every second frame: a body there is under ~100 pixels tall at 1080p
+     * and already on its coarsest mesh; its limbs moving at half the frame rate (60 Hz at 120 fps, still twice the
+     * tick rate) don't show. Where it moves on screen is still worked out every frame.
+     */
+    public static final float HALF_POSE_R = 16;
+    /** Far bodies drawn from their kept pose this frame (posed the frame before). */
+    public int reused;
     public long playNs, tierNs, poseNs, drawNs;
     /** Time each stage (nanoTime around pose and draw per body). Draw time is always measured: the governor learns it. */
     public boolean timing;
@@ -265,7 +273,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 b.remove(i);
             }
         }
-        drawn = heroes = mids = fars = skipped = standIns = flips = dissolving = 0;
+        drawn = heroes = mids = fars = skipped = standIns = flips = dissolving = reused = 0;
         asks = cache == null ? 0 : Math.max(0, MAX_PENDING - cache.pending());
         playNs = tierNs = poseNs = drawNs = 0;
         zoomEased += (Math.max(0.05f, zoom) - zoomEased) * 0.15f;
@@ -342,6 +350,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         governor.farLine = far;
         budget = gpu ? GPU_VERTS : (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
         governor.fullFloor = gpu ? Governor.FULL_FLOOR_R : 0;
+        governor.deadBand = !gpu;
         governor.run(nv, budget);
         planned = governor.drawnUsed;
         int active = 0;
@@ -409,7 +418,23 @@ public final class CrowdFrame implements AgentEvents.Sink {
             BakedBody body = b.body[i];
             long p0 = timing ? System.nanoTime() : 0;
             if (world.length < body.parts * 12) world = new float[body.parts * 24];
-            pose(i, body, t, cx, cy, cz);
+            // FAR past the FAR line, nothing else drawn of it: pose every second frame (alternate halves by slot) and
+            // keep it between (the lead's rule 2026-12-19: at that size half-rate motion doesn't show).
+            int pl = body.parts * 12;
+            boolean keep = showNew && tier == Governor.FAR && (fr == Governor.NONE || fr == Governor.SKIP)
+                    && governor.dist[k] > HALF_POSE_R && pl <= CrowdBodies.POSE_KEEP && Float.isNaN(b.dieAt[i]);
+            if (keep && ((i + frameNo) & 1) != 0 && b.keptBody[i] == body && b.keptFrame[i] == frameNo - 1) {
+                System.arraycopy(b.keptPose, i * CrowdBodies.POSE_KEEP, world, 0, pl);
+                b.keptFrame[i] = frameNo;
+                reused++;
+            } else {
+                pose(i, body, t, cx, cy, cz);
+                if (keep) {
+                    System.arraycopy(world, 0, b.keptPose, i * CrowdBodies.POSE_KEEP, pl);
+                    b.keptFrame[i] = frameNo;
+                    b.keptBody[i] = body;
+                }
+            }
             int lostMask = b.lost[i];
             BakedBody heroBody = body;
             int heroLost = lostMask;

@@ -78,6 +78,14 @@ public final class CrowdBodies {
     public int[] decalPos, decalAux;
     public byte[] decalN;
     public BakedBody[] decalFor;
+    /**
+     * A far body's last pose (R4c follow-up, the lead's rule): bodies drawn FAR past the FAR line pose every second
+     * frame and reuse it between. {@link #POSE_KEEP} floats a slot (parts x 12), the frame it was made and its body.
+     */
+    public float[] keptPose;
+    public int[] keptFrame;
+    public BakedBody[] keptBody;
+    public static final int POSE_KEEP = 16 * 12;
     /** Corpse fit (CorpseFit): 0 not yet, 1 asked, 2 done; the fitted lean (radians about the body's x and z) and drop (px). */
     public byte[] fit;
     public float[] fitPitch, fitRoll, fitDrop;
@@ -129,6 +137,7 @@ public final class CrowdBodies {
         fitPitch = grow(fitPitch, c); fitRoll = grow(fitRoll, c); fitDrop = grow(fitDrop, c);
         light = grow(light, c); lightFrame = grow(lightFrame, c); lightX = grow(lightX, c); lightY = grow(lightY, c); lightZ = grow(lightZ, c);
         hurtUntil = grow(hurtUntil, c);
+        keptPose = grow(keptPose, c * POSE_KEEP); keptFrame = grow(keptFrame, c); keptBody = keptBody == null ? new BakedBody[c] : java.util.Arrays.copyOf(keptBody, c);
         main = grow(main, c); prev = grow(prev, c);
         switchT = grow(switchT, c); movePhase = grow(movePhase, c); lastT = grow(lastT, c); prevMovePhase = grow(prevMovePhase, c);
         lastWalked = grow(lastWalked, c);
@@ -196,6 +205,7 @@ public final class CrowdBodies {
         }
         body[last] = null;
         decalFor[last] = null;
+        keptBody[last] = null;
     }
 
     /** A blow on slot s (a HIT arg): kept as the server keeps it; its decals are placed again. */
@@ -213,7 +223,7 @@ public final class CrowdBodies {
     }
 
     public void clear() {
-        for (int i = 0; i < n; i++) { body[i] = null; decalFor[i] = null; }
+        for (int i = 0; i < n; i++) { body[i] = null; decalFor[i] = null; keptBody[i] = null; }
         n = 0;
         slots.clear();
         clockOff = Double.NaN;
@@ -253,6 +263,8 @@ public final class CrowdBodies {
         drawnFrame[b] = drawnFrame[a];
         light[b] = light[a]; lightFrame[b] = lightFrame[a]; lightX[b] = lightX[a]; lightY[b] = lightY[a]; lightZ[b] = lightZ[a];
         hurtUntil[b] = hurtUntil[a];
+        System.arraycopy(keptPose, a * POSE_KEEP, keptPose, b * POSE_KEEP, POSE_KEEP);
+        keptFrame[b] = keptFrame[a]; keptBody[b] = keptBody[a];
         main[b] = main[a]; prev[b] = prev[a]; switchT[b] = switchT[a]; movePhase[b] = movePhase[a]; lastT[b] = lastT[a];
         prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a];
     }
