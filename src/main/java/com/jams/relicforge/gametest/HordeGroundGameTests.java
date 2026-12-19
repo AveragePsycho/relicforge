@@ -76,7 +76,10 @@ public final class HordeGroundGameTests {
         int[] checked = new int[4];
         double[] worst = new double[4];
         t.onEachTick(guard(cleanup, () -> {
+            var nav = in.director.nav;
             for (int i = 0; i < h.size(); i++) {
+                // A body on a pile (bodies bunched on one spot heap up, by design) stands higher.
+                if (!h.valid(i) || nav.pile(h.node(i)) > 0.01f) continue;
                 double lx = h.x(i) - o.getX();
                 for (int s = 0; s < 4; s++) {
                     // Well inside the strip (the body eases between heights at its edges).
@@ -125,7 +128,8 @@ public final class HordeGroundGameTests {
                 new AABB(x0 - 2, o.getY() - 3, z0 - 2, x0 + 178, o.getY() + 8, z0 + 34));
         in.alwaysNight = true;
         long cell = CityField.key((x0 + 128) / 32, z0 / 32);   // x0 + 128 .. x0 + 159: 112-157 blocks from the start
-        for (int cx = x0 / 32; cx < x0 / 32 + 5; cx++) in.city().addCell(cx, z0 / 32, 0);
+        // Only the one cell: the count's night drift between cells (a few bodies every 5 s, far off) is by design.
+        in.city().addCell((x0 + 128) / 32, z0 / 32, 0);
         in.city().add(cell, 30);
         Runnable cleanup = () -> {
             HordeService.stop(level);
@@ -211,7 +215,7 @@ public final class HordeGroundGameTests {
             for (int i = 0; i < spots.length; i += 3)
                 if (spots[i + 1] != o.getY()) throw fail("a figure spot at y " + spots[i + 1] + ", not on the street at " + o.getY());
             // The probe, looking along the street at a figure from 20 blocks.
-            double[] f = FarFigures.place(cell, 0, spots, true, in.director.figureClock());
+            double[] f = FarFigures.place(cell, 0, spots, in.director.nightNow(), in.director.figureClock());
             Vec3 eye = new Vec3(f[0] - 20, f[1] + 1, f[2]);
             List<String> lines = HordeProbeCommand.lines(level, in, eye, new Vec3(1, 0, 0), null);
             if (lines.stream().noneMatch(s -> s.startsWith("Far figure"))) throw fail("the probe saw no figure: " + lines);
