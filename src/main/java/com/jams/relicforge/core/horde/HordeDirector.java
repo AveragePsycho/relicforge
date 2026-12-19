@@ -386,7 +386,7 @@ public final class HordeDirector {
     private int[] spotsOf(long k) {
         int[] sp = figSpots.get(k);
         Integer at = figSpotsAt.get(k);
-        if (sp != null && (at == null || tick - at < 200)) return sp;
+        if (sp != null && (at == null || tick - at < 20)) return sp;
         boolean[] whole = {true};
         sp = FarFigures.spots(k, host::groundAt, whole);
         figSpots.put(k, sp);

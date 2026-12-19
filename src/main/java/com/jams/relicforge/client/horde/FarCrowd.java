@@ -225,7 +225,7 @@ public final class FarCrowd {
             boolean edge = d - 23 < INNER + 4 || d + 23 > outer - 4;
             if (edge && Math.hypot(cam.x - c.bx, cam.z - c.bz) > 4) rebuild = true;
             if (night && now - c.builtAt > 40) rebuild = true;
-            if (!c.spotsWhole && now - c.spotsAt > 100) rebuild = true;
+            if (!c.spotsWhole && now - c.spotsAt > 20) rebuild = true;
             if (c.vb == null && c.vertCount > 0 && !ShaderPacks.inUse()) rebuild = true;
             if (rebuild && (builds < BUILDS_PER_FRAME || want < c.shown)) {
                 build(level, k, c, want, cam, outer, now, setting);
@@ -293,7 +293,7 @@ public final class FarCrowd {
     private static int sn;
 
     private static void build(ClientLevel level, long k, Cell c, int want, Vec3 cam, double outer, long now, FarCrowdSetting setting) {
-        if (!c.spotsWhole && now - c.spotsAt > 100 || c.spots == null) spots(level, k, c, now);
+        if (!c.spotsWhole && now - c.spotsAt > 20 || c.spots == null) spots(level, k, c, now);
         c.shown = want;
         c.wantSince = 0;
         c.builtAt = now;

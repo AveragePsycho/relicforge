@@ -110,7 +110,7 @@ public final class HordeGroundGameTests {
      * drawing has a walking body within 1.5 blocks of where it stood, and no figure is still drawn within 40 blocks of
      * the player. The server's figure spots are the ones a client reads (the same street heights in the same band).
      */
-    @GameTest(template = "testbench_empty", timeoutTicks = 600, batch = "horde_ground_figures")
+    @GameTest(template = "testbench_empty", timeoutTicks = 800, batch = "horde_ground_figures")
     public static void figuresYouWalkUpToBecomeBodies(GameTestHelper t) {
         ServerLevel level = t.getLevel();
         // Built in the air over the plot, out of every other test's way: a floor 160 x 32 blocks.
@@ -143,14 +143,19 @@ public final class HordeGroundGameTests {
         Horde h = in.director.horde;
         int[] lastShown = {-1};
         double[][][] lastAt = {new double[0][]};
-        int[] stepped = {0};
+        int[] stepped = {0}, waited = {0};
         t.onEachTick(guard(cleanup, () -> {
             boolean night = in.director.nightNow();
             int[] spots = in.director.figureSpots(cell);
             // The client's own read of the spots (StreetHeight within the band the far packet carries).
             boolean[] whole = {true};
             int[] client = FarFigures.spots(cell, (x, z) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY()), whole);
-            if (whole[0] && !java.util.Arrays.equals(spots, client)) throw fail("server and client read different figure spots");
+            boolean same = whole[0] && java.util.Arrays.equals(spots, client);
+            if (lastShown[0] < 0) {
+                // The forced chunks finish loading first; until then the player waits (a part-read cell is read again).
+                if (!same && ++waited[0] < 100) return;
+                if (!same) throw fail("server and client never read the same figure spots");
+            } else if (whole[0] && !same) throw fail("server and client read different figure spots");
             int shown = FarFigures.shown(in.city().count(cell), night);
             if (lastShown[0] >= 0)
                 for (int f = shown; f < lastShown[0]; f++) {
@@ -177,7 +182,7 @@ public final class HordeGroundGameTests {
                 p.teleportTo(level, px[0], o.getY(), pz, -90, 0);
             }
         }));
-        t.runAfterDelay(560, guard(cleanup, () -> {
+        t.runAfterDelay(700, guard(cleanup, () -> {
             if (stepped[0] < 20) throw fail("only " + stepped[0] + " of 30 figures stepped out");
             cleanup.run();
             t.succeed();
