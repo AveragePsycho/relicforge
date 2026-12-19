@@ -436,9 +436,12 @@ public final class HordeDirector {
      */
     private boolean noStandGiveUp(long k) {
         figureNoStand++;
-        Long since = noStandSince.get(k);
-        if (since == null) { noStandSince.put(k, (long) tick); return false; }
-        if (tick - since < tune.figureNoStandWait) return false;
+        // since << 32 | last try: the wait counts unbroken failure only (a spot tried long ago, before the nav there was
+        // built, must not let the next try give up at once).
+        Long v = noStandSince.get(k);
+        long since = v == null ? tick : v >> 32, last = v == null ? tick : v & 0xFFFFFFFFL;
+        if (tick - last > 30) since = tick;
+        if (tick - since < tune.figureNoStandWait) { noStandSince.put(k, since << 32 | tick); return false; }
         noStandSince.remove(k);
         return true;
     }
