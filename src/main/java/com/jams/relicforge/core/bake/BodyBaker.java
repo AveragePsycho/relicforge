@@ -81,7 +81,9 @@ public final class BodyBaker {
         String key = ClipLibrary.rigKey(body, plan.bone(), plan.parent());
         ClipSet clips = ClipLibrary.of(body, plan.bone(), plan.role(), key);
         if (pick != null) clips = ClipLibrary.swung(clips, plan.role(), key, pick.swing());
-        return new BakedBody(g.seed(), plan.parent(), plan.pivot(), posed(plan.restRot(), plan.role(), pick), plan.base(),
+        float[] turns = turns(plan.restRot(), clips.base, plan.role(), pick);
+        return new BakedBody(g.seed(), plan.parent(), plan.pivot(), posed(plan.restRot(), turns), carry(turns, plan.role()),
+                plan.base(),
                 plan.bone(), plan.partOf(), plan.role(), plan.headPart(), full ? fullMeshes : null, lods[0], lods[1], fixtures,
                 specials, (float) body.scale(), (float) body.heightBlocks(), (float) body.widthBlocks(), key.hashCode(), clips,
                 false, body, skinMaterial);
@@ -96,13 +98,28 @@ public final class BodyBaker {
         return b.withFull(fullMeshes(entries(b.source, plan, coat), plan, g, b.skinMaterial, dyes, coat));
     }
 
-    /** Rest rotations with a posture's turns added (a copy; the plan's own when there is no posture). */
-    static float[] posed(float[] rest, byte[] role, Posture.Pick pick) {
-        if (pick == null) return rest;
-        float[] o = Posture.offsets(pick, role);
+    /**
+     * A posture's turns for a plan (null without a posture), aimed from the body's still stance: its rest turns plus
+     * the clips' still offsets ({@code still}, parts*3, may be null).
+     */
+    static float[] turns(float[] rest, float[] still, byte[] role, Posture.Pick pick) {
+        if (pick == null) return null;
+        float[] stand = rest.clone();
+        if (still != null) for (int i = 0; i < stand.length; i++) stand[i] += still[i];
+        return Posture.offsets(pick, role, stand);
+    }
+
+    /** Rest rotations with a posture's turns added (a copy; the plan's own when there are none). */
+    static float[] posed(float[] rest, float[] turns) {
+        if (turns == null) return rest;
         float[] r = rest.clone();
-        for (int i = 0; i < r.length; i++) r[i] += o[i];
+        for (int i = 0; i < r.length; i++) r[i] += turns[i];
         return r;
+    }
+
+    /** The arm carriage of a posture's turns, which arm-using clips take back (null when there are none). */
+    static float[] carry(float[] turns, byte[] role) {
+        return turns == null ? null : Posture.carry(turns, role);
     }
 
     // ---------------------------------------------------------------------------------------------------------- mould
@@ -408,10 +425,10 @@ public final class BodyBaker {
         List<List<Entry>> cubes = entries(body, plan, coat);
         BakedMesh[] full = fullMeshes(cubes, plan, g, skinMaterial, dyes, coat);
         BakedMesh[] far = lods(body, plan, cubes, full, g.tint() & 0xFFFFFF, false)[1];
-        float[] rest = posed(plan.restRot(), plan.role(), bloomed ? Posture.of(g.seed()) : null);
         double[][] still = ClipLibrary.motion(body).base();
         float[] stance = new float[plan.parts() * 3];
         for (int p = 0; p < plan.parts(); p++) for (int a = 0; a < 3; a++) stance[p * 3 + a] = (float) still[plan.bone()[p]][a];
+        float[] rest = posed(plan.restRot(), turns(plan.restRot(), stance, plan.role(), bloomed ? Posture.of(g.seed()) : null));
         float[] world = restFrames(plan, rest, stance);
         float s = (float) body.scale() / 16f;
         BakedMesh.Builder mb = new BakedMesh.Builder();
@@ -977,8 +994,9 @@ public final class BodyBaker {
         String key = (String) rig[3];
         BakedMesh[] far = far(lod, plan.role(), plan.parts());
         // Its posture too (not the arm swing: the stand-in's clips are shared), so the real bake doesn't change its stance.
-        float[] rest = posed(plan.restRot(), plan.role(), Posture.of(seed));
-        return new BakedBody(seed, plan.parent(), plan.pivot(), rest, plan.base(), plan.bone(), plan.partOf(), plan.role(),
+        float[] turns = turns(plan.restRot(), clips.base, plan.role(), Posture.of(seed));
+        return new BakedBody(seed, plan.parent(), plan.pivot(), posed(plan.restRot(), turns), carry(turns, plan.role()),
+                plan.base(), plan.bone(), plan.partOf(), plan.role(),
                 plan.headPart(), null, far, far, List.of(), List.of(), 1f, 2f, 0.6f, key.hashCode(), clips, true, null, "skin_waxy");
     }
 
