@@ -25,6 +25,11 @@ final class NavChunk {
     /** 1 when the node is beside a wall or ledge (a missing or climb-only side link): paths shy away from walls. */
     byte[] edge;
     float[] pile;
+    /**
+     * How far below its block's floor each node's footing is, in sixteenths (16 minus the top of the block stood on):
+     * 8 on a bottom slab, 0 on a full block. Links stay on whole blocks; bodies stand at {@code y - drop/16}.
+     */
+    byte[] drop;
     /** Bumped on every rebuild; anything caching handles into this chunk compares it. */
     int version;
 

@@ -129,6 +129,11 @@ public final class HordeService {
     public static void stop(ServerLevel level) {
         Instance in = LEVELS.remove(level.dimension());
         if (in == null) return;
+        // R1: the far crowd it drew goes with it (a client kept a stopped yard's cells while another horde's packets came).
+        for (UUID u : in.viewers.keySet()) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(u);
+            if (p != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), FarCrowdPacket.stopped(in.epoch));
+        }
         in.fights.releaseAll();
         in.dropProxies();
         if (in.cityMode) {
@@ -143,6 +148,7 @@ public final class HordeService {
         } else {
             for (Mob z : in.elites) z.discard();
         }
+        if (in.yard != null) in.yard.restore();
         in.stopped = true;
     }
 
@@ -350,7 +356,8 @@ public final class HordeService {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         Instance in = LEVELS.get(level.dimension());
         // Only edits that change what bodies can stand in rebuild the nav (leaves, fluids, crops never do).
-        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ(), e.getState().blocksMotion());
+        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ(), e.getState().blocksMotion(),
+                LevelTerrain.partial(e.getState()));
     }
 
     @SubscribeEvent
@@ -371,6 +378,15 @@ public final class HordeService {
             if (i < 0) continue;
             double d = Math.sqrt((h.x(i) - c.x) * (h.x(i) - c.x) + (h.z(i) - c.z) * (h.z(i) - c.z));
             h.hurtBlast(in.areaIds[k], (float) (30 * Math.max(0.3, 1 - d / 6)), c.x, c.y, c.z, who);
+        }
+    }
+
+    /** A test yard still running when the server stops is taken down first (its blocks put back). */
+    @SubscribeEvent
+    public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        for (ServerLevel level : e.getServer().getAllLevels()) {
+            Instance in = LEVELS.get(level.dimension());
+            if (in != null && in.yard != null) stop(level);
         }
     }
 
@@ -419,7 +435,14 @@ public final class HordeService {
         int tick, kills, broken;
         /** Which horde this is, for the client (HordePacket): ids and ticks start over with every new one. */
         final int epoch = ++EPOCHS;
-        boolean alwaysNight;
+        public boolean alwaysNight;
+        /** The nav band (stands in [min + 1, max]; far figures stand within it too). */
+        public int terrainMinY() { return terrain.minY(); }
+
+        public int terrainMaxY() { return terrain.maxY(); }
+
+        /** The test yard this horde runs in (put back when it stops), or null. */
+        public HordeYard.Restore yard;
         /** A Bloom city's horde (calm senses, counts from {@link CityHordeData}); false for the test yard. */
         final boolean cityMode;
         final CityHordeData data;
@@ -915,8 +938,8 @@ public final class HordeService {
 
         @Override
         public int groundAt(int x, int z) {
-            if (!level.hasChunk(x >> 4, z >> 4)) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
-            return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            // R1: the street under the heightmap within the nav band (the client reads it the same way: FarCrowdPacket band).
+            return StreetHeight.at(level, x, z, terrain.minY(), terrain.maxY());
         }
 
         /**
@@ -1006,7 +1029,7 @@ public final class HordeService {
                         near[c++] = (long) (Math.sqrt(d2) * 64) << 32 | h.id(i);
                 }
                 Arrays.sort(near, 0, c);
-                c = Math.min(c, director.tune.localCap);
+                c = Math.min(c, director.tune.localCap + director.tune.figureExtra);   // R1: figures stepped out past a full crowd
                 IntOpenHashSet visible = new IntOpenHashSet(c);
                 int[] ids = new int[c];
                 int m = 0;
@@ -1081,7 +1104,7 @@ public final class HordeService {
                 if (!cellTick && ms.isEmpty() && !v.hadMarches) continue;
                 v.hadMarches = !ms.isEmpty();
                 int[] marchArr = ms.toIntArray();
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new FarCrowdPacket(night, full, cells, marchArr));
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new FarCrowdPacket(epoch, terrain.minY(), terrain.maxY(), night, full, cells, marchArr));
                 long size = 4 + cells.length * 2L + marchArr.length * 2L;
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] += size;
@@ -1126,8 +1149,9 @@ public final class HordeService {
             }
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
-            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
-                    director.figureHandoffs, director.figureEvictions));
+            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, past a full crowd: %d); "
+                    + "spot had no stand, kept for later: %d", director.figureHandoffs, director.figureEvictions, director.figureOverCap,
+                    director.figureNoStand));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds (%d from edits), %d snapshots; field last reached %d nodes, %d builds skipped",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.nav.snapEdits,
                     director.nav.snapshots(), director.field.lastSettled, director.fieldReused));

@@ -55,6 +55,13 @@ public final class HordeTuning {
     public int marchEvery = 2, marchBatch = 3;
     /** Far figures within figureReach of a player become walking bodies on their spots; clients draw them to figureMin. */
     public double figureReach = 72, figureMin = 16;
+    /**
+     * R1: when a player's crowd is full and none of it stands past figureReach + 16 to fold back, figures walked up to
+     * still step out, up to this many past localCap (the server sends that many more).
+     */
+    public int figureExtra = 24;
+    /** Ticks a figure whose spot has no stand keeps its place (retried) before its cell lets a body out elsewhere. */
+    public int figureNoStandWait = 100;
     /** Far crowd sent to clients (L1): cells within this of a player. */
     public double farRadius = 256;
     /** New agents appear at least this far from every player (out of plain sight). */

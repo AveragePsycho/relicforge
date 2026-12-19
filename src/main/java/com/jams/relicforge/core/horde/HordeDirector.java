@@ -51,7 +51,7 @@ public final class HordeDirector {
             return 0;
         }
 
-        /** Ground height at (x, z) as the far crowd reads it (first free y over the top block), or FarFigures.UNLOADED. */
+        /** Street height at (x, z) as the far crowd reads it (FarFigures.street within the nav band), or UNLOADED / NO_STAND. */
         default int groundAt(int x, int z) {
             return FarFigures.UNLOADED;
         }
@@ -213,7 +213,7 @@ public final class HordeDirector {
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             while (answered < count && horde.size() < tune.globalCap) {
                 int h = figureStand(k);
-                if (h == WAIT) break;
+                if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
                 if (h < 0) {
                     raw = rng.nextLong();
@@ -368,10 +368,25 @@ public final class HordeDirector {
     /** Raw seed for the body made by the last {@link #figureStand} that found a figure. */
     private long figRaw;
 
+    /** A cell's far figure spots as clients place them (x, y, z triples), for the probe command. */
+    public int[] figureSpots(long k) {
+        return spotsOf(k);
+    }
+
+    /** Whether the crowd runs as by night now (far figures out on the streets, milling). */
+    public boolean nightNow() {
+        return nightNow;
+    }
+
+    /** The clock far figures mill by (game time, as clients read it). */
+    public long figureClock() {
+        return clock();
+    }
+
     private int[] spotsOf(long k) {
         int[] sp = figSpots.get(k);
         Integer at = figSpotsAt.get(k);
-        if (sp != null && (at == null || tick - at < 200)) return sp;
+        if (sp != null && (at == null || tick - at < 20)) return sp;
         boolean[] whole = {true};
         sp = FarFigures.spots(k, host::groundAt, whole);
         figSpots.put(k, sp);
@@ -379,17 +394,37 @@ public final class HordeDirector {
         return sp;
     }
 
-    static final int NO_FIGURE = -2, WAIT = -3;
+    static final int NO_FIGURE = -2, WAIT = -3, NO_STAND = -4;
 
     /**
      * Taking one body out of cell k: if that hides one of its far figures (players see them out to 256 blocks), the
      * stand on that figure's own spot, so the walking body takes over right where it stood ({@link #figRaw} its seed);
-     * -1 if no stand is there; {@link #NO_FIGURE} if no figure goes (or it is nearer than figures are drawn);
+     * {@link #NO_STAND} if no stand is there; {@link #NO_FIGURE} if no figure goes (or it is nearer than figures are drawn);
      * {@link #WAIT} if the figure that would go stands past the flow tier (take from this cell later).
      */
     private int figureStand(long k) {
-        return figureStand(k, tune.appearMinDist, tune.flowRadius);
+        // R1: from figureMin, not appearMinDist: a figure 16-40 blocks off is drawn, so it steps out on its own spot
+        // (it used to go, and its body came out somewhere else past 40: the figure seemed to vanish).
+        return figureStand(k, tune.figureMin, tune.flowRadius);
     }
+
+    /**
+     * R1: a figure whose spot has no stand ({@link #NO_STAND}) keeps its place and is tried again, so it never vanishes
+     * with its body coming out elsewhere; after figureNoStandWait ticks its cell lets the body out anywhere (a spot that
+     * will never have a stand must not hold the cell back for good). True once that wait is over.
+     */
+    private boolean noStandGiveUp(long k) {
+        figureNoStand++;
+        Long since = noStandSince.get(k);
+        if (since == null) { noStandSince.put(k, (long) tick); return false; }
+        if (tick - since < tune.figureNoStandWait) return false;
+        noStandSince.remove(k);
+        return true;
+    }
+
+    private final java.util.HashMap<Long, Long> noStandSince = new java.util.HashMap<>();
+    /** Times a far figure's spot had no stand (kept and retried); for the stats line. */
+    public long figureNoStand;
 
     /** As above, for a figure between minD and maxD of the nearest player (nearer: NO_FIGURE, further: WAIT). */
     private int figureStand(long k, double minD, double maxD) {
@@ -407,10 +442,12 @@ public final class HordeDirector {
         if (dd < minD) return NO_FIGURE;
         if (dd > maxD) return WAIT;
         figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
-        return standNear(f[0], f[1], f[2]);
+        int h = standNear(f[0], f[1], f[2]);
+        if (h >= 0 && !noStandSince.isEmpty()) noStandSince.remove(k);
+        return h < 0 ? NO_STAND : h;
     }
 
-    public long figureHandoffs, figureEvictions;
+    public long figureHandoffs, figureEvictions, figureOverCap;
 
     /**
      * Far figures a player is walking up to (within figureReach) always become walking bodies before they are lost
@@ -434,16 +471,19 @@ public final class HordeDirector {
                 while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
                 int extra = count - 1 - c2;
                 int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+                if (h == NO_STAND) { figureNoStand++; break; }   // kept: tried again next pass
                 if (h < 0) break;
                 long raw = figRaw;
                 int[] extras = new int[extra];
-                boolean ok = true;
-                for (int e = 0; e < extra && ok; e++) {
+                for (int e = 0; e < extra; e++) {
+                    // Indoors and out of sight; a cell with no roof to hide under (R1: by day the figure then never
+                    // stepped out and vanished as the player came up) takes any stand out of sight, then the figure's own.
                     extras[e] = nav.anyStand(x0, z0, CityField.CELL, hh -> host.standOk(nav.x(hh), nav.y(hh), nav.z(hh), nightNow)
                             && host.unseen(nav.x(hh), nav.y(hh), nav.z(hh)), rng);
-                    ok = extras[e] >= 0;
+                    if (extras[e] < 0)
+                        extras[e] = nav.anyStand(x0, z0, CityField.CELL, hh -> host.unseen(nav.x(hh), nav.y(hh), nav.z(hh)), rng);
+                    if (extras[e] < 0) extras[e] = h;
                 }
-                if (!ok) break;
                 nearestPlayer(nav.x(h) + 0.5, nav.z(h) + 0.5, who);
                 if (local == null) {
                     local = new int[players];
@@ -455,6 +495,11 @@ public final class HordeDirector {
                 while (room && (local[who[0]] + 1 > tune.localCap || horde.size() + 1 > tune.globalCap)) {
                     room = evict(who[0]);
                     if (room) local[who[0]]--;
+                }
+                // R1: a crowd all within reach has nothing to fold back; the figure still steps out, up to figureExtra past.
+                if (!room && local[who[0]] + 1 <= tune.localCap + tune.figureExtra && horde.size() + 1 <= tune.globalCap + tune.figureExtra) {
+                    room = true;
+                    figureOverCap++;
                 }
                 if (!room) break;
                 int got = city.take(k, 1 + extra);
@@ -492,11 +537,25 @@ public final class HordeDirector {
         return true;
     }
 
-    /** A stand at or next to a point (within 2 blocks across, 2 up or down), or -1. */
+    /**
+     * The stand nearest a point (within 2 blocks across, 2 up or down), or -1: the figure's own column first, then the
+     * nearest column round it (R1: it used to pick one of the 25 at random, up to 2.8 blocks from where the figure stood).
+     */
     private int standNear(double x, double y, double z) {
-        int h = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
-        if (h >= 0) return h;
-        return nav.anyStand((int) Math.floor(x) - 2, (int) Math.floor(z) - 2, 5, hh -> Math.abs(nav.y(hh) - y) <= 2, rng);
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        int h = nav.nodeAt(bx, y, bz);
+        if (h >= 0 && Math.abs(nav.y(h) - y) <= 2) return h;
+        int best = -1;
+        double bd = Double.MAX_VALUE;
+        for (int dz = -2; dz <= 2; dz++)
+            for (int dx = -2; dx <= 2; dx++) {
+                if (dx == 0 && dz == 0) continue;
+                int c = nav.nodeAt(bx + dx, y + 2, bz + dz);
+                if (c < 0 || Math.abs(nav.y(c) - y) > 2) continue;
+                double ex = bx + dx + 0.5 - x, ez = bz + dz + 0.5 - z, d = ex * ex + ez * ez;
+                if (d < bd) { bd = d; best = c; }
+            }
+        return best;
     }
 
     public void tick(double night) {
@@ -672,7 +731,7 @@ public final class HordeDirector {
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             for (int m = 0; m < want; m++) {
                 int h = figureStand(k);
-                if (h == WAIT) break;
+                if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
                 if (h < 0) {
                     raw = rng.nextLong();

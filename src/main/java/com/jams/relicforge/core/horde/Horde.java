@@ -399,7 +399,7 @@ public final class Horde {
     /** Adds an agent standing on node h; returns its id (or -1 if h is gone). */
     public int add(int h, long s) {
         if (h < 0 || nav.chunkOf(h) == null) return -1;
-        return add(nav.x(h) + 0.5f, nav.y(h), nav.z(h) + 0.5f, s, tune.health);
+        return add(nav.x(h) + 0.5f, nav.footY(h), nav.z(h) + 0.5f, s, tune.health);
     }
 
     /** Adds an agent at a position (a demoted entity, a loaded save); -1 when no nav there. */
@@ -408,7 +408,7 @@ public final class Horde {
         if (h < 0) return -1;
         if (size == x.length) grow();
         int i = size++;
-        x[i] = px; y[i] = Math.max(py, nav.y(h)); z[i] = pz;
+        x[i] = px; y[i] = Math.max(py, nav.footY(h)); z[i] = pz;
         vx[i] = vz[i] = vy[i] = 0;
         hp[i] = health;
         seed[i] = s;
@@ -839,7 +839,7 @@ public final class Horde {
         if (mc == null || mc.count[m & NavWorld.IDX_MASK] > tune.cellCap) return;
         x[i] = nav.x(m) + (x[i] - (float) Math.floor(x[i]));
         z[i] = nav.z(m) + (z[i] - (float) Math.floor(z[i]));
-        y[i] = Math.max(nav.y(m), y[i]);
+        y[i] = Math.max(nav.footY(m), y[i]);
         node[i] = m;
         nodeVer[i] = mc.version;
         hashStale = true;
@@ -946,7 +946,7 @@ public final class Horde {
     }
 
     /** Whether body i still stands on a live nav node (re-found after a rebuild); false once its chunk is gone. */
-    boolean valid(int i) {
+    public boolean valid(int i) {
         int h = node[i];
         NavChunk c = h < 0 ? null : nav.slots[h >>> NavWorld.IDX_BITS];
         if (c != null && c.version == nodeVer[i]) return true;
@@ -1289,7 +1289,7 @@ public final class Horde {
         int n = h & NavWorld.IDX_MASK;
         // Stand on the pile; bodies spread over its height so a heap reads as bodies on bodies.
         double frac = 0.55 + 0.45 * hash01(seed[i]);
-        double target = c.y[n] + c.pile[n] * frac;
+        double target = c.y[n] - c.drop[n] / 16.0 + c.pile[n] * frac;
         if (y[i] > target + 0.01) {
             vy[i] -= (float) tune.gravity;
             y[i] = (float) Math.max(target, y[i] + vy[i]);
@@ -1313,7 +1313,7 @@ public final class Horde {
             // A climb: open only once the pile here (plus a step) reaches the top.
             double top = c.y[n] + c.pile[n] + 1.0;
             if (top < c.y[n] + dy) return -1;
-        } else if (dy == 1 && y[i] < c.y[n] - 0.2) {
+        } else if (dy == 1 && y[i] < c.y[n] - c.drop[n] / 16.0 - 0.2) {
             return -1;
         }
         return m;
