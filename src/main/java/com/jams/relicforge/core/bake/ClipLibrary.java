@@ -96,6 +96,38 @@ public final class ClipLibrary {
         return RIGS.computeIfAbsent(key, k -> build(body, bone, role));
     }
 
+    private static final Map<String, ClipSet> SWUNG = new ConcurrentHashMap<>();
+
+    /**
+     * A rig's clips with the arms' swing scaled (horde rework R3: per-seed arm swing, {@link Posture#swingScale}): in
+     * the walk, limp and sprint, each arm part's offsets are moved from the still stance by {@code scale} of what they
+     * were. Shared by every body of the rig with that step; the step that scales by 1 is the rig's own clips.
+     */
+    static ClipSet swung(ClipSet c, byte[] role, String key, int step) {
+        float scale = Posture.swingScale(step);
+        if (Math.abs(scale - 1) < 1e-6) return c;
+        return SWUNG.computeIfAbsent(key + "#" + step, k -> {
+            float[] rot = c.rot.clone();
+            int parts = c.parts, frames = c.frames;
+            for (int clip : new int[]{ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT}) {
+                for (int f = 0; f < frames; f++) {
+                    for (int p = 0; p < parts; p++) {
+                        byte r = role[p];
+                        if (r < BakedBody.ARM_UPPER_L || r > BakedBody.ARM_LOWER_R) continue;
+                        for (int a = 0; a < 3; a++) {
+                            int i = ((clip * frames + f) * parts + p) * 3 + a;
+                            float b = c.base[p * 3 + a];
+                            rot[i] = b + (rot[i] - b) * scale;
+                        }
+                    }
+                }
+            }
+            boolean[] loops = new boolean[ClipSet.COUNT];
+            for (int i = 0; i < ClipSet.COUNT; i++) loops[i] = c.loops(i);
+            return new ClipSet(parts, rot, c.root, c.base, loops);
+        });
+    }
+
     /**
      * The rig's key: what BodyAnimator reads to move the animated parts (their bones' kind, role, side, segment, chain
      * and index, parents, rest turn, pivots to 1/16 pixel) and the body's own (family, lean, head, neck count).

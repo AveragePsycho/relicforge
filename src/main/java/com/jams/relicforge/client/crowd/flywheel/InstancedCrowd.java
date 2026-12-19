@@ -28,16 +28,10 @@ public final class InstancedCrowd {
 
     private static final boolean FLYWHEEL = ModList.get() != null && ModList.get().isLoaded("flywheel");
     private static boolean ran;
-    /** Testbench swap view: crowd figures drawn flat blue. */
-    static boolean tint;
 
     /** Whether this frame's crowd went through the GPU path (CrowdRenderer then draws only what it left over). */
     public static boolean ranThisFrame() {
         return ran;
-    }
-
-    public static void tint(boolean on) {
-        tint = on;
     }
 
     // Lowest: the camera's final angles, after any other mod turned it.

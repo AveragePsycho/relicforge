@@ -24,6 +24,8 @@ public final class HeroSet implements ArmClear.Probe {
     /** Rigs kept: heroes, and a few that just left (their eased state carries over if they come back at once). */
     static final int RIGS = 12;
     public static final float RAISE_MAX = 0.6f, LOWER_MAX = 0.4f;
+    /** The most the hips come down past the lower foot's deficit so a foot lands without a locked knee (body px). */
+    public static final float EXTRA_DROP = 2;
     /** Past the range, the correction fades out over this many blocks (no pop at the line). */
     static final float RANGE_FADE = 0.1f;
     /** Ground eases toward what the tick found at this share a tick. */
@@ -128,14 +130,28 @@ public final class HeroSet implements ArmClear.Probe {
             if (f == 0) dL = px; else dR = px;
         }
         float drop = Math.max(0, -Math.min(dL, dR));
-        if (drop > 0) {
-            Rigid.lower(world, r.parts, drop);
-            r.drop = drop;
-        }
+        if (drop > 0) Rigid.lower(world, r.parts, drop);
+        // A foot that can't reach its ground with the knee bent at least MIN_FLEX: the hips come down a little more
+        // (at most EXTRA_DROP) rather than the knee locking straight or bending back.
+        float extra = 0;
         for (int f = 0; f < 2; f++) {
             float want = (f == 0 ? dL : dR) + drop;
-            if (want != 0 && r.legL[f] >= 0 && r.legU[f] >= 0)
-                LegIk.solve(world, r.parts, r.anc, r.legU[f], r.legL[f], r.sole[f * 3], r.sole[f * 3 + 1], r.sole[f * 3 + 2], want, s3, r9);
+            if (want < 0 && r.legL[f] >= 0 && r.legU[f] >= 0)
+                extra = Math.max(extra, LegIk.shortBy(world, r.legU[f], r.legL[f], r.sole[f * 3], r.sole[f * 3 + 1], r.sole[f * 3 + 2], want, s3));
+        }
+        extra = Math.min(EXTRA_DROP, extra);
+        if (extra > 0) Rigid.lower(world, r.parts, extra);
+        r.drop = drop + extra;
+        // The knees' hinge: the pelvis's own right, +X (follows its yaw and lean).
+        int rw = r.root * 12;
+        float fx = world[rw], fy = world[rw + 4], fz = world[rw + 8];
+        for (int f = 0; f < 2; f++) {
+            if (r.legL[f] < 0 || r.legU[f] < 0) continue;
+            boolean legLost = (lost & (f == 0 ? AgentEvents.LOST_LEG_L : AgentEvents.LOST_LEG_R)) != 0;
+            float want = (f == 0 ? dL : dR) + r.drop;
+            if (want != 0 && !legLost)
+                LegIk.solve(world, r.parts, r.anc, r.legU[f], r.legL[f], r.sole[f * 3], r.sole[f * 3 + 1], r.sole[f * 3 + 2], want,
+                        fx, fy, fz, s3, r9);
         }
 
         // 2. Arms out of walls, 3. head under ceilings: record the clip's pose for the tick, then fold in as it found.

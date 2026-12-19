@@ -51,8 +51,18 @@ public final class CrowdBodies {
     // ---- drawing
     /** The body drawn (a stand-in until the bake is in; null before either). */
     public BakedBody[] body;
-    /** Tier last frame (Governor constants; NONE when not drawn). */
+    /** Tier (Governor constants; NONE before the first, or out of range): kept while the body is outside the view. */
     public byte[] tier;
+    /** When the tier last changed (the governor holds it a while after). */
+    public float[] tierAt;
+    /**
+     * A dissolve (R4): the tier going out ({@code from}, SKIP = nothing, so the new tier fades in; NONE = no dissolve),
+     * when it started and how long it lasts (ticks).
+     */
+    public byte[] from;
+    public float[] fromAt, fromLen;
+    /** The frame the body was last drawn. */
+    public int[] drawnFrame;
     /** Bit 1: limps (from the seed). */
     public byte[] gait;
     public int[] lost;
@@ -95,6 +105,8 @@ public final class CrowdBodies {
         moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
         tier = grow(tier, c); gait = grow(gait, c);
+        tierAt = grow(tierAt, c); from = grow(from, c); fromAt = grow(fromAt, c); fromLen = grow(fromLen, c);
+        drawnFrame = grow(drawnFrame, c);
         lost = grow(lost, c);
         light = grow(light, c); lightFrame = grow(lightFrame, c); lightX = grow(lightX, c); lightY = grow(lightY, c); lightZ = grow(lightZ, c);
         hurtUntil = grow(hurtUntil, c);
@@ -127,6 +139,10 @@ public final class CrowdBodies {
         goneAt[s] = dieAt[s] = NEVER;
         body[s] = null;
         tier[s] = Governor.NONE;
+        tierAt[s] = -1e9f;
+        from[s] = Governor.NONE;
+        fromAt[s] = fromLen[s] = 0;
+        drawnFrame[s] = Integer.MIN_VALUE / 2;
         gait[s] = 0;
         lost[s] = 0;
         light[s] = 0;
@@ -169,6 +185,8 @@ public final class CrowdBodies {
         for (int i = 0; i < n; i++) {
             body[i] = null;
             main[i] = -1;
+            tier[i] = Governor.NONE;
+            from[i] = Governor.NONE;
         }
     }
 
@@ -187,6 +205,8 @@ public final class CrowdBodies {
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
         sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; moveOn[b] = moveOn[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
+        tierAt[b] = tierAt[a]; from[b] = from[a]; fromAt[b] = fromAt[a]; fromLen[b] = fromLen[a];
+        drawnFrame[b] = drawnFrame[a];
         light[b] = light[a]; lightFrame[b] = lightFrame[a]; lightX[b] = lightX[a]; lightY[b] = lightY[a]; lightZ[b] = lightZ[a];
         hurtUntil[b] = hurtUntil[a];
         main[b] = main[a]; prev[b] = prev[a]; switchT[b] = switchT[a]; movePhase[b] = movePhase[a]; lastT[b] = lastT[a];

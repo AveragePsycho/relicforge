@@ -12,5 +12,5 @@ if [ -z "$NOCOMPILE" ]; then
     echo src/main/java/com/jams/relicforge/client/crowd/hero/HeroCarve.java; } > $O/srcs.txt
   javac --release 17 -nowarn -proc:none -d $O/classes -cp "$J/jars/jsr305-3.0.2.jar:$CP" @$O/srcs.txt tools/hero_preview/HeroPreview.java
 fi
-java -cp "$O/classes:$CP" HeroPreview $O/preview.json
+java -cp "$O/classes:$CP" HeroPreview $O/preview.json $MODE
 python3 tools/bake_preview/render.py $O/preview.json $O/sheet.png 2 ${YAW:-30} ${PITCH:-10}

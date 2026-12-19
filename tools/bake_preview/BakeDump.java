@@ -12,6 +12,8 @@ import java.util.stream.*;
  * as tools/bloom_preview/BloomDump does) as JSON for tools/bake_preview/render.py.
  *   java BakeDump out.json tiers     8 reference kinds x (today, full, mid, far) in a walk keyframe
  *   java BakeDump out.json clips     the 15 clips at mid-clip for one Dweller
+ *   java BakeDump out.json grid [b]  every strain x stage (biome b): full, mid, far (tools/bake_preview/real.py)
+ *   java BakeDump out.json lineup s  24 seeds of strain s standing (postures)
  */
 public class BakeDump {
     static final BloomKind[] KINDS = {
@@ -51,6 +53,36 @@ public class BakeDump {
                 out.append(',');
                 baked(out, "far (" + b.vertsFar + " v)", b, b.far, w);
             }
+        } else if (a[1].equals("grid")) {
+            // Every strain x stage (biome a[2], default overgrown): full, mid, far standing, for the real-size sheet.
+            int biome = a.length > 2 ? Integer.parseInt(a[2]) : 0;
+            for (BloomStrain st : BloomStrain.values()) {
+                for (int stage = 1; stage <= 3; stage++) {
+                    long seed = new BloomKind(st, stage, biome).stamp(7);
+                    BakedBody b = bake(pool, seed);
+                    float[] w = new float[b.parts * 12];
+                    Pose.compute(b, b.clips, ClipSet.WALK, WALK_PHASE, w);
+                    String k = st.name().toLowerCase() + stage;
+                    first = sep(out, first);
+                    baked(out, k + " full (" + b.vertsFull + " v)", b, b.full, w);
+                    out.append(',');
+                    baked(out, k + " mid (" + b.vertsMid + " v)", b, b.mid, w);
+                    out.append(',');
+                    baked(out, k + " far (" + b.vertsFar + " v)", b, b.far, w);
+                }
+            }
+        } else if (a[1].equals("lineup")) {
+            // 24 seeds of one strain (a[2]), stages mixed, standing still: postures side by side.
+            BloomStrain st = BloomStrain.valueOf(a[2].toUpperCase());
+            for (int i = 0; i < 24; i++) {
+                long seed = new BloomKind(st, 1 + i % 3, (i / 3) % 2).stamp(1000 + i * 7919L);
+                BakedBody b = bake(pool, seed);
+                float[] w = new float[b.parts * 12];
+                Pose.compute(b, b.clips, ClipSet.IDLE_STAND, 0.3f, w);
+                Posture.Pick pk = Posture.of(seed);
+                first = sep(out, first);
+                baked(out, "s" + (1 + i % 3) + " " + Posture.NAMES[pk.kind()] + " sw" + String.format("%.2f", pk.swingScale()), b, b.full, w);
+            }
         } else {
             long seed = KINDS[1].stamp(7);
             BodyGenome g = BloomBodies.genome(seed);
@@ -67,6 +99,13 @@ public class BakeDump {
             }
         }
         Files.writeString(Paths.get(a[0]), out.append("]").toString());
+    }
+
+    static BakedBody bake(BodyPool pool, long seed) {
+        BodyGenome g = BloomBodies.genome(seed);
+        BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+        String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+        return BodyBaker.bake(body, g, skin, true);
     }
 
     static boolean sep(StringBuilder out, boolean first) {
@@ -102,7 +141,7 @@ public class BakeDump {
 
     /** Baked quads, posed: world corners, uv rect, colour, normal. */
     static void baked(StringBuilder out, String title, BakedBody b, BakedMesh[] level, float[] w) {
-        out.append("{\"title\":\"").append(title).append("\",\"quads\":[");
+        out.append("{\"title\":\"").append(title).append("\",\"h\":").append(b.height).append(",\"quads\":[");
         boolean first = true;
         for (int p = 0; p < b.parts; p++) {
             BakedMesh m = level[p];
