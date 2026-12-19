@@ -80,6 +80,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public static final float CULL_MARGIN = 1;
     /** tan(35 deg): tier lines are by apparent size, distance x tan(fov/2) / this (70 deg fov = plain distance). */
     public static final float TAN_35 = 0.70020753f;
+    /** The window height (pixels) the lines are set for. */
+    public static final float REF_HEIGHT = 1080;
     /**
      * Bakes asked for but not in yet, at most: new seeds wait their turn (on stand-ins). Keeps BakeCache's queue far
      * below its capacity, so queued seeds are never the least recently used ones evicted under a crowd bigger than the
@@ -94,8 +96,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public static final float SHADOW_R = 32;
     /** Heads turn to the viewer for hunting and alert bodies this near. */
     public static final float LOOK_R = 24;
-    /** The full mesh is asked for this near, so it is in before the body is a hero. */
-    public static final float WANT_FULL_R = 16;
+    /** The full mesh is asked for this near (apparent blocks), so it is in before the body crosses the FULL line. */
+    public static final float WANT_FULL_R = Governor.FULL_R * (1 + Governor.HYST) + 6;
     /** Draw budgets (ns) for the vertex work; the rest of the horde's share is playback, pose and FarCrowd. */
     public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.6e6;
     /** Starting cost per budgeted vertex (ns), learned from then on. */
@@ -141,11 +143,14 @@ public final class CrowdFrame implements AgentEvents.Sink {
     private int nWant;
     // Faint draws, after every opaque one: the body's state copied (its pose into a pooled array).
     private int nFaint;
-    private BakedBody[] fBody = new BakedBody[32];
-    private int[] fTier = new int[32], fLight = new int[32], fOverlay = new int[32], fLost = new int[32], fSlot = new int[32];
-    private float[] fAlpha = new float[32], fMask = new float[32];
-    private float[] fWorld = new float[32 * 16 * 12];
-    private int fStride = 16 * 12;
+    // (Sized up front for every dissolve plus the fades of a crowd: growing mid-play is an allocation spike.)
+    private static final int FAINT_START = 256;
+    private BakedBody[] fBody = new BakedBody[FAINT_START];
+    private int[] fTier = new int[FAINT_START], fLight = new int[FAINT_START], fOverlay = new int[FAINT_START],
+            fLost = new int[FAINT_START], fSlot = new int[FAINT_START];
+    private float[] fAlpha = new float[FAINT_START], fMask = new float[FAINT_START];
+    private float[] fWorld = new float[FAINT_START * 24 * 12];
+    private int fStride = 24 * 12;
 
     /** The agent whose body is being drawn (valid inside {@link Draw#body}; the GPU backend keys its instances by it). */
     public int drawingId;
@@ -155,8 +160,9 @@ public final class CrowdFrame implements AgentEvents.Sink {
     /** FarCrowd cells take over past 64 blocks (the farBloomCrowds setting); else bodies draw to 128. */
     public boolean farCells;
     /**
-     * The view's zoom against a 70 degree field of view: tan(fov/2) / tan(35 deg), set by the client each frame (from
-     * the projection: 1 / m11 / {@link #TAN_35}). Below 1 (spyglass, narrow fov) bodies count as nearer. Eased.
+     * Real blocks to apparent blocks (the governor's lines): tan(fov/2) / tan(35 deg) x {@link #REF_HEIGHT} / window
+     * height, set by the client each frame. Below 1 (spyglass, narrow fov, a tall window) bodies count as nearer, so a
+     * body gets the detail its size on screen needs. Eased.
      */
     public float zoom = 1;
     private float zoomEased = 1;
@@ -261,7 +267,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         //    tier while it is out of view, so turning round brings it back as it was.
         float far = farCells ? Governor.FAR_R : Governor.FAR_R_NO_CELLS;
         float cut = far * (1 + Governor.HYST);
-        float cut2 = cut * cut, full2 = WANT_FULL_R * WANT_FULL_R;
+        float cut2 = cut * cut, fullR = WANT_FULL_R / zoomEased, full2 = fullR * fullR;
         int nv = 0;
         nWant = 0;
         if (vis.length < b.n) {
@@ -314,6 +320,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             governor.prev[nv] = b.tier[i];
             governor.held[nv] = b.tier[i] != Governor.NONE && t - b.tierAt[i] < LOCK_TICKS;
             governor.culled[nv] = !inView;
+            governor.off[nv] = inView ? frustum.offCentre((float) dx, (float) dy + body.height * 0.5f, (float) dz) : 1;
             nv++;
         }
         corpseCeilings();
@@ -670,7 +677,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 b.gait[i] = ClipPick.limps(seed) ? ClipPick.LIMPS : 0;
                 b.body[i] = got;
                 b.main[i] = -1;
-                if (b.d2[i] < WANT_FULL_R * WANT_FULL_R && got.full == null) cache.needFull(seed);
+                if (Math.sqrt(b.d2[i]) * zoomEased < WANT_FULL_R && got.full == null) cache.needFull(seed);
             }
         }
     }

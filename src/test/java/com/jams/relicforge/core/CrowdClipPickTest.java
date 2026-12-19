@@ -70,7 +70,8 @@ class CrowdClipPickTest {
         assertEquals(0, p.blend);
         b.state[0] = Horde.REST;
         p.pick(b, 0, 200, 1);
-        assertEquals(ClipSet.IDLE_SLUMP, p.a);
+        // At rest a body plays its own baked rest idle (BakedBody.restIdle); one with no baked body yet stands.
+        assertEquals(ClipSet.IDLE_STAND, p.a);
     }
 
     @Test

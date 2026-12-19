@@ -99,7 +99,7 @@ public final class CrowdBench {
             f.bodies.state[s] = (byte) (i % 3 == 0 ? 1 : 0);
             boolean front = i % 2 == 0;
             ang[i] = (front ? 0 : Math.PI) + (r.nextDouble() - 0.5) * 1.4;
-            dist[i] = 3 + 93 * Math.pow(r.nextDouble(), 1.6);
+            dist[i] = 3 + (RADIUS - 3) * Math.pow(r.nextDouble(), 1.6);
             head[i] = r.nextDouble() * Math.PI * 2;
             speed[i] = r.nextInt(4) == 0 ? 0 : 0.04 + r.nextDouble() * 0.16;
         }
@@ -142,6 +142,7 @@ public final class CrowdBench {
         float[][] changeAt = new float[n + 1][4];
         int[] changes = new int[n + 1];
         long flips = 0, govFlips = 0, dissolves = 0;
+        double fullLine = 0, midLine = 0;
         int worstPerSecond = 0;
         java.util.Arrays.fill(lastSeen, -5);
         for (int i = 0; i < frames; i++) {
@@ -155,6 +156,7 @@ public final class CrowdBench {
                 f.frustum.set(clip(v));
                 e.view(v, nm);
             }
+            if (System.getenv("CROWD_PUMP") != null) cache.pump(direct);
             long v0 = INSTANCED ? inst.verts : sink.verts;
             long a0 = mx.getCurrentThreadAllocatedBytes();
             long s0 = System.nanoTime();
@@ -166,6 +168,15 @@ public final class CrowdBench {
             drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
             demoted += f.governor.demoted; planned += f.planned;
             govFlips += f.flips;
+            float fl = 0, ml = 0;
+            for (int s2 = 0; s2 < f.bodies.n; s2++) {
+                if (DRAWN[f.bodies.id[s2]] != i) continue;
+                float dd = (float) Math.sqrt(f.bodies.d2[s2]);
+                if (f.bodies.tier[s2] == Governor.FULL) fl = Math.max(fl, dd);
+                else if (f.bodies.tier[s2] == Governor.MID) ml = Math.max(ml, dd);
+            }
+            fullLine += fl;
+            midLine += ml;
             dissolves += f.dissolving;
             for (int s2 = 0; s2 < f.bodies.n; s2++) {
                 int id = f.bodies.id[s2];
@@ -185,6 +196,8 @@ public final class CrowdBench {
                 lastTier[id] = tt;
             }
         }
+        System.out.printf("lines: farthest drawn FULL body %.1f blocks, farthest MID %.1f (mean over frames)%n",
+                fullLine / frames, midLine / frames);
         if (System.getenv("CROWD_DEBUG") != null) {
             int[][] h = new int[5][14];
             for (int s2 = 0; s2 < f.bodies.n; s2++) h[f.bodies.tier[s2]][Math.min(13, (int) Math.sqrt(f.bodies.d2[s2]) / 10)]++;
@@ -242,6 +255,8 @@ public final class CrowdBench {
     }
 
     static int[] DRAWN = new int[1];
+    /** CROWD_R: the crowd's radius (blocks), 96 by default. */
+    static final double RADIUS = System.getenv("CROWD_R") == null ? 96 : Double.parseDouble(System.getenv("CROWD_R"));
     static int frameNo = -100;
 
     static void stat(String name, long[] ns) {

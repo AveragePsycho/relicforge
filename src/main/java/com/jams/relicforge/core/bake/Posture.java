@@ -122,6 +122,19 @@ public final class Posture {
         return i;
     }
 
+    /**
+     * The idle a seed plays standing at rest (horde REST state): stand, sway, lean or slump in about equal shares, never
+     * the slump for a seed already hunched or hanging its head (perf review 2026-12-19, after Jams's playtest showed
+     * every resting body folded over the same way). Worked out once at bake ({@link BakedBody#restIdle}).
+     */
+    public static int restIdle(long seed) {
+        int[] idles = {ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_LEAN, ClipSet.IDLE_SLUMP};
+        int idle = idles[(int) (Seeds.mix(seed ^ 0x1D1E5EEDL) >>> 40 & 3)];
+        int kind = of(seed).kind();
+        if (idle == ClipSet.IDLE_SLUMP && (kind == HUNCH || kind == HEAD_HANG)) return ClipSet.IDLE_STAND;
+        return idle;
+    }
+
     /** The posture of a Bloomed seed. */
     public static Pick of(long seed) {
         BloomKind k = BloomKind.of(seed);
@@ -147,6 +160,11 @@ public final class Posture {
     };
     /** Trunk lean of a deep hunch, degrees from upright (at least this much past the plan's own lean). */
     static final float HUNCH_LEAN = 25, HUNCH_PAST = 12;
+    /**
+     * The most a posture leaves the trunk leaning forward of upright, degrees: the idles add up to about 8 on top and the
+     * total must stay under 45 (a Fruiting Blind's plan alone leans 42).
+     */
+    public static final float TRUNK_MAX = 36;
 
     /**
      * The turns of a posture per part (degrees, X/Y/Z, added to the rest rotation), for a body's roles and rest turns.
@@ -164,18 +182,23 @@ public final class Posture {
         float lean = 0;
         for (int i = 0; i < parts; i++) if (role[i] == BakedBody.TORSO || role[i] == BakedBody.CHEST) lean -= rest[i * 3];
         float a = p.amount(), s = p.side(), t = (a - 0.85f) / 0.3f;
-        // Trunk x (- leans forward), head x (- looks down), trunk/head z (+ tips the top to the left).
+        // Trunk x (- leans forward), head x (- looks down, from level), trunk/head z (+ tips the top to the left).
         float tx = 0, tz = 0, hx = 0, hz = 0, dropX = 0, dropZ = 0;
         switch (p.kind()) {
-            case UPRIGHT -> { tx = Math.max(0, lean - 5 * t); hx = 6 * a; }
-            case HUNCH -> { tx = -(Math.max(HUNCH_LEAN + 5 * t, lean + HUNCH_PAST) - lean); hx = 18 * a; }
+            case UPRIGHT -> { tx = Math.max(0, lean - 5 * t); hx = 4; }
+            case HUNCH -> tx = -(Math.max(HUNCH_LEAN + 5 * t, lean + HUNCH_PAST) - lean);
             case LIST -> { tz = (10 + 2 * t) * s; hz = -6 * s; }
             case HEAD_BACK -> { tx = 4; hx = 30 * a; }
-            case HEAD_HANG -> { tx = -6; hx = -35 * a; }
+            case HEAD_HANG -> { tx = -6; hx = -(30 + 5 * t); }
             case DROP_SHOULDER -> { tz = 9 * s; hz = -7 * s; dropX = -14; dropZ = 4; }
             case WIDE -> tx = Math.max(0, Math.min(6, lean));
             default -> { }
         }
+        // No posture leaves the trunk past TRUNK_MAX (straightening the plan's own lean if that is past it).
+        if (lean - tx > TRUNK_MAX) tx = lean - TRUNK_MAX;
+        // Head turns are from level in the world: take the trunk's turn back out (a hunch lets the head sag 0.4 of it).
+        if (p.kind() == HUNCH) hx = 0.4f * tx;
+        hx -= tx;
         float trunkX = -lean + tx;   // the trunk's world turn the arms hang from
         float[] c = CARRIAGE[p.arms()];
         for (int i = 0; i < parts; i++) {

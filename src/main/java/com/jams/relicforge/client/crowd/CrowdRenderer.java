@@ -113,11 +113,15 @@ public final class CrowdRenderer {
     }
 
     /**
-     * The view's zoom for the tier lines (R4), from the projection's m11 = 1 / tan(fov / 2): bodies count by apparent
-     * size, so a spyglass or a narrow fov doesn't show far meshes up close.
+     * The view's zoom for the tier lines (R4), from the projection's m11 = 1 / tan(fov / 2) and the window height:
+     * bodies count by their size on screen, so a spyglass, a narrow fov or a big window doesn't show coarse meshes.
      */
     public static void zoom(float m11) {
-        FRAME.zoom = m11 > 0.05f && m11 < 100 ? 1 / m11 / CrowdFrame.TAN_35 : 1;
+        float z = m11 > 0.05f && m11 < 100 ? 1 / m11 / CrowdFrame.TAN_35 : 1;
+        // By pixels on screen: a taller window shows a body bigger, so its lines move out.
+        int h = Minecraft.getInstance().getWindow().getHeight();
+        if (h >= 240) z *= CrowdFrame.REF_HEIGHT / h;
+        FRAME.zoom = z;
     }
 
     /** The batched backend (the GPU path hands it the bodies it can't draw yet). */

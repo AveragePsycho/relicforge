@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.crowd;
 
+import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.ClipSet;
 import com.jams.relicforge.core.horde.Horde;
 import com.jams.relicforge.core.horde.IdleLife;
@@ -64,9 +65,9 @@ public final class ClipPick {
         return stage > 1 && ((IdleLife.mix(seed) >>> 1) & 3) == 0;
     }
 
-    /** The idle a standing body plays. */
-    static int idleClip(byte state, byte act) {
-        if (state == Horde.REST) return ClipSet.IDLE_SLUMP;
+    /** The idle a standing body plays ({@code restIdle}: the body's own idle at rest, {@link BakedBody#restIdle}). */
+    static int idleClip(byte state, byte act, int restIdle) {
+        if (state == Horde.REST) return restIdle;
         if (state == Horde.CHASE || state == Horde.ALERT) return ClipSet.IDLE_STAND;
         return switch (act) {
             case IdleLife.LEAN -> ClipSet.IDLE_LEAN;
@@ -148,7 +149,8 @@ public final class ClipPick {
         }
 
         // The standing clip (main/prev hold only idles): a change of idle fades over SWITCH_TICKS.
-        int idle = idleClip(s.state[i], s.act[i]);
+        BakedBody own = s.body == null ? null : s.body[i];
+        int idle = idleClip(s.state[i], s.act[i], own == null ? ClipSet.IDLE_STAND : own.restIdle);
         if (s.main[i] != idle) {
             if (first || mw >= 1) {
                 // Unseen under the stride: swap it outright.

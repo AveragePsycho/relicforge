@@ -21,6 +21,7 @@ class CrowdGovernorTest {
             g.hasFull[k] = true;
             g.prev[k] = Governor.NONE;
         }
+        g.farLine = Governor.FAR_R_NO_CELLS;
         return g;
     }
 
@@ -39,102 +40,126 @@ class CrowdGovernorTest {
         for (int trial = 0; trial < 200; trial++) {
             int n = 1 + r.nextInt(900);
             float[] d = new float[n];
-            for (int k = 0; k < n; k++) d[k] = r.nextFloat() * 140;
+            for (int k = 0; k < n; k++) d[k] = r.nextFloat() * 200;
             Governor g = fill(d, 2000 + r.nextInt(9000), 600 + r.nextInt(300), 288 + r.nextInt(50));
             for (int k = 0; k < n; k++) g.hasFull[k] = r.nextBoolean();
             int budget = 20_000 + r.nextInt(200_000);
             int u = g.run(n, budget);
             assertEquals(sum(g, n), u);
-            // Over budget only when even the 2 kept FULL bodies near the camera can't go.
+            // Over budget only when what is left is the nearest few FULL bodies.
             if (u > budget) {
                 int full = 0;
                 for (int k = 0; k < n; k++) {
-                    if (g.tier[k] == Governor.FULL) full++;
-                    else assertEquals(Governor.SKIP, g.tier[k], "over budget with a body still drawn below FULL");
+                    if (g.tier[k] == Governor.SKIP) continue;
+                    assertEquals(Governor.FULL, g.tier[k], "over budget with a body still drawn below FULL");
+                    full++;
                 }
-                assertTrue(full <= 2);
+                assertTrue(full <= Governor.MIN_FULL);
             }
-            int fullNear = 0;
-            for (int k = 0; k < n; k++) {
-                if (g.tier[k] == Governor.FULL) assertTrue(g.hasFull[k]);
-                if (g.tier[k] == Governor.FULL && d[k] < 12) fullNear++;
-            }
-            assertTrue(fullNear <= Governor.MAX_FULL_NEAR || g.promoted > 0);
+            for (int k = 0; k < n; k++) if (g.tier[k] == Governor.FULL) assertTrue(g.hasFull[k]);
         }
     }
 
     @Test
-    void wantedTiersByDistanceWithHeroCap() {
+    void wantedTiersByOnScreenSize() {
         float[] d = new float[20];
-        for (int k = 0; k < 20; k++) d[k] = k * 0.5f;   // all within 12
+        for (int k = 0; k < 20; k++) d[k] = k * 3f;   // all within the FULL line
         Governor g = fill(d, 1000, 500, 300);
-        g.run(20, Integer.MAX_VALUE);
-        int full = 0;
-        for (int k = 0; k < 20; k++) if (g.tier[k] == Governor.FULL) full++;
-        // 8 heroes by distance; the rest MID, then promoted with headroom (budget is unlimited, so all of them).
-        assertEquals(20, full);
+        g.run(20, Integer.MAX_VALUE / 2);
+        for (int k = 0; k < 20; k++) assertEquals(Governor.FULL, g.tier[k], "no cap on FULL by count");
+        // Short of budget: FULL gives way from the far end down to the floor, never nearer.
         g = fill(d, 1000, 500, 300);
-        g.run(20, 8 * 1000 + 12 * 500);
-        full = 0;
-        for (int k = 0; k < 20; k++) if (g.tier[k] == Governor.FULL) { full++; assertTrue(k < 8, "heroes are the nearest"); }
-        assertEquals(8, full);
-        assertEquals(Governor.MID, Governor.wanted(18, Governor.NONE, 64));
-        assertEquals(Governor.FAR, Governor.wanted(40, Governor.NONE, 64));
-        assertEquals(Governor.SKIP, Governor.wanted(70, Governor.NONE, 64));
+        g.run(20, 12 * 1000 + 8 * 500);
+        for (int k = 0; k < 20; k++) {
+            if (d[k] < Governor.FULL_FLOOR_R) assertEquals(Governor.FULL, g.tier[k]);
+            if (k < 12) assertEquals(Governor.FULL, g.tier[k], "the nearest keep FULL");
+            else assertEquals(Governor.MID, g.tier[k], "the farthest give it up");
+        }
+        assertEquals(Governor.MID, Governor.wanted(Governor.FULL_R + 4, Governor.NONE, 200));
+        assertEquals(Governor.FAR, Governor.wanted(Governor.MID_R + 4, Governor.NONE, 200));
+        assertEquals(Governor.SKIP, Governor.wanted(210, Governor.NONE, 200));
     }
 
     @Test
     void demotesFarthestFullFirstThenMidThenSkipsFar() {
-        float[] d = {1, 3, 5, 8, 10, 15, 20, 30, 50, 60};
+        float[] d = {1, 3, 5, 10, 20, 30, 40, 50, 70, 100};
         Governor g = fill(d, 1000, 400, 100);
-        // Wanted: 5 FULL (5000), 2 MID (800), 3 FAR (300) = 6100.
-        int u = g.run(10, 5000);
-        // FULL 10 then 8 demoted (-1200): 4900 fits.
-        assertEquals(4900, u);
-        assertEquals(Governor.FULL, g.tier[2]);
-        assertEquals(Governor.MID, g.tier[3]);
-        assertEquals(Governor.MID, g.tier[4]);
+        // Wanted: 8 FULL (8000) + 2 MID (800) = 8800. FULL 50, 40, 30 give way (7000; the rest are inside the floor),
+        // then MID to FAR from the far end: 100, 70, 50, 40 (5800).
+        int u = g.run(10, 6000);
+        assertEquals(5800, u);
+        for (int k = 0; k < 5; k++) assertEquals(Governor.FULL, g.tier[k]);
+        assertEquals(Governor.MID, g.tier[5]);
+        for (int k = 6; k < 10; k++) assertEquals(Governor.FAR, g.tier[k]);
+        // Far too little: everything else goes first (coarser, then out from the far end); the nearest FULL stay.
         g = fill(d, 1000, 400, 100);
-        u = g.run(10, 1500);
-        // FULL down to 2 (a body is within 6): 2000 + 5*400 + 300 = 4300, MIDs to FAR farthest first...
-        assertEquals(Governor.FULL, g.tier[0]);
-        assertEquals(Governor.FULL, g.tier[1]);
-        assertTrue(u <= 1500 || g.tier[9] == Governor.SKIP);
-        // Skips come from the far end.
+        g.run(10, 3000);
+        for (int k = 0; k < Governor.MIN_FULL; k++) assertEquals(Governor.FULL, g.tier[k]);
         boolean seenSkip = false;
         for (int k = 0; k < 10; k++) {
             if (g.tier[k] == Governor.SKIP) seenSkip = true;
             else assertFalse(seenSkip, "a nearer body skipped before a farther one");
         }
-        // MID demotions to FAR also run far to near.
-        g = fill(d, 1000, 400, 100);
-        g.run(10, 2000 + 400 * 3 + 100 * 5);
-        assertEquals(Governor.MID, g.tier[2]);
-        assertEquals(Governor.FAR, g.tier[6]);
+        assertTrue(seenSkip);
     }
 
     @Test
-    void promotesNearestMidWithHeadroom() {
-        float[] d = {14, 16, 18, 20, 22};
+    void aBodyIsDrawnCoarseBeforeAnyIsLeftOut() {
+        float[] d = new float[60];
+        for (int k = 0; k < d.length; k++) d[k] = 2 + k * 0.3f;   // 2..20: all within the floor
+        Governor g = fill(d, 3000, 600, 150);
+        g.run(d.length, 8 * 3000 + 52 * 150);   // room for 8 FULL and the rest FAR
+        int full = 0;
+        for (int k = 0; k < d.length; k++) {
+            assertNotEquals(Governor.SKIP, g.tier[k], "body " + k + " left out");
+            if (g.tier[k] == Governor.FULL) full++;
+        }
+        assertTrue(full >= Governor.MIN_FULL);
+    }
+
+    @Test
+    void offCentreBodiesGiveWayFirst() {
+        float[] d = {40, 40, 40, 40};
         Governor g = fill(d, 1000, 400, 100);
-        g.hasFull[1] = false;
-        int u = g.run(5, 10_000);   // wanted 2000; 20% used, promote to at most 8000
-        assertEquals(Governor.FULL, g.tier[0]);
+        g.off[0] = 0;
+        g.off[1] = 0.9f;
+        g.off[2] = 0.1f;
+        g.off[3] = 0.6f;
+        g.run(4, 3400);   // one FULL must go
         assertEquals(Governor.MID, g.tier[1]);
-        assertEquals(Governor.FULL, g.tier[4]);
-        assertTrue(u <= 8000);
-        assertEquals(4, g.promoted);
-        g = fill(d, 1000, 400, 100);
-        g.run(5, 3000);   // 2000 is 67%: no promotions
-        assertEquals(0, g.promoted);
+        assertEquals(Governor.FULL, g.tier[0]);
+        assertEquals(Governor.FULL, g.tier[2]);
+        assertEquals(Governor.FULL, g.tier[3]);
+    }
+
+    @Test
+    void detailComesBackWhenRoomLasts() {
+        float[] d = new float[40];
+        for (int k = 0; k < d.length; k++) d[k] = 30 + k * 0.5f;   // all want FULL
+        Governor g = fill(d, 2000, 500, 100);
+        g.run(d.length, 40 * 500 + 2000);   // tight: one FULL
+        int full0 = 0;
+        for (int k = 0; k < d.length; k++) { if (g.tier[k] == Governor.FULL) full0++; g.prev[k] = g.tier[k]; }
+        assertTrue(full0 < 5);
+        int frames = 0, full = full0;
+        while (full < d.length && frames < 400) {
+            g.run(d.length, 1_000_000);
+            full = 0;
+            for (int k = 0; k < d.length; k++) {
+                if (g.tier[k] == Governor.FULL) full++;
+                g.prev[k] = g.tier[k];
+            }
+            frames++;
+        }
+        assertEquals(d.length, full, "all back to FULL");
+        assertTrue(frames > Governor.HOLD_FRAMES, "not on the first cheap frame");
     }
 
     @Test
     void hysteresisHoldsBodiesOnALine() {
-        for (float line : new float[]{12, 24, 64}) {
+        for (float line : new float[]{Governor.FULL_R, Governor.MID_R, 200}) {
             Governor g = fill(new float[]{line - 1}, 1000, 400, 100);
-            // Promotions are switched off past 12 by giving the body no full mesh.
-            g.hasFull[0] = line <= 12;
+            g.farLine = 200;
             byte last = Governor.NONE;
             int changes = 0;
             for (int i = 0; i < 100; i++) {
@@ -303,12 +328,12 @@ class CrowdGovernorTest {
 
     @Test
     void aBodyOscillatingAcrossALineNeverChanges() {
-        for (float line : new float[]{Governor.FULL_R, Governor.MID_R, 64}) {
+        for (float line : new float[]{Governor.FULL_R, Governor.MID_R, 180}) {
             for (int budget : new int[]{Integer.MAX_VALUE / 2, 5_000}) {
                 Governor g = fill(new float[]{line - 1}, 1000, 400, 100);
-                g.farLine = 64;
+                g.farLine = 180;
                 // Headroom promotions are a change of their own: off past 12 by giving the body no full mesh.
-                g.hasFull[0] = line <= 12;
+                g.hasFull[0] = line <= Governor.FULL_R;
                 byte tier = Governor.NONE;
                 float changedAt = -1e9f, t = 0;
                 int changes = 0;
@@ -333,7 +358,7 @@ class CrowdGovernorTest {
     @Test
     void pressureMovesAFewDrawnBodiesAFrameAfterItLasts() {
         float[] d = new float[200];
-        for (int k = 0; k < d.length; k++) d[k] = 13 + k * 0.05f;   // all MID
+        for (int k = 0; k < d.length; k++) d[k] = Governor.FULL_R + 6 + k * 0.05f;   // all MID
         Governor g = fill(d, 5000, 1000, 200);
         g.promote = false;
         g.run(d.length, 1_000_000);

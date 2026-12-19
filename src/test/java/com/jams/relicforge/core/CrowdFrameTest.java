@@ -234,28 +234,28 @@ class CrowdFrameTest {
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
         long gt = 1000;
         double camX = 0;
-        // Settle at 20 blocks (MID), well past the hold.
+        // Settle at 40 blocks (FULL), well past the hold.
         for (int i = 0; i < 200; i++, gt++) {
-            place(f, gt, 20);
+            place(f, gt, 40);
             cache.pump(direct);
             rec.calls.clear();
             f.frame(gt, gt + 0.5f, camX, 64, 0, false, false, rec, light);
         }
         assertEquals(1, rec.calls.size());
-        assertEquals(Governor.MID, (int) rec.calls.get(0)[0]);
-        // Step back to 36 blocks: FAR, the change seen as both tiers for 6 ticks.
-        camX = -16;
+        assertEquals(Governor.FULL, (int) rec.calls.get(0)[0]);
+        // Step back past the FULL line's hysteresis: MID, the change seen as both tiers for 6 ticks.
+        camX = 40 - Governor.FULL_R * (1 + Governor.HYST) - 6;
         int twice = 0, after = 0;
         float lastIn = -1;
         for (int i = 0; i < 20; i++, gt++) {
-            place(f, gt, 20);
+            place(f, gt, 40);
             rec.calls.clear();
             f.frame(gt, gt + 0.5f, camX, 64, 0, false, false, rec, light);
             if (rec.calls.size() == 2) {
                 twice++;
                 float[] nw = rec.calls.get(0), old = rec.calls.get(1);
-                assertEquals(Governor.FAR, (int) nw[0]);
-                assertEquals(Governor.MID, (int) old[0]);
+                assertEquals(Governor.MID, (int) nw[0]);
+                assertEquals(Governor.FULL, (int) old[0]);
                 assertEquals(1, nw[1], "the new tier is opaque at once (blending backends)");
                 assertTrue(old[1] > 0 && old[1] < 1, "the old tier fades");
                 assertTrue(nw[2] >= 0 && nw[2] < 1, "an in mask");
@@ -268,7 +268,7 @@ class CrowdFrameTest {
                 assertEquals(1, rec.calls.size());
                 if (twice > 0) {
                     after++;
-                    assertEquals(Governor.FAR, (int) rec.calls.get(0)[0]);
+                    assertEquals(Governor.MID, (int) rec.calls.get(0)[0]);
                     assertEquals(1, rec.calls.get(0)[1]);
                 }
             }
