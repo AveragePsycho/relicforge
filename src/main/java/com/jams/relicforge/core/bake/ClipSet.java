@@ -9,6 +9,14 @@ public final class ClipSet {
             IDLE_LEAN = 7, LUNGE = 8, GRAB = 9, CLIMB = 10, HIT = 11, FALL = 12, TWITCH_HEAD = 13, TWITCH_ARM = 14, COUNT = 15;
     public static final String[] NAMES = {"walk", "limp", "sprint", "crawl", "idle_stand", "idle_sway", "idle_slump",
             "idle_lean", "lunge", "grab", "climb", "hit", "fall", "twitch_head", "twitch_arm"};
+    /**
+     * Clips that use the arms as authored (crawl on them, lunge and grab with them, climb, fall onto them): a body's arm
+     * carriage ({@link BakedBody#carry}) is taken back while they play.
+     */
+    public static boolean usesArms(int clip) {
+        return clip == CRAWL || clip == LUNGE || clip == GRAB || clip == CLIMB || clip == FALL;
+    }
+
     /** Keyframes in every clip. */
     public static final int FRAMES = 16;
 

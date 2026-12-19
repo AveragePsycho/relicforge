@@ -19,16 +19,21 @@ public final class Posture {
     /** Arm swing scale steps: 0.7 + 0.075 * step, step 0..6 (0.7 .. 1.15). */
     public static final int SWINGS = 7;
 
+    /** Arm carriages: how a body holds its arms at rest (round 2: the forward reach is a minority, not the rule). */
+    public static final int ARMS_HANG = 0, ARMS_ONE_FORWARD = 1, ARMS_FORWARD = 2, ARMS_OUT = 3, ARMS_HALF = 4, CARRIAGES = 5;
+    public static final String[] CARRIAGE_NAMES = {"hang", "one_forward", "forward", "out", "half"};
+
     /**
      * What a seed stands like.
      *
-     * @param kind    one of the constants above
-     * @param side    +1 or -1: which way a list or a dropped shoulder goes (+1 = to the body's left, -X)
-     * @param amount  how strongly, 0.7 .. 1.2
-     * @param swing   arm swing step (0 .. SWINGS-1)
-     * @param stride  how far the legs stand apart, degrees each (-1 .. 4)
+     * @param kind     one of the posture constants above
+     * @param side     +1 or -1: which way a list or a dropped shoulder goes, and which arm reaches (+1 = the body's left, -X)
+     * @param amount   how strongly, 0.85 .. 1.15
+     * @param swing    arm swing step (0 .. SWINGS-1)
+     * @param stride   how far the legs stand apart, degrees each (-1 .. 4; a wide stance more)
+     * @param arms     arm carriage, one of the ARMS_ constants
      */
-    public record Pick(int kind, int side, float amount, int swing, float stride) {
+    public record Pick(int kind, int side, float amount, int swing, float stride, int arms) {
         public float swingScale() {
             return Posture.swingScale(swing);
         }
@@ -91,71 +96,130 @@ public final class Posture {
         return w;
     }
 
+    // Carriage weights (HANG, ONE_FORWARD, FORWARD, OUT, HALF): both arms forward is the minority.
+    static int[] carriageWeights(BloomStrain strain) {
+        int[] w = {5, 3, 2, 2, 2};
+        switch (strain) {
+            case WARD -> w[ARMS_HANG] += 3;            // arms hang under the sacs
+            case STACK -> w[ARMS_HALF] += 2;           // stiff, arms half up
+            case BULWARK -> w[ARMS_OUT] += 3;          // club fists held wide
+            case QUILLGUNNER -> w[ARMS_ONE_FORWARD] += 3;  // the barrel arm raised
+            case BLIND -> {                            // feeling its way
+                w[ARMS_FORWARD] += 1;
+                w[ARMS_OUT] += 2;
+            }
+            default -> { }
+        }
+        return w;
+    }
+
+    private static int pick(int[] w, int r) {
+        int total = 0;
+        for (int x : w) total += x;
+        r = Math.floorMod(r, total);
+        int i = 0;
+        while (r >= w[i]) r -= w[i++];
+        return i;
+    }
+
     /** The posture of a Bloomed seed. */
     public static Pick of(long seed) {
         BloomKind k = BloomKind.of(seed);
         long h = Seeds.mix(seed ^ 0x5A17C0DE0F1E2D3BL);
-        int[] w = weights(k.strain(), k.stage());
-        int total = 0;
-        for (int x : w) total += x;
-        int r = (int) Math.floorMod(h, (long) total), kind = 0;
-        while (r >= w[kind]) r -= w[kind++];
+        int kind = pick(weights(k.strain(), k.stage()), (int) (h & 0xFFFFF));
         int side = (h >>> 20 & 1) == 0 ? 1 : -1;
-        float amount = 0.7f + 0.5f * ((h >>> 24 & 255) / 255f);
+        float amount = 0.85f + 0.3f * ((h >>> 24 & 255) / 255f);
         int swing = (int) Math.floorMod(h >>> 32, (long) SWINGS);
         float stride = -1 + 5 * ((h >>> 40 & 255) / 255f);
-        return new Pick(kind, side, amount, swing, stride);
+        if (kind == WIDE) stride += 4;
+        int arms = pick(carriageWeights(k.strain()), (int) (h >>> 48 & 0xFFFF));
+        return new Pick(kind, side, amount, swing, stride, arms);
     }
 
+    // Where a carriage puts each arm, degrees forward of hanging straight down in the world (the trunk's lean taken out),
+    // the lower arm's bend, and how far out: {reaching arm, other arm, elbow, out}.
+    private static final float[][] CARRIAGE = {
+            {6, 6, 10, 4},      // hang
+            {72, 4, 8, 4},      // one forward, one hanging
+            {74, 74, 0, 0},     // both forward
+            {16, 16, 14, 24},   // slightly out
+            {40, 30, 12, 6},    // half raised
+    };
+    /** Trunk lean of a deep hunch, degrees from upright (at least this much past the plan's own lean). */
+    static final float HUNCH_LEAN = 25, HUNCH_PAST = 12;
+
     /**
-     * The turns of a posture per part (degrees, X/Y/Z, added to the rest rotation), for a body's roles. The trunk turn
-     * goes on the chest (or the torso when there is none), as the clips move the trunk.
+     * The turns of a posture per part (degrees, X/Y/Z, added to the rest rotation), for a body's roles and rest turns.
+     * The trunk turn goes on the chest (or the torso when there is none, the legs then turned back to stand). Trunk
+     * amplitudes are totals from upright: a hunch leans 25-30 degrees (more on bodies already leaning more), an upright
+     * body 0-5; the arm carriage is aimed in the world, so it holds whatever the trunk does.
      */
-    public static float[] offsets(Pick p, byte[] role) {
+    public static float[] offsets(Pick p, byte[] role, float[] rest) {
         int parts = role.length;
         float[] o = new float[parts * 3];
         boolean hasChest = false;
         for (byte r : role) hasChest |= r == BakedBody.CHEST;
         byte trunk = hasChest ? BakedBody.CHEST : BakedBody.TORSO;
-        float a = p.amount(), s = p.side();
-        // Trunk x (- leans forward), head x (- looks down), trunk/head z (+ tips the top to the left), arms x (+ forward),
-        // arm z (outward: - for the left arm, + for the right).
-        float tx = 0, tz = 0, hx = 0, hz = 0, ax = 0, az = 0, dropX = 0, dropZ = 0;
+        // The plan's lean: the trunk parts' rest x (- leans forward).
+        float lean = 0;
+        for (int i = 0; i < parts; i++) if (role[i] == BakedBody.TORSO || role[i] == BakedBody.CHEST) lean -= rest[i * 3];
+        float a = p.amount(), s = p.side(), t = (a - 0.85f) / 0.3f;
+        // Trunk x (- leans forward), head x (- looks down), trunk/head z (+ tips the top to the left).
+        float tx = 0, tz = 0, hx = 0, hz = 0, dropX = 0, dropZ = 0;
         switch (p.kind()) {
-            case UPRIGHT -> { tx = 10; hx = 4; ax = -4; }
-            case HUNCH -> { tx = -18; hx = 14; ax = 10; }
-            case LIST -> { tz = 9 * s; hz = -5 * s; }
-            case HEAD_BACK -> { tx = 4; hx = 28; }
-            case HEAD_HANG -> { tx = -4; hx = -30; }
-            case DROP_SHOULDER -> { tz = 7 * s; hz = -6 * s; dropX = -12; dropZ = 3; }
-            case WIDE -> { ax = 8; az = 16; }
+            case UPRIGHT -> { tx = Math.max(0, lean - 5 * t); hx = 6 * a; }
+            case HUNCH -> { tx = -(Math.max(HUNCH_LEAN + 5 * t, lean + HUNCH_PAST) - lean); hx = 18 * a; }
+            case LIST -> { tz = (10 + 2 * t) * s; hz = -6 * s; }
+            case HEAD_BACK -> { tx = 4; hx = 30 * a; }
+            case HEAD_HANG -> { tx = -6; hx = -35 * a; }
+            case DROP_SHOULDER -> { tz = 9 * s; hz = -7 * s; dropX = -14; dropZ = 4; }
+            case WIDE -> tx = Math.max(0, Math.min(6, lean));
             default -> { }
         }
+        float trunkX = -lean + tx;   // the trunk's world turn the arms hang from
+        float[] c = CARRIAGE[p.arms()];
         for (int i = 0; i < parts; i++) {
             byte r = role[i];
             int k = i * 3;
             if (r == trunk) {
-                o[k] = tx * a;
-                o[k + 2] = tz * a;
+                o[k] = tx;
+                o[k + 2] = tz;
             } else if (r == BakedBody.HEAD) {
-                o[k] = hx * a;
-                o[k + 2] = hz * a;
+                o[k] = hx;
+                o[k + 2] = hz;
             } else if (r == BakedBody.ARM_UPPER_L || r == BakedBody.ARM_UPPER_R) {
                 boolean left = r == BakedBody.ARM_UPPER_L;
                 float out = left ? -1 : 1;
-                o[k] = ax * a;
-                o[k + 2] = az * a * out;
+                boolean reach = left == (s > 0);
+                float want = reach ? c[0] : c[1];
+                o[k] = want - (trunkX + rest[k]);
+                o[k + 2] = c[3] * out;
                 // The dropped shoulder's arm (the side the trunk tips to) hangs back and a little out.
-                if (dropX != 0 && left == (s > 0)) {
-                    o[k] += dropX * a;
-                    o[k + 2] += dropZ * a * out;
+                if (dropX != 0 && reach) {
+                    o[k] += dropX;
+                    o[k + 2] += dropZ * out;
                 }
+            } else if (r == BakedBody.ARM_LOWER_L || r == BakedBody.ARM_LOWER_R) {
+                o[k] = c[2];
             } else if (r == BakedBody.LEG_UPPER_L) {
                 o[k + 2] = -p.stride();
+                if (!hasChest) o[k] = -tx;
             } else if (r == BakedBody.LEG_UPPER_R) {
                 o[k + 2] = p.stride();
+                if (!hasChest) o[k] = -tx;
             }
         }
         return o;
+    }
+
+    /** The arm parts' share of {@link #offsets}: what clips that use the arms (crawl, lunge, grab, climb, fall) take back. */
+    public static float[] carry(float[] offsets, byte[] role) {
+        float[] c = new float[offsets.length];
+        for (int i = 0; i < role.length; i++) {
+            byte r = role[i];
+            if (r < BakedBody.ARM_UPPER_L || r > BakedBody.ARM_LOWER_R) continue;
+            System.arraycopy(offsets, i * 3, c, i * 3, 3);
+        }
+        return c;
     }
 }

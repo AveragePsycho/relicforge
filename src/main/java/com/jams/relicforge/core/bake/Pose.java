@@ -25,6 +25,15 @@ public final class Pose {
     public static void compute(BakedBody body, ClipSet clips, int a, float pa, int b, float pb, float blend,
                                int c, float pc, float wc, float headYaw, float headPitch, float[] out) {
         final int parts = body.parts, frames = clips.frames;
+        // How much of the arm carriage to take back: the weight of the clips playing that use the arms.
+        final float[] carry = body.carry;
+        float back = 0;
+        if (carry != null) {
+            if (ClipSet.usesArms(a)) back += 1 - blend;
+            if (ClipSet.usesArms(b)) back += blend;
+            if (c >= 0 && wc != 0 && ClipSet.usesArms(c)) back += wc;
+            if (back > 1) back = 1;
+        }
         // Keyframes and weights for each clip.
         int a0, a1, b0, b1, c0 = 0, c1 = 0;
         float aw, bw, cw = 0;
@@ -73,6 +82,11 @@ public final class Pose {
             x += rest[k];
             y += rest[k + 1];
             z += rest[k + 2];
+            if (back != 0) {
+                x -= back * carry[k];
+                y -= back * carry[k + 1];
+                z -= back * carry[k + 2];
+            }
             // R = Rz(z) * Ry(y) * Rx(x).
             float sx = sin(x), cx = cos(x), sy = sin(y), cy = cos(y), sz = sin(z), cz = cos(z);
             float r00 = cz * cy, r01 = -sz * cx + cz * sy * sx, r02 = sz * sx + cz * sy * cx;
