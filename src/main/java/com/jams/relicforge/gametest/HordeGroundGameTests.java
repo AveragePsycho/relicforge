@@ -75,11 +75,15 @@ public final class HordeGroundGameTests {
         }
         int[] checked = new int[4];
         double[] worst = new double[4];
+        it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap lastY = new it.unimi.dsi.fastutil.ints.Int2FloatOpenHashMap();
         t.onEachTick(guard(cleanup, () -> {
             var nav = in.director.nav;
             for (int i = 0; i < h.size(); i++) {
                 // A body on a pile (bodies bunched on one spot heap up, by design) stands higher.
-                if (!h.valid(i) || nav.pile(h.node(i)) > 0.01f) continue;
+                float was = lastY.containsKey(h.id(i)) ? lastY.get(h.id(i)) : Float.NaN;
+                lastY.put(h.id(i), h.y(i));
+                // Only bodies standing (not rising onto or settling off a step or a slumping heap this tick).
+                if (!h.valid(i) || nav.pile(h.node(i)) > 0.01f || !(Math.abs(h.y(i) - was) < 1e-3)) continue;
                 double lx = h.x(i) - o.getX();
                 for (int s = 0; s < 4; s++) {
                     // Well inside the strip (the body eases between heights at its edges).
@@ -114,18 +118,18 @@ public final class HordeGroundGameTests {
         int x0 = Math.floorDiv(o.getX(), 32) * 32 - 32, z0 = Math.floorDiv(o.getZ(), 32) * 32;
         java.util.List<long[]> forced = new java.util.ArrayList<>();
         for (int cx = x0 >> 4; cx <= (x0 + 175) >> 4; cx++)
-            for (int cz = z0 >> 4; cz <= (z0 + 31) >> 4; cz++) {
+            for (int cz = (z0 - 8) >> 4; cz <= (z0 + 39) >> 4; cz++) {
                 level.setChunkForced(cx, cz, true);
                 forced.add(new long[]{cx, cz});
             }
         for (int x = x0; x < x0 + 176; x++)
-            for (int z = z0; z < z0 + 32; z++) level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+            for (int z = z0 - 8; z < z0 + 40; z++) level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
         ServerPlayer p = MockPlayers.inLevel(t);
         double[] px = {x0 + 2.5};
         double pz = z0 + 16.5;
         p.teleportTo(level, px[0], o.getY(), pz, 0, 0);
         HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
-                new AABB(x0 - 2, o.getY() - 3, z0 - 2, x0 + 178, o.getY() + 8, z0 + 34));
+                new AABB(x0 - 2, o.getY() - 3, z0 - 10, x0 + 178, o.getY() + 8, z0 + 42));
         in.alwaysNight = true;
         long cell = CityField.key((x0 + 128) / 32, z0 / 32);   // x0 + 128 .. x0 + 159: 112-157 blocks from the start
         // Only the one cell: the count's night drift between cells (a few bodies every 5 s, far off) is by design.

@@ -537,11 +537,25 @@ public final class HordeDirector {
         return true;
     }
 
-    /** A stand at or next to a point (within 2 blocks across, 2 up or down), or -1. */
+    /**
+     * The stand nearest a point (within 2 blocks across, 2 up or down), or -1: the figure's own column first, then the
+     * nearest column round it (R1: it used to pick one of the 25 at random, up to 2.8 blocks from where the figure stood).
+     */
     private int standNear(double x, double y, double z) {
-        int h = nav.nodeAt((int) Math.floor(x), y, (int) Math.floor(z));
-        if (h >= 0) return h;
-        return nav.anyStand((int) Math.floor(x) - 2, (int) Math.floor(z) - 2, 5, hh -> Math.abs(nav.y(hh) - y) <= 2, rng);
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        int h = nav.nodeAt(bx, y, bz);
+        if (h >= 0 && Math.abs(nav.y(h) - y) <= 2) return h;
+        int best = -1;
+        double bd = Double.MAX_VALUE;
+        for (int dz = -2; dz <= 2; dz++)
+            for (int dx = -2; dx <= 2; dx++) {
+                if (dx == 0 && dz == 0) continue;
+                int c = nav.nodeAt(bx + dx, y + 2, bz + dz);
+                if (c < 0 || Math.abs(nav.y(c) - y) > 2) continue;
+                double ex = bx + dx + 0.5 - x, ez = bz + dz + 0.5 - z, d = ex * ex + ez * ez;
+                if (d < bd) { bd = d; best = c; }
+            }
+        return best;
     }
 
     public void tick(double night) {
