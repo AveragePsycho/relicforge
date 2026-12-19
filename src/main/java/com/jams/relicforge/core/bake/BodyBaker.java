@@ -27,17 +27,18 @@ import java.util.function.Consumer;
  * <li><b>Full mesh.</b> Every face FacsimileModel's body pass draws, less faces hidden inside another cube of the same
  * part (each corner, pushed 0.01 px out, inside that one cube: never a face anyone could see). Block-textured faces
  * go to {@link BakedBody#fixtures}, special materials to {@link BakedBody#specials}.</li>
- * <li><b>Mid mesh.</b> One hull box per trunk, head and limb bone in its main material (Bloomed clothes are many
- * one-pixel strips, so "the largest cubes" alone left bodies full of holes), then the largest head and growth cubes,
- * {@link #MID_BOXES} in all; hidden faces removed among those.</li>
- * <li><b>Far mesh.</b> BloomLod's flat boxes on the trunk, head, upper arms and upper legs.</li>
+ * <li><b>Mid and far meshes</b> (horde rework R3): made from the full body itself by {@link BodyGrid}: its cubes
+ * sampled into a grid per part, coarsened to 2 px cells (mid) or 4 px cells (far, at most {@link #FAR_BOXES} boxes a
+ * part), boxed, and each face coloured by the averaged texels of the full mesh under it. So growths, wear and mould
+ * stay in the right place and colour at every distance, and a tier change only loses resolution.</li>
+ * <li><b>Posture</b> ({@link Posture}): a per-seed stance added to the parts' rest rotations, and the clips' arm swing
+ * scaled per seed: no cost per frame.</li>
  * </ul>
  * Colours and texture rectangles are exactly FacsimileModel's (skin tint, BloomDress dyes, FaceUv.rect with its salt).
  */
 public final class BodyBaker {
     private BodyBaker() {}
 
-    public static final int MID_BOXES = 40;
     public static final int MAX_PARTS = 16;
     /** How far a face is pushed out before testing whether a cube covers it, pixels. */
     static final double PUSH = 0.01;
@@ -58,25 +59,32 @@ public final class BodyBaker {
     public static volatile Consumer<String> warn = s -> { };
 
     /**
-     * Bakes a body. {@code full} false leaves the full meshes for later ({@link #withFull}): far and mid are what a crowd
-     * draws.
+     * Bakes a body. {@code full} false leaves the full meshes out of the result ({@link #withFull} brings them back):
+     * far and mid are what a crowd draws. The full meshes are always worked out, as mid and far are made from them.
      */
     public static BakedBody bake(BodyAssembly.Assembled body, BodyGenome g, String skinMaterial, boolean full) {
+        return bake(body, g, skinMaterial, full, BloomBodies.bloomed(g) ? Posture.of(g.seed()) : null);
+    }
+
+    /** {@link #bake} with a given posture ({@code null}: the assembly's own stance and the rig's own clips). */
+    public static BakedBody bake(BodyAssembly.Assembled body, BodyGenome g, String skinMaterial, boolean full, Posture.Pick pick) {
         Plan plan = plan(body);
-        int[] dyes = BloomBodies.bloomed(g) ? BloomDress.of(g.seed()).dyes() : null;
-        List<List<Entry>> cubes = entries(body, plan);
-        BakedMesh[] fullMeshes = full ? meshes(cubes, null, plan, g, skinMaterial, dyes) : null;
-        List<List<Entry>> midCubes = midCubes(body, plan, cubes);
-        BakedMesh[] mid = meshes(midCubes, midPick(midCubes, plan.parts()), plan, g, skinMaterial, dyes);
-        BakedMesh[] far = BloomBodies.bloomed(g) ? far(BloomLod.of(g.seed()), plan.role(), plan.parts()) : mid;
+        boolean bloomed = BloomBodies.bloomed(g);
+        int[] dyes = bloomed ? BloomDress.of(g.seed()).dyes() : null;
+        Coat coat = coat(body, g);
+        List<List<Entry>> cubes = entries(body, plan, coat);
+        BakedMesh[] fullMeshes = fullMeshes(cubes, plan, g, skinMaterial, dyes, coat);
+        BakedMesh[][] lods = lods(body, plan, cubes, fullMeshes, g.tint() & 0xFFFFFF, true);
         List<BakedBody.Fixture> fixtures = new ArrayList<>();
         List<BakedBody.Special> specials = new ArrayList<>();
         extras(cubes, fixtures, specials);
         String key = ClipLibrary.rigKey(body, plan.bone(), plan.parent());
         ClipSet clips = ClipLibrary.of(body, plan.bone(), plan.role(), key);
-        return new BakedBody(g.seed(), plan.parent(), plan.pivot(), plan.restRot(), plan.base(), plan.bone(), plan.partOf(),
-                plan.role(), plan.headPart(), fullMeshes, mid, far, fixtures, specials, (float) body.scale(),
-                (float) body.heightBlocks(), (float) body.widthBlocks(), key.hashCode(), clips, false, body, skinMaterial);
+        if (pick != null) clips = ClipLibrary.swung(clips, plan.role(), key, pick.swing());
+        return new BakedBody(g.seed(), plan.parent(), plan.pivot(), posed(plan.restRot(), plan.role(), pick), plan.base(),
+                plan.bone(), plan.partOf(), plan.role(), plan.headPart(), full ? fullMeshes : null, lods[0], lods[1], fixtures,
+                specials, (float) body.scale(), (float) body.heightBlocks(), (float) body.widthBlocks(), key.hashCode(), clips,
+                false, body, skinMaterial);
     }
 
     /** The same body with its full meshes baked (the hero tier's). */
@@ -84,7 +92,350 @@ public final class BodyBaker {
         if (b.hasFull() || b.source == null) return b;
         Plan plan = plan(b.source);
         int[] dyes = BloomBodies.bloomed(g) ? BloomDress.of(g.seed()).dyes() : null;
-        return b.withFull(meshes(entries(b.source, plan), null, plan, g, b.skinMaterial, dyes));
+        Coat coat = coat(b.source, g);
+        return b.withFull(fullMeshes(entries(b.source, plan, coat), plan, g, b.skinMaterial, dyes, coat));
+    }
+
+    /** Rest rotations with a posture's turns added (a copy; the plan's own when there is no posture). */
+    static float[] posed(float[] rest, byte[] role, Posture.Pick pick) {
+        if (pick == null) return rest;
+        float[] o = Posture.offsets(pick, role);
+        float[] r = rest.clone();
+        for (int i = 0; i < r.length; i++) r[i] += o[i];
+        return r;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- mould
+
+    /**
+     * The mould pass's hook (horde rework R6, agreed with R3): a body's coat of mould, laid on at bake time. Pure (same
+     * body, same coat), called off the render thread for every bake; null = no mould. R6's BloomMould.rects is wired
+     * in here once Jams approves its look.
+     */
+    @FunctionalInterface
+    public interface Mould {
+        Coat coat(BodyAssembly.Assembled body, BodyGenome g);
+    }
+
+    /**
+     * A patch of mould on one face of one cube: {@code s0..s1, t0..t1} the part of the face it covers, as
+     * FaceUv.at measures a face (0..1 from its top-left as seen from outside); {@code u0..v1} the atlas rectangle of
+     * its mould tile. Drawn as a quad lifted 0.15 px off the face, flagged {@link BakedMesh#MOULD}, with the cube's
+     * src ({@code bone << 16 | cube << 3 | face}) so a carve can drop the patches of the faces it opens.
+     */
+    public record Rect(int bone, int cube, int face, float s0, float t0, float s1, float t1, float u0, float v0, float u1,
+                       float v1) {}
+
+    /** A small cube of thick mould (bone space, unbreakable), added to the body like any of its cubes. */
+    public record Tuft(int bone, BodyPart.Cube cube) {}
+
+    public record Coat(List<Rect> rects, List<Tuft> tufts) {
+        public static final Coat NONE = new Coat(List.of(), List.of());
+    }
+
+    /** Set by the mould pass (R6); null = no mould. */
+    public static volatile Mould mould = null;
+
+    /** How far a mould patch is lifted off its face, pixels (the flicker rule). */
+    static final double MOULD_LIFT = 0.15;
+
+    static Coat coat(BodyAssembly.Assembled body, BodyGenome g) {
+        Mould m = mould;
+        if (m == null) return Coat.NONE;
+        Coat c = m.coat(body, g);
+        return c == null ? Coat.NONE : c;
+    }
+
+    /** The body's cubes with the coat's tufts added (their cube index after the bone's own). */
+    static List<List<Entry>> entries(BodyAssembly.Assembled body, Plan plan, Coat coat) {
+        List<List<Entry>> out = entries(body, plan);
+        if (coat.tufts().isEmpty()) return out;
+        int[] next = new int[body.bones().size()];
+        for (int i = 0; i < next.length; i++) next[i] = body.bones().get(i).cubes().size();
+        for (Tuft t : coat.tufts()) {
+            if (t.bone() < 0 || t.bone() >= next.length) continue;
+            BodyAssembly.Placed b = body.bones().get(t.bone());
+            out.get(plan.partOf()[t.bone()]).add(new Entry(t.bone(), next[t.bone()]++, t.cube(), b.stretch(), plan.weld()[t.bone()]));
+        }
+        return out;
+    }
+
+    /** A body's full meshes with the coat's patches laid over the faces they lie on (patches on hidden faces left out). */
+    static BakedMesh[] fullMeshes(List<List<Entry>> cubes, Plan plan, BodyGenome g, String skinMaterial, int[] dyes, Coat coat) {
+        BakedMesh[] m = meshes(cubes, null, plan, g, skinMaterial, dyes);
+        if (coat.rects().isEmpty()) return m;
+        Map<Integer, Entry> byCube = new java.util.HashMap<>();
+        for (List<Entry> es : cubes) for (Entry e : es) byCube.put(e.bone << 16 | e.index, e);
+        java.util.Set<Integer> shown = new java.util.HashSet<>();
+        for (BakedMesh x : m) for (int i = 0; i < x.quads; i++) shown.add(x.src[i]);
+        BakedMesh.Builder[] add = new BakedMesh.Builder[m.length];
+        double[][] cs = new double[4][3];
+        double[] w = new double[3];
+        float[] xyzuv = new float[20];
+        for (Rect r : coat.rects()) {
+            Entry e = byCube.get(r.bone() << 16 | r.cube());
+            int src = r.bone() << 16 | r.cube() << 3 | r.face();
+            if (e == null || r.face() < 0 || r.face() > 5 || !shown.contains(src)) continue;
+            int part = plan.partOf()[r.bone()];
+            corners(e.cube, r.face(), cs);
+            double[] n = e.normal(r.face());
+            // Corners TL, BL, BR, TR (s along top-left -> top-right, t along top-left -> bottom-left).
+            double[][] st = {{r.s0(), r.t0()}, {r.s0(), r.t1()}, {r.s1(), r.t1()}, {r.s1(), r.t0()}};
+            float[][] uv = {{r.u0(), r.v0()}, {r.u0(), r.v1()}, {r.u1(), r.v1()}, {r.u1(), r.v0()}};
+            for (int k = 0; k < 4; k++) {
+                double s = st[k][0], t = st[k][1];
+                double x = cs[0][0] + s * (cs[1][0] - cs[0][0]) + t * (cs[3][0] - cs[0][0]);
+                double y = cs[0][1] + s * (cs[1][1] - cs[0][1]) + t * (cs[3][1] - cs[0][1]);
+                double z = cs[0][2] + s * (cs[1][2] - cs[0][2]) + t * (cs[3][2] - cs[0][2]);
+                M.apply(e.m, x, y, z, w);
+                for (int a = 0; a < 3; a++) xyzuv[k * 5 + a] = (float) (w[a] + n[a] * MOULD_LIFT);
+                xyzuv[k * 5 + 3] = uv[k][0];
+                xyzuv[k * 5 + 4] = uv[k][1];
+            }
+            if (add[part] == null) add[part] = new BakedMesh.Builder();
+            add[part].addRaw((float) n[0], (float) n[1], (float) n[2], xyzuv, 0xFFFFFF, r.face() | BakedMesh.MOULD, src);
+        }
+        for (int p = 0; p < m.length; p++) {
+            if (add[p] == null) continue;
+            BakedMesh.Builder b = new BakedMesh.Builder();
+            for (int i = 0; i < m[p].quads; i++) b.copy(m[p], i);
+            BakedMesh over = add[p].build();
+            for (int i = 0; i < over.quads; i++) b.copy(over, i);
+            m[p] = b.build();
+        }
+        return m;
+    }
+
+    /**
+     * Every part's frame at rest in body space (pixels, 3x4 each): base * R(rest + extra), down the parts.
+     * {@code extra}: per part turns added (posture, the still stance), or null.
+     */
+    static float[] restFrames(Plan plan, float[] rest, float[] extra) {
+        int n = plan.parts();
+        float[] r = rest != null ? rest : plan.restRot();
+        double[][] w = new double[n][];
+        float[] out = new float[n * 12];
+        for (int p = 0; p < n; p++) {
+            double[] b = new double[12];
+            for (int a = 0; a < 12; a++) b[a] = plan.base()[p * 12 + a];
+            double x = r[p * 3], y = r[p * 3 + 1], z = r[p * 3 + 2];
+            if (extra != null) {
+                x += extra[p * 3];
+                y += extra[p * 3 + 1];
+                z += extra[p * 3 + 2];
+            }
+            double[] l = M.mul(b, M.rotation(x, y, z));
+            w[p] = plan.parent()[p] < 0 ? l : M.mul(w[plan.parent()[p]], l);
+            for (int a = 0; a < 12; a++) out[p * 12 + a] = (float) w[p][a];
+        }
+        return out;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------- mid, far
+
+    /** Mid cells and far cells, pixels. */
+    public static final int MID_CELL = 2, FAR_CELL = 4;
+    /** Boxes a part keeps at most in the far mesh, and a whole body. */
+    public static final int FAR_BOXES = 3, FAR_BODY_BOXES = 16;
+    /** The mid mesh's vertex budget per body (worst case): colours merge more loosely until it fits. */
+    public static final int MID_VERTS = 800;
+    /**
+     * How far apart two mid cells' colours may be (largest channel difference, 0..255) and still share a box: 48 by
+     * the perf thread's ruling, looser only for a body that won't fit otherwise.
+     */
+    private static final double[] MID_TOLERANCE = {48, 72, 110, 1e9};
+    /** A growth keeps a cell of its own when it fills at least this share of one. */
+    private static final double GROWTH_SHARE = 0.125;
+
+    /**
+     * Mid and far meshes from the full body (see {@link BodyGrid}): {mid, far}, per part. {@code wantMid} false
+     * leaves mid null (the far figure path).
+     */
+    static BakedMesh[][] lods(BodyAssembly.Assembled body, Plan plan, List<List<Entry>> cubes, BakedMesh[] full, int fallback,
+                              boolean wantMid) {
+        int parts = plan.parts();
+        List<BodyAssembly.Placed> bones = body.bones();
+        BodyGrid.Level[] mid = new BodyGrid.Level[parts], far = new BodyGrid.Level[parts];
+        int[][] midColours = new int[parts][];
+        int[] growthOfPart = new int[parts];
+        int[] partColour = new int[parts];
+        BodyGrid.Samples[] samples = new BodyGrid.Samples[parts];
+        for (int p = 0; p < parts; p++) {
+            List<Entry> es = cubes.get(p);
+            int[] growthOf = new int[es.size()];
+            Map<Integer, Integer> ids = new java.util.HashMap<>();
+            for (int i = 0; i < es.size(); i++) {
+                BodyAssembly.Placed b = bones.get(es.get(i).bone);
+                boolean growth = b.kind() == BodyAssembly.Kind.GROWTH || b.role().equals("rooted");
+                growthOf[i] = growth ? ids.computeIfAbsent(es.get(i).bone, k -> ids.size()) : -1;
+            }
+            BodyGrid.Samples s = BodyGrid.sample(es, growthOf, ids.size());
+            samples[p] = s;
+            if (s.empty()) continue;
+            far[p] = BodyGrid.level(s, FAR_CELL, GROWTH_SHARE);
+            if (wantMid) mid[p] = BodyGrid.level(s, MID_CELL, GROWTH_SHARE);
+            BodyGrid.gather(wantMid ? new BodyGrid.Level[]{far[p], mid[p]} : new BodyGrid.Level[]{far[p]}, full[p]);
+            partColour[p] = BodyGrid.partColour(far[p], fallback);
+            int big = -1;
+            for (int id = 0; id < s.growthCount.length; id++) if (big < 0 || s.growthCount[id] > s.growthCount[big]) big = id;
+            growthOfPart[p] = big;
+            if (wantMid) {
+                midColours[p] = new int[mid[p].cnt.length];
+                for (int c = 0; c < midColours[p].length; c++) midColours[p][c] = BodyGrid.cellColour(mid[p], c);
+            }
+        }
+        // Far: every part's largest box first, then the box carrying each part's largest growth, then the rest by
+        // volume, at most FAR_BOXES a part and FAR_BODY_BOXES a body.
+        List<List<BodyGrid.Box>> farAll = new ArrayList<>();
+        List<List<BodyGrid.Box>> farKeep = new ArrayList<>();
+        int kept = 0;
+        for (int p = 0; p < parts; p++) {
+            List<BodyGrid.Box> all = far[p] == null ? new ArrayList<>() : BodyGrid.largestBoxes(far[p]);
+            farAll.add(all);
+            List<BodyGrid.Box> keep = new ArrayList<>();
+            if (!all.isEmpty()) {
+                keep.add(all.get(0));
+                kept++;
+            }
+            farKeep.add(keep);
+        }
+        for (int p = 0; p < parts && kept < FAR_BODY_BOXES; p++) {
+            int cell = far[p] == null || growthOfPart[p] < 0 ? -1 : growthCell(far[p], samples[p], growthOfPart[p]);
+            if (cell < 0) continue;
+            int gx = cell % far[p].nx, gy = (cell / far[p].nx) % far[p].ny, gz = cell / (far[p].nx * far[p].ny);
+            for (BodyGrid.Box b : farAll.get(p)) {
+                if (!b.holds(gx, gy, gz)) continue;
+                if (!farKeep.get(p).contains(b)) {
+                    farKeep.get(p).add(b);
+                    kept++;
+                }
+                break;
+            }
+        }
+        while (kept < FAR_BODY_BOXES) {
+            int bp = -1;
+            BodyGrid.Box best = null;
+            for (int p = 0; p < parts; p++) {
+                if (farKeep.get(p).size() >= FAR_BOXES) continue;
+                for (BodyGrid.Box b : farAll.get(p)) {
+                    if (farKeep.get(p).contains(b)) continue;
+                    if (best == null || b.volume() > best.volume()) {
+                        best = b;
+                        bp = p;
+                    }
+                    break;   // largest first: the first not kept is this part's best
+                }
+            }
+            if (best == null) break;
+            farKeep.get(bp).add(best);
+            kept++;
+        }
+        BakedMesh[] farMeshes = new BakedMesh[parts];
+        for (int p = 0; p < parts; p++)
+            farMeshes[p] = far[p] == null ? BakedMesh.EMPTY : BodyGrid.mesh(far[p], farKeep.get(p), partColour[p]);
+        if (!wantMid) return new BakedMesh[][]{null, farMeshes};
+        BakedMesh[] midMeshes = new BakedMesh[parts];
+        List<List<BodyGrid.Box>> midBoxes = new ArrayList<>();
+        int verts = 0;
+        for (double tol : MID_TOLERANCE) {
+            verts = 0;
+            midBoxes.clear();
+            for (int p = 0; p < parts; p++) {
+                List<BodyGrid.Box> bs = mid[p] == null ? new ArrayList<>() : BodyGrid.scanBoxes(mid[p], midColours[p], tol);
+                midBoxes.add(bs);
+                midMeshes[p] = mid[p] == null ? BakedMesh.EMPTY : BodyGrid.mesh(mid[p], bs, partColour[p]);
+                verts += midMeshes[p].vertices();
+            }
+            if (verts <= MID_VERTS) break;
+        }
+        // Still over with colours merged as loosely as they go: the smallest boxes go (each part keeps its largest).
+        int drop = Math.max(1, (verts - MID_VERTS) / 20);
+        while (verts > MID_VERTS) {
+            int bp = -1, bi = -1;
+            for (int p = 0; p < parts; p++) {
+                List<BodyGrid.Box> bs = midBoxes.get(p);
+                if (bs.size() <= 1) continue;
+                int largest = 0;
+                for (int i = 1; i < bs.size(); i++) if (bs.get(i).volume() > bs.get(largest).volume()) largest = i;
+                for (int i = 0; i < bs.size(); i++) {
+                    if (i == largest) continue;
+                    if (bp < 0 || bs.get(i).volume() < midBoxes.get(bp).get(bi).volume()) {
+                        bp = p;
+                        bi = i;
+                    }
+                }
+            }
+            if (bp >= 0) {
+                midBoxes.get(bp).remove(bi);
+                // A box is about five faces: drop that many at once before re-meshing (re-meshing is the cost).
+                if (--drop > 0) continue;
+            }
+            verts = 0;
+            for (int p = 0; p < parts; p++) {
+                if (mid[p] != null) midMeshes[p] = BodyGrid.mesh(mid[p], midBoxes.get(p), partColour[p]);
+                verts += midMeshes[p].vertices();
+            }
+            drop = Math.max(1, (verts - MID_VERTS) / 20);
+            if (bp < 0) break;
+        }
+        return new BakedMesh[][]{midMeshes, farMeshes};
+    }
+
+    /** The far cell holding most of growth {@code id}. */
+    private static int growthCell(BodyGrid.Level l, BodyGrid.Samples s, int id) {
+        int[] per = new int[l.cnt.length];
+        for (int z = 0; z < s.sz; z++)
+            for (int y = 0; y < s.sy; y++)
+                for (int x = 0; x < s.sx; x++) {
+                    if (s.growth[s.idx(x, y, z)] != id) continue;
+                    per[l.cell(Math.floorDiv(x - l.offX, l.k), Math.floorDiv(y - l.offY, l.k), Math.floorDiv(z - l.offZ, l.k))]++;
+                }
+        int best = -1;
+        for (int c = 0; c < per.length; c++) if (per[c] > 0 && (best < 0 || per[c] > per[best])) best = c;
+        return best;
+    }
+
+    /**
+     * The far mesh of a body posed standing (its posture and still stance), all parts in one mesh in body space,
+     * blocks (feet at 0, front -Z), on the white texel with flat colours and no face shading: what a far crowd figure
+     * draws for the seed (see {@link BakedBody#farBoxes}). No clips, no full mesh kept.
+     */
+    static BakedMesh farFigure(BodyAssembly.Assembled body, BodyGenome g, String skinMaterial) {
+        Plan plan = plan(body);
+        boolean bloomed = BloomBodies.bloomed(g);
+        int[] dyes = bloomed ? BloomDress.of(g.seed()).dyes() : null;
+        Coat coat = coat(body, g);
+        List<List<Entry>> cubes = entries(body, plan, coat);
+        BakedMesh[] full = fullMeshes(cubes, plan, g, skinMaterial, dyes, coat);
+        BakedMesh[] far = lods(body, plan, cubes, full, g.tint() & 0xFFFFFF, false)[1];
+        float[] rest = posed(plan.restRot(), plan.role(), bloomed ? Posture.of(g.seed()) : null);
+        double[][] still = ClipLibrary.motion(body).base();
+        float[] stance = new float[plan.parts() * 3];
+        for (int p = 0; p < plan.parts(); p++) for (int a = 0; a < 3; a++) stance[p * 3 + a] = (float) still[plan.bone()[p]][a];
+        float[] world = restFrames(plan, rest, stance);
+        float s = (float) body.scale() / 16f;
+        BakedMesh.Builder mb = new BakedMesh.Builder();
+        float[] xyzuv = new float[20];
+        for (int p = 0; p < plan.parts(); p++) {
+            BakedMesh m = far[p];
+            int o = p * 12;
+            for (int i = 0; i < m.quads; i++) {
+                int q = i * BakedMesh.STRIDE;
+                for (int k = 0; k < 4; k++) {
+                    int c = q + 3 + k * 5;
+                    float x = m.q[c], y = m.q[c + 1], z = m.q[c + 2];
+                    xyzuv[k * 5] = (world[o] * x + world[o + 1] * y + world[o + 2] * z + world[o + 3]) * s;
+                    xyzuv[k * 5 + 1] = (world[o + 4] * x + world[o + 5] * y + world[o + 6] * z + world[o + 7]) * s;
+                    xyzuv[k * 5 + 2] = (world[o + 8] * x + world[o + 9] * y + world[o + 10] * z + world[o + 11]) * s;
+                    xyzuv[k * 5 + 3] = m.q[c + 3];
+                    xyzuv[k * 5 + 4] = m.q[c + 4];
+                }
+                float nx = m.q[q], ny = m.q[q + 1], nz = m.q[q + 2];
+                mb.addRaw(world[o] * nx + world[o + 1] * ny + world[o + 2] * nz, world[o + 4] * nx + world[o + 5] * ny + world[o + 6] * nz,
+                        world[o + 8] * nx + world[o + 9] * ny + world[o + 10] * nz, xyzuv, m.rgb(i), m.flags[i], p << 16 | (m.src[i] & 0xFFFF));
+            }
+        }
+        return mb.build();
     }
 
     /**
@@ -323,6 +674,12 @@ public final class BodyBaker {
             return hi;
         }
 
+        /** Part space back to cube space. */
+        double[] inverse() {
+            prepare();
+            return inv;
+        }
+
         /** Whether this cube holds part-space point p (its own space, from/to, a hair of slack). */
         boolean holds(double[] p, double[] scratch) {
             prepare();
@@ -367,107 +724,8 @@ public final class BodyBaker {
         }
     }
 
-    /** Cube index of a mid mesh hull (in a quad's src). */
+    /** Cube index in a quad's src of a quad made by the bake rather than a cube (a boned body's carved wound quads). */
     public static final int HULL = 0x1FFF;
-
-    /**
-     * The mid level's cubes: per structural bone (trunk, head, limbs) one hull box round its cubes, in its main material
-     * (a sleeve of cloth strips reads as one sleeve at 12-24 blocks), shrunk 0.01 px so details flush with it win; then
-     * the cubes that carry what the hull can't show: the head's (face, hair) and every growth's. Cloth strips inside a
-     * hull are left out.
-     */
-    static List<List<Entry>> midCubes(BodyAssembly.Assembled body, Plan plan, List<List<Entry>> parts) {
-        List<List<Entry>> out = new ArrayList<>(parts.size());
-        List<BodyAssembly.Placed> bones = body.bones();
-        for (int p = 0; p < parts.size(); p++) {
-            List<Entry> keep = new ArrayList<>();
-            Map<Integer, List<Entry>> byBone = new java.util.TreeMap<>();
-            for (Entry e : parts.get(p)) byBone.computeIfAbsent(e.bone, k -> new ArrayList<>()).add(e);
-            for (Map.Entry<Integer, List<Entry>> en : byBone.entrySet()) {
-                int bi = en.getKey();
-                BodyAssembly.Placed b = bones.get(bi);
-                boolean structural = b.kind() != BodyAssembly.Kind.GROWTH && !b.role().equals("rooted");
-                List<Entry> es = en.getValue();
-                if (!structural) {
-                    keep.addAll(es);
-                    continue;
-                }
-                double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
-                Map<String, Double> areaOf = new java.util.TreeMap<>();
-                Map<String, Integer> firstOf = new java.util.HashMap<>();
-                for (Entry e : es) {
-                    if (e.special || e.textured) {
-                        keep.add(e);
-                        continue;
-                    }
-                    for (int a = 0; a < 3; a++) {
-                        lo[a] = Math.min(lo[a], Math.min(e.cube.from()[a], e.cube.to()[a]));
-                        hi[a] = Math.max(hi[a], Math.max(e.cube.from()[a], e.cube.to()[a]));
-                    }
-                    areaOf.merge(e.cube.mat(), e.area, Double::sum);
-                    firstOf.putIfAbsent(e.cube.mat(), e.index);
-                    // The head's own cubes (a face, eyes, a mouth) show on its surface: kept as details.
-                    if (b.kind() == BodyAssembly.Kind.HEAD) keep.add(e);
-                }
-                if (areaOf.isEmpty()) continue;
-                String main = null;
-                for (Map.Entry<String, Double> m : areaOf.entrySet()) if (main == null || m.getValue() > areaOf.get(main)) main = m.getKey();
-                double in = 0.01;
-                BodyPart.Cube hull = new BodyPart.Cube(new double[]{lo[0] + in, lo[1] + in, lo[2] + in},
-                        new double[]{hi[0] - in, hi[1] - in, hi[2] - in}, main, Map.of());
-                Entry h = new Entry(bi, HULL, hull, b.stretch(), plan.weld()[bi]);
-                h.saltIndex = firstOf.get(main);
-                h.hull = true;
-                keep.add(0, h);
-            }
-            out.add(keep);
-        }
-        return out;
-    }
-
-    /**
-     * The cubes the mid mesh keeps (per part, a flag per entry): every hull, then the largest of the rest, MID_BOXES in
-     * all, each part keeping at least one.
-     */
-    static boolean[][] midPick(List<List<Entry>> parts, int count) {
-        boolean[][] keep = new boolean[count][];
-        List<int[]> all = new ArrayList<>();
-        int kept = 0;
-        for (int p = 0; p < count; p++) {
-            List<Entry> es = parts.get(p);
-            keep[p] = new boolean[es.size()];
-            int best = -1;
-            boolean hasHull = false;
-            for (int i = 0; i < es.size(); i++) {
-                if (es.get(i).hull) {
-                    keep[p][i] = true;
-                    kept++;
-                    hasHull = true;
-                }
-            }
-            for (int i = 0; i < es.size(); i++) {
-                if (es.get(i).special || es.get(i).hull) continue;
-                all.add(new int[]{p, i});
-                if (best < 0 || es.get(i).area > es.get(best).area) best = i;
-            }
-            if (best >= 0 && !hasHull) {
-                keep[p][best] = true;
-                kept++;
-            }
-        }
-        all.sort((x, y) -> {
-            int c = Double.compare(parts.get(y[0]).get(y[1]).area, parts.get(x[0]).get(x[1]).area);
-            if (c != 0) return c;
-            return x[0] != y[0] ? Integer.compare(x[0], y[0]) : Integer.compare(x[1], y[1]);
-        });
-        for (int[] e : all) {
-            if (kept >= MID_BOXES) break;
-            if (keep[e[0]][e[1]]) continue;
-            keep[e[0]][e[1]] = true;
-            kept++;
-        }
-        return keep;
-    }
 
     // ---------------------------------------------------------------------------------------------------------- faces
 
@@ -718,7 +976,9 @@ public final class BodyBaker {
         ClipSet clips = (ClipSet) rig[2];
         String key = (String) rig[3];
         BakedMesh[] far = far(lod, plan.role(), plan.parts());
-        return new BakedBody(seed, plan.parent(), plan.pivot(), plan.restRot(), plan.base(), plan.bone(), plan.partOf(), plan.role(),
+        // Its posture too (not the arm swing: the stand-in's clips are shared), so the real bake doesn't change its stance.
+        float[] rest = posed(plan.restRot(), plan.role(), Posture.of(seed));
+        return new BakedBody(seed, plan.parent(), plan.pivot(), rest, plan.base(), plan.bone(), plan.partOf(), plan.role(),
                 plan.headPart(), null, far, far, List.of(), List.of(), 1f, 2f, 0.6f, key.hashCode(), clips, true, null, "skin_waxy");
     }
 

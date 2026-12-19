@@ -13,7 +13,7 @@ public final class CrowdInstance extends AbstractInstance {
     /** Row-major 3x4 per part, {@link Palette#FLOATS} floats; the first {@link #parts} are written. */
     public final float[] rows = new float[Palette.FLOATS];
     public int parts;
-    /** 0xAARRGGBB multiplied into the vertex colour (the testbench tint). */
+    /** 0xAARRGGBB multiplied into the vertex colour; the alpha is the dither mask (CrowdFrame.maskAlpha). */
     public int argb = 0xFFFFFFFF;
     public int overlay, light;
     /** Part bits: parts not drawn, stumps drawn. */

@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.crowd.flywheel;
 
+import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.facsimile.FacsimileRenderer;
 import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.BakedMesh;
@@ -10,7 +11,8 @@ import dev.engine_room.flywheel.api.model.IndexSequence;
 import dev.engine_room.flywheel.api.model.Mesh;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.vertex.MutableVertexList;
-import dev.engine_room.flywheel.lib.material.CutoutShaders;
+import dev.engine_room.flywheel.api.material.CutoutShader;
+import dev.engine_room.flywheel.lib.material.SimpleCutoutShader;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import dev.engine_room.flywheel.lib.model.QuadIndexSequence;
 import org.joml.Vector4f;
@@ -25,13 +27,20 @@ import java.util.List;
  */
 public final class BodyModel implements Model {
     /**
-     * As the batched path's entityCutoutNoCull: the Facsimile atlas, cutout at 0.1, no mipmaps, both sides (1-px
-     * clothing strips show their backs), entity diffuse light, overlay on.
+     * The crowd's cutout (R4): the atlas's clear texels go, and a body's fade (its instance colour's alpha,
+     * CrowdFrame.maskAlpha) drops pixels by an ordered 4x4 dither, so two tiers of one body cross-dissolve and bodies
+     * fade in and out without blending.
+     */
+    public static final CutoutShader DITHER = new SimpleCutoutShader(RelicForge.id("cutout/crowd_dither.glsl"));
+
+    /**
+     * As the batched path's entityCutoutNoCull: the Facsimile atlas, cutout (dithered, {@link #DITHER}), no mipmaps,
+     * both sides (1-px clothing strips show their backs), entity diffuse light, overlay on.
      */
     public static final Material MATERIAL = SimpleMaterial.builder()
             .texture(FacsimileRenderer.TEXTURE)
             .mipmap(false)
-            .cutout(CutoutShaders.ONE_TENTH)
+            .cutout(DITHER)
             .backfaceCulling(false)
             .build();
 

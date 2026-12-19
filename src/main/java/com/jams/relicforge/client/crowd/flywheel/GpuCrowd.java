@@ -33,6 +33,9 @@ final class GpuCrowd {
     static final int COUNT_INSTANCES = PerfProbe.counter("count.crowd.gpu.instances");
     static final int COUNT_UPLOAD = PerfProbe.counter("count.crowd.gpu.upload");
     static final int COUNT_DEFERRED = PerfProbe.counter("count.crowd.gpu.deferred");
+    /** Instancers made this frame, and the time it took (R4: the suspect in the first-frame spike). */
+    static final int COUNT_CREATED = PerfProbe.counter("count.crowd.gpu.created");
+    static final int CREATE = PerfProbe.section("horde.render.gpu.create");
 
     private static CrowdEffect effect;
     /** The manager the effect was added to (Flywheel makes a new one on a backend change or a renderer reload). */
@@ -79,7 +82,7 @@ final class GpuCrowd {
                     .rotateX((float) Math.toRadians(e.getPitch()))
                     .rotateY((float) Math.toRadians(e.getYaw() + 180));
             CLIP.get(CLIP16);
-            BACKEND.tint = InstancedCrowd.tint;
+            CrowdRenderer.zoom(RenderSystem.getProjectionMatrix().m11());
             BACKEND.begin(ctx, effect.generation(), cp.x, cp.y, cp.z);
             CrowdRenderer.frame(level, cp.x, cp.y, cp.z, (float) e.getPartialTick(), CLIP16, false, pack, BACKEND);
             long e0 = System.nanoTime();
@@ -89,6 +92,8 @@ final class GpuCrowd {
                 probe.add(COUNT_INSTANCES, BACKEND.instancesShown);
                 probe.add(COUNT_UPLOAD, BACKEND.uploadedVertices);
                 probe.add(COUNT_DEFERRED, BACKEND.deferredCount);
+                probe.add(COUNT_CREATED, BACKEND.created);
+                probe.add(CREATE, BACKEND.createNs);
             }
         } finally {
             probe.end(GPU);

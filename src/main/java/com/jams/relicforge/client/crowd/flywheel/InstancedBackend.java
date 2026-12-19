@@ -17,10 +17,13 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
  * ({@link BodyModel}, uploaded once), and a frame writes only its matrix palette ({@link Palette}), masks and light.
  * The vertex work moves to the GPU.
  *
- * <p>Instances live per agent and per tier. A body that isn't drawn this frame is hidden at once and deleted after
- * {@link #GRACE} frames (its mesh stays uploaded meanwhile, so turning back or a tier flip costs no upload). New meshes
- * are uploaded at most {@link #UPLOAD_VERTICES} vertices a frame; bodies past that, faint (fading) bodies and bodies
- * with more parts than the palette holds are handed to the batched path for the frame ({@link #drawDeferred}).
+ * <p>Instances live per agent and per tier; two tiers of one body show at once while it cross-dissolves (R4): each
+ * carries its dither mask in the colour's alpha ({@link CrowdFrame#maskAlpha}), read by the material's cutout shader
+ * (assets/relicforge/flywheel/cutout/crowd_dither.glsl), so fades need no blending. A tier that isn't drawn this frame
+ * is hidden at once and deleted after {@link #GRACE} frames (its mesh stays uploaded meanwhile, so turning back or a
+ * tier change costs no upload). New meshes are uploaded at most {@link #UPLOAD_VERTICES} vertices and
+ * {@link #CREATE_PER_FRAME} instancers a frame; bodies past that and bodies with more parts than the palette holds are
+ * handed to the batched path for the frame ({@link #drawDeferred}).
  *
  * <p>No allocation in steady state: records are pooled, the id map and the deferred list only grow; an instance (and a
  * model) is made only when a body first shows at a tier.
@@ -30,14 +33,18 @@ final class InstancedBackend implements CrowdFrame.Draw {
     static final int GRACE = 120;
     /** New mesh vertices sent to Flywheel a frame (uploads run in Flywheel's draw; about 0.3 ms at ~20 ns a vertex). */
     static final int UPLOAD_VERTICES = 12000;
+    /**
+     * New instancers (a model per body and tier) a frame: making one is Flywheel bookkeeping on the render thread, and
+     * a crowd seen for the first time asks for hundreds at once (the suspect in the 6.6 ms first-frame spike).
+     */
+    static final int CREATE_PER_FRAME = 24;
 
     private final CrowdFrame frame;
     private VisualizationContext ctx;
     private int generation = Integer.MIN_VALUE;
     private double ox, oy, oz, cx, cy, cz;
-    boolean tint;
     private int frameNo;
-    private int uploadLeft;
+    private int uploadLeft, createLeft;
 
     private final Int2ObjectOpenHashMap<Rec> byId = new Int2ObjectOpenHashMap<>();
     private Rec[] live = new Rec[64];
@@ -51,18 +58,23 @@ final class InstancedBackend implements CrowdFrame.Draw {
 
     // Last frame's counts.
     int instancesShown, uploadedVertices, deferredCount, created, deleted, gpuVertices;
+    /** Time spent making instancers and instances this frame (ns). */
+    long createNs;
 
     InstancedBackend(CrowdFrame frame) {
         this.frame = frame;
     }
 
-    /** One agent's instances, one slot per tier (Governor.FULL / MID / FAR). */
+    /**
+     * One agent's instances, one slot per tier (Governor.FULL / MID / FAR), each with the body it was made from (a
+     * hero's carved copy at FULL, the bake at the others).
+     */
     private static final class Rec {
         int id, slot;
-        BakedBody body;
+        final BakedBody[] body = new BakedBody[3];
         final CrowdInstance[] inst = new CrowdInstance[3];
         final int[] used = new int[3];
-        int shown = -1;
+        final boolean[] visible = new boolean[3];
         int lastDrawn;
     }
 
@@ -97,14 +109,16 @@ final class InstancedBackend implements CrowdFrame.Draw {
         cz = camZ;
         frameNo++;
         uploadLeft = UPLOAD_VERTICES;
+        createLeft = CREATE_PER_FRAME;
         nDeferred = 0;
         instancesShown = uploadedVertices = created = deleted = gpuVertices = deferredCount = 0;
+        createNs = 0;
     }
 
     @Override
     public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
-                     int overlay, float alpha, int lost) {
-        if (alpha < 1 || body.parts > Palette.MAX_PARTS) {
+                     int overlay, float alpha, float mask, int lost) {
+        if (body.parts > Palette.MAX_PARTS) {
             defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost);
             return;
         }
@@ -113,17 +127,23 @@ final class InstancedBackend implements CrowdFrame.Draw {
         int id = frame.drawingId;
         Rec r = byId.get(id);
         if (r == null) r = add(id);
-        if (r.body != body) {
-            drop(r);
-            r.body = body;
+        if (r.body[t] != body && r.inst[t] != null) {
+            // A new bake or carving at this tier: its model is another one.
+            r.inst[t].delete();
+            r.inst[t] = null;
+            r.visible[t] = false;
+            deleted++;
         }
         CrowdInstance in = r.inst[t];
         if (in == null) {
             int v = GpuMesh.vertices(body, t);
-            if (v > uploadLeft) {
-                // No upload left this frame: keep drawing a tier it already has, else the batched path draws it.
-                int alt = r.shown >= 0 && r.inst[r.shown] != null ? r.shown : r.inst[Governor.MID] != null ? Governor.MID
-                        : r.inst[Governor.FAR] != null ? Governor.FAR : r.inst[Governor.FULL] != null ? Governor.FULL : -1;
+            if (v > uploadLeft || createLeft <= 0) {
+                // No upload left this frame: keep drawing a tier it already has (not one drawn already this frame),
+                // else the batched path draws it.
+                int alt = -1;
+                for (int q : FALLBACK) {
+                    if (r.inst[q] != null && r.used[q] != frameNo && r.body[q] == body) { alt = q; break; }
+                }
                 if (alt < 0) {
                     defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost);
                     return;
@@ -131,18 +151,19 @@ final class InstancedBackend implements CrowdFrame.Draw {
                 t = alt;
                 in = r.inst[t];
             } else {
+                long c0 = System.nanoTime();
                 uploadLeft -= v;
+                createLeft--;
                 uploadedVertices += v;
                 in = ctx.instancerProvider().instancer(CrowdInstanceType.TYPE, new BodyModel(body, t)).createInstance();
                 r.inst[t] = in;
+                r.body[t] = body;
                 created++;
+                createNs += System.nanoTime() - c0;
             }
         }
-        if (r.shown != t) {
-            if (r.shown >= 0 && r.inst[r.shown] != null) r.inst[r.shown].hide();
-            r.shown = t;
-        }
         r.used[t] = frameNo;
+        r.visible[t] = true;
         r.lastDrawn = frameNo;
         // Camera-relative in, drawing-origin-relative out.
         double wx = x + cx - ox, wy = y + cy - oy, wz = z + cz - oz;
@@ -154,7 +175,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
         in.stumps = (lost & BodyEmitter.NO_STUMP) != 0 ? 0 : Palette.stumpMask(body, hidden);
         in.light = light;
         in.overlay = overlay;
-        in.argb = tint ? 0xFF4D80FF : 0xFFFFFFFF;
+        in.argb = CrowdFrame.maskAlpha(mask) << 24 | 0xFFFFFF;
         in.sx = (float) wx;
         in.sy = (float) (wy + body.height * 0.5);
         in.sz = (float) wz;
@@ -164,23 +185,28 @@ final class InstancedBackend implements CrowdFrame.Draw {
         gpuVertices += GpuMesh.vertices(body, t);
     }
 
+    /** Tiers tried, in order, when a body's own tier has no instance and none can be made this frame. */
+    private static final int[] FALLBACK = {Governor.MID, Governor.FAR, Governor.FULL};
+
     /** End of a frame: hide what wasn't drawn, delete what has been unused for {@link #GRACE} frames. */
     void end() {
         for (int k = nLive - 1; k >= 0; k--) {
             Rec r = live[k];
-            if (r.lastDrawn != frameNo) {
-                if (r.shown >= 0) {
-                    if (r.inst[r.shown] != null) r.inst[r.shown].hide();
-                    r.shown = -1;
-                }
-                if (frameNo - r.lastDrawn > GRACE) remove(r);
+            if (frameNo - r.lastDrawn > GRACE) {
+                remove(r);
                 continue;
             }
             for (int t = 0; t < 3; t++) {
                 CrowdInstance in = r.inst[t];
-                if (in != null && t != r.shown && frameNo - r.used[t] > GRACE) {
+                if (in == null || r.used[t] == frameNo) continue;
+                if (r.visible[t]) {
+                    in.hide();
+                    r.visible[t] = false;
+                }
+                if (frameNo - r.used[t] > GRACE) {
                     in.delete();
                     r.inst[t] = null;
+                    r.body[t] = null;
                     deleted++;
                 }
             }
@@ -207,15 +233,16 @@ final class InstancedBackend implements CrowdFrame.Draw {
     void drawDeferred(RenderLevelStageEvent event, BatchedBackend batched) {
         if (nDeferred == 0) return;
         batched.begin(event, false);
-        boolean was = batched.emitter.tint;
-        batched.emitter.tint = tint;
-        for (int i = 0; i < nDeferred; i++) {
-            Deferred d = deferred[i];
-            batched.body(d.body, d.tier, d.world, d.x, d.y, d.z, d.yaw, d.light, d.overlay, d.alpha, d.lost);
-            d.body = null;
+        // Opaque ones first, then faint ones (the batched backend's order).
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < nDeferred; i++) {
+                Deferred d = deferred[i];
+                if (pass == 0 ? d.alpha < 1 : d.alpha >= 1) continue;
+                batched.body(d.body, d.tier, d.world, d.x, d.y, d.z, d.yaw, d.light, d.overlay, d.alpha, 1, d.lost);
+            }
         }
+        for (int i = 0; i < nDeferred; i++) deferred[i].body = null;
         batched.end();
-        batched.emitter.tint = was;
         nDeferred = 0;
     }
 
@@ -244,8 +271,11 @@ final class InstancedBackend implements CrowdFrame.Draw {
     private Rec add(int id) {
         Rec r = nSpare > 0 ? spare[--nSpare] : new Rec();
         r.id = id;
-        r.body = null;
-        r.shown = -1;
+        for (int t = 0; t < 3; t++) {
+            r.body[t] = null;
+            r.used[t] = Integer.MIN_VALUE / 2;
+            r.visible[t] = false;
+        }
         r.lastDrawn = frameNo;
         if (nLive == live.length) live = java.util.Arrays.copyOf(live, nLive * 2);
         r.slot = nLive;
@@ -261,13 +291,13 @@ final class InstancedBackend implements CrowdFrame.Draw {
                 r.inst[t] = null;
                 deleted++;
             }
+            r.body[t] = null;
+            r.visible[t] = false;
         }
-        r.shown = -1;
     }
 
     private void remove(Rec r) {
         drop(r);
-        r.body = null;
         byId.remove(r.id);
         int s = r.slot;
         Rec last = live[--nLive];

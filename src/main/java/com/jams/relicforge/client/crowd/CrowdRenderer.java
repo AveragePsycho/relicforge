@@ -51,6 +51,14 @@ public final class CrowdRenderer {
     public static final int COUNT_DEMOTED = PerfProbe.counter("count.crowd.demoted");
     /** Bytes the render thread allocated during the crowd's draw (debug: should stay 0 in steady state). */
     public static final int COUNT_ALLOC = PerfProbe.counter("count.crowd.alloc");
+    /** Tier changes a frame (R4), and bodies drawn twice while cross-dissolving. */
+    public static final int COUNT_FLIPS = PerfProbe.counter("count.crowd.tierflips");
+    public static final int COUNT_DISSOLVE = PerfProbe.counter("count.crowd.dissolve");
+    /** Bakes asked for and not in yet (bodies wait unseen meanwhile). */
+    public static final int COUNT_PENDING = PerfProbe.counter("count.crowd.bakes.pending");
+    /** Time and bytes of the bake upkeep on the render thread (results taken in, jobs handed to the worker). */
+    public static final int PUMP = PerfProbe.section("horde.render.pump");
+    public static final int COUNT_PUMP_ALLOC = PerfProbe.counter("count.crowd.pump.alloc");
 
     private static BakeCache cache;
     private static BodyPool cacheFrom;
@@ -71,12 +79,6 @@ public final class CrowdRenderer {
     /** The bake worker (the hero layer, W6, carves wounds on it too). */
     public static Executor baker() {
         return BAKER;
-    }
-
-    /** Testbench swap view: crowd figures drawn flat blue. */
-    public static void tint(boolean on) {
-        BATCHED.emitter.tint = on;
-        InstancedCrowd.tint(on);
     }
 
     /** The drawn position of an agent this frame, false if unknown (W4's proxies snap to it). */
@@ -110,6 +112,14 @@ public final class CrowdRenderer {
         }
     }
 
+    /**
+     * The view's zoom for the tier lines (R4), from the projection's m11 = 1 / tan(fov / 2): bodies count by apparent
+     * size, so a spyglass or a narrow fov doesn't show far meshes up close.
+     */
+    public static void zoom(float m11) {
+        FRAME.zoom = m11 > 0.05f && m11 < 100 ? 1 / m11 / CrowdFrame.TAN_35 : 1;
+    }
+
     /** The batched backend (the GPU path hands it the bodies it can't draw yet). */
     public static BatchedBackend batched() {
         return BATCHED;
@@ -125,6 +135,7 @@ public final class CrowdRenderer {
         boolean pack = shadow || ShaderPacks.inUse();
         float[] clip = null;
         if (!shadow) {
+            zoom(event.getProjectionMatrix().m11());
             CLIP.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
             CLIP.get(CLIP16);
             clip = CLIP16;
@@ -153,7 +164,18 @@ public final class CrowdRenderer {
             FRAME.cache(cache);
             FRAME.bodies.clearBodies();
         }
-        if (cache != null && !shadow) cache.pump(BAKER);
+        if (cache != null && !shadow) {
+            PerfProbe p = PerfProbe.CLIENT;
+            boolean on = p.enabled();
+            long a0 = on ? allocated() : 0;
+            p.begin(PUMP);
+            cache.pump(BAKER);
+            p.end(PUMP);
+            if (on) {
+                p.add(COUNT_PUMP_ALLOC, Math.max(0, allocated() - a0));
+                p.add(COUNT_PENDING, cache.pending());
+            }
+        }
         lightLevel = level;
         if (clip16 == null) FRAME.frustum.all();
         else FRAME.frustum.set(clip16);
@@ -181,6 +203,8 @@ public final class CrowdRenderer {
         p.add(COUNT_NEAR, FRAME.mids);
         p.add(COUNT_FAR, FRAME.fars);
         p.add(COUNT_DEMOTED, FRAME.governor.demoted);
+        p.add(COUNT_FLIPS, FRAME.flips);
+        p.add(COUNT_DISSOLVE, FRAME.dissolving);
         p.add(COUNT_ALLOC, Math.max(0, allocated() - alloc0));
     }
 
