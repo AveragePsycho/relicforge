@@ -53,6 +53,53 @@ final class LevelTerrain implements HordeTerrain {
      */
     @Override
     public boolean fillSolid(int cx, int cz, int y0, int y1, long[] bits) {
+        return fillSolid(cx, cz, y0, y1, bits, null);
+    }
+
+    /**
+     * How high a block state's collision top is, in sixteenths (1..16): a bottom slab 8, a daylight detector 6; full
+     * blocks, stairs and anything taller (fences, walls) 16. Read off the state's own shape, once per state.
+     */
+    static int top(BlockState st) {
+        byte t = TOPS.getByte(st);
+        if (t != 0) return t;
+        int v = 16;
+        try {
+            var shape = st.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO);
+            if (!shape.isEmpty()) {
+                double max = shape.max(net.minecraft.core.Direction.Axis.Y);
+                if (max < 1) v = Math.max(1, Math.min(16, (int) Math.ceil(max * 16 - 1e-6)));
+            }
+        } catch (RuntimeException e) {
+            v = 16;   // a block whose shape needs a real level: count it full, as before
+        }
+        synchronized (TOPS) {
+            TOPS.put(st, (byte) v);
+        }
+        return v;
+    }
+
+    /** Collision tops by state (states are interned; at most a few thousand). */
+    private static final it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap<BlockState> TOPS =
+            new it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap<>();
+
+    /** Whether a solid block stands lower than a full block (the nav's partial bits). */
+    static boolean partial(BlockState st) {
+        return st.blocksMotion() && top(st) < 16;
+    }
+
+    @Override
+    public int topSixteenths(int x, int y, int z) {
+        if (y < level.getMinBuildHeight() || y >= level.getMaxBuildHeight()) return 16;
+        LevelChunk c = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+        if (c == null) return 16;
+        LevelChunkSection s = c.getSection(c.getSectionIndex(y));
+        if (s.hasOnlyAir()) return 16;
+        return top(s.getBlockState(x & 15, y & 15, z & 15));
+    }
+
+    @Override
+    public boolean fillSolid(int cx, int cz, int y0, int y1, long[] bits, long[] partial) {
         LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
         if (c == null) return false;
         int bottom = level.getMinBuildHeight(), top = level.getMaxBuildHeight();
@@ -73,9 +120,11 @@ final class LevelTerrain implements HordeTerrain {
                 int base = (sy + ly - y0) << 8;
                 for (int z = 0; z < 16; z++)
                     for (int x = 0; x < 16; x++) {
-                        if (!s.getBlockState(x, ly, z).blocksMotion()) continue;
+                        BlockState st = s.getBlockState(x, ly, z);
+                        if (!st.blocksMotion()) continue;
                         int b = base | z << 4 | x;
                         bits[b >>> 6] |= 1L << b;
+                        if (partial != null && top(st) < 16) partial[b >>> 6] |= 1L << b;
                     }
             }
         }

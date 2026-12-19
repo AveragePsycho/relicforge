@@ -157,6 +157,12 @@ class CrowdGovernorTest {
         for (int k = 0; k < n; k++) d[k] = r.nextFloat() * 140;
         Governor g = fill(d, 5000, 700, 300);
         g.run(n, 100_000);
+        // Warm up first, as the frames do: the JIT's own first-run bytes (C2 recompiles once another test has run in
+        // this JVM: 56-160 bytes, none under -Xint) are not the governor's.
+        for (int i = 0; i < 3000; i++) {
+            for (int k = 0; k < n; k++) g.prev[k] = g.tier[k];
+            g.run(n, 50_000 + i % 1000 * 50);
+        }
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long before = mx.getCurrentThreadAllocatedBytes();
         for (int i = 0; i < 1000; i++) {
@@ -165,5 +171,168 @@ class CrowdGovernorTest {
         }
         long after = mx.getCurrentThreadAllocatedBytes();
         assertEquals(0, after - before, "bytes allocated over 1,000 runs");
+    }
+
+    // ---------------------------------------------------------------------------------------------- R4: stability
+
+    /** A crowd seen from a moving, turning camera, the governor run every frame as CrowdFrame runs it. */
+    private static final class Walk {
+        final int n;
+        final float[] bx, bz, changedAt;
+        final byte[] tier;
+        final Governor g = new Governor();
+        int changes, worstWithinSecond;
+        final float[][] last;
+        final int[] count;
+
+        Walk(int n, long seed) {
+            this.n = n;
+            Random r = new Random(seed);
+            bx = new float[n];
+            bz = new float[n];
+            changedAt = new float[n];
+            tier = new byte[n];
+            last = new float[n][2];
+            count = new int[n];
+            for (int i = 0; i < n; i++) {
+                double a = r.nextDouble() * Math.PI * 2, d = 2 + 110 * Math.pow(r.nextDouble(), 1.4);
+                bx[i] = (float) (Math.cos(a) * d);
+                bz[i] = (float) (Math.sin(a) * d);
+                tier[i] = Governor.NONE;
+                changedAt[i] = -1e9f;
+            }
+            g.ensure(n);
+            g.farLine = Governor.FAR_R_NO_CELLS;
+        }
+
+        /** One frame at time t: camera (x, z) looking at yaw (radians), a 70 degree view; budget in vertices. */
+        void frame(float t, double cx, double cz, double yaw, int budget, boolean[] hasFull) {
+            double fx = Math.cos(yaw), fz = Math.sin(yaw);
+            for (int k = 0; k < n; k++) {
+                double dx = bx[k] - cx, dz = bz[k] - cz, d = Math.sqrt(dx * dx + dz * dz);
+                g.dist[k] = (float) d;
+                g.vFull[k] = 6000 + k % 7 * 900;
+                g.vMid[k] = 900 + k % 5 * 40;
+                g.vFar[k] = 300;
+                g.hasFull[k] = hasFull[k];
+                g.prev[k] = tier[k];
+                g.held[k] = tier[k] != Governor.NONE && t - changedAt[k] < 20;
+                g.culled[k] = d > 2 && (dx * fx + dz * fz) / d < Math.cos(Math.toRadians(60));
+            }
+            g.run(n, budget);
+            for (int k = 0; k < n; k++) {
+                byte nt = g.tier[k];
+                if (nt == tier[k]) continue;
+                if (tier[k] != Governor.NONE) {
+                    changes++;
+                    float[] l = last[k];
+                    int within = 1;
+                    for (float c : l) if (count[k] > 0 && c > -1e8f && t - c < 20) within++;
+                    worstWithinSecond = Math.max(worstWithinSecond, Math.min(within, count[k] + 1));
+                    l[count[k] & 1] = t;
+                    count[k]++;
+                }
+                tier[k] = nt;
+                changedAt[k] = t;
+            }
+        }
+    }
+
+    @Test
+    void anyCameraPathAtWalkingSpeedChangesABodyAtMostOnceASecond() {
+        for (int trial = 0; trial < 12; trial++) {
+            Random r = new Random(100 + trial);
+            Walk w = new Walk(400, trial);
+            boolean[] hasFull = new boolean[w.n];
+            for (int k = 0; k < w.n; k++) hasFull[k] = r.nextInt(4) != 0;
+            // Budgets from plenty to about a third of what the crowd wants.
+            int budget = trial % 3 == 0 ? 2_000_000 : trial % 3 == 1 ? 220_000 : 90_000;
+            double cx = 0, cz = 0, heading = 0, yaw = 0, speed = 0, turn = 0;
+            float t = 0;
+            for (int f = 0; f < 3 * 20 * 60; f++) {   // a minute at 60 fps
+                t += 1 / 3f;
+                if (f % 30 == 0) {
+                    speed = r.nextDouble() * 0.5;          // blocks a tick, at most 0.5
+                    heading += (r.nextDouble() - 0.5) * 2;
+                    turn = (r.nextDouble() - 0.5) * 0.3;    // up to ~9 degrees a frame
+                }
+                cx += Math.cos(heading) * speed / 3;
+                cz += Math.sin(heading) * speed / 3;
+                yaw += turn;
+                // Flicks: now and then the view snaps half round.
+                if (r.nextInt(400) == 0) yaw += Math.PI;
+                w.frame(t, cx, cz, yaw, budget, hasFull);
+            }
+            assertTrue(w.worstWithinSecond <= 1, "trial " + trial + " (budget " + budget + "): a body changed "
+                    + w.worstWithinSecond + " times within a second");
+        }
+    }
+
+    @Test
+    void aBodyOscillatingAcrossALineNeverChanges() {
+        for (float line : new float[]{Governor.FULL_R, Governor.MID_R, 64}) {
+            for (int budget : new int[]{Integer.MAX_VALUE / 2, 5_000}) {
+                Governor g = fill(new float[]{line - 1}, 1000, 400, 100);
+                g.farLine = 64;
+                // Headroom promotions are a change of their own: off past 12 by giving the body no full mesh.
+                g.hasFull[0] = line <= 12;
+                byte tier = Governor.NONE;
+                float changedAt = -1e9f, t = 0;
+                int changes = 0;
+                for (int i = 0; i < 3000; i++) {
+                    t += 1 / 3f;
+                    // +-1 block across the line, a step every 5 ticks.
+                    g.dist[0] = line + ((int) (t / 5) % 2 == 0 ? -1 : 1);
+                    g.prev[0] = tier;
+                    g.held[0] = tier != Governor.NONE && t - changedAt < 20;
+                    g.run(1, budget);
+                    if (g.tier[0] != tier) {
+                        if (tier != Governor.NONE) changes++;
+                        tier = g.tier[0];
+                        changedAt = t;
+                    }
+                }
+                assertEquals(0, changes, "line " + line + ", budget " + budget);
+            }
+        }
+    }
+
+    @Test
+    void pressureMovesAFewDrawnBodiesAFrameAfterItLasts() {
+        float[] d = new float[200];
+        for (int k = 0; k < d.length; k++) d[k] = 13 + k * 0.05f;   // all MID
+        Governor g = fill(d, 5000, 1000, 200);
+        g.promote = false;
+        g.run(d.length, 1_000_000);
+        for (int k = 0; k < d.length; k++) {
+            assertEquals(Governor.MID, g.tier[k]);
+            g.prev[k] = g.tier[k];
+        }
+        // The budget drops to three quarters of the crowd (under the rush line, 1.5x): nothing moves for HOLD_FRAMES - 1 frames, then at most MOVES a frame,
+        // the farthest first. (The eased budget falls 5% of the gap a frame.)
+        g.eased = 150_000;
+        int moved = 0;
+        for (int f = 0; f < Governor.HOLD_FRAMES + 3; f++) {
+            g.run(d.length, 150_000);
+            int now = 0;
+            for (int k = 0; k < d.length; k++) if (g.tier[k] != g.prev[k]) now++;
+            if (f < Governor.HOLD_FRAMES - 1) assertEquals(0, now, "frame " + f);
+            else {
+                assertTrue(now > 0 && now <= Governor.MOVES, "frame " + f + ": " + now);
+                for (int k = 0; k < d.length; k++) if (g.tier[k] != g.prev[k]) assertTrue(k >= d.length - (moved + now));
+            }
+            moved += now;
+            for (int k = 0; k < d.length; k++) {
+                if (g.tier[k] != g.prev[k]) g.held[k] = true;   // as CrowdFrame would hold it
+                g.prev[k] = g.tier[k];
+            }
+        }
+        // Culled bodies don't count as pressure: the same crowd out of view moves nothing.
+        Governor c = fill(d, 5000, 1000, 200);
+        c.promote = false;
+        c.run(d.length, 1_000_000);
+        for (int k = 0; k < d.length; k++) { c.prev[k] = c.tier[k]; c.culled[k] = true; }
+        for (int f = 0; f < 30; f++) c.run(d.length, 100_000);
+        for (int k = 0; k < d.length; k++) assertEquals(Governor.MID, c.tier[k]);
     }
 }

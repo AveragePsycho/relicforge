@@ -128,7 +128,7 @@ class CrowdFrameTest {
         // Bake everything on this thread first (pump with a direct executor until nothing is pending).
         java.util.concurrent.Executor direct = Runnable::run;
         Count sink = new Count();
-        CrowdFrame.Draw draw = (body, tier, world, x, y, z, yaw, light, overlay, alpha, lost) -> {
+        CrowdFrame.Draw draw = (body, tier, world, x, y, z, yaw, light, overlay, alpha, mask, lost) -> {
             sink.n += BodyEmitterHolder.E.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
         };
         BodyEmitterHolder.E.view(I34, I33);
@@ -167,5 +167,182 @@ class CrowdFrameTest {
             f.bodies.sample(i, (int) gt + 2, (float) (Math.cos(a) * r), 64, (float) (Math.sin(a) * r), (float) (a + Math.PI / 2));
             f.bodies.seenAt[i] = gt;
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------- R4: transitions
+
+    @Test
+    void ditherMasksOfOneThresholdCoverEveryPixelOnce() {
+        assertEquals(255, CrowdFrame.maskAlpha(1));
+        for (int cell = 0; cell < 16; cell++) assertTrue(CrowdFrame.maskKeeps(255, cell));
+        for (int k = 1; k < 16; k++) {
+            float th = k / 16f;
+            int in = CrowdFrame.maskAlpha(th), out = CrowdFrame.maskAlpha(-th);
+            int kept = 0;
+            for (int cell = 0; cell < 16; cell++) {
+                boolean a = CrowdFrame.maskKeeps(in, cell), b = CrowdFrame.maskKeeps(out, cell);
+                assertTrue(a ^ b, "threshold " + th + ", cell " + cell + ": in " + a + ", out " + b);
+                if (a) kept++;
+            }
+            assertEquals(k, kept, "the in mask keeps its share");
+        }
+        // Anywhere between, the two masks disagree on at most one cell of the 16 (8-bit alpha).
+        java.util.Random r = new java.util.Random(3);
+        for (int i = 0; i < 2000; i++) {
+            float th = 0.01f + r.nextFloat() * 0.98f;
+            int in = CrowdFrame.maskAlpha(th), out = CrowdFrame.maskAlpha(-th), bad = 0;
+            for (int cell = 0; cell < 16; cell++) if (CrowdFrame.maskKeeps(in, cell) == CrowdFrame.maskKeeps(out, cell)) bad++;
+            assertTrue(bad <= 1, "threshold " + th);
+        }
+        // A clear texel (alpha 0) never shows.
+        for (int cell = 0; cell < 16; cell++) assertFalse(CrowdFrame.maskKeeps(0, cell));
+    }
+
+    /** Draws recorded for one frame: tier, alpha, mask. */
+    private static final class Rec implements CrowdFrame.Draw {
+        final java.util.List<float[]> calls = new java.util.ArrayList<>();
+
+        @Override
+        public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
+                         int overlay, float alpha, float mask, int lost) {
+            calls.add(new float[]{tier, alpha, mask});
+        }
+    }
+
+    private static CrowdFrame one(BakeCache cache, long seed) {
+        CrowdFrame f = new CrowdFrame();
+        f.cache(cache);
+        int s = f.bodies.add(1, 5);
+        f.bodies.seed[s] = seed;
+        f.bodies.hasSeed[s] = true;
+        return f;
+    }
+
+    private static void place(CrowdFrame f, long gt, float x) {
+        if (gt % 4 != 0) return;
+        f.bodies.clock((int) gt + 2, gt);
+        f.bodies.sample(0, (int) gt + 2, x, 64, 0, 0);
+        f.bodies.seenAt[0] = gt;
+    }
+
+    @Test
+    void aTierChangeCrossDissolvesForSixTicks() throws IOException {
+        BakeCache cache = new BakeCache(64, BakeMeshTest.pool(), 2);
+        CrowdFrame f = one(cache, BakeMeshTest.KINDS[0].stamp(11));
+        java.util.concurrent.Executor direct = Runnable::run;
+        Rec rec = new Rec();
+        CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
+        long gt = 1000;
+        double camX = 0;
+        // Settle at 20 blocks (MID), well past the hold.
+        for (int i = 0; i < 200; i++, gt++) {
+            place(f, gt, 20);
+            cache.pump(direct);
+            rec.calls.clear();
+            f.frame(gt, gt + 0.5f, camX, 64, 0, false, false, rec, light);
+        }
+        assertEquals(1, rec.calls.size());
+        assertEquals(Governor.MID, (int) rec.calls.get(0)[0]);
+        // Step back to 36 blocks: FAR, the change seen as both tiers for 6 ticks.
+        camX = -16;
+        int twice = 0, after = 0;
+        float lastIn = -1;
+        for (int i = 0; i < 20; i++, gt++) {
+            place(f, gt, 20);
+            rec.calls.clear();
+            f.frame(gt, gt + 0.5f, camX, 64, 0, false, false, rec, light);
+            if (rec.calls.size() == 2) {
+                twice++;
+                float[] nw = rec.calls.get(0), old = rec.calls.get(1);
+                assertEquals(Governor.FAR, (int) nw[0]);
+                assertEquals(Governor.MID, (int) old[0]);
+                assertEquals(1, nw[1], "the new tier is opaque at once (blending backends)");
+                assertTrue(old[1] > 0 && old[1] < 1, "the old tier fades");
+                assertTrue(nw[2] >= 0 && nw[2] < 1, "an in mask");
+                // The out mask of the same threshold (at threshold 0, its first frame, that is all of it).
+                if (nw[2] == 0) assertEquals(1, old[2]);
+                else assertEquals(nw[2], -old[2], 1e-5, "of one threshold");
+                assertTrue(nw[2] > lastIn || nw[2] == 0 && lastIn < 0, "the new tier's share grows");
+                lastIn = nw[2];
+            } else {
+                assertEquals(1, rec.calls.size());
+                if (twice > 0) {
+                    after++;
+                    assertEquals(Governor.FAR, (int) rec.calls.get(0)[0]);
+                    assertEquals(1, rec.calls.get(0)[1]);
+                }
+            }
+        }
+        assertTrue(twice >= 5 && twice <= 7, "dissolve frames " + twice);
+        assertTrue(after > 0);
+        assertEquals(0, f.dissolving);
+    }
+
+    @Test
+    void aBodyNewPastThirtyTwoBlocksFadesIn() throws IOException {
+        BakeCache cache = new BakeCache(64, BakeMeshTest.pool(), 2);
+        long seed = BakeMeshTest.KINDS[1].stamp(12);
+        java.util.concurrent.Executor direct = Runnable::run;
+        CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
+        for (float at : new float[]{50, 10}) {
+            CrowdFrame f = one(cache, seed);
+            Rec rec = new Rec();
+            long gt = 2000;
+            java.util.List<Float> alphas = new java.util.ArrayList<>();
+            for (int i = 0; i < 40; i++, gt++) {
+                place(f, gt, at);
+                cache.pump(direct);
+                rec.calls.clear();
+                f.frame(gt, gt + 0.5f, 0, 64, 0, false, false, rec, light);
+                if (!rec.calls.isEmpty()) alphas.add(rec.calls.get(0)[1]);
+            }
+            assertFalse(alphas.isEmpty());
+            if (at > CrowdFrame.FADE_IN_FROM) {
+                assertTrue(alphas.get(0) < 0.2f, "first drawn alpha " + alphas.get(0));
+                for (int i = 1; i < alphas.size(); i++) assertTrue(alphas.get(i) >= alphas.get(i - 1));
+                assertEquals(1f, alphas.get(alphas.size() - 1));
+                int faint = 0;
+                for (float a : alphas) if (a < 1) faint++;
+                assertTrue(faint >= 9 && faint <= 11, "faint frames " + faint);
+            } else {
+                for (float a : alphas) assertEquals(1f, a, "near bodies show at once (hand-offs from entities)");
+            }
+        }
+    }
+
+    @Test
+    void aCulledBodyKeepsItsTier() throws IOException {
+        BakeCache cache = new BakeCache(64, BakeMeshTest.pool(), 2);
+        CrowdFrame f = one(cache, BakeMeshTest.KINDS[2].stamp(13));
+        java.util.concurrent.Executor direct = Runnable::run;
+        Rec rec = new Rec();
+        CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
+        long gt = 3000;
+        for (int i = 0; i < 100; i++, gt++) {
+            place(f, gt, 30);
+            cache.pump(direct);
+            f.frame(gt, gt + 0.5f, 0, 64, 0, false, false, rec, light);
+        }
+        byte before = f.bodies.tier[0];
+        assertNotEquals(Governor.NONE, before);
+        // Look away (a frustum that takes nothing): not drawn, tier kept; look back: drawn at once, no change.
+        float[] none = new float[16];
+        none[15] = -1;   // w = -1 everywhere: every plane test fails
+        f.frustum.set(none);
+        for (int i = 0; i < 30; i++, gt++) {
+            place(f, gt, 30);
+            rec.calls.clear();
+            f.frame(gt, gt + 0.5f, 0, 64, 0, false, false, rec, light);
+            assertTrue(rec.calls.isEmpty());
+            assertEquals(before, f.bodies.tier[0]);
+        }
+        f.frustum.all();
+        place(f, gt, 30);
+        rec.calls.clear();
+        f.frame(gt, gt + 0.5f, 0, 64, 0, false, false, rec, light);
+        assertEquals(1, rec.calls.size());
+        assertEquals(before, (int) rec.calls.get(0)[0]);
+        assertEquals(1, rec.calls.get(0)[1]);
+        assertEquals(0, f.flips);
     }
 }

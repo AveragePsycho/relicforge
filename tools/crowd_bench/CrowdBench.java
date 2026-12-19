@@ -111,8 +111,14 @@ public final class CrowdBench {
         e.view(view, normal);
         BufferSink sink = new BufferSink();
         InstanceSink inst = new InstanceSink(f);
-        CrowdFrame.Draw draw = INSTANCED ? inst : (body, tier, world, x, y, z, yaw, light, overlay, alpha, lost) ->
+        CrowdFrame.Draw draw = INSTANCED ? inst : (body, tier, world, x, y, z, yaw, light, overlay, alpha, mask, lost) ->
                 e.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
+        CrowdFrame.Draw inner = draw;
+        draw = (body, tier, world, x, y, z, yaw, lt, overlay, alpha, mask, lost) -> {
+            DRAWN[f.drawingId] = frameNo;
+            inner.body(body, tier, world, x, y, z, yaw, lt, overlay, alpha, mask, lost);
+        };
+        DRAWN = new int[n + 1];
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
         java.util.concurrent.Executor direct = Runnable::run;
         f.timing = true;
@@ -128,9 +134,27 @@ public final class CrowdBench {
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long[] whole = new long[frames], play = new long[frames], tier = new long[frames], pose = new long[frames], drw = new long[frames];
         long verts = 0, bytes = 0, drawn = 0, heroes = 0, mids = 0, fars = 0, skipped = 0, demoted = 0, planned = 0;
+        // R4: CROWD_TURN=<deg a frame> turns the camera (S4 "inside the crowd, turning"); tier changes of bodies drawn
+        // in two frames in a row are counted, and the most any one body changed within a second (20 ticks).
+        float turn = System.getenv("CROWD_TURN") == null ? 0 : Float.parseFloat(System.getenv("CROWD_TURN"));
+        byte[] lastTier = new byte[n + 1];
+        int[] lastSeen = new int[n + 1];
+        float[][] changeAt = new float[n + 1][4];
+        int[] changes = new int[n + 1];
+        long flips = 0, govFlips = 0, dissolves = 0;
+        int worstPerSecond = 0;
+        java.util.Arrays.fill(lastSeen, -5);
         for (int i = 0; i < frames; i++) {
+            frameNo = i;
             t += 1 / 3f;
             if ((long) t != tick) { tick = (long) t; feed(f, tick, n, ang, dist, head, speed); }
+            if (turn != 0) {
+                double a = Math.toRadians(turn * i);
+                float sa = (float) Math.sin(a), ca = (float) Math.cos(a);
+                float[] v = {-sa, 0, ca, 0, 0, 1, 0, 0, -ca, 0, -sa, 0}, nm = {-sa, 0, ca, 0, 1, 0, -ca, 0, -sa};
+                f.frustum.set(clip(v));
+                e.view(v, nm);
+            }
             long v0 = INSTANCED ? inst.verts : sink.verts;
             long a0 = mx.getCurrentThreadAllocatedBytes();
             long s0 = System.nanoTime();
@@ -141,7 +165,35 @@ public final class CrowdBench {
             verts += (INSTANCED ? inst.verts : sink.verts) - v0;
             drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
             demoted += f.governor.demoted; planned += f.planned;
+            govFlips += f.flips;
+            dissolves += f.dissolving;
+            for (int s2 = 0; s2 < f.bodies.n; s2++) {
+                int id = f.bodies.id[s2];
+                byte tt = f.bodies.tier[s2];
+                boolean seen = DRAWN[id] == i && tt != Governor.SKIP;
+                if (!seen) continue;
+                if (lastSeen[id] == i - 1 && lastTier[id] != tt) {
+                    flips++;
+                    float[] ca2 = changeAt[id];
+                    ca2[changes[id] & 3] = t;
+                    changes[id]++;
+                    int within = 0;
+                    for (float c : ca2) if (c > 0 && t - c < 20) within++;
+                    worstPerSecond = Math.max(worstPerSecond, Math.min(within, changes[id]));
+                }
+                lastSeen[id] = i;
+                lastTier[id] = tt;
+            }
         }
+        if (System.getenv("CROWD_DEBUG") != null) {
+            int[][] h = new int[5][14];
+            for (int s2 = 0; s2 < f.bodies.n; s2++) h[f.bodies.tier[s2]][Math.min(13, (int) Math.sqrt(f.bodies.d2[s2]) / 10)]++;
+            for (int q = 0; q < 5; q++) System.out.println("tier " + q + " by 10 blocks: " + Arrays.toString(h[q]));
+        }
+        if (turn != 0 || System.getenv("CROWD_FLIPS") != null)
+            System.out.printf("tier changes of bodies drawn two frames running: %.2f a frame, worst body %d within a second;"
+                    + " count.crowd.tierflips %.2f, count.crowd.dissolve %.2f a frame%n",
+                    flips / (double) frames, worstPerSecond, govFlips / (double) frames, dissolves / (double) frames);
         System.out.printf("bodies %d, frames %d, shader-pack budget %s, promotions %s, sink %s%n", n, frames, pack,
                 f.governor.promote, INSTANCED ? "GPU path: 612-byte instances (vertices below are the GPU's)"
                         : NULL_SINK ? "none" : "36-byte entity vertices into a ByteBuffer");
@@ -170,7 +222,7 @@ public final class CrowdBench {
 
         @Override
         public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
-                         int overlay, float alpha, int lost) {
+                         int overlay, float alpha, float mask, int lost) {
             float[] rows = byId.get(f.drawingId);
             if (rows == null) byId.put(f.drawingId, rows = new float[com.jams.relicforge.core.crowd.gpu.Palette.FLOATS]);
             com.jams.relicforge.core.crowd.gpu.Palette.compute(body, world, x + 100, y + 64, z - 50, yaw, rows);
@@ -188,6 +240,9 @@ public final class CrowdBench {
             verts += com.jams.relicforge.core.crowd.gpu.GpuMesh.vertices(body, tier == Governor.FULL && body.full == null ? Governor.MID : tier);
         }
     }
+
+    static int[] DRAWN = new int[1];
+    static int frameNo = -100;
 
     static void stat(String name, long[] ns) {
         long[] s = ns.clone();

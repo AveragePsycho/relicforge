@@ -399,7 +399,7 @@ public final class Horde {
     /** Adds an agent standing on node h; returns its id (or -1 if h is gone). */
     public int add(int h, long s) {
         if (h < 0 || nav.chunkOf(h) == null) return -1;
-        return add(nav.x(h) + 0.5f, nav.y(h), nav.z(h) + 0.5f, s, tune.health);
+        return add(nav.x(h) + 0.5f, nav.footY(h), nav.z(h) + 0.5f, s, tune.health);
     }
 
     /** Adds an agent at a position (a demoted entity, a loaded save); -1 when no nav there. */
@@ -408,7 +408,7 @@ public final class Horde {
         if (h < 0) return -1;
         if (size == x.length) grow();
         int i = size++;
-        x[i] = px; y[i] = Math.max(py, nav.y(h)); z[i] = pz;
+        x[i] = px; y[i] = Math.max(py, nav.footY(h)); z[i] = pz;
         vx[i] = vz[i] = vy[i] = 0;
         hp[i] = health;
         seed[i] = s;
@@ -759,18 +759,14 @@ public final class Horde {
         else if (Math.abs(side) > 0.2) limb = side >= 0 ? AgentEvents.LOST_ARM_L : AgentEvents.LOST_ARM_R;
         if ((lost[i] & limb) != 0) limb = 0;   // a stump: the blow lands on the trunk
         int before = lost[i];
-        if (limb != 0) {
-            float share = amount / Math.max(1f, maxHp[i]);
-            int k = i * 4 + Integer.numberOfTrailingZeros(limb);
-            int w = Math.min(255, (wear[k] & 0xFF) + Math.round(share * 100));
-            wear[k] = (byte) w;
-            if (share >= tune.limbBlow || w >= tune.limbWear * 100) lost[i] |= (byte) limb;
-        }
+        boolean broken = wound(i, limb, amount);
         if (lost[i] != before) combat.limbs++;
         if (killer >= 0) this.killer[i] = (byte) killer;
         hp[i] -= amount * tune.health / Math.max(1f, maxHp[i]);
         if (hp[i] <= 0) {
-            if (head) lost[i] |= AgentEvents.LOST_HEAD;
+            int wounded = lost[i];
+            killBlow(i, limb, head, -hp[i] * maxHp[i] / tune.health);
+            if (lost[i] != wounded) combat.limbs++;
             if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
             combat.log.add(id[i], AgentEvents.DIED, cause == Combat.BLAST ? 1 : 0, x[i], z[i]);
             combat.deaths[Math.min(3, cause)]++;
@@ -778,7 +774,8 @@ public final class Horde {
             return true;
         }
         int px = (int) Math.round(side * 16), pz = (int) Math.round(fwd * 16), py = (int) Math.round(ry * 16);
-        combat.log.add(id[i], AgentEvents.HIT, AgentEvents.hit(limb, px, py, pz), x[i], z[i]);
+        combat.log.add(id[i], AgentEvents.HIT, AgentEvents.hit(limb, px, py, pz, blowStyle, blowFamily, broken), x[i], z[i]);
+        blowStyle = blowFamily = 0;
         if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
         // A heavy blow breaks a wind-up (the slot frees); anyone else's blow on a body holding someone frees them.
         if (atkState[i] == Combat.WINDUP && amount >= 0.2f * maxHp[i]) {
@@ -789,6 +786,81 @@ public final class Horde {
         if (atkState[i] == Combat.HOLD && killer != atkPrey[i]) combat.free(atkPrey[i]);
         wakeNear(i, 6);
         return false;
+    }
+
+    /** What the next blow is (R5): a WoundStyle and WoundFamily ordinal, for its HIT (the server sets it per blow). */
+    private int blowStyle, blowFamily;
+
+    /** Says what the next {@link #hurtAt} blow is: its weapon's wound style and family (ordinals; 0 unknown). */
+    public void blow(int style, int family) {
+        blowStyle = style;
+        blowFamily = family;
+    }
+
+    /** WoundFamily ordinals the kill rules read (core.gore.WoundFamily: NONE, CUT, ...). */
+    static final int FAMILY_CUT = 1;
+
+    /**
+     * A blow of {@code amount} on limb {@code limb} (a LOST_* bit, 0 for the trunk or head): the entity's limb rules
+     * (see {@link HordeTuning#limbArm}). Wear per limb is the share of its health spent, in percent; 100 = Broken.
+     * Takes the limb off into {@code lost}; true if the limb is Broken (or gone) after it.
+     */
+    private boolean wound(int i, int limb, float amount) {
+        if (limb == 0 || limb == AgentEvents.LOST_HEAD) return false;
+        boolean leg = limb == AgentEvents.LOST_LEG_L || limb == AgentEvents.LOST_LEG_R;
+        double limbMax = Math.max(0.5, (leg ? tune.limbLeg : tune.limbArm) * maxHp[i]);
+        double frac = amount / limbMax;
+        int k = i * 4 + Integer.numberOfTrailingZeros(limb);
+        int spent = wear[k] & 0xFF;
+        boolean wasBroken = spent >= 100;
+        double left = (wasBroken ? 0.01 : 1 - spent / 100.0) - frac;
+        if (left <= 0) {
+            if (wasBroken || frac >= tune.oneBlow) lost[i] |= (byte) limb;
+            wear[k] = 100;
+            return true;
+        }
+        wear[k] = (byte) Math.min(99, (int) Math.round((1 - left) * 100));
+        return false;
+    }
+
+    /**
+     * A killing blow's gore (impact pass V8, as LimbRules.overkill): the limb it hit is wounded by it as ever, and
+     * goes if {@code over} (health past death) is at least {@link HordeTuning#overkill} of max; a blow on the head
+     * takes the head when it is a cut or has that much over. Sets the lost bits; the caller logs LOST and DIED.
+     */
+    private void killBlow(int i, int limb, boolean head, double over) {
+        float max = Math.max(1f, maxHp[i]);
+        if (limb != 0 && limb != AgentEvents.LOST_HEAD) {
+            wound(i, limb, (float) (over + 0.01));
+            if (over >= tune.overkill * max) lost[i] |= (byte) limb;
+        }
+        if (head && (blowFamily == FAMILY_CUT || over >= tune.overkill * max)) lost[i] |= AgentEvents.LOST_HEAD;
+        blowStyle = blowFamily = 0;
+    }
+
+    /**
+     * A killing blow that killed it elsewhere (a hit proxy's vanilla death, R5): where it landed decides what it takes
+     * off, as {@link #hurtAt}'s own kills do; then {@link #removeKilled} logs it. {@code over}: health past death.
+     */
+    public void killedAt(int agentId, double hx, double hy, double hz, double over) {
+        int i = byId.get(agentId);
+        if (i < 0) return;
+        double rx = hx - x[i], rz = hz - z[i], ry = hy - y[i];
+        double fx = Math.cos(face[i]), fz = Math.sin(face[i]);
+        double side = rx * fz - rz * fx;
+        double fy = ry / Combat.BODY_H;
+        int limb = 0;
+        boolean head = false;
+        if (fy > 0.8) head = true;
+        else if (fy < 0.45) limb = side >= 0 ? AgentEvents.LOST_LEG_L : AgentEvents.LOST_LEG_R;
+        else if (Math.abs(side) > 0.2) limb = side >= 0 ? AgentEvents.LOST_ARM_L : AgentEvents.LOST_ARM_R;
+        if ((lost[i] & limb) != 0) limb = 0;
+        int before = lost[i];
+        killBlow(i, limb, head, over);
+        if (lost[i] != before) {
+            combat.limbs++;
+            combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
+        }
     }
 
     private int[] wakeScratch = new int[256];
@@ -839,7 +911,7 @@ public final class Horde {
         if (mc == null || mc.count[m & NavWorld.IDX_MASK] > tune.cellCap) return;
         x[i] = nav.x(m) + (x[i] - (float) Math.floor(x[i]));
         z[i] = nav.z(m) + (z[i] - (float) Math.floor(z[i]));
-        y[i] = Math.max(nav.y(m), y[i]);
+        y[i] = Math.max(nav.footY(m), y[i]);
         node[i] = m;
         nodeVer[i] = mc.version;
         hashStale = true;
@@ -946,7 +1018,7 @@ public final class Horde {
     }
 
     /** Whether body i still stands on a live nav node (re-found after a rebuild); false once its chunk is gone. */
-    boolean valid(int i) {
+    public boolean valid(int i) {
         int h = node[i];
         NavChunk c = h < 0 ? null : nav.slots[h >>> NavWorld.IDX_BITS];
         if (c != null && c.version == nodeVer[i]) return true;
@@ -1289,7 +1361,7 @@ public final class Horde {
         int n = h & NavWorld.IDX_MASK;
         // Stand on the pile; bodies spread over its height so a heap reads as bodies on bodies.
         double frac = 0.55 + 0.45 * hash01(seed[i]);
-        double target = c.y[n] + c.pile[n] * frac;
+        double target = c.y[n] - c.drop[n] / 16.0 + c.pile[n] * frac;
         if (y[i] > target + 0.01) {
             vy[i] -= (float) tune.gravity;
             y[i] = (float) Math.max(target, y[i] + vy[i]);
@@ -1313,7 +1385,7 @@ public final class Horde {
             // A climb: open only once the pile here (plus a step) reaches the top.
             double top = c.y[n] + c.pile[n] + 1.0;
             if (top < c.y[n] + dy) return -1;
-        } else if (dy == 1 && y[i] < c.y[n] - 0.2) {
+        } else if (dy == 1 && y[i] < c.y[n] - c.drop[n] / 16.0 - 0.2) {
             return -1;
         }
         return m;

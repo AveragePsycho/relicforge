@@ -1,0 +1,237 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.bake.BakedBody;
+import com.jams.relicforge.core.bake.BakedMesh;
+import com.jams.relicforge.core.bake.BodyBaker;
+import com.jams.relicforge.core.bake.ClipSet;
+import com.jams.relicforge.core.bake.Posture;
+import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyGenome;
+import com.jams.relicforge.core.facsimile.BodyPart;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.infected.BloomBodies;
+import com.jams.relicforge.core.infected.BloomKind;
+import com.jams.relicforge.core.infected.BloomStrain;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Horde rework R3: mid and far meshes made from the full body (budgets, shape, colour), the far figure path, the
+ * mould hook, and per-seed postures.
+ */
+class BakeLodTest {
+    private static BakedBody bake(long seed) throws IOException {
+        BodyPool pool = BakeMeshTest.pool();
+        BodyGenome g = BloomBodies.genome(seed);
+        BodyAssembly.Assembled a = BodyAssembly.assemble(pool, g);
+        String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+        return BodyBaker.bake(a, g, skin, true);
+    }
+
+    /** Boxes in a mid or far part mesh (quads carry {@code box << 3 | face}). */
+    private static int boxes(BakedMesh m) {
+        Set<Integer> s = new HashSet<>();
+        for (int q = 0; q < m.quads; q++) s.add((m.src[q] >>> 3) & 0x1FFF);
+        return s.size();
+    }
+
+    @Test
+    void everyStrainAndStageKeepsTheBudgets() throws IOException {
+        for (BloomStrain st : BloomStrain.values()) {
+            for (int stage = 1; stage <= 3; stage++) {
+                for (int r = 0; r < 3; r++) {
+                    BakedBody b = bake(new BloomKind(st, stage, r % 2).stamp(r * 131L + 5));
+                    int farBoxes = 0;
+                    for (int p = 0; p < b.parts; p++) {
+                        int n = boxes(b.far[p]);
+                        assertTrue(n <= BodyBaker.FAR_BOXES, st + " far boxes on part " + p + ": " + n);
+                        farBoxes += n;
+                        if (b.full[p].quads > 0) assertTrue(b.mid[p].quads > 0, st + " part " + p + " vanished at mid");
+                    }
+                    assertTrue(b.vertsMid <= BodyBaker.MID_VERTS, st + " " + stage + " mid " + b.vertsMid);
+                    assertTrue(farBoxes <= BodyBaker.FAR_BODY_BOXES, st + " " + stage + " far boxes " + farBoxes);
+                    // Drawn with three camera faces a box at most.
+                    assertTrue(farBoxes * 3 * 4 <= 200, st + " " + stage + " far drawn " + farBoxes * 12);
+                    assertEquals(11, b.parts, "posture and LODs never change the parts");
+                }
+            }
+        }
+    }
+
+    @Test
+    void midAndFarKeepTheBodysShapeAndPlace() throws IOException {
+        for (BakeMeshTest.Ref r : BakeMeshTest.refs()) {
+            BakedBody b = r.baked();
+            for (int p = 0; p < b.parts; p++) {
+                float[] f = b.full[p].box;
+                if (b.full[p].quads == 0) continue;
+                for (BakedMesh m : new BakedMesh[]{b.mid[p], b.far[p]}) {
+                    if (m.quads == 0) continue;
+                    float slack = m == b.mid[p] ? 1.01f : 2.01f;
+                    for (int a = 0; a < 3; a++) {
+                        assertTrue(m.box[a] >= f[a] - slack && m.box[3 + a] <= f[3 + a] + slack,
+                                r.kind().key() + " part " + p + " lod pokes out of the body on axis " + a);
+                    }
+                }
+                // Mid keeps most of every part's extent: growths, wear and limbs included (one-pixel strands may go).
+                for (int a = 0; a < 3; a++) {
+                    float full = f[3 + a] - f[a], mid = b.mid[p].box[3 + a] - b.mid[p].box[a];
+                    assertTrue(mid >= full * 0.5f - 1, r.kind().key() + " part " + p + " mid lost its extent on axis " + a
+                            + ": " + mid + " of " + full);
+                }
+            }
+        }
+    }
+
+    @Test
+    void lodColoursAreTheBodysColours() throws IOException {
+        for (BakeMeshTest.Ref r : BakeMeshTest.refs()) {
+            BakedBody b = r.baked();
+            for (BakedMesh[] level : new BakedMesh[][]{b.mid, b.far}) {
+                for (BakedMesh m : level) {
+                    for (int q = 0; q < m.quads; q++) {
+                        int o = q * BakedMesh.STRIDE;
+                        assertEquals(BodyBaker.WHITE_U, m.q[o + 3 + 3], "flat faces sample the white texel");
+                        assertEquals(BodyBaker.WHITE_V, m.q[o + 3 + 4]);
+                    }
+                }
+            }
+            // The body's overall colour survives: mid and far area-weighted means near the full mesh's drawn mean.
+            double[] full = mean(b.full, true), mid = mean(b.mid, false), far = mean(b.far, false);
+            for (int c = 0; c < 3; c++) {
+                assertEquals(full[c], mid[c], 40, r.kind().key() + " mid colour channel " + c);
+                assertEquals(full[c], far[c], 50, r.kind().key() + " far colour channel " + c);
+            }
+        }
+    }
+
+    /** Area-weighted mean colour of a level (textured: atlas texels times the quad colour; flat: the quad colour). */
+    private static double[] mean(BakedMesh[] level, boolean textured) throws IOException {
+        java.awt.image.BufferedImage atlas = textured ? javax.imageio.ImageIO.read(
+                java.nio.file.Path.of("src/main/resources/assets/relicforge/textures/entity/facsimile.png").toFile()) : null;
+        double[] s = new double[4];
+        for (BakedMesh m : level) {
+            for (int q = 0; q < m.quads; q++) {
+                int o = q * BakedMesh.STRIDE;
+                double ux = m.q[o + 18] - m.q[o + 3], uy = m.q[o + 19] - m.q[o + 4], uz = m.q[o + 20] - m.q[o + 5];
+                double vx = m.q[o + 8] - m.q[o + 3], vy = m.q[o + 9] - m.q[o + 4], vz = m.q[o + 10] - m.q[o + 5];
+                double area = Math.sqrt(ux * ux + uy * uy + uz * uz) * Math.sqrt(vx * vx + vy * vy + vz * vz);
+                int rgb = m.rgb(q);
+                double r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, bl = rgb & 255;
+                if (textured) {
+                    // The texel in the middle of the quad's texture rectangle stands for it.
+                    float u = (m.q[o + 6] + m.q[o + 16]) / 2, v = (m.q[o + 7] + m.q[o + 17]) / 2;
+                    int t = atlas.getRGB(Math.min(511, (int) (u * 512)), Math.min(511, (int) (v * 512)));
+                    if ((t >>> 24) < 128) continue;
+                    r *= ((t >> 16) & 255) / 255.0;
+                    g *= ((t >> 8) & 255) / 255.0;
+                    bl *= (t & 255) / 255.0;
+                }
+                s[0] += r * area;
+                s[1] += g * area;
+                s[2] += bl * area;
+                s[3] += area;
+            }
+        }
+        return new double[]{s[0] / s[3], s[1] / s[3], s[2] / s[3]};
+    }
+
+    @Test
+    void farBoxesAreTheFarMeshStanding() throws IOException {
+        long seed = BakeMeshTest.KINDS[5].stamp(11);
+        BakedBody b = bake(seed);
+        BakedMesh fig = BakedBody.farBoxes(BakeMeshTest.pool(), seed);
+        assertEquals(b.vertsFar, fig.vertices());
+        Set<Integer> want = new HashSet<>(), got = new HashSet<>();
+        for (BakedMesh m : b.far) for (int q = 0; q < m.quads; q++) want.add(m.rgb(q));
+        for (int q = 0; q < fig.quads; q++) got.add(fig.rgb(q));
+        assertEquals(want, got);
+        // Blocks, feet near 0, about the body's height.
+        assertTrue(fig.box[1] > -0.3f && fig.box[1] < 0.3f, "feet at 0: " + fig.box[1]);
+        assertTrue(fig.box[4] > b.height * 0.6f && fig.box[4] < b.height * 1.4f, "height " + fig.box[4] + " of " + b.height);
+    }
+
+    @Test
+    void mouldHookLaysPatchesOverTheFullMeshAndTintsTheLods() throws IOException {
+        BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[0], 7);
+        // The torso's first visible full quad: cover its face with the dark mould-ish texel block.
+        BakedBody plain = r.baked();
+        int torso = plain.part(BakedBody.TORSO);
+        int src = plain.full[torso].src[0];
+        int bone = src >>> 16, cube = (src >>> 3) & 0x1FFF, face = src & 7;
+        float u0 = 160 / 512f, v0 = 64 / 512f, u1 = 176 / 512f, v1 = 80 / 512f;   // "dark"
+        BodyBaker.mould = (body, g) -> new BodyBaker.Coat(List.of(new BodyBaker.Rect(bone, cube, face, 0, 0, 1, 1, u0, v0, u1, v1)),
+                List.of());
+        try {
+            BakedBody b = BodyBaker.bake(r.body(), r.g(), r.skin(), true, null);
+            BakedMesh m = b.full[torso];
+            int mould = -1;
+            for (int q = 0; q < m.quads; q++) if ((m.flags[q] & BakedMesh.MOULD) != 0) mould = q;
+            assertTrue(mould >= 0, "a mould quad");
+            assertEquals(src, m.src[mould], "carries its cube's src");
+            assertEquals(plain.full[torso].quads + 1, m.quads);
+            // Lifted 0.15 px along the face's normal from the face under it.
+            int o = mould * BakedMesh.STRIDE, base = 0;
+            double lift = 0;
+            for (int a = 0; a < 3; a++) lift += (m.q[o + 3 + a] - plain.full[torso].q[base + 3 + a]) * m.q[o + a];
+            assertEquals(0.15, lift, 1e-3);
+            assertFalse(java.util.Arrays.equals(mean(plain.mid, false), mean(b.mid, false)), "mould tints mid");
+        } finally {
+            BodyBaker.mould = null;
+        }
+    }
+
+    @Test
+    void posturesFollowStrainAndStage() {
+        for (BloomStrain st : BloomStrain.values()) {
+            int[] seen = new int[Posture.COUNT];
+            Set<Integer> swings = new HashSet<>();
+            for (int i = 0; i < 900; i++) {
+                long seed = new BloomKind(st, 1 + i % 3, 0).stamp(i * 7919L);
+                Posture.Pick p = Posture.of(seed);
+                assertEquals(p, Posture.of(seed), "a seed always stands the same");
+                seen[p.kind()]++;
+                swings.add(p.swing());
+                assertTrue(p.swingScale() >= 0.7f - 1e-6 && p.swingScale() <= 1.15f + 1e-6);
+                assertTrue(p.stride() >= -1 && p.stride() <= 4);
+            }
+            int kinds = 0;
+            for (int n : seen) if (n > 0) kinds++;
+            assertTrue(kinds >= 4, st + " has " + kinds + " postures");
+            assertEquals(Posture.SWINGS, swings.size());
+            if (st == BloomStrain.WARD) {
+                assertEquals(0, seen[Posture.UPRIGHT], "a Ward never stands upright");
+                assertEquals(0, seen[Posture.HEAD_BACK]);
+            }
+            if (st == BloomStrain.BLIND) assertEquals(0, seen[Posture.HEAD_HANG], "the Blind carry the head up");
+        }
+    }
+
+    @Test
+    void postureTurnsRestAndScalesTheArmSwing() throws IOException {
+        BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[3], 7);
+        BakedBody plain = r.baked();
+        Posture.Pick pick = new Posture.Pick(Posture.HUNCH, 1, 1f, 0, 2f);
+        BakedBody b = BodyBaker.bake(r.body(), r.g(), r.skin(), false, pick);
+        float[] o = Posture.offsets(pick, b.role);
+        for (int i = 0; i < o.length; i++) assertEquals(plain.restRot[i] + o[i], b.restRot[i], 1e-5f);
+        int arm = b.part(BakedBody.ARM_UPPER_L);
+        float s = pick.swingScale();
+        for (int f = 0; f < ClipSet.FRAMES; f++) {
+            for (int a = 0; a < 3; a++) {
+                float base = plain.clips.base[arm * 3 + a];
+                assertEquals(base + (plain.clips.offset(ClipSet.WALK, f, arm, a) - base) * s, b.clips.offset(ClipSet.WALK, f, arm, a), 1e-4f);
+            }
+        }
+        // Other clips and parts are the rig's own.
+        int head = b.headPart;
+        assertEquals(plain.clips.offset(ClipSet.WALK, 3, head, 0), b.clips.offset(ClipSet.WALK, 3, head, 0));
+        assertEquals(plain.clips.offset(ClipSet.LUNGE, 3, arm, 0), b.clips.offset(ClipSet.LUNGE, 3, arm, 0));
+    }
+}

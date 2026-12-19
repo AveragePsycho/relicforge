@@ -53,7 +53,7 @@ public final class BatchedBackend implements CrowdBackend, BodyEmitter.VertexSin
 
     @Override
     public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int packedLight,
-                     int overlay, float alpha, int lostMask) {
+                     int overlay, float alpha, float mask, int lostMask) {
         if (alpha < 1) {
             if (!faintOpen) {
                 if (solidOpen) { buffers.endBatch(SOLID); solidOpen = false; }

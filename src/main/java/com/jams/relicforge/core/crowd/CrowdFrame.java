@@ -12,14 +12,26 @@ import com.jams.relicforge.core.horde.Horde;
  * tiers, clips and pose, and the draw calls, in that order. The client's CrowdRenderer feeds it the camera, a frustum
  * matrix, light and a backend; the offline bench (tools/crowd_bench) feeds it fakes and times the very same code.
  *
- * <p>No allocation in steady state: every array is owned here and grows only when the crowd outgrows it; stand-ins
- * (at most {@link #STAND_INS_PER_FRAME} a frame) and bakes are the only objects made, and only for new seeds.
+ * <p>No allocation in steady state: every array is owned here and grows only when the crowd outgrows it; bakes (on the
+ * bake worker) are the only objects made, and only for new seeds. A body shows once its bake is in.
+ *
+ * <p>R4: a body keeps its tier while out of view; the governor changes it only for a lasting reason; a change it shows
+ * is a cross-dissolve ({@link #DISSOLVE_TICKS}), bodies new past {@link #FADE_IN_FROM} fade in.
  */
 public final class CrowdFrame implements AgentEvents.Sink {
-    /** Draws one posed body (the backend). Opaque bodies all come before faint ones (alpha below 1) in a frame. */
+    /**
+     * Draws one posed body (the backend). Opaque bodies (alpha 1) all come before faint ones (alpha below 1) in a frame.
+     * A body changing tier (R4) is drawn twice for a few ticks, the new tier and the old one.
+     *
+     * <p>{@code alpha} is for a backend that blends (the batched path: the new tier opaque at once, the old one fading
+     * 1 to 0 through the translucent pass, a body fading in or out faint). {@code mask} is for one that dithers (the GPU
+     * path): in [0, 1], the share of pixels kept by the "in" mask (1 = all); below 0, the "out" mask with threshold
+     * {@code -mask} (pixels the "in" mask of the same threshold drops), so the two tiers of a dissolve together cover
+     * every pixel once. See {@link #maskAlpha}.
+     */
     public interface Draw {
         void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int packedLight,
-                  int overlay, float alpha, int lostMask);
+                  int overlay, float alpha, float mask, int lostMask);
     }
 
     /**
@@ -43,12 +55,31 @@ public final class CrowdFrame implements AgentEvents.Sink {
         void event(int agentId, byte type, int arg);
     }
 
+    /**
+     * Crowd gore (R5, client/gore/CrowdGore): sprays, stains and flying limbs for any drawn body. Every event drained
+     * reaches it with the body's slot (its drawn position and facing are in {@link #bodies}); null for none.
+     */
+    public interface Gore {
+        void event(CrowdBodies bodies, int slot, int agentId, byte type, int arg, float t);
+    }
+
     /** Packed light at a block. */
     public interface Light {
         int at(int x, int y, int z);
     }
 
+    /** Stand-ins a frame, only without a bake cache (tests, tools): in game a body shows once its bake is in. */
     public static final int STAND_INS_PER_FRAME = 4;
+    /** After a tier change a body holds its tier this long (ticks), unless it crosses a whole band. */
+    public static final float LOCK_TICKS = 20;
+    /** A tier change cross-dissolves over this many ticks; a body new to the crowd past {@link #FADE_IN_FROM} fades in. */
+    public static final float DISSOLVE_TICKS = 6, FADE_IN_TICKS = 10, FADE_IN_FROM = 32;
+    /** Bodies drawn twice (cross-dissolving) at once, at most; past that a change is a cut (the farthest ones). */
+    public static final int MAX_DISSOLVE = 48;
+    /** Frustum margin (blocks) round each body's box, so a limb or shadow at the screen edge isn't cut. */
+    public static final float CULL_MARGIN = 1;
+    /** tan(35 deg): tier lines are by apparent size, distance x tan(fov/2) / this (70 deg fov = plain distance). */
+    public static final float TAN_35 = 0.70020753f;
     /**
      * Bakes asked for but not in yet, at most: new seeds wait their turn (on stand-ins). Keeps BakeCache's queue far
      * below its capacity, so queued seeds are never the least recently used ones evicted under a crowd bigger than the
@@ -75,12 +106,36 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public final CrowdFrustum frustum = new CrowdFrustum();
     /** The hero layer, or null. */
     public Hero hero;
+    /** Crowd gore, or null. */
+    public Gore gore;
+
+    /**
+     * Corpses (R5): a body that died stays lying where it fell for {@link #CORPSE_TICKS} within {@link #CORPSE_R}
+     * blocks, at most {@code corpseCap} at once (0: they fade after the fall, as before; the client sets it from the
+     * gore setting). A lying body's pose is worked out once and kept: a corpse costs its draw only.
+     */
+    public int corpseCap = 64;
+    public static final float CORPSE_TICKS = 600, CORPSE_R = 32;
+    private final int[] stillId = new int[128];
+    private final float[][] stillWorld = new float[128][];
+    private int stillN;
     private final ClipPick pick = new ClipPick();
     private BakeCache cache;
     private float[] world = new float[16 * 12];
-    /** Visible bodies: slot, and alpha. */
+    /** Bodies in range: slot, and alpha. */
     private int[] vis = new int[64];
     private float[] visAlpha = new float[64];
+    /** Unbaked bodies in range (slot, squared distance): the nearest get the bake asks. */
+    private int[] want = new int[64];
+    private float[] wantD2 = new float[64];
+    private int nWant;
+    // Faint draws, after every opaque one: the body's state copied (its pose into a pooled array).
+    private int nFaint;
+    private BakedBody[] fBody = new BakedBody[32];
+    private int[] fTier = new int[32], fLight = new int[32], fOverlay = new int[32], fLost = new int[32], fSlot = new int[32];
+    private float[] fAlpha = new float[32], fMask = new float[32];
+    private float[] fWorld = new float[32 * 16 * 12];
+    private int fStride = 16 * 12;
 
     /** The agent whose body is being drawn (valid inside {@link Draw#body}; the GPU backend keys its instances by it). */
     public int drawingId;
@@ -89,12 +144,20 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public int noOverlay, hurtOverlay;
     /** FarCrowd cells take over past 64 blocks (the farBloomCrowds setting); else bodies draw to 128. */
     public boolean farCells;
+    /**
+     * The view's zoom against a 70 degree field of view: tan(fov/2) / tan(35 deg), set by the client each frame (from
+     * the projection: 1 / m11 / {@link #TAN_35}). Below 1 (spyglass, narrow fov) bodies count as nearer. Eased.
+     */
+    public float zoom = 1;
+    private float zoomEased = 1;
 
     /** Learned ns per budgeted vertex (EMA over ~120 frames), by whether a shader pack is on. */
     private double nsPlain = NS_START_PLAIN, nsPack = NS_START_PACK;
 
     // ---- last frame's results (counters and timings for PerfProbe and the bench)
     public int drawn, heroes, mids, fars, skipped, standIns, budget, planned;
+    /** Tier changes this frame, and bodies drawn twice (cross-dissolving). */
+    public int flips, dissolving;
     public long playNs, tierNs, poseNs, drawNs;
     /** Time each stage (nanoTime around pose and draw per body). Draw time is always measured: the governor learns it. */
     public boolean timing;
@@ -123,6 +186,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         if (hero != null) hero.event(agentId, type, arg);
         int s = bodies.slot(agentId);
         if (s < 0) return;
+        if (gore != null) gore.event(bodies, s, agentId, type, arg, now);
         switch (type) {
             case AgentEvents.LUNGE -> ClipPick.shot(bodies, s, ClipSet.LUNGE, now);
             case AgentEvents.GRAB -> ClipPick.shot(bodies, s, ClipSet.GRAB, now);
@@ -153,132 +217,212 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public int frame(long gameTime, float t, double cx, double cy, double cz, boolean shadow, boolean pack, Draw draw,
                      Light light) {
         now = t;
-        frameNo++;
         CrowdBodies b = bodies;
-        if (!shadow) {
-            if (hero != null) hero.begin(t);
-            AgentEvents.CLIENT.drain(this);
-            // Drop what's done: stale, faded out, fallen and faded.
-            for (int i = b.n - 1; i >= 0; i--) {
-                float gone = b.goneAt[i], die = b.dieAt[i];
-                boolean done = gameTime - b.seenAt[i] > STALE_TICKS && Float.isNaN(die) && Float.isNaN(gone)
-                        || !Float.isNaN(die) && (t - die > ClipPick.FALL_TICKS + FADE_OUT || t < die - 1)
-                        || Float.isNaN(die) && !Float.isNaN(gone) && (t - gone > FADE_OUT || t < gone - 1);
-                if (done) b.remove(i);
+        if (shadow) return shadow(t, cx, cy, cz, draw, light);
+        frameNo++;
+        if (hero != null) hero.begin(t);
+        AgentEvents.CLIENT.drain(this);
+        // Drop what's done: stale, faded out, fallen and faded (or a corpse past its time).
+        int corpses = 0;
+        for (int i = b.n - 1; i >= 0; i--) {
+            float gone = b.goneAt[i], die = b.dieAt[i];
+            boolean corpse = !Float.isNaN(die) && t - die > ClipPick.FALL_TICKS && corpseKept(i, t, corpses);
+            if (corpse) corpses++;
+            boolean done = gameTime - b.seenAt[i] > STALE_TICKS && Float.isNaN(die) && Float.isNaN(gone)
+                    || !Float.isNaN(die) && (t - die > (corpse ? CORPSE_TICKS : ClipPick.FALL_TICKS + FADE_OUT) || t < die - 1)
+                    || Float.isNaN(die) && !Float.isNaN(gone) && (t - gone > FADE_OUT || t < gone - 1);
+            if (done) {
+                forgetStill(b.id[i]);
+                b.remove(i);
             }
         }
-        drawn = heroes = mids = fars = skipped = standIns = 0;
-        asks = cache == null || shadow ? 0 : Math.max(0, MAX_PENDING - cache.pending());
+        drawn = heroes = mids = fars = skipped = standIns = flips = dissolving = 0;
+        asks = cache == null ? 0 : Math.max(0, MAX_PENDING - cache.pending());
         playNs = tierNs = poseNs = drawNs = 0;
+        zoomEased += (Math.max(0.05f, zoom) - zoomEased) * 0.15f;
         long t0 = System.nanoTime();
 
-        // 1. Playback and culling.
+        // 1. Playback, range and view. Every body in range goes to the governor, culled ones too: a body keeps its
+        //    tier while it is out of view, so turning round brings it back as it was.
         float far = farCells ? Governor.FAR_R : Governor.FAR_R_NO_CELLS;
-        float cut = shadow ? SHADOW_R : far * (1 + Governor.HYST);
+        float cut = far * (1 + Governor.HYST);
         float cut2 = cut * cut, full2 = WANT_FULL_R * WANT_FULL_R;
         int nv = 0;
-        if (vis.length < b.n) { vis = new int[b.n * 2]; visAlpha = new float[b.n * 2]; }
+        nWant = 0;
+        if (vis.length < b.n) {
+            vis = new int[b.n * 2];
+            visAlpha = new float[b.n * 2];
+            want = new int[b.n * 2];
+            wantD2 = new float[b.n * 2];
+        }
         governor.ensure(b.n);
         for (int i = 0; i < b.n; i++) {
             if (b.hn[i] == 0) continue;
             float die = b.dieAt[i], gone = b.goneAt[i];
             float at = !Float.isNaN(die) ? die : !Float.isNaN(gone) ? gone : t;
-            if (!shadow) {
-                b.play(i, at);
-                b.smooth(i, at);
-            }
+            b.play(i, at);
+            b.smooth(i, at);
             double dx = b.px[i] - cx, dy = b.py[i] - cy, dz = b.pz[i] - cz;
             float d2 = (float) (dx * dx + dz * dz);
             b.d2[i] = d2;
-            if (d2 > cut2) { b.tier[i] = Governor.NONE; continue; }
-            float alpha = 1;
-            if (!Float.isNaN(die)) alpha = Math.max(0, Math.min(1, 1 - (t - die - ClipPick.FALL_TICKS) / FADE_OUT));
-            else if (!Float.isNaN(gone)) alpha = Math.max(0, Math.min(1, 1 - (t - gone) / FADE_OUT));
-            if (alpha <= 0 || shadow && alpha < 1) continue;
-            BakedBody body = body(i, d2 < full2);
-            if (body == null) continue;
-            float hw = body.width * 0.5f + 0.2f, h = body.height + 0.3f;
-            if (!frustum.box((float) dx - hw, (float) dy - 0.3f, (float) dz - hw, (float) dx + hw, (float) dy + h, (float) dz + hw)) {
+            if (d2 > cut2) {
+                // Out of range: back in, it starts over (and fades in).
                 b.tier[i] = Governor.NONE;
+                b.from[i] = Governor.NONE;
                 continue;
             }
+            float alpha = 1;
+            if (!Float.isNaN(die)) {
+                float end = corpseKept(i, t, 0) ? CORPSE_TICKS - FADE_OUT : ClipPick.FALL_TICKS;
+                alpha = Math.max(0, Math.min(1, 1 - (t - die - end) / FADE_OUT));
+            }
+            else if (!Float.isNaN(gone)) alpha = Math.max(0, Math.min(1, 1 - (t - gone) / FADE_OUT));
+            if (alpha <= 0) continue;
+            BakedBody body = body(i, d2 < full2, d2);
+            if (body == null) continue;
+            float hw = body.width * 0.5f + 0.2f + CULL_MARGIN, h = body.height + 0.3f + CULL_MARGIN;
+            boolean inView = frustum.box((float) dx - hw, (float) dy - 0.3f - CULL_MARGIN, (float) dz - hw,
+                    (float) dx + hw, (float) dy + h, (float) dz + hw);
             vis[nv] = i;
             visAlpha[nv] = alpha;
-            governor.dist[nv] = (float) Math.sqrt(d2);
+            governor.dist[nv] = (float) Math.sqrt(d2) * zoomEased;
             governor.vFull[nv] = body.full != null ? body.vertsFull : body.vertsMid;
             governor.vMid[nv] = body.vertsMid;
             governor.vFar[nv] = body.vertsFar;
             governor.hasFull[nv] = body.full != null;
             governor.prev[nv] = b.tier[i];
+            governor.held[nv] = b.tier[i] != Governor.NONE && t - b.tierAt[i] < LOCK_TICKS;
+            governor.culled[nv] = !inView;
             nv++;
         }
+        askBakes();
         long t1 = System.nanoTime();
         playNs = t1 - t0;
 
-        // 2. Tiers.
+        // 2. Tiers, then each change: a cross-dissolve where it shows (nearest first, MAX_DISSOLVE at once), a fade in
+        //    for a body new past FADE_IN_FROM or back from SKIP, a fade out into SKIP; a cut where nobody sees it.
         double ns = pack ? nsPack : nsPlain;
-        if (shadow) {
-            for (int k = 0; k < nv; k++) governor.tier[k] = Governor.FAR;
-            // Near to far order is not needed for the shadow pass.
-            for (int k = 0; k < nv; k++) governor.order[k] = k;
-            budget = planned = 0;
-        } else {
-            governor.farLine = far;
-            budget = (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
-            planned = governor.run(nv, budget);
+        governor.farLine = far;
+        budget = (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
+        governor.run(nv, budget);
+        planned = governor.drawnUsed;
+        int active = 0;
+        for (int k = 0; k < nv; k++) {
+            int i = vis[k];
+            byte fr = b.from[i];
+            if (fr == Governor.NONE) continue;
+            if (t - b.fromAt[i] >= b.fromLen[i] || t < b.fromAt[i] - 1) b.from[i] = Governor.NONE;
+            else if (fr != Governor.SKIP && b.tier[i] != Governor.SKIP) active++;
+        }
+        for (int j = 0; j < nv; j++) {
+            int k = governor.order[j];
+            int i = vis[k];
+            byte nt = governor.tier[k], old = b.tier[i];
+            if (nt == old) continue;
+            flips++;
+            b.tierAt[i] = t;
+            b.tier[i] = nt;
+            byte fr = Governor.NONE;
+            float len = DISSOLVE_TICKS;
+            boolean seen = !governor.culled[k] && b.drawnFrame[i] >= frameNo - 1;
+            if (governor.culled[k]) {
+                fr = Governor.NONE;
+            } else if (old == Governor.NONE) {
+                if (nt != Governor.SKIP && b.d2[i] > FADE_IN_FROM * FADE_IN_FROM) { fr = Governor.SKIP; len = FADE_IN_TICKS; }
+            } else if (old == Governor.SKIP) {
+                fr = Governor.SKIP;
+            } else if (seen) {
+                boolean wasActive = b.from[i] != Governor.NONE && b.from[i] != Governor.SKIP;
+                if (nt == Governor.SKIP) fr = old;
+                else if (wasActive || active < MAX_DISSOLVE) {
+                    fr = old;
+                    if (!wasActive) active++;
+                }
+            }
+            b.from[i] = fr;
+            b.fromAt[i] = t;
+            b.fromLen[i] = len;
         }
         long t2 = System.nanoTime();
         tierNs = t2 - t1;
 
-        // 3 + 4. Clips, pose, draw: opaque bodies near to far, then faint ones.
+        // 3 + 4. Clips, pose, draw, near to far: opaque draws at once, faint ones (fades, the old tier of a dissolve
+        //    on a blending backend) kept and drawn after.
         long drawSum = 0, poseSum = 0;
-        for (int pass = 0; pass < 2; pass++) {
-            for (int j = 0; j < nv; j++) {
-                int k = governor.order[j];
-                int i = vis[k];
-                byte tier = governor.tier[k];
-                if (!shadow) b.tier[i] = tier;
-                if (tier == Governor.SKIP) { if (pass == 0) skipped++; continue; }
-                float alpha = visAlpha[k];
-                if (pass == 0 ? alpha < 1 : alpha >= 1) continue;
-                BakedBody body = b.body[i];
-                long p0 = timing ? System.nanoTime() : 0;
-                if (world.length < body.parts * 12) world = new float[body.parts * 24];
-                pick.pick(b, i, t, body.scale);
-                float headYaw = 0, headPitch = 0;
-                byte st = b.state[i];
-                if ((st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i])) {
-                    double dx = cx - b.px[i], dz = cz - b.pz[i];
-                    double toward = Math.toDegrees(Math.atan2(dz, dx));
-                    headYaw = CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
-                    double eyeY = b.py[i] + body.height * 0.9;
-                    headPitch = (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
-                }
-                Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
-                        headYaw, headPitch, world);
-                int lostMask = shadow ? 0 : b.lost[i];
-                if (hero != null && !shadow && tier == Governor.FULL) {
-                    body = hero.adjust(b, i, body, world, pick.blend < 0.5f ? pick.a : pick.b, t);
-                    lostMask = hero.lost(b.id[i], body, lostMask);
-                }
-                int lt = light(i, body, light);
-                int overlay = b.hurtUntil[i] > t ? hurtOverlay : noOverlay;
-                long p1 = System.nanoTime();
-                if (timing) poseSum += p1 - p0;
-                drawingId = b.id[i];
-                draw.body(body, tier, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], lt, overlay, alpha,
-                        lostMask);
-                drawSum += System.nanoTime() - p1;
-                drawn++;
-                if (tier == Governor.FULL) heroes++;
-                else if (tier == Governor.MID) mids++;
-                else fars++;
+        nFaint = 0;
+        for (int j = 0; j < nv; j++) {
+            int k = governor.order[j];
+            if (governor.culled[k]) continue;
+            int i = vis[k];
+            byte tier = b.tier[i], fr = b.from[i];
+            float p = 1;
+            if (fr != Governor.NONE) {
+                p = (t - b.fromAt[i]) / b.fromLen[i];
+                if (p >= 1) { b.from[i] = fr = Governor.NONE; p = 1; }
+                else if (p < 0) p = 0;
             }
+            boolean showNew = tier != Governor.SKIP && tier != Governor.NONE;
+            boolean showOld = fr != Governor.NONE && fr != Governor.SKIP;
+            if (!showNew && !showOld) { skipped++; continue; }
+            float alpha = visAlpha[k];
+            BakedBody body = b.body[i];
+            long p0 = timing ? System.nanoTime() : 0;
+            if (world.length < body.parts * 12) world = new float[body.parts * 24];
+            pose(i, body, t, cx, cy, cz);
+            int lostMask = b.lost[i];
+            BakedBody heroBody = body;
+            int heroLost = lostMask;
+            if (hero != null && (showNew && tier == Governor.FULL || showOld && fr == Governor.FULL)) {
+                heroBody = hero.adjust(b, i, body, world, pick.blend < 0.5f ? pick.a : pick.b, t);
+                heroLost = hero.lost(b.id[i], heroBody, lostMask);
+            }
+            int lt = light(i, body, light);
+            int overlay = b.hurtUntil[i] > t ? hurtOverlay : noOverlay;
+            long p1 = System.nanoTime();
+            if (timing) poseSum += p1 - p0;
+            drawingId = b.id[i];
+            double x = b.px[i] - cx, y = b.py[i] - cy, z = b.pz[i] - cz;
+            float yaw = b.pyaw[i];
+            if (showNew) {
+                // Fading in from nothing: faint; else opaque at once (only the dither backend sees the "in" mask).
+                float a = fr == Governor.SKIP ? p * alpha : alpha;
+                float mask = fr == Governor.NONE ? alpha : p * alpha;
+                BakedBody nb = tier == Governor.FULL ? heroBody : body;
+                int nl = tier == Governor.FULL ? heroLost : lostMask;
+                if (a >= 1) draw.body(nb, tier, world, x, y, z, yaw, lt, overlay, 1, mask >= 1 ? 1 : mask, nl);
+                else faint(i, nb, tier, lt, overlay, a, mask, nl);
+            }
+            if (showOld) {
+                // (Below 1 even on the first frame: it goes through the faint pass, after the new tier.)
+                float th = 1 - (1 - p) * alpha;
+                float a = Math.min(0.99f, (1 - p) * alpha);
+                BakedBody ob = fr == Governor.FULL ? heroBody : body;
+                int ol = fr == Governor.FULL ? heroLost : lostMask;
+                if (a > 0) faint(i, ob, fr, lt, overlay, a, th <= 0 ? 1 : -th, ol);
+                if (showNew) dissolving++;
+            }
+            drawSum += System.nanoTime() - p1;
+            b.drawnFrame[i] = frameNo;
+            drawn++;
+            byte counted = showNew ? tier : fr;
+            if (counted == Governor.FULL) heroes++;
+            else if (counted == Governor.MID) mids++;
+            else fars++;
         }
+        long f0 = System.nanoTime();
+        for (int q = 0; q < nFaint; q++) {
+            int i = fSlot[q];
+            drawingId = b.id[i];
+            System.arraycopy(fWorld, q * fStride, world, 0, fBody[q].parts * 12);
+            draw.body(fBody[q], fTier[q], world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], fLight[q],
+                    fOverlay[q], fAlpha[q], fMask[q], fLost[q]);
+            fBody[q] = null;
+        }
+        drawSum += System.nanoTime() - f0;
         poseNs = poseSum;
         drawNs = drawSum;
         // Learn the cost of a budgeted vertex (only from frames with enough work to time).
-        if (!shadow && planned > 2000) {
+        if (planned > 2000) {
             double sample = drawSum / (double) planned;
             double next = ns + (sample - ns) / 120;
             next = Math.max(5, Math.min(120, next));
@@ -287,31 +431,210 @@ public final class CrowdFrame implements AgentEvents.Sink {
         return drawn;
     }
 
-    /** The body a slot draws with: its bake, a stand-in while that runs, or null (no stand-in budget left this frame). */
-    private BakedBody body(int i, boolean wantFull) {
+    /** The shadow pass (shader packs): far meshes of the bodies the main pass draws, this near, opaque ones only. */
+    private int shadow(float t, double cx, double cy, double cz, Draw draw, Light light) {
+        CrowdBodies b = bodies;
+        drawn = 0;
+        float r2 = SHADOW_R * SHADOW_R;
+        for (int i = 0; i < b.n; i++) {
+            byte tier = b.tier[i];
+            if (b.hn[i] == 0 || tier == Governor.NONE || tier == Governor.SKIP || b.d2[i] > r2) continue;
+            if (!Float.isNaN(b.dieAt[i]) || !Float.isNaN(b.goneAt[i])) continue;
+            BakedBody body = b.body[i];
+            if (body == null) continue;
+            if (world.length < body.parts * 12) world = new float[body.parts * 24];
+            pick.pick(b, i, t, body.scale);
+            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+            drawingId = b.id[i];
+            draw.body(body, Governor.FAR, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], light(i, body, light),
+                    noOverlay, 1, 1, 0);
+            drawn++;
+        }
+        return drawn;
+    }
+
+    /** Clips and pose for slot i into {@link #world}: heads turn to the viewer for hunting and alert bodies near. */
+    private void pose(int i, BakedBody body, float t, double cx, double cy, double cz) {
+        CrowdBodies b = bodies;
+        pick.pick(b, i, t, body.scale);
+        float headYaw = 0, headPitch = 0;
+        byte st = b.state[i];
+        if ((st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i])) {
+            double dx = cx - b.px[i], dz = cz - b.pz[i];
+            double toward = Math.toDegrees(Math.atan2(dz, dx));
+            headYaw = CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
+            double eyeY = b.py[i] + body.height * 0.9;
+            headPitch = (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
+        }
+        boolean lying = !Float.isNaN(b.dieAt[i]) && t - b.dieAt[i] > ClipPick.FALL_TICKS + 1 && corpseCap > 0;
+        float[] still = lying ? still(b.id[i], body.parts * 12) : null;
+        if (still != null && stillReady(b.id[i], body)) {
+            System.arraycopy(still, 0, world, 0, body.parts * 12);
+            return;
+        }
+        Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
+                headYaw, headPitch, world);
+        if (still != null) { System.arraycopy(world, 0, still, 0, body.parts * 12); markStill(b.id[i], body); }
+    }
+
+    /** Whether a dead body at slot i is kept as a corpse: gore on, near enough, under the cap, within its time. */
+    private boolean corpseKept(int i, float t, int counted) {
+        CrowdBodies b = bodies;
+        return corpseCap > 0 && counted < corpseCap && b.d2[i] <= CORPSE_R * CORPSE_R && t - b.dieAt[i] < CORPSE_TICKS;
+    }
+
+    // Kept poses of lying bodies: agent id -> parts x 12 floats; a pool of arrays reused (no allocation once warm).
+    private final boolean[] stillDone = new boolean[128];
+    private final BakedBody[] stillBody = new BakedBody[128];
+
+    private float[] still(int id, int len) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) return stillWorld[k].length >= len ? stillWorld[k] : null;
+        if (stillN == stillId.length) return null;
+        float[] w = stillWorld[stillN];
+        if (w == null || w.length < len) stillWorld[stillN] = w = new float[Math.max(len, 32 * 12)];
+        stillId[stillN] = id;
+        stillDone[stillN] = false;
+        stillN++;
+        return w;
+    }
+
+    /** Its kept pose is in, and was made for this very body (a bake swapped in while it lies poses it again). */
+    private boolean stillReady(int id, BakedBody body) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) return stillDone[k] && stillBody[k] == body;
+        return false;
+    }
+
+    private void markStill(int id, BakedBody body) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) { stillDone[k] = true; stillBody[k] = body; }
+    }
+
+    private void forgetStill(int id) {
+        for (int k = 0; k < stillN; k++) {
+            if (stillId[k] != id) continue;
+            int last = --stillN;
+            float[] w = stillWorld[k];
+            stillId[k] = stillId[last];
+            stillWorld[k] = stillWorld[last];
+            stillDone[k] = stillDone[last];
+            stillBody[k] = stillBody[last];
+            stillBody[last] = null;
+            stillWorld[last] = w;   // (kept for reuse)
+            return;
+        }
+    }
+
+    /** Keeps a faint draw (and the pose in {@link #world}) for after the opaque ones. */
+    private void faint(int slot, BakedBody body, int tier, int light, int overlay, float alpha, float mask, int lost) {
+        int need = body.parts * 12;
+        if (need > fStride) {
+            // Wider bodies than seen so far: restride (rare; only as the crowd's data grows).
+            float[] w = new float[Math.max(fBody.length, nFaint + 1) * need];
+            for (int q = 0; q < nFaint; q++) System.arraycopy(fWorld, q * fStride, w, q * need, fStride);
+            fWorld = w;
+            fStride = need;
+        }
+        if (nFaint == fBody.length) {
+            int c = nFaint * 2;
+            fBody = java.util.Arrays.copyOf(fBody, c);
+            fTier = java.util.Arrays.copyOf(fTier, c);
+            fLight = java.util.Arrays.copyOf(fLight, c);
+            fOverlay = java.util.Arrays.copyOf(fOverlay, c);
+            fLost = java.util.Arrays.copyOf(fLost, c);
+            fSlot = java.util.Arrays.copyOf(fSlot, c);
+            fAlpha = java.util.Arrays.copyOf(fAlpha, c);
+            fMask = java.util.Arrays.copyOf(fMask, c);
+        }
+        if (fWorld.length < (nFaint + 1) * fStride) fWorld = java.util.Arrays.copyOf(fWorld, fBody.length * fStride);
+        System.arraycopy(world, 0, fWorld, nFaint * fStride, need);
+        fBody[nFaint] = body;
+        fTier[nFaint] = tier;
+        fLight[nFaint] = light;
+        fOverlay[nFaint] = overlay;
+        fLost[nFaint] = lost;
+        fSlot[nFaint] = slot;
+        fAlpha[nFaint] = alpha;
+        fMask[nFaint] = mask;
+        nFaint++;
+    }
+
+    /**
+     * A dither mask as the GPU path carries it in the instance colour's alpha (the cutout shader
+     * assets/relicforge/flywheel/cutout/crowd_dither.glsl reads it back; texels are fully opaque or fully clear):
+     * 1 = drawn whole; [0.5, 0.95] = "in" mask keeping (a - 0.5) / 0.45 of the pixels; [0.06, 0.46] = "out" mask with
+     * threshold (a - 0.06) / 0.4. Returns the alpha byte.
+     */
+    public static int maskAlpha(float mask) {
+        if (mask >= 0.999f) return 255;
+        float a;
+        if (mask >= 0) a = 0.5f + 0.45f * mask;
+        else a = 0.06f + 0.4f * Math.min(1, -mask);
+        return Math.round(a * 255);
+    }
+
+    /** The share of pixels a mask keeps at 4x4 Bayer cell {@code d} in [0, 16), as the shader decides (for tests). */
+    public static boolean maskKeeps(int alphaByte, int cell) {
+        float a = alphaByte / 255f;
+        if (a < 0.04f) return false;
+        if (a > 0.97f) return true;
+        float d = (BAYER[cell] + 0.5f) / 16f;
+        if (a >= 0.48f) return d < (a - 0.5f) / 0.45f;
+        return d >= (a - 0.06f) / 0.4f;
+    }
+
+    /** The 4x4 Bayer matrix, row by row (the shader has the same). */
+    public static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+
+    /** The body a slot draws with: its bake, or null while that runs (asked for nearest first, {@link #askBakes}). */
+    private BakedBody body(int i, boolean wantFull, float d2) {
         CrowdBodies b = bodies;
         BakedBody cur = b.body[i];
         long seed = b.seed[i];
         boolean unbaked = cur == null || cur.standIn;
-        if (cache != null && (unbaked ? asks > 0 : wantFull && cur.full == null)) {
-            if (unbaked) asks--;
-            else cache.needFull(seed);
-            BakedBody got = cache.getOrQueue(seed);
-            if (got != null && got != cur) {
-                if (cur == null || cur.standIn) b.gait[i] = ClipPick.limps(seed) ? ClipPick.LIMPS : 0;
-                b.body[i] = got;
-                b.main[i] = -1;   // its own clips now: start them clean
-                cur = got;
-                if (wantFull && got.full == null) cache.needFull(seed);
+        if (cache != null) {
+            if (unbaked) {
+                if (asks > 0) {
+                    want[nWant] = i;
+                    wantD2[nWant] = d2;
+                    nWant++;
+                }
+            } else if (wantFull && cur.full == null) {
+                cache.needFull(seed);
+                BakedBody got = cache.getOrQueue(seed);
+                if (got != null && got != cur) {
+                    b.body[i] = got;
+                    b.main[i] = -1;   // its own clips now: start them clean
+                    cur = got;
+                }
             }
-        }
-        if (cur == null && standIns < STAND_INS_PER_FRAME) {
+        } else if (cur == null && standIns < STAND_INS_PER_FRAME) {
+            // No cache (tests, tools): the stand-in figure. In game nothing is built on the render thread.
             cur = BakedBody.farOnly(seed);
             b.body[i] = cur;
             b.gait[i] = ClipPick.limps(seed) ? ClipPick.LIMPS : 0;
             standIns++;
         }
         return cur;
+    }
+
+    /** The nearest unbaked bodies ask for their bakes (as many as the queue takes); they show from the next frame. */
+    private void askBakes() {
+        CrowdBodies b = bodies;
+        while (asks > 0 && nWant > 0) {
+            int best = 0;
+            for (int q = 1; q < nWant; q++) if (wantD2[q] < wantD2[best]) best = q;
+            int i = want[best];
+            want[best] = want[--nWant];
+            wantD2[best] = wantD2[nWant];
+            asks--;
+            long seed = b.seed[i];
+            BakedBody got = cache.getOrQueue(seed);
+            if (got != null && got != b.body[i]) {
+                b.gait[i] = ClipPick.limps(seed) ? ClipPick.LIMPS : 0;
+                b.body[i] = got;
+                b.main[i] = -1;
+                if (b.d2[i] < WANT_FULL_R * WANT_FULL_R && got.full == null) cache.needFull(seed);
+            }
+        }
     }
 
     /** Light at chest height: sampled again every 10 frames (staggered by slot) or when the body enters a new block. */
@@ -343,6 +666,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     }
 
     public void clear() {
+        for (int k = 0; k < stillN; k++) stillBody[k] = null;
+        stillN = 0;
         bodies.clear();
         AgentEvents.CLIENT.clear();
     }
