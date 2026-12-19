@@ -153,6 +153,9 @@ class BakeBoneTest {
         for (int i = 0; i < b.bones(); i++) {
             BakedMesh m = meshes[i];
             for (int q = 0; q < m.quads; q++) {
+                // The mould coat (R6) lies over the body's own quads: not part of what FacsimileModel drew before.
+                if ((m.flags[q] & BakedMesh.MOULD) != 0) continue;
+                if ((m.src[q] >> 3 & 0x1FFF) >= b.source.bones().get(m.src[q] >>> 16).cubes().size()) continue;   // a tuft
                 int o = q * BakedMesh.STRIDE;
                 float[] e = new float[18];
                 for (int k = 0; k < 4; k++) {
@@ -245,7 +248,15 @@ class BakeBoneTest {
             assertNotNull(g, en.getKey());
             BodyAssembly.Assembled a = BodyAssembly.assemble(pool, g);
             String skin = skin(pool, g);
-            BonedBody b = BodyBaker.bakeBones(a, g, skin);
+            // Today's draw against the bake without the mould coat (R6 adds it on purpose; BloomMouldTest covers it).
+            BodyBaker.Mould coat = BodyBaker.mould;
+            BodyBaker.mould = null;
+            BonedBody b;
+            try {
+                b = BodyBaker.bakeBones(a, g, skin);
+            } finally {
+                BodyBaker.mould = coat;
+            }
             assertEquals(a.bones().size(), b.bones());
             Mat4[] frames = walk(a);
             Map<Integer, float[]> old = today(a, g, skin, frames, false), now = baked(b, frames, b.mesh);

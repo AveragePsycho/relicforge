@@ -13,6 +13,11 @@ import java.util.List;
 public final class BloomBodies {
     private BloomBodies() {}
 
+    static {
+        // The mould pass (R6) rides every bake of a Bloomed body; the bake asks bloomed() before it asks for a coat.
+        if (!Boolean.getBoolean("relicforge.noMould")) BloomMould.install();   // previews can compare without it
+    }
+
     /**
      * Its body: the kind's recipe (growths, arm growths, plan, stage skin) worn over the person its seed says it was
      * (BloomDress: outfit cut, skin tone, hair and what it carried). Its walking gait: all shamble, and one in four of

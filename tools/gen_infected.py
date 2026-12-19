@@ -65,6 +65,13 @@ PATTERNS = ("dye_top_camo", "dye_top_stripes", "dye_top_gown", "dye_low_camo")
 for i, name in enumerate(PATTERNS):
     REGIONS["inf_" + name] = (256 + i * 32, 224, 32, 32)
     TILED.add("inf_" + name)
+# Mould tiles (R6 mould pass, core/infected/BloomMould): six film levels a biome, 16 px, cut from the block film
+# field (tools/gen_bloom_film.py) so the bodies wear the same particulate mould as the city's walls. Clear texels show
+# the body through.
+MOULD_LEVELS = 6
+for b, biome in enumerate(BIOMES):
+    for lv in range(MOULD_LEVELS):
+        REGIONS[f"inf_film_{biome}_{lv}"] = (384 + lv * 16, 224 + b * 16, 16, 16)
 for b, biome in enumerate(BIOMES):
     for i, name in enumerate(FUNGUS):
         k = b * len(FUNGUS) + i
@@ -210,6 +217,27 @@ def paint(img):
             v = _shade(rgb(0xB8B8B8 if dark else 0xEEEEEE), 0.88 + 0.16 * n(x, y) + 0.05 * (((x + y) % 3 == 0) - 0.3))
             return v
         fill("inf_" + name, pat)
+
+    # Mould tiles: the 16 px crop of each film level whose cover is nearest the level's own (alpha kept).
+    from PIL import Image as _Image
+    film = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "relicforge",
+                        "textures", "block", "bloom", "film_field")
+    for biome in BIOMES:
+        for lv in range(MOULD_LEVELS):
+            a = _Image.open(os.path.join(film, f"{biome}_{lv}.png")).convert("RGBA")
+            ap = a.load()
+            cover = sum(ap[x, y][3] > 128 for y in range(a.size[1]) for x in range(a.size[0])) / (a.size[0] * a.size[1])
+            best, bd = (0, 0), 9.0
+            for cy in range(0, a.size[1] - 16, 16):
+                for cx in range(0, a.size[0] - 16, 16):
+                    c = sum(ap[cx + i, cy + j][3] > 128 for j in range(16) for i in range(16)) / 256
+                    if abs(c - cover) < bd:
+                        best, bd = (cx, cy), abs(c - cover)
+            x0, y0, _, _ = REGIONS[f"inf_film_{biome}_{lv}"]
+            for j in range(16):
+                for i in range(16):
+                    r, g, bb, al = ap[best[0] + i, best[1] + j]
+                    px[x0 + i, y0 + j] = (r, g, bb, 255) if al > 128 else (0, 0, 0, 0)
 
     for biome in BIOMES:
         P = {k: rgb(v) for k, v in PAL[biome].items()}

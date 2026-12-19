@@ -4,7 +4,7 @@ Head frame: x 0..7, y 0..7 (up), z 0..7 (front z = 7); eyes y 4, mouth y 1."""
 import math
 import os
 import numpy as np
-R6 = os.environ.get("R6", "0") == "1"
+R6 = os.environ.get("R6", "1") == "1"
 from gen_infected import Grow, shelf_pts, cap_pts, stalk_pts, strand_pts, blob_pts, T, Rx, Ry, Rz
 
 

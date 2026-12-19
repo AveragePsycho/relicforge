@@ -23,26 +23,13 @@
    "cubes": [
     {
      "from": [
-      -1,
-      -1,
+      0,
+      -2,
       0
      ],
      "to": [
       2,
-      0,
-      1
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      0,
       -1,
-      1
-     ],
-     "to": [
-      1,
-      1,
       2
      ],
      "mat": "inf_sac_overgrown"
@@ -50,28 +37,15 @@
     {
      "from": [
       1,
-      0,
+      -1,
       0
      ],
      "to": [
       2,
-      1,
+      2,
       2
      ],
      "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      1,
-      1,
-      0
-     ],
-     "to": [
-      2,
-      2,
-      1
-     ],
-     "mat": "inf_mould2_overgrown"
     }
    ]
   }

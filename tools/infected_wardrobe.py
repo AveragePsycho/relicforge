@@ -91,7 +91,7 @@ ACC_WEIGHTS = [5, 2, 2, 1.5]
 import os
 # Horde round 2 R6 (2026-12-19): the baked crowd wants no 1 px strips; patterns become patterned cloth materials
 # (dye_top_camo, dye_top_stripes, dye_top_gown, dye_low_camo: tiled, tinted by the slot like plain cloth).
-R6 = os.environ.get("R6", "0") == "1"
+R6 = os.environ.get("R6", "1") == "1"
 
 
 def torso_vox(o):

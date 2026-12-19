@@ -42,7 +42,10 @@ public final class BakedMesh {
      * bone bits all set). For gore and the hero layer, which map a quad back to the body's cubes.
      */
     public final int[] src;
-    /** Bounds of every corner, part space: minX, minY, minZ, maxX, maxY, maxZ (all 0 when empty). */
+    /**
+     * Bounds of every corner, part space: minX, minY, minZ, maxX, maxY, maxZ (all 0 when empty). Mould patches
+     * ({@link #MOULD}, lifted 0.15 px) are left out: the box is the body's own (feet, reach and IK read it).
+     */
     public final float[] box;
 
     BakedMesh(float[] q, byte[] flags, int[] src, int quads) {
@@ -54,7 +57,10 @@ public final class BakedMesh {
         if (quads > 0) {
             b[0] = b[1] = b[2] = Float.MAX_VALUE;
             b[3] = b[4] = b[5] = -Float.MAX_VALUE;
+            boolean any = false;
             for (int i = 0; i < quads; i++) {
+                if ((flags[i] & MOULD) != 0) continue;
+                any = true;
                 for (int k = 0; k < 4; k++) {
                     int o = i * STRIDE + 3 + k * 5;
                     for (int a = 0; a < 3; a++) {
@@ -63,6 +69,7 @@ public final class BakedMesh {
                     }
                 }
             }
+            if (!any) java.util.Arrays.fill(b, 0);
         }
         this.box = b;
     }

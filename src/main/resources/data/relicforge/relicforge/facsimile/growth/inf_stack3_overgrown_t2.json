@@ -23,12 +23,12 @@
    "cubes": [
     {
      "from": [
-      1,
+      2,
       0,
       0
      ],
      "to": [
-      3,
+      4,
       2,
       2
      ],
@@ -37,11 +37,24 @@
     {
      "from": [
       0,
+      0,
+      3
+     ],
+     "to": [
+      4,
+      2,
+      4
+     ],
+     "mat": "inf_plate2_overgrown"
+    },
+    {
+     "from": [
+      2,
       1,
       2
      ],
      "to": [
-      3,
+      4,
       2,
       3
      ],
@@ -49,40 +62,66 @@
     },
     {
      "from": [
-      0,
+      1,
       2,
       0
      ],
      "to": [
-      3,
+      4,
+      4,
+      4
+     ],
+     "mat": "inf_plate_overgrown"
+    },
+    {
+     "from": [
+      0,
+      2,
+      3
+     ],
+     "to": [
+      1,
+      4,
+      4
+     ],
+     "mat": "inf_plate_overgrown"
+    },
+    {
+     "from": [
+      1,
+      4,
+      0
+     ],
+     "to": [
+      4,
+      6,
+      4
+     ],
+     "mat": "inf_plate2_overgrown"
+    },
+    {
+     "from": [
+      0,
       4,
       3
      ],
-     "mat": "inf_plate_overgrown"
+     "to": [
+      1,
+      6,
+      4
+     ],
+     "mat": "inf_plate2_overgrown"
     },
     {
      "from": [
       0,
+      6,
+      0
+     ],
+     "to": [
       4,
-      0
-     ],
-     "to": [
-      3,
-      6,
-      3
-     ],
-     "mat": "inf_plate2_overgrown"
-    },
-    {
-     "from": [
-      0,
-      6,
-      0
-     ],
-     "to": [
-      3,
       8,
-      3
+      4
      ],
      "mat": "inf_plate_overgrown"
     },
@@ -93,9 +132,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       10,
-      3
+      4
      ],
      "mat": "inf_plate2_overgrown"
     },
@@ -106,9 +145,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       12,
-      3
+      4
      ],
      "mat": "inf_plate_overgrown"
     },
@@ -119,9 +158,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       14,
-      3
+      4
      ],
      "mat": "inf_plate2_overgrown"
     },
@@ -132,9 +171,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       16,
-      3
+      4
      ],
      "mat": "inf_plate_overgrown"
     },
@@ -145,9 +184,9 @@
       0
      ],
      "to": [
-      3,
+      4,
       18,
-      3
+      4
      ],
      "mat": "inf_plate2_overgrown"
     }

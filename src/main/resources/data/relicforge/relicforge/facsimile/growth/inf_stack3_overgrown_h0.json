@@ -28,9 +28,9 @@
       0
      ],
      "to": [
-      1,
       2,
-      1
+      2,
+      2
      ],
      "mat": "inf_plate2_overgrown"
     },
@@ -41,24 +41,11 @@
       0
      ],
      "to": [
-      1,
+      2,
       4,
-      1
+      2
      ],
      "mat": "inf_plate_overgrown"
-    },
-    {
-     "from": [
-      0,
-      4,
-      0
-     ],
-     "to": [
-      1,
-      5,
-      1
-     ],
-     "mat": "inf_plate2_overgrown"
     }
    ]
   }

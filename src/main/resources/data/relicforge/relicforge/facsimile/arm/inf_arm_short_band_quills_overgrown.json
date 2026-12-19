@@ -34,19 +34,6 @@
      ],
      "to": [
       2.0,
-      -1.0,
-      2.0
-     ],
-     "mat": "inf_dye_top"
-    },
-    {
-     "from": [
-      -2.0,
-      -1.0,
-      -2.0
-     ],
-     "to": [
-      2.0,
       0.0,
       2.0
      ],
@@ -125,20 +112,20 @@
       0
      ],
      "to": [
-      1,
       2,
-      1
+      2,
+      2
      ],
-     "mat": "inf_fibre_overgrown"
+     "mat": "inf_fibre2_overgrown"
     },
     {
      "from": [
       0,
       2,
-      -1
+      -2
      ],
      "to": [
-      1,
+      2,
       4,
       0
      ],
@@ -148,36 +135,6 @@
   },
   {
    "name": "g1",
-   "parent": "lower",
-   "pivot": [
-    -1.5,
-    -1.8,
-    0.0
-   ],
-   "rot": [
-    180.0,
-    0.0,
-    90.0
-   ],
-   "role": "rooted",
-   "cubes": [
-    {
-     "from": [
-      0,
-      4,
-      0
-     ],
-     "to": [
-      1,
-      5,
-      1
-     ],
-     "mat": "inf_fibre_overgrown"
-    }
-   ]
-  },
-  {
-   "name": "g2",
    "parent": "lower",
    "pivot": [
     -1.5,
@@ -194,24 +151,37 @@
     {
      "from": [
       0,
+      0,
+      1
+     ],
+     "to": [
+      2,
+      2,
+      2
+     ],
+     "mat": "inf_fibre2_overgrown"
+    },
+    {
+     "from": [
+      0,
       1,
       0
      ],
      "to": [
-      1,
+      2,
       2,
       1
      ],
-     "mat": "inf_fibre_overgrown"
+     "mat": "inf_fibre2_overgrown"
     },
     {
      "from": [
       0,
       2,
-      -1
+      -2
      ],
      "to": [
-      1,
+      2,
       4,
       0
      ],

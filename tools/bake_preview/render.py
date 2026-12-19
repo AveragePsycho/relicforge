@@ -38,6 +38,8 @@ def baked(body):
                     su, tv = (s0 + s1) / 2, (t0 + t1) / 2
                     uu, vv = u0 + (u1 - u0) * su, v0 + (v1 - v0) * tv
                     px = P.ATLAS.getpixel((min(511, int(uu * 512)), min(511, int(vv * 512))))
+                    if len(px) > 3 and px[3] < 128 and not (u0 == u1 and v0 == v1):
+                        continue   # a clear texel (the mould tiles' gaps): cut out in game
                     sc.add_quad([at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], P.mul_rgb(px, col), n)
     return b
 

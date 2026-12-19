@@ -25,49 +25,10 @@
      "from": [
       0,
       0,
-      -1
-     ],
-     "to": [
-      1,
-      1,
-      2
-     ],
-     "mat": "inf_gill_overgrown"
-    },
-    {
-     "from": [
-      -1,
-      0,
-      0
-     ],
-     "to": [
-      0,
-      1,
-      1
-     ],
-     "mat": "inf_gill_overgrown"
-    },
-    {
-     "from": [
-      1,
-      0,
-      0
+      -2
      ],
      "to": [
       2,
-      1,
-      1
-     ],
-     "mat": "inf_gill_overgrown"
-    },
-    {
-     "from": [
-      0,
-      1,
-      -1
-     ],
-     "to": [
-      1,
       2,
       2
      ],
@@ -75,27 +36,14 @@
     },
     {
      "from": [
-      -1,
-      1,
+      -2,
+      0,
       0
      ],
      "to": [
       0,
       2,
-      1
-     ],
-     "mat": "inf_cap2_overgrown"
-    },
-    {
-     "from": [
-      1,
-      1,
-      0
-     ],
-     "to": [
-      2,
-      2,
-      1
+      2
      ],
      "mat": "inf_cap2_overgrown"
     }

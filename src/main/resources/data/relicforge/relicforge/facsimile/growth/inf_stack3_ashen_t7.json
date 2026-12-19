@@ -23,16 +23,42 @@
    "cubes": [
     {
      "from": [
+      0,
+      0,
+      -2
+     ],
+     "to": [
+      2,
+      2,
+      -1
+     ],
+     "mat": "inf_cap2_ashen"
+    },
+    {
+     "from": [
       1,
+      0,
+      -1
+     ],
+     "to": [
+      2,
+      2,
+      2
+     ],
+     "mat": "inf_cap2_ashen"
+    },
+    {
+     "from": [
+      -2,
       0,
       0
      ],
      "to": [
+      -1,
       2,
-      1,
-      1
+      2
      ],
-     "mat": "inf_gill_ashen"
+     "mat": "inf_cap2_ashen"
     },
     {
      "from": [
@@ -43,9 +69,9 @@
      "to": [
       1,
       2,
-      0
+      2
      ],
-     "mat": "inf_spot_ashen"
+     "mat": "inf_cap2_ashen"
     },
     {
      "from": [
@@ -54,20 +80,7 @@
       0
      ],
      "to": [
-      2,
-      2,
-      1
-     ],
-     "mat": "inf_cap2_ashen"
-    },
-    {
-     "from": [
       0,
-      1,
-      1
-     ],
-     "to": [
-      1,
       2,
       2
      ],

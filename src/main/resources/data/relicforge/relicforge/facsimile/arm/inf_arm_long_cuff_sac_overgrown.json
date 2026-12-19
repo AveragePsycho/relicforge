@@ -59,7 +59,7 @@
      ],
      "to": [
       2.0,
-      -3.0,
+      -2.0,
       2.0
      ],
      "mat": "inf_white"
@@ -67,7 +67,7 @@
     {
      "from": [
       -2.0,
-      -3.0,
+      -2.0,
       -2.0
      ],
      "to": [
@@ -107,103 +107,25 @@
    "cubes": [
     {
      "from": [
-      2,
-      -2,
-      -2
-     ],
-     "to": [
-      3,
-      -1,
-      3
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      -2,
-      -2,
-      2
-     ],
-     "to": [
-      2,
       0,
-      3
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      -1,
-      -1,
-      -3
-     ],
-     "to": [
-      2,
-      2,
-      -2
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      2,
-      -1,
-      -2
-     ],
-     "to": [
-      3,
-      1,
-      2
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      -3,
-      -1,
-      -1
-     ],
-     "to": [
       -2,
-      0,
-      2
+      -4
+     ],
+     "to": [
+      2,
+      2,
+      -2
      ],
      "mat": "inf_sac_overgrown"
     },
     {
      "from": [
-      3,
-      -1,
-      -1
+      2,
+      -2,
+      -2
      ],
      "to": [
       4,
-      0,
-      2
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      2,
-      -1,
-      2
-     ],
-     "to": [
-      3,
-      0,
-      3
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      -1,
-      -1,
-      3
-     ],
-     "to": [
-      2,
       2,
       4
      ],
@@ -211,79 +133,27 @@
     },
     {
      "from": [
-      -3,
-      0,
-      -1
+      -4,
+      -2,
+      0
      ],
      "to": [
       -2,
-      1,
-      0
+      2,
+      2
      ],
      "mat": "inf_sac_overgrown"
     },
     {
      "from": [
-      3,
-      0,
-      -1
+      -2,
+      -2,
+      2
      ],
      "to": [
+      2,
       4,
-      2,
-      0
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      -3,
-      0,
-      0
-     ],
-     "to": [
-      -2,
-      1,
-      1
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      3,
-      0,
-      0
-     ],
-     "to": [
-      4,
-      2,
-      1
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      -3,
-      0,
-      1
-     ],
-     "to": [
-      -2,
-      2,
-      2
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      3,
-      0,
-      1
-     ],
-     "to": [
-      4,
-      2,
-      2
+      4
      ],
      "mat": "inf_sac_overgrown"
     },
@@ -291,103 +161,25 @@
      "from": [
       -2,
       0,
-      2
+      -4
      ],
      "to": [
-      1,
-      3,
-      3
+      0,
+      2,
+      -2
      ],
      "mat": "inf_sac_overgrown"
     },
     {
      "from": [
-      1,
+      -4,
       0,
-      2
-     ],
-     "to": [
-      2,
-      1,
-      3
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      2,
-      0,
-      2
-     ],
-     "to": [
-      3,
-      3,
-      3
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      2,
-      1,
       -2
      ],
      "to": [
-      3,
-      2,
-      -1
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      -3,
-      1,
-      -1
-     ],
-     "to": [
       -2,
       2,
       0
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      2,
-      1,
-      -1
-     ],
-     "to": [
-      3,
-      2,
-      2
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      -3,
-      1,
-      0
-     ],
-     "to": [
-      -2,
-      2,
-      1
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      1,
-      1,
-      2
-     ],
-     "to": [
-      2,
-      3,
-      3
      ],
      "mat": "inf_sac_overgrown"
     },
@@ -398,34 +190,8 @@
       -2
      ],
      "to": [
-      3,
-      3,
-      -1
-     ],
-     "mat": "inf_sac_overgrown"
-    },
-    {
-     "from": [
-      2,
-      2,
-      -1
-     ],
-     "to": [
-      3,
-      3,
-      0
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      2,
-      2,
-      0
-     ],
-     "to": [
-      3,
-      3,
+      4,
+      4,
       2
      ],
      "mat": "inf_sac_overgrown"

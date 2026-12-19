@@ -180,6 +180,14 @@ public final class BodyBaker {
     /** A body's full meshes with the coat's patches laid over the faces they lie on (patches on hidden faces left out). */
     static BakedMesh[] fullMeshes(List<List<Entry>> cubes, Plan plan, BodyGenome g, String skinMaterial, int[] dyes, Coat coat) {
         BakedMesh[] m = meshes(cubes, null, plan, g, skinMaterial, dyes);
+        return overlay(cubes, plan.partOf(), m, coat, null);
+    }
+
+    /**
+     * Meshes {@code m} (one per entry list, bone -> list by {@code partOf}) with the coat's patches laid over the faces
+     * they lie on; patches on hidden faces, and on cubes {@code dropped[bone][cube]} (a carve opened them), left out.
+     */
+    static BakedMesh[] overlay(List<List<Entry>> cubes, int[] partOf, BakedMesh[] m, Coat coat, boolean[][] dropped) {
         if (coat.rects().isEmpty()) return m;
         Map<Integer, Entry> byCube = new java.util.HashMap<>();
         for (List<Entry> es : cubes) for (Entry e : es) byCube.put(e.bone << 16 | e.index, e);
@@ -193,7 +201,10 @@ public final class BodyBaker {
             Entry e = byCube.get(r.bone() << 16 | r.cube());
             int src = r.bone() << 16 | r.cube() << 3 | r.face();
             if (e == null || r.face() < 0 || r.face() > 5 || !shown.contains(src)) continue;
-            int part = plan.partOf()[r.bone()];
+            if (dropped != null && r.bone() < dropped.length && dropped[r.bone()] != null && r.cube() < dropped[r.bone()].length
+                    && dropped[r.bone()][r.cube()]) continue;
+            int part = partOf[r.bone()];
+            if (part < 0 || part >= m.length) continue;
             corners(e.cube, r.face(), cs);
             double[] n = e.normal(r.face());
             // Corners TL, BL, BR, TR (s along top-left -> top-right, t along top-left -> bottom-left).
@@ -483,12 +494,35 @@ public final class BodyBaker {
             per.add(es);
         }
         int[] dyes = BloomBodies.bloomed(g) ? BloomDress.of(g.seed()).dyes() : null;
-        BakedMesh[] mesh = meshes(per, null, g.seed(), g.tint(), skinMaterial, dyes, BONED);
+        Coat coat = coat(body, g);
+        int[] self = bonedTufts(body, per, coat);
+        BakedMesh[] mesh = overlay(per, self, meshes(per, null, g.seed(), g.tint(), skinMaterial, dyes, BONED), coat, null);
         BakedMesh[] bare = meshes(per, null, g.seed(), g.tint(), skinMaterial, dyes, BARE);
         List<BakedBody.Fixture> fixtures = new ArrayList<>();
         List<BakedBody.Special> specials = new ArrayList<>();
         extras(per, fixtures, specials);
         return new BonedBody(body, g.seed(), g.tint() & 0xFFFFFF, skinMaterial, dyes, mesh, bare, fixtures, specials);
+    }
+
+    /** A boned body's coat tufts added to their bones' entry lists (index after the bone's own); returns bone -> list. */
+    static int[] bonedTufts(BodyAssembly.Assembled body, List<List<Entry>> per, Coat coat) {
+        int n = per.size();
+        int[] self = new int[n];
+        for (int i = 0; i < n; i++) self[i] = i;
+        double[] id = M.identity();
+        int[] next = new int[n];
+        for (int i = 0; i < n; i++) next[i] = body.bones().get(i).cubes().size();
+        for (Tuft t : coat.tufts()) {
+            if (t.bone() < 0 || t.bone() >= n) continue;
+            per.get(t.bone()).add(new Entry(t.bone(), next[t.bone()]++, t.cube(), body.bones().get(t.bone()).stretch(), id));
+        }
+        return self;
+    }
+
+    /** The coat of a boned body (its seed's Bloomed coat, NONE for anything else). */
+    static Coat bonedCoat(BonedBody b) {
+        BodyGenome g = BloomBodies.genome(b.seed);
+        return BloomBodies.bloomed(g) ? coat(b.source, g) : Coat.NONE;
     }
 
     /**
@@ -504,7 +538,29 @@ public final class BodyBaker {
             es.add(new Entry(bone, c, p.cubes().get(c), p.stretch(), id));
             keep[0][c] = dropped == null || c >= dropped.length || !dropped[c];
         }
-        return meshes(List.of(es), keep, b.seed, b.tint, b.skinMaterial, dyes, BONED)[0];
+        // The coat stays on the cubes left whole (tufts too); a dropped cube loses its patches.
+        Coat coat = bonedCoat(b);
+        int own = es.size();
+        int next = own;
+        java.util.List<Tuft> tufts = new ArrayList<>();
+        for (Tuft t : coat.tufts()) if (t.bone() == bone) {
+            es.add(new Entry(bone, next++, t.cube(), p.stretch(), id));
+            tufts.add(t);
+        }
+        if (es.size() > own) {
+            boolean[] k2 = java.util.Arrays.copyOf(keep[0], es.size());
+            for (int c = own; c < es.size(); c++) k2[c] = true;
+            keep[0] = k2;
+        }
+        int[] partOf = new int[b.source.bones().size()];
+        java.util.Arrays.fill(partOf, -1);
+        partOf[bone] = 0;
+        boolean[][] gone = new boolean[partOf.length][];
+        gone[bone] = dropped;
+        java.util.List<Rect> mine = new ArrayList<>();
+        for (Rect r : coat.rects()) if (r.bone() == bone) mine.add(r);
+        BakedMesh[] one = meshes(List.of(es), keep, b.seed, b.tint, b.skinMaterial, dyes, BONED);
+        return overlay(List.of(es), partOf, one, new Coat(mine, tufts), gone)[0];
     }
 
     // ---------------------------------------------------------------------------------------------------------- parts

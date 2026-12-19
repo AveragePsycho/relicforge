@@ -24,12 +24,12 @@
     {
      "from": [
       -2,
-      -1,
-      -1
+      -2,
+      -2
      ],
      "to": [
       -1,
-      0,
+      2,
       2
      ],
      "mat": "inf_sac_overgrown"
@@ -38,37 +38,24 @@
      "from": [
       -2,
       0,
-      -1
+      2
      ],
      "to": [
       -1,
       2,
-      1
+      4
      ],
      "mat": "inf_sac_overgrown"
     },
     {
      "from": [
       -2,
-      0,
-      1
-     ],
-     "to": [
-      -1,
-      1,
-      2
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      -2,
-      1,
-      1
-     ],
-     "to": [
-      -1,
       2,
+      0
+     ],
+     "to": [
+      -1,
+      4,
       2
      ],
      "mat": "inf_sac_overgrown"
