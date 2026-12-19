@@ -6,8 +6,8 @@ package com.jams.relicforge.core.crowd;
  * preallocated; no sort (bodies are bucketed into 1-block rings by a counting sort and the rings walked).
  *
  * <p>Wanted detail by (apparent) distance, with 20% hysteresis on each line so a body walking along one doesn't
- * flicker: FULL within 12 blocks (at most {@link #MAX_FULL_NEAR} of them, and only with its full mesh baked), MID to
- * 24, FAR to the far line, SKIP past it.
+ * flicker: FULL within {@link #FULL_R} apparent blocks (with its full mesh baked), MID to {@link #MID_R}, FAR to the far
+ * line, SKIP past it. Lines are by on-screen size (see FULL_R).
  *
  * <p>Bodies new this frame ({@code prev == NONE}) are placed at once, as one plan: wanted tiers, then over budget FULL
  * bodies farthest first go to MID (never below 2 FULL while any body is within 6 blocks), then MID farthest first to
@@ -30,13 +30,20 @@ package com.jams.relicforge.core.crowd;
  */
 public final class Governor {
     public static final byte FULL = 0, MID = 1, FAR = 2, SKIP = 3, NONE = 4;
-    /** FULL bodies chosen by distance (heroes); promotions with headroom may add more. */
-    public static final int MAX_FULL_NEAR = 8;
-    public static final float FULL_R = 12, MID_R = 24, FAR_R = 64, FAR_R_NO_CELLS = 128;
+    /** Pressure never takes FULL from a body nearer than this (apparent blocks). */
+    public static final float FULL_FLOOR_R = 24;
+    /**
+     * Lines in apparent blocks: a 70 degree fov at 1080 pixels high (CrowdFrame.zoom scales real distance to these).
+     * Set by what can be made out (2026-12-19, Jams: coarse meshes showed too near; the lead's rule): a model pixel
+     * covers 48 / d screen pixels there, and a tier may show only where its cells are at most ~1.5 screen pixels: the
+     * mid mesh's 2-pixel cells from 64 blocks, the far mesh's 4-pixel cells from 128 (= the far line: FAR is only what
+     * the budget asks for). The budget pulls the FULL line in from the far, off-centre end ({@link #FULL_FLOOR_R}).
+     */
+    public static final float FULL_R = 64, MID_R = 128, FAR_R = 64, FAR_R_NO_CELLS = 128;
     /** Hysteresis on every line, as a share of its distance. */
     public static final float HYST = 0.2f;
     /** Rings (1 block each); everything past the last ring shares it. */
-    public static final int RINGS = 130;
+    public static final int RINGS = 240;
     /** Frames pressure or room must last before bodies move for it. */
     public static final int HOLD_FRAMES = 10;
     /** Bodies moved a frame for pressure or room; for pressure over 1.5x the budget. */
@@ -46,7 +53,7 @@ public final class Governor {
     /** Promotions to restore detail stop at this share of the budget. */
     public static final float ROOM = 0.9f;
     /** Headroom makes FULL bodies only nearer than this (apparent blocks). */
-    public static final float HEADROOM_R = 18;
+    public static final float HEADROOM_R = FULL_R;
     /** Budget easing a frame (the learned budget moves; the plan follows it slowly). */
     public static final float EASE = 0.05f;
 
@@ -60,6 +67,8 @@ public final class Governor {
     public boolean[] held = new boolean[0];
     /** Outside the view this frame (still planned for, not counted as drawn). */
     public boolean[] culled = new boolean[0];
+    /** How far off the view's centre (0 centre .. 1 edge or out of view): pressure takes the off-centre ones first. */
+    public float[] off = new float[0];
     /** The most detail the body may have (FULL: no ceiling). Crowd corpses (R5) get one by their rank. */
     public byte[] ceiling = new byte[0];
     /** Stepped down first under pressure, before any other body (crowd corpses, R5). */
@@ -85,6 +94,8 @@ public final class Governor {
     private int pressureFrames, roomFrames, headroomFrames;
 
     private final int[] ringCount = new int[RINGS + 1];
+    /** Order key: distance, half again at the view's edge. */
+    private float[] key = new float[0];
 
     /** Room for n bodies (grows; allocation only when the crowd outgrows the arrays). */
     public void ensure(int n) {
@@ -99,6 +110,8 @@ public final class Governor {
         held = java.util.Arrays.copyOf(held, c);
         culled = java.util.Arrays.copyOf(culled, c);
         ceiling = java.util.Arrays.copyOf(ceiling, c);
+        off = java.util.Arrays.copyOf(off, c);
+        key = java.util.Arrays.copyOf(key, c);
         yields = java.util.Arrays.copyOf(yields, c);
         tier = java.util.Arrays.copyOf(tier, c);
         order = java.util.Arrays.copyOf(order, c);
@@ -139,33 +152,28 @@ public final class Governor {
         float b = eased;
         // Counting sort into 1-block rings.
         java.util.Arrays.fill(ringCount, 0);
-        for (int k = 0; k < n; k++) ringCount[ring(dist[k]) + 1]++;
+        for (int k = 0; k < n; k++) {
+            key[k] = dist[k] * (1 + 0.5f * Math.max(0, Math.min(1, off[k])));
+            ringCount[ring(key[k]) + 1]++;
+        }
         for (int r = 1; r <= RINGS; r++) ringCount[r] += ringCount[r - 1];
-        for (int k = 0; k < n; k++) order[ringCount[ring(dist[k])]++] = k;
+        for (int k = 0; k < n; k++) order[ringCount[ring(key[k])]++] = k;
 
-        // 1. Bodies already drawn: their wanted tier by distance (sticky FULL heroes first: a hero keeps its place
-        //    until it walks out, a newcomer takes a free one).
-        int full = 0, uOld = 0, uOldDrawn = 0;
-        boolean close = false;
-        // A FULL body past its line keeps FULL (the headroom's) while the drawn crowd's peak is under 80%.
-        boolean keepFull = promote && peak < b * 0.8f;
+        // 1. Bodies already drawn: their wanted tier by distance.
+        int uOld = 0, uOldDrawn = 0;
         for (int i = 0; i < n; i++) {
             int k = order[i];
-            if (dist[k] < 6) close = true;
             byte p = prev[k];
             if (p == NONE) continue;
             byte w = wanted(dist[k], p, farLine);
             byte t = p;
             if (w > p) {
-                // Farther than its tier's line by 20%: down, unless held (then only a whole band moves it). A FULL
-                // body still within MID keeps FULL while there is headroom.
-                boolean headroomFull = keepFull && p == FULL && w == MID;
-                if (!headroomFull && (!held[k] || w - p >= 2)) t = w;
+                // Farther than its tier's line by 20%: down, unless held (then only a whole band moves it).
+                if (!held[k] || w - p >= 2) t = w;
             }
             if (t == FULL && !hasFull[k]) t = MID;
             if (t < ceiling[k]) t = ceiling[k];
             tier[k] = t;
-            if (t == FULL && dist[k] < FULL_R * (1 + HYST)) full++;
         }
         for (int i = 0; i < n; i++) {
             int k = order[i];
@@ -177,16 +185,12 @@ public final class Governor {
         // 2. New bodies: one plan in what the drawn others leave (new bodies out of view take their wanted tier; if
         //    that is too much once they show, pressure moves them).
         int uNew = 0;
-        int fullNew = 0;
         for (int i = 0; i < n; i++) {
             int k = order[i];
             if (prev[k] != NONE) continue;
             byte t = wanted(dist[k], NONE, farLine);
             if (t < ceiling[k] && ceiling[k] != SKIP) t = ceiling[k];
-            if (t == FULL) {
-                if (full >= MAX_FULL_NEAR || !hasFull[k]) t = MID;
-                else { full++; fullNew++; }
-            }
+            if (t == FULL && !hasFull[k]) t = MID;
             tier[k] = t;
             uNew += verts(k, t);
         }
@@ -195,21 +199,17 @@ public final class Governor {
         if (uNew > 0) {
             float left = b - uOldDrawn;
             uNew = uNewDrawn;
-            for (int i = n - 1; i >= 0 && uNew > left; i--) {
-                int k = order[i];
-                if (prev[k] != NONE || culled[k] || tier[k] != FULL) continue;
-                if (close && full <= 2) break;
-                tier[k] = MID;
-                full--;
-                uNew += vMid[k] - vFull[k];
-                demoted++;
-            }
-            for (int i = n - 1; i >= 0 && uNew > left; i--) {
-                int k = order[i];
-                if (prev[k] != NONE || culled[k] || tier[k] != MID) continue;
-                tier[k] = FAR;
-                uNew += vFar[k] - vMid[k];
-                demoted++;
+            for (int pass = 0; pass < 4 && uNew > left; pass++) {
+                byte from = PASS_FROM[pass];
+                int keep = keepFrom(pass, n, true);
+                for (int i = n - 1; i >= keep && uNew > left; i--) {
+                    int k = order[i];
+                    if (prev[k] != NONE || culled[k] || tier[k] != from) continue;
+                    if (pass == 0 && dist[k] < FULL_FLOOR_R) continue;
+                    tier[k] = (byte) (from + 1);
+                    uNew += verts(k, (byte) (from + 1)) - verts(k, from);
+                    demoted++;
+                }
             }
             for (int i = n - 1; i >= 0 && uNew > left; i--) {
                 int k = order[i];
@@ -223,6 +223,7 @@ public final class Governor {
                 for (int i = 0; i < n; i++) {
                     int k = order[i];
                     if (prev[k] != NONE || culled[k] || tier[k] != MID || !hasFull[k] || ceiling[k] > FULL) continue;
+                    if (dist[k] >= HEADROOM_R) continue;
                     int add = vFull[k] - vMid[k];
                     if (uNew + add > cap) continue;
                     tier[k] = FULL;
@@ -252,23 +253,25 @@ public final class Governor {
                     byte to = (byte) (from + 1);
                     int d = verts(k, to) - verts(k, from);
                     tier[k] = to;
-                    if (from == FULL && dist[k] < FULL_R * (1 + HYST)) full--;
                     uDrawn += d;
                     u += d;
                     moves--;
                     demoted++;
                 }
             }
-            // FULL to MID first (keeping 2 while a body is within 6), then MID to FAR, then FAR out.
-            for (byte from = FULL; from <= FAR && moves > 0 && uDrawn > b; from++) {
-                for (int i = n - 1; i >= 0 && moves > 0 && uDrawn > b; i--) {
+            // FULL to MID from the far, off-centre end (not within FULL_FLOOR_R), then MID to FAR, then FULL to MID
+            // within the floor too (all but the nearest MIN_FULL), and only then the farthest FAR out: a body drawn
+            // coarse sells the crowd, a gap doesn't.
+            for (int pass = 0; pass < 5 && moves > 0 && uDrawn > b; pass++) {
+                byte from = PASS_FROM[pass];
+                int keep = keepFrom(pass, n, false);
+                for (int i = n - 1; i >= keep && moves > 0 && uDrawn > b; i--) {
                     int k = order[i];
                     if (prev[k] == NONE || culled[k] || held[k] || tier[k] != from) continue;
-                    if (from == FULL && close && full <= 2) break;
+                    if (pass == 0 && dist[k] < FULL_FLOOR_R) continue;
                     byte to = (byte) (from + 1);
                     int d = verts(k, to) - verts(k, from);
                     tier[k] = to;
-                    if (from == FULL) full--;
                     uDrawn += d;
                     u += d;
                     moves--;
@@ -293,14 +296,13 @@ public final class Governor {
             if (w >= cur) continue;
             byte to = (byte) (cur - 1);
             if (to < ceiling[k]) continue;
-            if (to == FULL && (!hasFull[k] || full >= MAX_FULL_NEAR)) continue;
+            if (to == FULL && !hasFull[k]) continue;
             int add = verts(k, to) - verts(k, cur);
             if (moves > 0 && roomFrames >= HOLD_FRAMES && peak + add <= b * ROOM) {
                 tier[k] = to;
                 u += add;
                 peak += add;
                 if (!culled[k]) uDrawn += add;
-                if (to == FULL) full++;
                 moves--;
                 promoted++;
                 continue;
@@ -311,7 +313,7 @@ public final class Governor {
             trades--;
             for (int j = n - 1; j > i; j--) {
                 int q = order[j];
-                if (dist[q] < dist[k] * 2) break;
+                if (key[q] < key[k] * 2) break;
                 byte qt = tier[q];
                 if (prev[q] == NONE || held[q] || qt != prev[q] || qt >= FAR) continue;
                 if (wanted(dist[q], NONE, farLine) <= qt) continue;
@@ -323,8 +325,6 @@ public final class Governor {
                 u += add - give;
                 if (!culled[k]) uDrawn += add;
                 if (!culled[q]) uDrawn -= give;
-                if (qt == FULL) full--;
-                if (to == FULL) full++;
                 promoted++;
                 demoted++;
                 break;
@@ -349,9 +349,63 @@ public final class Governor {
                 promoted++;
             }
         }
+        // 5. Gaps: a body in view left out while others nearer have detail to spare gets drawn (FAR), paid for by a
+        //    step down of the farthest of those (never the nearest MIN_FULL FULL bodies). Coarse beats missing.
+        int keep = keepFrom(2, n, false);
+        int donors = MOVES, fills = MOVES * 4, credit = 0, j = n - 1;
+        for (int i = 0; i < n && fills > 0; i++) {
+            int k = order[i];
+            if (tier[k] != SKIP || prev[k] == NONE || held[k] || culled[k] || ceiling[k] == SKIP) continue;
+            if (wanted(dist[k], NONE, farLine) == SKIP) continue;
+            if (uDrawn + vFar[k] <= b) {
+                tier[k] = FAR;
+                uDrawn += vFar[k];
+                u += vFar[k];
+                fills--;
+                promoted++;
+                continue;
+            }
+            while (credit < vFar[k] && donors > 0 && j >= 0) {
+                int q = order[j--];
+                byte qt = tier[q];
+                if (qt > MID || prev[q] == NONE || held[q] || culled[q] || qt != prev[q] || yields[q]) continue;
+                if (qt == FULL && j + 1 < keep) continue;
+                int give = verts(q, qt) - verts(q, (byte) (qt + 1));
+                tier[q] = (byte) (qt + 1);
+                credit += give;
+                uDrawn -= give;
+                u -= give;
+                donors--;
+                demoted++;
+            }
+            if (credit < vFar[k]) break;
+            tier[k] = FAR;
+            credit -= vFar[k];
+            uDrawn += vFar[k];
+            u += vFar[k];
+            fills--;
+            promoted++;
+        }
         used = u;
         drawnUsed = uDrawn;
         return u;
+    }
+
+    /** Pressure passes: FULL past the floor, MID, FULL within it (but the nearest MIN_FULL), MID again, FAR. */
+    private static final byte[] PASS_FROM = {FULL, MID, FULL, MID, FAR};
+    /** FULL bodies (nearest first) pressure leaves alone in its third pass. */
+    public static final int MIN_FULL = 4;
+
+    /** The first order index a pass may touch: for the floor's own pass, past the nearest MIN_FULL FULL bodies. */
+    private int keepFrom(int pass, int n, boolean newOnly) {
+        if (pass != 2) return 0;
+        int seen = 0;
+        for (int i = 0; i < n; i++) {
+            int k = order[i];
+            if (tier[k] != FULL || culled[k] || newOnly && prev[k] != NONE) continue;
+            if (++seen > MIN_FULL) return i;
+        }
+        return n;
     }
 
     private static int ring(float d) {
