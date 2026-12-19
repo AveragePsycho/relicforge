@@ -12,12 +12,45 @@ public final class FarFigures {
     public static final int CELL_CAP = 40;
     /** Most figures one marching column shows. */
     public static final int MARCH_CAP = 80;
-    /** Ground heights: the first free y above the top block at (x, z), or {@link #UNLOADED}. */
+    /**
+     * Ground heights: the street height at (x, z) ({@link #street}), {@link #UNLOADED} when it can't be read now, or
+     * {@link #NO_STAND} when nothing there is a stand the walking crowd could take.
+     */
     public interface Heights {
         int at(int x, int z);
     }
 
-    public static final int UNLOADED = Integer.MIN_VALUE;
+    public static final int UNLOADED = Integer.MIN_VALUE, NO_STAND = Integer.MIN_VALUE + 1;
+
+    /** What a block is to a standing body (server and client read it the same way: blocksMotion, fluids). */
+    public interface Blocks {
+        int AIR = 0, SOLID = 1, WET = 2;
+
+        int at(int x, int y, int z);
+    }
+
+    /** Most rows {@link #street} looks down past the top block. */
+    public static final int STREET_SCAN = 48;
+
+    /**
+     * Street height at (x, z) (R1): from the top of the column ({@code heightmap}, the first free y over the top
+     * motion-blocking block), or the nav band's top if that is lower, down to the first spot a body can stand (solid
+     * below, two free above, no water), at most {@link #STREET_SCAN} rows and never under the band. That is where the
+     * walking crowd's nav has its node, so a far figure stands where its walking body will. {@link #NO_STAND} if none
+     * (a platform in the sky over the band, open water). Band rows as the nav's: stands in [bandMin + 1, bandMax].
+     */
+    public static int street(int x, int z, int heightmap, int bandMin, int bandMax, Blocks b) {
+        int from = Math.min(heightmap, bandMax), to = Math.max(bandMin + 1, from - STREET_SCAN);
+        if (from < to) return NO_STAND;
+        int above = b.at(x, from + 1, z), here = b.at(x, from, z);
+        for (int y = from; y >= to; y--) {
+            int below = b.at(x, y - 1, z);
+            if (below == Blocks.SOLID && here == Blocks.AIR && above == Blocks.AIR) return y;
+            above = here;
+            here = below;
+        }
+        return NO_STAND;
+    }
 
     /**
      * A cell's street spots: hashed points whose ground is near the lowest found (not roofs), as x, y, z triples.
@@ -33,6 +66,7 @@ public final class FarFigures {
             int x = x0 + (int) (r & 31), z = z0 + (int) (r >>> 5 & 31);
             int y = h.at(x, z);
             if (y == UNLOADED) { whole[0] = false; continue; }
+            if (y == NO_STAND) continue;
             xs[n] = x; zs[n] = z; hs[n] = y;
             n++;
         }

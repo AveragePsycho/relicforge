@@ -10,9 +10,19 @@ import java.util.function.Supplier;
  * only those changed since the last packet to this player ({@code full}: every cell in range, the rest forgotten);
  * {@code marches} are (id, x, z, count, heading in milliradians) for each group on the march within range, every one
  * each time (a march missing from the list has arrived or stepped out). {@code night}: the crowd is out on the streets.
+ * {@code epoch}: the horde they are from (HordePacket's; another horde's cells are dropped). {@code bandMin, bandMax}:
+ * its nav band, so the client puts figures on the same street heights as the server (core.horde.FarFigures.street).
+ * A horde that stops sends {@link #stopped}: full, no cells.
  */
-public record FarCrowdPacket(boolean night, boolean full, int[] cells, int[] marches) {
+public record FarCrowdPacket(int epoch, int bandMin, int bandMax, boolean night, boolean full, int[] cells, int[] marches) {
+    public static FarCrowdPacket stopped(int epoch) {
+        return new FarCrowdPacket(epoch, 0, 0, false, true, new int[0], new int[0]);
+    }
+
     public static void encode(FarCrowdPacket p, FriendlyByteBuf buf) {
+        buf.writeVarInt(p.epoch);
+        buf.writeVarInt(p.bandMin);
+        buf.writeVarInt(p.bandMax);
         buf.writeBoolean(p.night);
         buf.writeBoolean(p.full);
         buf.writeVarIntArray(p.cells);
@@ -20,7 +30,7 @@ public record FarCrowdPacket(boolean night, boolean full, int[] cells, int[] mar
     }
 
     public static FarCrowdPacket decode(FriendlyByteBuf buf) {
-        return new FarCrowdPacket(buf.readBoolean(), buf.readBoolean(), buf.readVarIntArray(3 * 1024), buf.readVarIntArray(5 * 256));
+        return new FarCrowdPacket(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarIntArray(3 * 1024), buf.readVarIntArray(5 * 256));
     }
 
     public static void handle(FarCrowdPacket msg, Supplier<NetworkEvent.Context> ctx) {

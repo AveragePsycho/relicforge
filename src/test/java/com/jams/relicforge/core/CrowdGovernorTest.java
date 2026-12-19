@@ -157,6 +157,12 @@ class CrowdGovernorTest {
         for (int k = 0; k < n; k++) d[k] = r.nextFloat() * 140;
         Governor g = fill(d, 5000, 700, 300);
         g.run(n, 100_000);
+        // Warm up first, as the frames do: the JIT's own first-run bytes (C2 recompiles once another test has run in
+        // this JVM: 56-160 bytes, none under -Xint) are not the governor's.
+        for (int i = 0; i < 3000; i++) {
+            for (int k = 0; k < n; k++) g.prev[k] = g.tier[k];
+            g.run(n, 50_000 + i % 1000 * 50);
+        }
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long before = mx.getCurrentThreadAllocatedBytes();
         for (int i = 0; i < 1000; i++) {

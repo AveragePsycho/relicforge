@@ -51,6 +51,7 @@ public final class HordeClient {
             // Another horde than the last packet's: its ids and ticks start over, so none of the old bodies is its.
             epoch = msg.epoch();
             CrowdRenderer.FRAME.clear();
+            FarCrowd.horde(epoch);
         }
         for (int id : msg.gone()) CrowdRenderer.FRAME.gone(id, now + pt);
         HordeWire.Snapshot s = HordeWire.read(msg.snapshot());
