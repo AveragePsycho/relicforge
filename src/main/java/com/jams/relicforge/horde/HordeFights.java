@@ -177,6 +177,9 @@ final class HordeFights {
         in.level.playSound(null, at[0], at[1], at[2], crit ? SoundEvents.PLAYER_ATTACK_CRIT : strong ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PLAYER_ATTACK_WEAK,
                 SoundSource.PLAYERS, 1f, 1f);
         float hx = (float) at[0], hy = (float) at[1], hz = (float) at[2];
+        // What struck it (R5): the weapon's wound style, as on a creature.
+        h.blow(com.jams.relicforge.gore.GoreStyles.of(p.damageSources().playerAttack(p), p.getRandom(), new int[1]).ordinal(),
+                com.jams.relicforge.gore.GoreFamilies.of(p.damageSources().playerAttack(p)).ordinal());
         boolean killed = h.hurtAt(agentId, dmg, hx, hy, hz, lx, lz, who, Combat.MELEE);
         if (!killed) {
             int kb = EnchantmentHelper.getKnockbackBonus(p) + (sprintHit ? 1 : 0);

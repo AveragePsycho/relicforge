@@ -36,12 +36,13 @@ import java.util.concurrent.Executor;
  * apart from the job itself.
  */
 public final class HeroCarve {
-    static final int CAPACITY = 64;
+    static final int CAPACITY = 256;
     /** Blows remembered per body (the oldest dropped). */
     static final int MAX_BLOWS = 8;
-    static final long KEEP_TICKS = 200;
-    /** The crowd's HIT doesn't say what struck: blows are carved as cuts of the share a hit leaves on a limb. */
-    static final double BLOW_SHARE = 0.15, SOCKET_SHARE = 0.35;
+    /** Ticks a body's wounds are kept unseen: the 30 s a crowd corpse lies too. */
+    static final long KEEP_TICKS = 600;
+    /** Share of a limb a blow carves (a Broken-making blow cuts deeper); the HIT carries the weapon's style and family. */
+    static final double BLOW_SHARE = 0.15, BROKEN_SHARE = 0.35, SOCKET_SHARE = 0.35;
     static final int LIMB_BITS = AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R
             | AgentEvents.LOST_HEAD;
 
@@ -208,8 +209,13 @@ public final class HeroCarve {
             p[2] = -AgentEvents.hitZ(a) / scale;
             int slot = slotFor(plan, AgentEvents.hitLimb(a), lost, p);
             if (slot < 0) continue;
-            int face = addBlow(plan, blows, slot, p, BLOW_SHARE, false, base.seed * 31 + salt * 7L + k);
-            state = LimbState.with(state, slot, Math.max(LimbState.HURT, LimbState.stage(state, slot)), WoundFamily.CUT, sideOf(face));
+            WoundStyle style = styleOf(a);
+            WoundFamily family = familyOf(a);
+            boolean broke = AgentEvents.hitBroken(a);
+            int face = addBlow(plan, blows, slot, p, broke ? BROKEN_SHARE : BLOW_SHARE, broke, style, family,
+                    base.seed * 31 + salt * 7L + k);
+            int stage = Math.max(broke ? LimbState.BROKEN : LimbState.HURT, LimbState.stage(state, slot));
+            state = LimbState.with(state, slot, stage, family == WoundFamily.NONE ? WoundFamily.CUT : family, sideOf(face));
         }
         // Lost parts: gone from the plan, and a broken socket carved where each joined.
         for (int bit = 1; bit <= AgentEvents.LOST_HEAD; bit <<= 1) {
@@ -220,7 +226,7 @@ public final class HeroCarve {
             int trunk = trunkNear(plan, plan.limb(slot));
             if (trunk < 0) continue;
             socket(plan.limb(slot), plan.limb(trunk), p);
-            int face = addBlow(plan, blows, trunk, p, SOCKET_SHARE, true, base.seed * 17 + bit);
+            int face = addBlow(plan, blows, trunk, p, SOCKET_SHARE, true, WoundStyle.FAMILY, WoundFamily.CUT, base.seed * 17 + bit);
             if (LimbState.stage(state, trunk) < LimbState.BROKEN)
                 state = LimbState.with(state, trunk, LimbState.BROKEN, WoundFamily.CUT, sideOf(face));
         }
@@ -229,6 +235,20 @@ public final class HeroCarve {
                 base.skinMaterial, base.seed);
         if (carved.isEmpty()) return base.withMeshes(base.full.clone());
         return remesh(base, carved);
+    }
+
+    /** The weapon style a HIT carries (FAMILY when the server didn't know). */
+    static WoundStyle styleOf(int arg) {
+        int i = AgentEvents.hitStyle(arg);
+        WoundStyle[] all = WoundStyle.values();
+        return i < all.length ? all[i] : WoundStyle.FAMILY;
+    }
+
+    /** The wound family a HIT carries (NONE when the server didn't know). */
+    static WoundFamily familyOf(int arg) {
+        int i = AgentEvents.hitFamily(arg);
+        WoundFamily[] all = WoundFamily.values();
+        return i < all.length ? all[i] : WoundFamily.NONE;
     }
 
     private static int sideOf(int face) {
@@ -294,7 +314,8 @@ public final class HeroCarve {
     }
 
     /** Adds a blow at body point p on a slot; returns the face struck. */
-    private static int addBlow(BodyPlan plan, List<FacsCarve.Blow>[] blows, int slot, float[] p, double share, boolean broken, long seed) {
+    private static int addBlow(BodyPlan plan, List<FacsCarve.Blow>[] blows, int slot, float[] p, double share, boolean broken,
+            WoundStyle style, WoundFamily family, long seed) {
         BodyPlan.Limb l = plan.limb(slot);
         double[] mn = l.min(), mx = l.max();
         // The face struck: the one the point lies farthest out toward, measured in half-sizes.
@@ -314,7 +335,8 @@ public final class HeroCarve {
         }
         f[axis] = pos ? 1 : 0;
         if (blows[slot] == null) blows[slot] = new ArrayList<>();
-        blows[slot].add(new FacsCarve.Blow(face, f[0], f[1], f[2], share, WoundStyle.FAMILY, WoundFamily.CUT, null, broken, 0, false, seed));
+        blows[slot].add(new FacsCarve.Blow(face, f[0], f[1], f[2], share, style,
+                family == WoundFamily.NONE ? WoundFamily.CUT : family, null, broken, 0, false, seed));
         return face;
     }
 

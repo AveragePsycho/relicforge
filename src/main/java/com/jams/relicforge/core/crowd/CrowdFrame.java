@@ -43,6 +43,14 @@ public final class CrowdFrame implements AgentEvents.Sink {
         void event(int agentId, byte type, int arg);
     }
 
+    /**
+     * Crowd gore (R5, client/gore/CrowdGore): sprays, stains and flying limbs for any drawn body. Every event drained
+     * reaches it with the body's slot (its drawn position and facing are in {@link #bodies}); null for none.
+     */
+    public interface Gore {
+        void event(CrowdBodies bodies, int slot, int agentId, byte type, int arg, float t);
+    }
+
     /** Packed light at a block. */
     public interface Light {
         int at(int x, int y, int z);
@@ -75,6 +83,19 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public final CrowdFrustum frustum = new CrowdFrustum();
     /** The hero layer, or null. */
     public Hero hero;
+    /** Crowd gore, or null. */
+    public Gore gore;
+
+    /**
+     * Corpses (R5): a body that died stays lying where it fell for {@link #CORPSE_TICKS} within {@link #CORPSE_R}
+     * blocks, at most {@code corpseCap} at once (0: they fade after the fall, as before; the client sets it from the
+     * gore setting). A lying body's pose is worked out once and kept: a corpse costs its draw only.
+     */
+    public int corpseCap = 64;
+    public static final float CORPSE_TICKS = 600, CORPSE_R = 32;
+    private final int[] stillId = new int[128];
+    private final float[][] stillWorld = new float[128][];
+    private int stillN;
     private final ClipPick pick = new ClipPick();
     private BakeCache cache;
     private float[] world = new float[16 * 12];
@@ -123,6 +144,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         if (hero != null) hero.event(agentId, type, arg);
         int s = bodies.slot(agentId);
         if (s < 0) return;
+        if (gore != null) gore.event(bodies, s, agentId, type, arg, now);
         switch (type) {
             case AgentEvents.LUNGE -> ClipPick.shot(bodies, s, ClipSet.LUNGE, now);
             case AgentEvents.GRAB -> ClipPick.shot(bodies, s, ClipSet.GRAB, now);
@@ -158,13 +180,19 @@ public final class CrowdFrame implements AgentEvents.Sink {
         if (!shadow) {
             if (hero != null) hero.begin(t);
             AgentEvents.CLIENT.drain(this);
-            // Drop what's done: stale, faded out, fallen and faded.
+            // Drop what's done: stale, faded out, fallen and faded (or a corpse past its time).
+            int corpses = 0;
             for (int i = b.n - 1; i >= 0; i--) {
                 float gone = b.goneAt[i], die = b.dieAt[i];
+                boolean corpse = !Float.isNaN(die) && t - die > ClipPick.FALL_TICKS && corpseKept(i, t, corpses);
+                if (corpse) corpses++;
                 boolean done = gameTime - b.seenAt[i] > STALE_TICKS && Float.isNaN(die) && Float.isNaN(gone)
-                        || !Float.isNaN(die) && (t - die > ClipPick.FALL_TICKS + FADE_OUT || t < die - 1)
+                        || !Float.isNaN(die) && (t - die > (corpse ? CORPSE_TICKS : ClipPick.FALL_TICKS + FADE_OUT) || t < die - 1)
                         || Float.isNaN(die) && !Float.isNaN(gone) && (t - gone > FADE_OUT || t < gone - 1);
-                if (done) b.remove(i);
+                if (done) {
+                    forgetStill(b.id[i]);
+                    b.remove(i);
+                }
             }
         }
         drawn = heroes = mids = fars = skipped = standIns = 0;
@@ -192,7 +220,10 @@ public final class CrowdFrame implements AgentEvents.Sink {
             b.d2[i] = d2;
             if (d2 > cut2) { b.tier[i] = Governor.NONE; continue; }
             float alpha = 1;
-            if (!Float.isNaN(die)) alpha = Math.max(0, Math.min(1, 1 - (t - die - ClipPick.FALL_TICKS) / FADE_OUT));
+            if (!Float.isNaN(die)) {
+                float end = corpseKept(i, t, 0) ? CORPSE_TICKS - FADE_OUT : ClipPick.FALL_TICKS;
+                alpha = Math.max(0, Math.min(1, 1 - (t - die - end) / FADE_OUT));
+            }
             else if (!Float.isNaN(gone)) alpha = Math.max(0, Math.min(1, 1 - (t - gone) / FADE_OUT));
             if (alpha <= 0 || shadow && alpha < 1) continue;
             BakedBody body = body(i, d2 < full2);
@@ -254,8 +285,15 @@ public final class CrowdFrame implements AgentEvents.Sink {
                     double eyeY = b.py[i] + body.height * 0.9;
                     headPitch = (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
                 }
-                Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
-                        headYaw, headPitch, world);
+                boolean lying = !Float.isNaN(b.dieAt[i]) && t - b.dieAt[i] > ClipPick.FALL_TICKS + 1 && corpseCap > 0;
+                float[] still = lying ? still(b.id[i], body.parts * 12) : null;
+                if (still != null && stillReady(b.id[i], body)) {
+                    System.arraycopy(still, 0, world, 0, body.parts * 12);
+                } else {
+                    Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
+                            headYaw, headPitch, world);
+                    if (still != null) { System.arraycopy(world, 0, still, 0, body.parts * 12); markStill(b.id[i], body); }
+                }
                 int lostMask = shadow ? 0 : b.lost[i];
                 if (hero != null && !shadow && tier == Governor.FULL) {
                     body = hero.adjust(b, i, body, world, pick.blend < 0.5f ? pick.a : pick.b, t);
@@ -285,6 +323,52 @@ public final class CrowdFrame implements AgentEvents.Sink {
             if (pack) nsPack = next; else nsPlain = next;
         }
         return drawn;
+    }
+
+    /** Whether a dead body at slot i is kept as a corpse: gore on, near enough, under the cap, within its time. */
+    private boolean corpseKept(int i, float t, int counted) {
+        CrowdBodies b = bodies;
+        return corpseCap > 0 && counted < corpseCap && b.d2[i] <= CORPSE_R * CORPSE_R && t - b.dieAt[i] < CORPSE_TICKS;
+    }
+
+    // Kept poses of lying bodies: agent id -> parts x 12 floats; a pool of arrays reused (no allocation once warm).
+    private final boolean[] stillDone = new boolean[128];
+    private final BakedBody[] stillBody = new BakedBody[128];
+
+    private float[] still(int id, int len) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) return stillWorld[k].length >= len ? stillWorld[k] : null;
+        if (stillN == stillId.length) return null;
+        float[] w = stillWorld[stillN];
+        if (w == null || w.length < len) stillWorld[stillN] = w = new float[Math.max(len, 32 * 12)];
+        stillId[stillN] = id;
+        stillDone[stillN] = false;
+        stillN++;
+        return w;
+    }
+
+    /** Its kept pose is in, and was made for this very body (a bake swapped in while it lies poses it again). */
+    private boolean stillReady(int id, BakedBody body) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) return stillDone[k] && stillBody[k] == body;
+        return false;
+    }
+
+    private void markStill(int id, BakedBody body) {
+        for (int k = 0; k < stillN; k++) if (stillId[k] == id) { stillDone[k] = true; stillBody[k] = body; }
+    }
+
+    private void forgetStill(int id) {
+        for (int k = 0; k < stillN; k++) {
+            if (stillId[k] != id) continue;
+            int last = --stillN;
+            float[] w = stillWorld[k];
+            stillId[k] = stillId[last];
+            stillWorld[k] = stillWorld[last];
+            stillDone[k] = stillDone[last];
+            stillBody[k] = stillBody[last];
+            stillBody[last] = null;
+            stillWorld[last] = w;   // (kept for reuse)
+            return;
+        }
     }
 
     /** The body a slot draws with: its bake, a stand-in while that runs, or null (no stand-in budget left this frame). */
@@ -343,6 +427,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     }
 
     public void clear() {
+        for (int k = 0; k < stillN; k++) stillBody[k] = null;
+        stillN = 0;
         bodies.clear();
         AgentEvents.CLIENT.clear();
     }
