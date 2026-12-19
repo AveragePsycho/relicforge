@@ -72,6 +72,23 @@ public final class CrowdRenderer {
     private static ClientLevel lightLevel;
     private static final BlockPos.MutableBlockPos LIGHT_POS = new BlockPos.MutableBlockPos();
     private static final CrowdFrame.Light LIGHT = (x, y, z) -> LevelRenderer.getLightColor(lightLevel, LIGHT_POS.set(x, y, z));
+    private static final BlockPos.MutableBlockPos GROUND_POS = new BlockPos.MutableBlockPos();
+    /** Corpse fits (crowd wounds): the top of what stands under a point, y + 1.5 down to y - 2, NaN for none. */
+    private static final com.jams.relicforge.core.crowd.CorpseFit.Ground GROUND = (x, y, z) -> {
+        ClientLevel level = lightLevel;
+        if (level == null) return Float.NaN;
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = (int) Math.floor(y + 1.5);
+        for (int by = top; by >= top - 4; by--) {
+            GROUND_POS.set(bx, by, bz);
+            var st = level.getBlockState(GROUND_POS);
+            if (st.isAir()) continue;
+            var shape = st.getCollisionShape(level, GROUND_POS);
+            if (shape.isEmpty()) continue;
+            double h = by + shape.max(net.minecraft.core.Direction.Axis.Y);
+            if (h <= y + 1.5) return (float) h;
+        }
+        return Float.NaN;
+    };
     private static final Matrix4f CLIP = new Matrix4f();
     private static final float[] CLIP16 = new float[16];
     private static final java.lang.management.ThreadMXBean THREADS = java.lang.management.ManagementFactory.getThreadMXBean();
@@ -181,6 +198,7 @@ public final class CrowdRenderer {
             }
         }
         lightLevel = level;
+        FRAME.ground = GROUND;
         if (clip16 == null) FRAME.frustum.all();
         else FRAME.frustum.set(clip16);
         FRAME.noOverlay = OverlayTexture.NO_OVERLAY;

@@ -7,6 +7,7 @@ import com.jams.relicforge.core.crowd.CrowdBodies;
 import com.jams.relicforge.core.crowd.CrowdFrame;
 import com.jams.relicforge.core.crowd.hero.HeroSet;
 import com.jams.relicforge.core.horde.AgentEvents;
+import com.jams.relicforge.core.horde.WoundRecord;
 import com.jams.relicforge.core.perf.PerfProbe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -72,6 +73,7 @@ public final class HeroLayer implements CrowdFrame.Hero, HeroSet.Blocks {
         BakedBody out = body;
         if (set.adjust(bodies, slot, body, world, clip, t)) {
             int id = bodies.id[slot];
+            carve.sync(id, bodies.hits, slot * WoundRecord.KEEP, bodies.nHits[slot], bodies.lost[slot], t);
             carve.want(id, body, CrowdRenderer.baker());
             out = carve.drawn(id, body, t);
         }
@@ -86,10 +88,7 @@ public final class HeroLayer implements CrowdFrame.Hero, HeroSet.Blocks {
 
     @Override
     public void event(int agentId, byte type, int arg) {
-        if (type != AgentEvents.HIT && type != AgentEvents.LOST) return;
-        // Every body's blows are kept (R5): one that walks into hero range later shows the wounds it already took.
-        if (type == AgentEvents.HIT) carve.hit(agentId, arg, now);
-        else carve.lost(agentId, arg, now);
+        // Blows and lost parts come from the crowd's record (CrowdBodies.hits) in adjust: one record for both.
     }
 
     // ------------------------------------------------------------------------------------------------- tick

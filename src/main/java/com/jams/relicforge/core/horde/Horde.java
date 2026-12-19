@@ -536,6 +536,15 @@ public final class Horde {
     public float maxHealth(int i) { return maxHp[i]; }
 
     /** Its walking speed (blocks a tick) as it would move now (everyone runs at night). */
+    /** Blocks a tick it walks now: its pace, held back while it holds, and slowed by a lost or Broken leg (it limps). */
+    public double movePace(int i) {
+        double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
+        if (holdUntil[i] > tick) sp *= tune.holdPace;
+        if ((lost[i] & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legLostPace;
+        else if ((WoundRecord.broken(wear, i * 4) & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legBrokenPace;
+        return sp;
+    }
+
     public float pace(int i) { return night ? Math.max(speed[i], (float) tune.runSpeed) : speed[i]; }
 
     /** The nav node it stands on. */
@@ -1260,10 +1269,7 @@ public final class Horde {
                 double lean = (hash01(seed[i] * 13 + (tick + (seed[i] & 63)) / 64) - 0.5) * 0.7;
                 double cs = Math.cos(lean), sn = Math.sin(lean);
                 double ux = wx / l, uz = wz / l;
-                double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
-                if (holdUntil[i] > tick) sp *= tune.holdPace;
-                if ((lost[i] & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legLostPace;
-                else if ((WoundRecord.broken(wear, i * 4) & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legBrokenPace;
+                double sp = movePace(i);
                 wx = (ux * cs - uz * sn) * sp;
                 wz = (ux * sn + uz * cs) * sp;
             }

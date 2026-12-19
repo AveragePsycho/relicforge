@@ -32,6 +32,12 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public interface Draw {
         void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int packedLight,
                   int overlay, float alpha, float mask, int lostMask);
+
+        /**
+         * The next body's wound decals (WoundDecals packing, {@code n} = 0 for none), told just before every
+         * {@link #body} call; a backend draws them on a FULL body only.
+         */
+        default void wounds(int[] pos, int[] aux, int off, int n) { }
     }
 
     /**
@@ -154,6 +160,19 @@ public final class CrowdFrame implements AgentEvents.Sink {
 
     /** The agent whose body is being drawn (valid inside {@link Draw#body}; the GPU backend keys its instances by it). */
     public int drawingId;
+    /** Places crowd bodies' kept blows as decals (crowd wounds). */
+    private final WoundDecals decals = new WoundDecals();
+    /** Hangs crowd bodies' Broken arms after Pose (crowd wounds). */
+    private final HangingArms hanging = new HangingArms();
+    /** The ground under corpses (CorpseFit; null: corpses lie as they fell). */
+    public CorpseFit.Ground ground;
+    // Corpses waiting for their fit (agent ids, a ring), and the tick fits last ran.
+    private final int[] fitQ = new int[256];
+    private int fitHead, fitN;
+    private long fitTick = Long.MIN_VALUE;
+    private final float[] fitOut = new float[3];
+    /** Corpse fits done (counter). */
+    public int fitsDone;
 
     /** Overlay values (OverlayTexture.NO_OVERLAY and the red hurt flash), set by the client. */
     public int noOverlay, hurtOverlay;
@@ -238,6 +257,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public int frame(long gameTime, float t, double cx, double cy, double cz, boolean shadow, boolean pack, Draw draw,
                      Light light) {
         now = t;
+        if (!shadow) runFits(gameTime);
         CrowdBodies b = bodies;
         if (shadow) return shadow(t, cx, cy, cz, draw, light);
         frameNo++;
@@ -418,7 +438,10 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 float mask = fr == Governor.NONE ? alpha : p * alpha;
                 BakedBody nb = tier == Governor.FULL ? heroBody : body;
                 int nl = tier == Governor.FULL ? heroLost : lostMask;
-                if (a >= 1) draw.body(nb, tier, world, x, y, z, yaw, lt, overlay, 1, mask >= 1 ? 1 : mask, nl);
+                if (a >= 1) {
+                    wounds(draw, i, tier, nb);
+                    draw.body(nb, tier, world, x, y, z, yaw, lt, overlay, 1, mask >= 1 ? 1 : mask, nl);
+                }
                 else faint(i, nb, tier, lt, overlay, a, mask, nl);
             }
             if (showOld) {
@@ -443,6 +466,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             int i = fSlot[q];
             drawingId = b.id[i];
             System.arraycopy(fWorld, q * fStride, world, 0, fBody[q].parts * 12);
+            wounds(draw, i, fTier[q], fBody[q]);
             draw.body(fBody[q], fTier[q], world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], fLight[q],
                     fOverlay[q], fAlpha[q], fMask[q], fLost[q]);
             fBody[q] = null;
@@ -475,11 +499,42 @@ public final class CrowdFrame implements AgentEvents.Sink {
             pick.pick(b, i, t, body.scale);
             Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
             drawingId = b.id[i];
+            draw.wounds(null, null, 0, 0);
             draw.body(body, Governor.FAR, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], light(i, body, light),
                     noOverlay, 1, 1, 0);
             drawn++;
         }
         return drawn;
+    }
+
+    /**
+     * Tells the backend slot i's wound decals before it draws {@code drawn} at {@code tier}: FULL only, and only on the
+     * crowd's own bake (a hero's carved copy shows the same blows cut in). Places them first if the record or the bake
+     * changed since.
+     */
+    private void wounds(Draw draw, int i, int tier, BakedBody drawn) {
+        CrowdBodies b = bodies;
+        if (tier != Governor.FULL || b.nHits[i] == 0 || drawn != b.body[i]) {
+            draw.wounds(null, null, 0, 0);
+            return;
+        }
+        if (b.decalFor[i] != drawn) decals.place(b, i, drawn);
+        draw.wounds(b.decalPos, b.decalAux, i * com.jams.relicforge.core.horde.WoundRecord.KEEP, b.decalN[i]);
+    }
+
+    /**
+     * Slot s's body as it stands now (its clips at the frame's time, Broken arms hanging) into {@code out}, body px:
+     * where gibs leave from (crowd wounds). False when it has no body yet or out is too short.
+     */
+    public boolean poseNow(int s, float[] out) {
+        CrowdBodies b = bodies;
+        if (s < 0 || s >= b.n) return false;
+        BakedBody body = b.body[s];
+        if (body == null || out.length < body.parts * 12 || b.hn[s] == 0) return false;
+        pick.pick(b, s, now, body.scale);
+        Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, out);
+        if (b.broken[s] != 0) hanging.apply(body, out, b.broken[s] & ~b.lost[s], b.pstride[s], b.pspeed[s], now, b.seed[s]);
+        return true;
     }
 
     /** Clips and pose for slot i into {@link #world}: heads turn to the viewer for hunting and alert bodies near. */
@@ -501,9 +556,52 @@ public final class CrowdFrame implements AgentEvents.Sink {
             System.arraycopy(still, 0, world, 0, body.parts * 12);
             return;
         }
+        if (still != null) {
+            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+            if (b.fit[i] == 2) CorpseFit.apply(body, world, b.fitPitch[i], b.fitRoll[i], b.fitDrop[i]);
+            else if (b.fit[i] == 0 && fitN < fitQ.length) {
+                b.fit[i] = 1;
+                fitQ[(fitHead + fitN++) % fitQ.length] = b.id[i];
+            }
+            System.arraycopy(world, 0, still, 0, body.parts * 12);
+            markStill(b.id[i], body);
+            return;
+        }
         Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
                 headYaw, headPitch, world);
+        if (b.broken[i] != 0 && Float.isNaN(b.dieAt[i])) {
+            hanging.apply(body, world, b.broken[i] & ~b.lost[i], b.pstride[i], b.pspeed[i], t, b.seed[i]);
+        }
         if (still != null) { System.arraycopy(world, 0, still, 0, body.parts * 12); markStill(b.id[i], body); }
+    }
+
+    /**
+     * Fits waiting corpses to the ground, at most {@link CorpseFit#PER_TICK} a tick (once a tick, whatever the frame
+     * rate): a mass kill queues instead of spiking. Each fit tilts the corpse's kept pose once.
+     */
+    private void runFits(long tick) {
+        if (tick == fitTick) return;
+        fitTick = tick;
+        CrowdBodies b = bodies;
+        for (int done = 0; done < CorpseFit.PER_TICK && fitN > 0; ) {
+            int id = fitQ[fitHead];
+            fitHead = (fitHead + 1) % fitQ.length;
+            fitN--;
+            int s = b.slot(id);
+            if (s < 0 || b.fit[s] != 1 || b.body[s] == null) continue;
+            done++;
+            b.fit[s] = 2;
+            float[] still = null;
+            for (int k = 0; k < stillN; k++) if (stillId[k] == id && stillDone[k]) still = stillWorld[k];
+            if (still == null || ground == null) { b.fitPitch[s] = b.fitRoll[s] = b.fitDrop[s] = 0; continue; }
+            BakedBody body = b.body[s];
+            CorpseFit.fit(body, still, b.px[s], b.py[s], b.pz[s], b.pyaw[s], ground, fitOut);
+            b.fitPitch[s] = fitOut[0];
+            b.fitRoll[s] = fitOut[1];
+            b.fitDrop[s] = fitOut[2];
+            CorpseFit.apply(body, still, fitOut[0], fitOut[1], fitOut[2]);
+            fitsDone++;
+        }
     }
 
     /** Each lying corpse's ceiling by its rank among them, nearest first (at most 128 ranked: O(n^2), no sort, no allocation). */

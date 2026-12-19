@@ -4,6 +4,7 @@ import com.jams.relicforge.client.crowd.BatchedBackend;
 import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.crowd.CrowdFrame;
 import com.jams.relicforge.core.crowd.BodyEmitter;
+import com.jams.relicforge.core.horde.WoundRecord;
 import com.jams.relicforge.core.crowd.Governor;
 import com.jams.relicforge.core.crowd.gpu.GpuMesh;
 import com.jams.relicforge.core.crowd.gpu.Palette;
@@ -80,10 +81,26 @@ final class InstancedBackend implements CrowdFrame.Draw {
 
     private static final class Deferred {
         BakedBody body;
+        /** Only its caps and decals (the GPU draws its meshes). */
+        boolean extrasOnly;
+        final int[] pos = new int[WoundRecord.KEEP], aux = new int[WoundRecord.KEEP];
+        int nDecals;
         int tier, light, overlay, lost;
         float[] world = new float[Palette.FLOATS];
         double x, y, z;
         float yaw, alpha;
+    }
+
+    // The next body's wound decals (CrowdFrame.Draw.wounds).
+    private int[] wPos, wAux;
+    private int wOff, wN;
+
+    @Override
+    public void wounds(int[] pos, int[] aux, int off, int n) {
+        wPos = pos;
+        wAux = aux;
+        wOff = off;
+        wN = pos == null ? 0 : n;
     }
 
     int live() {
@@ -119,7 +136,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
     public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
                      int overlay, float alpha, float mask, int lost) {
         if (body.parts > Palette.MAX_PARTS) {
-            defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost);
+            defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, false);
             return;
         }
         // FULL draws the mid meshes until the full bake is in (as BodyEmitter.meshes does): one model, one slot.
@@ -145,7 +162,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
                     if (r.inst[q] != null && r.used[q] != frameNo && r.body[q] == body) { alt = q; break; }
                 }
                 if (alt < 0) {
-                    defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost);
+                    defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, false);
                     return;
                 }
                 t = alt;
@@ -171,8 +188,14 @@ final class InstancedBackend implements CrowdFrame.Draw {
         in.parts = body.parts;
         int hidden = Palette.hiddenMask(body, lost);
         in.hidden = hidden;
-        // (A hero whose socket is carved (W6, BodyEmitter.NO_STUMP) shows no stump box.)
-        in.stumps = (lost & BodyEmitter.NO_STUMP) != 0 ? 0 : Palette.stumpMask(body, hidden);
+        // Caps (one flat quad where a part was cut) and wound decals go through the CPU emitter (crowd wounds): no stump
+        // boxes on the GPU, and the instance layout stays as it was.
+        in.stumps = 0;
+        if ((lost & ~BodyEmitter.NO_STUMP) != 0 || wN > 0 && tier == Governor.FULL) {
+            float a = Math.min(alpha, mask >= 0 ? mask : alpha);
+            if (a > 0.02f) defer(body, tier, world, x, y, z, yaw, light, overlay, a, lost, true);
+        }
+        wN = 0;
         in.light = light;
         in.overlay = overlay;
         in.argb = CrowdFrame.maskAlpha(mask) << 24 | 0xFFFFFF;
@@ -238,7 +261,9 @@ final class InstancedBackend implements CrowdFrame.Draw {
             for (int i = 0; i < nDeferred; i++) {
                 Deferred d = deferred[i];
                 if (pass == 0 ? d.alpha < 1 : d.alpha >= 1) continue;
-                batched.body(d.body, d.tier, d.world, d.x, d.y, d.z, d.yaw, d.light, d.overlay, d.alpha, 1, d.lost);
+                batched.wounds(d.pos, d.aux, 0, d.nDecals);
+                if (d.extrasOnly) batched.extras(d.body, d.tier, d.world, d.x, d.y, d.z, d.yaw, d.light, d.overlay, d.alpha, d.lost);
+                else batched.body(d.body, d.tier, d.world, d.x, d.y, d.z, d.yaw, d.light, d.overlay, d.alpha, 1, d.lost);
             }
         }
         for (int i = 0; i < nDeferred; i++) deferred[i].body = null;
@@ -247,7 +272,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
     }
 
     private void defer(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
-                       int overlay, float alpha, int lost) {
+                       int overlay, float alpha, int lost, boolean extrasOnly) {
         if (nDeferred == deferred.length) deferred = java.util.Arrays.copyOf(deferred, nDeferred * 2);
         Deferred d = deferred[nDeferred];
         if (d == null) deferred[nDeferred] = d = new Deferred();
@@ -264,8 +289,14 @@ final class InstancedBackend implements CrowdFrame.Draw {
         d.overlay = overlay;
         d.alpha = alpha;
         d.lost = lost;
+        d.extrasOnly = extrasOnly;
+        d.nDecals = tier == Governor.FULL ? Math.min(wN, WoundRecord.KEEP) : 0;
+        if (d.nDecals > 0) {
+            System.arraycopy(wPos, wOff, d.pos, 0, d.nDecals);
+            System.arraycopy(wAux, wOff, d.aux, 0, d.nDecals);
+        }
         nDeferred++;
-        deferredCount = nDeferred;
+        if (!extrasOnly) deferredCount++;
     }
 
     private Rec add(int id) {

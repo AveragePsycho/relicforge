@@ -108,7 +108,7 @@ class CrowdFrameTest {
         for (int p = 0; p < b.parts; p++)
             if (b.role[p] == BakedBody.ARM_UPPER_L || b.role[p] == BakedBody.ARM_LOWER_L) armVerts += b.mid[p].vertices();
         assertTrue(armVerts > 0);
-        assertEquals(a - armVerts + 24, l);
+        assertEquals(a - armVerts + 4, l, "one flat cap quad where the arm was cut");
     }
 
     @Test
@@ -124,12 +124,29 @@ class CrowdFrameTest {
             f.bodies.seed[s] = seeds[i % seeds.length];
             f.bodies.hasSeed[s] = true;
             f.bodies.state[s] = (byte) (i % 5);
+            if (i % 3 == 0) {
+                // Crowd wounds: 100 wounded (kept blows as decals, a Broken arm hanging, some limbs and halves gone).
+                f.bodies.setHits(s, new int[]{AgentEvents.hit(AgentEvents.LOST_ARM_L, 5, 20, 0, 1, 1, true),
+                        AgentEvents.hit(0, 0, 14, -3, 13, 3, false), AgentEvents.hit(AgentEvents.LOST_LEG_R, -2, 6, 1, 30, 3, false)});
+                f.bodies.broken[s] = (byte) AgentEvents.LOST_ARM_L;
+                if (i % 9 == 0) f.bodies.lost[s] = AgentEvents.LOST_ARM_R;
+                if (i % 27 == 0) f.bodies.lost[s] = AgentEvents.LOST_HALF;
+            }
         }
         // Bake everything on this thread first (pump with a direct executor until nothing is pending).
         java.util.concurrent.Executor direct = Runnable::run;
         Count sink = new Count();
-        CrowdFrame.Draw draw = (body, tier, world, x, y, z, yaw, light, overlay, alpha, mask, lost) -> {
-            sink.n += BodyEmitterHolder.E.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
+        CrowdFrame.Draw draw = new CrowdFrame.Draw() {
+            @Override
+            public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
+                             int overlay, float alpha, float mask, int lost) {
+                sink.n += BodyEmitterHolder.E.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
+            }
+
+            @Override
+            public void wounds(int[] pos, int[] aux, int off, int nn) {
+                BodyEmitterHolder.E.decals(pos, aux, off, nn);
+            }
         };
         BodyEmitterHolder.E.view(I34, I33);
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;

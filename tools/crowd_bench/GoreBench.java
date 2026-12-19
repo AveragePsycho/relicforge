@@ -134,6 +134,73 @@ public final class GoreBench {
         }
         long gibVerts = (sink.verts - v0) / frames;
 
+        // 4. Crowd wounds on 100 wounded FULL bodies (4 kept blows each: gash, shaft, Broken bullet hole, burn; a Broken
+        //    left arm hanging; every third a lost right arm, every tenth cut in two): what the wounds add to a frame.
+        int W = 100;
+        CrowdBodies cb = new CrowdBodies();
+        BakedBody[] wb = new BakedBody[W];
+        int[] wl = new int[W];
+        float[][] ww = new float[W][];
+        for (int i = 0; i < W; i++) {
+            BakedBody body = bodies[i % N];
+            wb[i] = body;
+            int s = cb.add(5000 + i, 0);
+            cb.setHits(s, new int[]{
+                    AgentEvents.hit(0, 1, 16, -3, com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), 1, false),
+                    AgentEvents.hit(0, -2, 20, -3, com.jams.relicforge.core.gore.WoundStyle.ARROW.ordinal(), 3, false),
+                    AgentEvents.hit(AgentEvents.LOST_LEG_R, -2, 6, -2, com.jams.relicforge.core.gore.WoundStyle.BULLET.ordinal(), 3, true),
+                    AgentEvents.hit(AgentEvents.LOST_HEAD, 0, 28, -3, 0, com.jams.relicforge.core.gore.WoundFamily.BURN.ordinal(), false)});
+            wl[i] = i % 10 == 0 ? AgentEvents.LOST_HALF : i % 3 == 0 ? AgentEvents.LOST_ARM_R : 0;
+            ww[i] = new float[body.parts * 12];
+        }
+        com.jams.relicforge.core.crowd.WoundDecals placer = new com.jams.relicforge.core.crowd.WoundDecals();
+        com.jams.relicforge.core.crowd.HangingArms hang = new com.jams.relicforge.core.crowd.HangingArms();
+        long[] tPose = new long[frames], tHang = new long[frames], tPlain = new long[frames], tDecal = new long[frames],
+                tExtra = new long[frames], tPlace = new long[frames];
+        long woundBytes = 0, plainV = 0, decalV = 0, extraV = 0;
+        for (int k = 0; k < 2000 + frames; k++) {
+            boolean on = k >= 2000;
+            int fi = k - 2000;
+            long a0 = mx.getCurrentThreadAllocatedBytes();
+            long s0 = System.nanoTime();
+            for (int i = 0; i < W; i++) Pose.compute(wb[i], wb[i].clips, ClipSet.WALK, (k * 0.01f + i * 0.1f) % 1f, ww[i]);
+            long s1 = System.nanoTime();
+            for (int i = 0; i < W; i++) {
+                Pose.compute(wb[i], wb[i].clips, ClipSet.WALK, (k * 0.01f + i * 0.1f) % 1f, ww[i]);
+                hang.apply(wb[i], ww[i], AgentEvents.LOST_ARM_L, k * 0.1, 0.12f, k, 1000 + i);
+            }
+            long s2 = System.nanoTime();
+            long w0 = sink.verts;
+            for (int i = 0; i < W; i++) {
+                double gx = 3 + (i % 10) * 0.8, gz = (i / 10) * 0.8 - 4;
+                e.body(sink, wb[i], Governor.FULL, ww[i], gx, -1, gz, 0.3f, 0xF000F0, 0, 1f, wl[i], gx * gx + gz * gz > 36, true);
+            }
+            long s3 = System.nanoTime();
+            long v1 = sink.verts;
+            for (int i = 0; i < W; i++) {
+                double gx = 3 + (i % 10) * 0.8, gz = (i / 10) * 0.8 - 4;
+                e.decals(cb.decalPos, cb.decalAux, i * com.jams.relicforge.core.horde.WoundRecord.KEEP, cb.decalN[i]);
+                e.body(sink, wb[i], Governor.FULL, ww[i], gx, -1, gz, 0.3f, 0xF000F0, 0, 1f, wl[i], gx * gx + gz * gz > 36, true);
+            }
+            long s4 = System.nanoTime();
+            long v2 = sink.verts;
+            for (int i = 0; i < W; i++) {
+                double gx = 3 + (i % 10) * 0.8, gz = (i / 10) * 0.8 - 4;
+                e.decals(cb.decalPos, cb.decalAux, i * com.jams.relicforge.core.horde.WoundRecord.KEEP, cb.decalN[i]);
+                e.extras(sink, wb[i], Governor.FULL, ww[i], gx, -1, gz, 0.3f, 0xF000F0, 0, 1f, wl[i]);
+            }
+            long s5 = System.nanoTime();
+            long v3 = sink.verts;
+            // Placing: only when a record or a bake changes (here: all 100 every frame, the worst case).
+            for (int i = 0; i < W; i++) placer.place(cb, i, wb[i]);
+            long s6 = System.nanoTime();
+            if (on) {
+                tPose[fi] = s1 - s0; tHang[fi] = s2 - s1; tPlain[fi] = s3 - s2; tDecal[fi] = s4 - s3; tExtra[fi] = s5 - s4; tPlace[fi] = s6 - s5;
+                woundBytes += mx.getCurrentThreadAllocatedBytes() - a0;
+                plainV += v1 - w0; decalV += v2 - v1; extraV += v3 - v2;
+            }
+        }
+
         System.out.printf("64 bodies 4-30 blocks in front: standing drawn %d (full/mid/far %s), corpses drawn %d (kept %d, %s)%n", drawnStanding, tiersStanding, drawnDead, keptDead, tiersDead);
         System.out.printf("vertices a frame: standing %d, corpses %d%n", standVerts, deadVerts);
         line("crowd frame, 64 standing", stand, standBytes, frames);
@@ -142,6 +209,15 @@ public final class GoreBench {
         line("  of it pose", deadPose, -1, Math.min(frames, 1500));
         line("28 gore events written down (hook)", ev, evBytes, frames);
         line("24 gibs posed + emitted (" + gibVerts + " verts)", gib, gibBytes, frames);
+        System.out.printf("crowd wounds, %d wounded FULL bodies (vertices a frame: plain %d, with decals %d, GPU-path extras %d):%n",
+                W, plainV / frames, decalV / frames, extraV / frames);
+        line("Pose x100", tPose, -1, frames);
+        line("Pose + hanging-arm fix-up x100", tHang, -1, frames);
+        line("emitter, meshes + caps x100", tPlain, -1, frames);
+        line("emitter, meshes + caps + decals x100", tDecal, -1, frames);
+        line("GPU path: caps + decals only x100", tExtra, -1, frames);
+        line("placing 100 records (only on a change)", tPlace, -1, frames);
+        System.out.printf("  allocated in the wounds runs: %.1f B/frame%n", woundBytes / (double) frames);
         System.out.println("sink checksum " + sink.b.position() + " " + sink.sum);
     }
 

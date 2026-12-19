@@ -219,7 +219,7 @@ public final class Pose {
         for (int i = 0; i <= STEPS; i++) SIN[i] = (float) Math.sin(i * Math.PI * 2 / STEPS);
     }
 
-    static float sin(float deg) {
+    public static float sin(float deg) {
         float f = deg * PER_DEGREE;
         int i = (int) f;
         if (f < i) i--;
@@ -228,7 +228,7 @@ public final class Pose {
         return SIN[i] + (SIN[i + 1] - SIN[i]) * t;
     }
 
-    static float cos(float deg) {
+    public static float cos(float deg) {
         float f = deg * PER_DEGREE + QUARTER_STEPS;
         int i = (int) f;
         if (f < i) i--;

@@ -233,6 +233,77 @@ public final class HordeGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Crowd wounds: a proxy struck on the leg for 25% of max health (past a leg's 20%, under 250% of it) has that leg
+     * Broken, not lost: the HIT says so, the agent keeps the blow and limps (its walking pace drops to legBrokenPace
+     * of what it was), and the wire carries the Broken mask so every client plays the limp. Its own batch.
+     */
+    @GameTest(template = "testbench_empty", timeoutTicks = 200, batch = "horde_limbs_leg")
+    public static void aBrokenLegLimps(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);
+        for (int x = 0; x < 32; x++)
+            for (int z = 0; z < 32; z++) {
+                level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 0; y < 4; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+        ServerPlayer p = MockPlayers.inLevel(t);
+        p.setGameMode(GameType.CREATIVE);
+        p.teleportTo(level, o.getX() + 16.5, o.getY(), o.getZ() + 16.5, 0, 0);
+        level.getChunkSource().move(p);
+        HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
+                new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 34, o.getY() + 8, o.getZ() + 34));
+        Runnable cleanup = () -> {
+            HordeService.stop(level);
+            level.getServer().getPlayerList().remove(p);
+        };
+        Horde h = in.director.horde;
+        for (int cx = o.getX() >> 4; cx <= (o.getX() + 31) >> 4; cx++)
+            for (int cz = o.getZ() >> 4; cz <= (o.getZ() + 31) >> 4; cz++) in.director.nav.build(cx, cz);
+        int id = h.add((float) (o.getX() + 19.5), o.getY(), (float) (o.getZ() + 16.5), 0x1000L, in.director.tune.health);
+        if (id < 0) { cleanup.run(); t.fail("no nav for the agent"); return; }
+        t.startSequence()
+                .thenExecuteAfter(30, guard(cleanup, () -> {
+                    BloomedProxy px = in.proxyOf(id);
+                    if (px == null) throw fail("the agent got no proxy");
+                    int i = h.index(id);
+                    // It faces -x; its left is +z. The player stands 2 blocks to its front-left and looks at its left knee.
+                    h.setFace(id, (float) Math.PI);
+                    double ax = h.x(i), ay = h.y(i), az = h.z(i);
+                    double before = h.movePace(i);
+                    p.teleportTo(level, ax - 2, ay, az + 0.12, 0, 0);
+                    p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            new net.minecraft.world.phys.Vec3(ax - 0.3, ay + 0.45, az + 0.12));
+                    var log = h.combat().log;
+                    int from = log.n;
+                    if (!px.hurt(level.damageSources().playerAttack(p), px.getMaxHealth() * 0.25f)) throw fail("the blow was refused");
+                    int hit = find(log, from, id, com.jams.relicforge.core.horde.AgentEvents.HIT);
+                    if (hit < 0) throw fail("no HIT event");
+                    int arg = log.arg[hit];
+                    int limb = com.jams.relicforge.core.horde.AgentEvents.hitLimb(arg);
+                    int legs = com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R;
+                    if ((limb & legs) == 0) throw fail("the blow landed on limb bit " + limb + ", not a leg");
+                    if (!com.jams.relicforge.core.horde.AgentEvents.hitBroken(arg)) throw fail("25% of max health didn't Break the leg");
+                    i = h.index(id);
+                    if (i < 0) throw fail("one 25% blow killed it");
+                    if (h.lostParts(i) != 0) throw fail("the leg came off");
+                    if ((h.brokenParts(i) & limb) == 0) throw fail("the agent doesn't keep the Broken leg");
+                    if (h.keptHits(i) != 1 || h.keptHit(i, 0) != arg) throw fail("the blow isn't kept");
+                    double after = h.movePace(i);
+                    double want = before * in.director.tune.legBrokenPace;
+                    // (At most: the blow may also hold it back a moment.)
+                    if (after > want + 1e-6 || after <= 0) throw fail("pace " + after + " with a Broken leg, wanted " + want);
+                    com.jams.relicforge.core.horde.HordeWire w = new com.jams.relicforge.core.horde.HordeWire();
+                    w.write((int) ax, (int) az, 1, h, new int[]{id}, 1, k -> false);
+                    var snap = com.jams.relicforge.core.horde.HordeWire.read(w.bytes());
+                    if (snap.n != 1 || (snap.broken[0] & limb) == 0) throw fail("the wire doesn't carry the Broken leg");
+                    if (snap.hits[0] == null || snap.hits[0].length != 1 || snap.hits[0][0] != arg)
+                        throw fail("a late viewer doesn't get the kept blow");
+                    cleanup.run();
+                }))
+                .thenSucceed();
+    }
+
     /** The first entry from {@code from} on for agent id of the type given, or -1. */
     private static int find(com.jams.relicforge.core.horde.Combat.Log log, int from, int id, byte type) {
         for (int k = from; k < log.n; k++) if (log.id[k] == id && log.type[k] == type) return k;

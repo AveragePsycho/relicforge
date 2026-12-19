@@ -54,6 +54,24 @@ public final class BatchedBackend implements CrowdBackend, BodyEmitter.VertexSin
     @Override
     public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int packedLight,
                      int overlay, float alpha, float mask, int lostMask) {
+        open(alpha);
+        boolean cull = x * x + z * z > CULL_FROM2;
+        verts += emitter.body(this, body, tier, world, x, y, z, yaw, packedLight, overlay, alpha, lostMask, cull, !shadow);
+    }
+
+    @Override
+    public void wounds(int[] pos, int[] aux, int off, int n) {
+        emitter.decals(pos, aux, off, n);
+    }
+
+    /** Caps and decals only (set by {@link #wounds} first) for a body whose meshes the GPU path draws. */
+    public void extras(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int packedLight,
+                       int overlay, float alpha, int lostMask) {
+        open(alpha);
+        verts += emitter.extras(this, body, tier, world, x, y, z, yaw, packedLight, overlay, alpha, lostMask);
+    }
+
+    private void open(float alpha) {
         if (alpha < 1) {
             if (!faintOpen) {
                 if (solidOpen) { buffers.endBatch(SOLID); solidOpen = false; }
@@ -64,8 +82,6 @@ public final class BatchedBackend implements CrowdBackend, BodyEmitter.VertexSin
             vc = buffers.getBuffer(SOLID);
             solidOpen = true;
         }
-        boolean cull = x * x + z * z > CULL_FROM2;
-        verts += emitter.body(this, body, tier, world, x, y, z, yaw, packedLight, overlay, alpha, lostMask, cull, !shadow);
     }
 
     @Override
