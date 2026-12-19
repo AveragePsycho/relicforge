@@ -141,7 +141,7 @@ public final class CrowdBench {
         int[] lastSeen = new int[n + 1];
         float[][] changeAt = new float[n + 1][4];
         int[] changes = new int[n + 1];
-        long flips = 0;
+        long flips = 0, govFlips = 0, dissolves = 0;
         int worstPerSecond = 0;
         java.util.Arrays.fill(lastSeen, -5);
         for (int i = 0; i < frames; i++) {
@@ -165,6 +165,8 @@ public final class CrowdBench {
             verts += (INSTANCED ? inst.verts : sink.verts) - v0;
             drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
             demoted += f.governor.demoted; planned += f.planned;
+            govFlips += f.flips;
+            dissolves += f.dissolving;
             for (int s2 = 0; s2 < f.bodies.n; s2++) {
                 int id = f.bodies.id[s2];
                 byte tt = f.bodies.tier[s2];
@@ -189,8 +191,9 @@ public final class CrowdBench {
             for (int q = 0; q < 5; q++) System.out.println("tier " + q + " by 10 blocks: " + Arrays.toString(h[q]));
         }
         if (turn != 0 || System.getenv("CROWD_FLIPS") != null)
-            System.out.printf("tier changes of bodies drawn two frames running: %.2f a frame, worst body %d within a second%n",
-                    flips / (double) frames, worstPerSecond);
+            System.out.printf("tier changes of bodies drawn two frames running: %.2f a frame, worst body %d within a second;"
+                    + " count.crowd.tierflips %.2f, count.crowd.dissolve %.2f a frame%n",
+                    flips / (double) frames, worstPerSecond, govFlips / (double) frames, dissolves / (double) frames);
         System.out.printf("bodies %d, frames %d, shader-pack budget %s, promotions %s, sink %s%n", n, frames, pack,
                 f.governor.promote, INSTANCED ? "GPU path: 612-byte instances (vertices below are the GPU's)"
                         : NULL_SINK ? "none" : "36-byte entity vertices into a ByteBuffer");
