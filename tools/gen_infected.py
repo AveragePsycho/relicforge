@@ -60,6 +60,11 @@ for st in (1, 2, 3):
 for i, name in enumerate(CLOTH):
     REGIONS["inf_" + name] = (256 + (i % 8) * 32, 64 + (i // 8) * 32, 32, 32)
     TILED.add("inf_" + name)
+# Patterned cloth (horde round 2 R6: patterns that were 1 px voxel strips), on the free row at y 224.
+PATTERNS = ("dye_top_camo", "dye_top_stripes", "dye_top_gown", "dye_low_camo")
+for i, name in enumerate(PATTERNS):
+    REGIONS["inf_" + name] = (256 + i * 32, 224, 32, 32)
+    TILED.add("inf_" + name)
 for b, biome in enumerate(BIOMES):
     for i, name in enumerate(FUNGUS):
         k = b * len(FUNGUS) + i
@@ -91,6 +96,8 @@ def key_rgb(key, biome):
         return int(SKIN_TINT[biome][1:], 16)
     if key in CLOTH_RGB:
         return CLOTH_RGB[key]
+    if key in PATTERNS:
+        return 0xD4D4D4
     if key in FLESH_RGB:
         return FLESH_RGB[key]
     return PAL[biome]["mould2" if key == "vein" else key]
@@ -189,6 +196,21 @@ def paint(img):
     for name in CLOTH:
         cloth(name, CLOTH_RGB[name], weave=0.0 if name in ("helmet", "dye_hair", "eye_cloud", "dye_shoe", "metal", "mask") else 0.07)
 
+    # Patterned cloth: light and dark of the same grey, so the slot's tint gives the colour and its darker shade.
+    for name in PATTERNS:
+        n, n2 = _noise(_h(name) & 0xffff, 32, 32, 5), _noise((_h(name) >> 8) & 0xffff, 32, 32, 3)
+
+        def pat(x, y, name=name, n=n, n2=n2):
+            if name.endswith("camo"):
+                dark = n2(x, y) > 0.55 or (n(x * 1.3 + 7, y * 1.3) > 0.68)
+            elif name.endswith("stripes"):
+                dark = x % 6 < 2
+            else:
+                dark = (x + y) % 8 < 2
+            v = _shade(rgb(0xB8B8B8 if dark else 0xEEEEEE), 0.88 + 0.16 * n(x, y) + 0.05 * (((x + y) % 3 == 0) - 0.3))
+            return v
+        fill("inf_" + name, pat)
+
     for biome in BIOMES:
         P = {k: rgb(v) for k, v in PAL[biome].items()}
         for name in FUNGUS:
@@ -283,6 +305,30 @@ def cube(fr, to, mat):
 # The Dweller's head (Jams 2026-12-17, v2 approved): G = jaw forced open, feelers from the throat, the city film's
 # particulate mould (tools/dweller_heads.py). The other letters are the rejected mockups, kept to compare against.
 DWELLER_OPT = os.environ.get("DWELLER_OPT", "G")
+# Horde round 2 R6 (2026-12-19): bodies for the baked crowd. Growths are coarsened to 2 px forms (chunky), speckle and
+# veins move to the textures and the mould pass (core/infected/BloomMould), and 1 px strips go.
+R6 = W.R6
+
+
+def chunky(pts, cell=2, need=2):
+    """A growth's voxels coarsened to cell-px blocks: a block is kept when at least need voxels of it were filled, in the
+    commonest material among them. Thin things come out cell px thick; nothing finer than a cell survives."""
+    if not R6 or not pts:
+        return pts
+    cells = {}
+    for (x, y, z), m in pts.items():
+        k = (math.floor(x / cell), math.floor(y / cell), math.floor(z / cell))
+        cells.setdefault(k, []).append(m)
+    out = {}
+    for (cx, cy, cz), ms in cells.items():
+        if len(ms) < need:
+            continue
+        m = max(set(ms), key=lambda q: (ms.count(q), q != "gill"))
+        for dx in range(cell):
+            for dy in range(cell):
+                for dz in range(cell):
+                    out[(cx * cell + dx, cy * cell + dy, cz * cell + dz)] = m
+    return out
 
 
 def mat_of(key, biome):
@@ -290,7 +336,7 @@ def mat_of(key, biome):
         return key
     if key == "skin":
         return "skin"
-    if key in CLOTH:
+    if key in CLOTH or key in PATTERNS:
         return "inf_" + key
     if key == "vein":
         key = "mould2"
@@ -334,7 +380,7 @@ def cap_pts(r, top, under, spots, rng, thick=2):
             if dd <= r * r + r * 0.6:
                 pts[(x, 0, z)] = under
                 if dd <= (r - 0.5) ** 2 + 1:
-                    pts[(x, 1, z)] = spots if (spots and rng.random() < 0.12) else top
+                    pts[(x, 1, z)] = spots if (spots and rng.random() < 0.12 and not R6) else top
                 if thick > 2 and dd <= (r - 1.5) ** 2:
                     pts[(x, 2, z)] = top
     return pts
@@ -346,7 +392,7 @@ def blob_pts(rx, ry, rz, c, vein, rng):
         for y in range(-ry, ry + 1):
             for z in range(-rz, rz + 1):
                 if (x / (rx + .5)) ** 2 + (y / (ry + .5)) ** 2 + (z / (rz + .5)) ** 2 <= 1:
-                    pts[(x, y, z)] = vein if rng.random() < 0.09 else c
+                    pts[(x, y, z)] = vein if (rng.random() < 0.09 and not R6) else c
     return pts
 
 
@@ -772,7 +818,7 @@ def arm_extras(strain, st, biome, rng):
     """(variant, [(G, pts, role)]) for the arm a strain grows at a stage, or None for the plain one; per side."""
     out = {}
     if strain == "dweller" and DWELLER_OPT == "G":
-        return {"l": (f"mould{st}l", []), "r": (f"mould{st}r", [])}
+        return {} if R6 else {"l": (f"mould{st}l", []), "r": (f"mould{st}r", [])}
     if strain == "dweller" and st >= 2:
         out["l"] = ("wrapped", [])
         if st == 3:
@@ -927,8 +973,8 @@ def build_all():
                     gone, hg = blind_head(st, biome, random.Random(800 + st))
                     # What the fungus took is fungus now, not a hole: from behind or below the bloom didn't cover
                     # it all, and the head showed missing chunks (Jams 2026-12-16).
-                    hv = {p: (m if not gone(p) else ("mould2" if (p[0] + p[1] * 2 + p[2]) % 3 else "mould")) for p, m in head_vox(st == 1).items()}
-                    extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
+                    hv = {p: (m if not gone(p) else ("mould2" if ((p[0] // 2 + p[1] // 2 + p[2] // 2) % 2 if R6 else (p[0] + p[1] * 2 + p[2]) % 3) else "mould")) for p, m in head_vox(st == 1).items()}
+                    extra = [(G, declip(chunky(pts), G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
                     big = {}
                     for G, pts, role in extra:
                         big.update({tuple(np.round((G @ np.array([*p, 1.0]))[:3]).astype(int)): m for p, m in pts.items()})
@@ -950,7 +996,7 @@ def build_all():
                                 if tuple(int(math.floor(v)) for v in c[:3]) not in hv:
                                     out[p] = m
                             return out
-                        extra = [(G, off_head(pts, G), role) for G, pts, role in dweller_heads.gape_items(st, rp)]
+                        extra = [(G, off_head(chunky(pts) if pts is not rp.jaw else pts, G), role) for G, pts, role in dweller_heads.gape_items(st, rp)]
                     else:
                         extra = [(G, declip(pts, G, [HEAD_BOX]), role) for host, G, pts, role in hg.items]
                     extra = [e for e in extra if e[1]]
@@ -970,6 +1016,7 @@ def build_all():
                     g.items = [it for it in g.items if it[0] != "head"]
                 nt = nh = 0
                 for host, G, pts, role in g.items:
+                    pts = chunky(pts)
                     if host == "body":
                         pts = declip(pts, G, [BODY_BOX])
                         C, sockname = C_BODY, f"t{nt}"; nt += 1
@@ -994,7 +1041,9 @@ def build_all():
                     entry.setdefault("lod", []).append(lod_box(0 if host == "body" else 1, pts, C @ G, biome))
                     part("growth", gid, provides=["infected"], attach=["inf_" + sockname], bones=[vox_bone("g", pts, C @ G, biome, role=role)])
                     entry["growths"].append([gid, "inf_" + sockname])
-                if strain == "dweller" and DWELLER_OPT == "G":
+                if R6:
+                    pass   # the mould pass (core/infected/BloomMould) paints it at bake time
+                elif strain == "dweller" and DWELLER_OPT == "G":
                     cubes = [cube(a, b, mat_of(m, biome)) for a, b, m in mould_specks(st, 70 + st)]
                     gid = f"inf_{key}_mould"
                     part("growth", gid, provides=["infected"], attach=[f"inf_t{nt}"], bones=[{"name": "g", "pivot": [0, 0, 0], "role": "rooted", "cubes": cubes}])
@@ -1009,7 +1058,7 @@ def build_all():
                 arms = arm_extras(strain, st, biome, random.Random(_h(strain, st, 3)))
                 # Nothing of a growth inside the arm: faces lying in the arm's own flickered (Jams 2026-12-16, puffball
                 # and barrel arms).
-                arms = {side: (v, [(G, declip(pts, G, [ARM_BOX]), role) for G, pts, role in items]) for side, (v, items) in arms.items()}
+                arms = {side: (v, [(G, declip(chunky(pts), G, [ARM_BOX]), role) for G, pts, role in items]) for side, (v, items) in arms.items()}
                 arms = {side: (v, [(G, pts, role) for G, pts, role in items if pts]) for side, (v, items) in arms.items()}
                 for side in ("l", "r"):
                     if side in arms:

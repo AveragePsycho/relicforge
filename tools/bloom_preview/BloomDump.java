@@ -45,6 +45,12 @@ public class BloomDump {
             out.append("{\"title\":\"").append(kind.key()).append(" (").append(g.head()).append(", x")
                     .append(String.format("%.1f", g.scale())).append(")\",\"skin\":\"").append(skin).append("\",\"tint\":").append(g.tint())
                     .append(",\"scale\":").append(g.scale())
+                    .append(",\"seed\":").append(g.seed()).append(",\"strain\":\"").append(kind.strain().name().toLowerCase())
+                    .append("\",\"stage\":").append(kind.stage()).append(",\"biome\":\"").append(kind.biomeId()).append('"')
+                    .append(",\"boxes\":").append(body.bones().stream().mapToInt(bb -> bb.cubes().size()).sum())
+                    .append(",\"vfull\":").append(com.jams.relicforge.core.bake.BodyBaker.bake(body, g, skin, true).vertsFull)
+                    .append(",\"vmid\":").append(com.jams.relicforge.core.bake.BodyBaker.bake(body, g, skin, true).vertsMid)
+                    .append(",\"vfar\":").append(com.jams.relicforge.core.bake.BodyBaker.bake(body, g, skin, true).vertsFar)
                     .append(",\"dyes\":").append(Arrays.toString(com.jams.relicforge.core.infected.BloomDress.of(g.seed()).dyes()))
                     .append(",\"bones\":[");
             for (int i = 0; i < body.bones().size(); i++) {
@@ -53,7 +59,8 @@ public class BloomDump {
                 if (i > 0) out.append(',');
                 out.append("{\"m\":[");
                 for (int rr = 0; rr < 4; rr++) for (int c = 0; c < 4; c++) out.append(rr + c > 0 ? "," : "").append(m.get(rr, c));
-                out.append("],\"stretch\":").append(p.stretch()).append(",\"cubes\":[");
+                out.append("],\"kind\":\"").append(p.kind()).append("\",\"role\":\"").append(p.role()).append('"')
+                        .append(",\"stretch\":").append(p.stretch()).append(",\"cubes\":[");
                 com.jams.relicforge.client.gore.FacsCarve.Carved cv = carved.get(i);
                 java.util.List<BodyPart.Cube> cl = p.cubes();
                 boolean first = true;

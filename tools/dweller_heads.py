@@ -2,7 +2,9 @@
 Each option: head(st, rng) -> (repaint(hv) -> hv, [(G, pts, role)] head growths in the mockup head frame).
 Head frame: x 0..7, y 0..7 (up), z 0..7 (front z = 7); eyes y 4, mouth y 1."""
 import math
+import os
 import numpy as np
+R6 = os.environ.get("R6", "0") == "1"
 from gen_infected import Grow, shelf_pts, cap_pts, stalk_pts, strand_pts, blob_pts, T, Rx, Ry, Rz
 
 
@@ -395,6 +397,8 @@ def surface(vox):
 
 
 def particulate(vox, sources, reach, seed, keep=("dark", "gum", "teeth", "muscle", "eye_cloud")):
+    if R6:
+        return vox, []   # (R6: the mould pass paints it at bake time)
     """Repaints surface voxels with film-like mould: solid blotches near the sources (mould2 core, mould rim) breaking up
     into lone specks (spot) further out. Returns (vox, tufts): tufts = surface spots dense enough to raise a 1 px tuft."""
     tufts = []
@@ -486,7 +490,7 @@ def gape(st, rng):
     rp.tufts = []
     feel = {}
     throat = {1: (3.5, 1.5, 6.5), 2: (3.5, 2.0, 5.5), 3: (3.5, 2.6, 4.5)}[st]
-    n = {1: 2, 2: 4, 3: 7}[st]
+    n = {1: 2, 2: 4, 3: 7}[st] if not R6 else {1: 1, 2: 3, 3: 5}[st]
     L = {1: 3.5, 2: 7, 3: 11}[st]
     for k in range(n):
         side = (k / max(1, n - 1) - 0.5) * 2
@@ -519,7 +523,7 @@ def pixel_gape(hv, st, seed, rp):
                 hv.pop((x, y, z), None)
         for y in range(1, y1 + 1):
             hv[(x, y, z0 - 1)] = "dark"
-        hv[(x, y1 + 1, 7)] = "teeth" if x % 2 == 0 else "gum"
+        hv[(x, y1 + 1, 7)] = "teeth" if (x % 2 == 0 or R6) else "gum"
         hv[(x, y1 + 1, 6)] = "gum"
     for y in range(1, y1 + 1):
         for z in range(z0, 8):
@@ -532,13 +536,13 @@ def pixel_gape(hv, st, seed, rp):
         for x in range(x0, x1 + 1):
             for z in range(2, 8):
                 jaw[(x, 0, z)] = hv.pop((x, 0, z))
-            jaw[(x, 0, 7)] = "teeth" if x % 2 else "gum"
+            jaw[(x, 0, 7)] = "teeth" if (x % 2 or R6) else "gum"
             jaw[(x, 0, 6)] = "gum"
         # one pixel of tear back from each corner
         hv[(0, y1, 7)] = hv[(7, y1, 7)] = "gum"
     else:
         for x in range(x0, x1 + 1):
-            hv[(x, 0, 7)] = "teeth" if x % 2 else "gum"
+            hv[(x, 0, 7)] = "teeth" if (x % 2 or R6) else "gum"
     hv, tufts = particulate(hv, [(3.5, 1.5, 7.5), (0, 3, 6), (7, 3, 6)], {1: 4, 2: 6}[st], seed)
     if jaw:
         jaw, jt = particulate(jaw, [(3.5, 0.5, 7.5)], 4, seed + 1, keep=("dark", "gum", "teeth"))

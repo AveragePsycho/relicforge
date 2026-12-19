@@ -88,6 +88,12 @@ ACC_WEIGHTS = [5, 2, 2, 1.5]
 
 
 # --------------------------------------------------------------------------------------------- voxels (mockup frames) --
+import os
+# Horde round 2 R6 (2026-12-19): the baked crowd wants no 1 px strips; patterns become patterned cloth materials
+# (dye_top_camo, dye_top_stripes, dye_top_gown, dye_low_camo: tiled, tinted by the slot like plain cloth).
+R6 = os.environ.get("R6", "0") == "1"
+
+
 def torso_vox(o):
     """8 x 12 x 4, front z = 3, y up. Materials: dye_<slot>, skin, white, vest, stripe, dark, metal."""
     f = set(o.get("f", []))
@@ -115,14 +121,16 @@ def torso_vox(o):
                     m = "dark" if fy % 3 == 0 else "dye_top2"
                 if "scarf" in f and fy <= 1:
                     m = "dye_acc"
-                if "buttons" in f and front and x == 4 and fy % 2 == 1 and fy < 9:
+                if "buttons" in f and front and x == 4 and fy % 2 == 1 and fy < 9 and not R6:
                     m = "dye_top2"
-                if "zip" in f and front and x == 4 and fy < 10:
+                if "zip" in f and front and x == 4 and fy < 10 and not R6:
                     m = "dye_top2"
                 if "vneck" in f and front and fy <= 1 and 3 <= x <= 4:
                     m = "skin"
                 if "gown" in f and (x + y) % 4 == 0:
-                    m = "dye_top2"
+                    m = "dye_top2" if not R6 else "dye_top_gown"
+                if R6 and "gown" in f and m == "dye_top":
+                    m = "dye_top_gown"
                 if "gown" in f and back and 3 <= x <= 4:
                     m = "skin"
                 if "hood" in f and back and fy <= 3:
@@ -133,21 +141,21 @@ def torso_vox(o):
                     m = "dye_acc"
                 if "hivis" in f and fy in (6, 7):
                     m = "white"
-                if "stripe" in f and fy == 5:
+                if "stripe" in f and (fy == 5 or (R6 and fy == 6)):
                     m = "stripe"
-                if "stripes" in f and x % 3 == 0 and not hips:
-                    m = "dye_top2"
-                if "camo" in f and (x * 7 + y * 5 + z * 3) % 6 < 2:
-                    m = "dye_top2"
+                if "stripes" in f and not hips and (R6 and m == "dye_top" or not R6 and x % 3 == 0):
+                    m = "dye_top_stripes" if R6 else "dye_top2"
+                if "camo" in f and (R6 and m == "dye_top" or not R6 and (x * 7 + y * 5 + z * 3) % 6 < 2):
+                    m = "dye_top_camo" if R6 else "dye_top2"
                 if "vest" in f and fy < 9 and (front or back) and 1 <= x <= 6:
                     m = "vest"
                 if "robe" in f and front and x in (3, 4) and fy < 6:
                     m = "skin"
-                if "robe" in f and fy == 8:
+                if "robe" in f and fy == 8 and not R6:
                     m = "dye_top2"
-                if "grease" in f and (x * 13 + y * 7 + z * 5) % 17 == 0:
+                if "grease" in f and (x * 13 + y * 7 + z * 5) % 17 == 0 and not R6:
                     m = "dark"
-                if "tags" in f and front and ((fy == 2 and x in (2, 5)) or (fy == 3 and x in (3, 4))):
+                if "tags" in f and front and ((fy == 2 and x in (2, 5)) or (fy == 3 and x in (3, 4))) and not R6:
                     m = "metal"
                 if o["legs"] == "dress" and hips:
                     m = "dye_top2"
@@ -182,12 +190,12 @@ def arm_vox(cut):
         for y in range(12):
             for z in range(4):
                 m = "dye_top" if y >= 12 - s else "skin"
-                if cut.endswith("_cuff") and y == 12 - s:
+                if cut.endswith("_cuff") and (y == 12 - s or (R6 and y == 13 - s)):
                     m = "white"
-                if cut.endswith("_band") and y == 9:
+                if cut.endswith("_band") and (y == 9 or (R6 and y == 8)):
                     m = "white"
-                if cut.endswith("_camo") and m == "dye_top" and (x * 7 + y * 5 + z * 3) % 6 < 2:
-                    m = "dye_top2"
+                if cut.endswith("_camo") and m == "dye_top" and (R6 or (x * 7 + y * 5 + z * 3) % 6 < 2):
+                    m = "dye_top_camo" if R6 else "dye_top2"
                 v[(x, y, z)] = m
     return v
 
@@ -220,8 +228,8 @@ def leg_vox(cut):
                     m = "dye_top2" if fy < 6 else "skin"
                 else:   # gown, bare
                     m = "dye_top" if fy < 3 else "skin"
-                if cut.endswith("_camo") and m == "dye_low" and (x * 7 + y * 5 + z * 3) % 6 < 2:
-                    m = "dye_low2"
+                if cut.endswith("_camo") and m == "dye_low" and (R6 or (x * 7 + y * 5 + z * 3) % 6 < 2):
+                    m = "dye_low_camo" if R6 else "dye_low2"
                 v[(x, y, z)] = m
     return v
 

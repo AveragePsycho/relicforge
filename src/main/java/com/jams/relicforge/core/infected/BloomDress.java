@@ -69,9 +69,9 @@ public record BloomDress(int outfit, int site, int[] dyes, int skin, String hair
     public static int slot(String mat) {
         if (!mat.startsWith("inf_dye_")) return -1;
         return switch (mat.substring(8)) {
-            case "top" -> TOP;
+            case "top", "top_camo", "top_stripes", "top_gown" -> TOP;   // (patterned cloth takes its slot's colour)
             case "top2" -> TOP2;
-            case "low" -> LOW;
+            case "low", "low_camo" -> LOW;
             case "low2" -> LOW2;
             case "shoe" -> SHOE;
             case "hair" -> HAIR;

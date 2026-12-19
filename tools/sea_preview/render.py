@@ -24,7 +24,7 @@ def build(body):
             m = np.array(bone['m']).reshape(4, 4) @ S(1, bone['stretch'], 1)
             for k, c in enumerate(bone['cubes']):
                 dyes = body.get('dyes')
-                slot = DYE_SLOTS.get(c['mat'][8:]) if dyes and c['mat'].startswith('inf_dye_') else None
+                slot = DYE_SLOTS.get(c['mat'][8:].split('_')[0]) if dyes and c['mat'].startswith('inf_dye_') else None
                 if slot is not None:
                     # a Bloomed's dyed cloth (core.infected.BloomDress): drawn as its own material tinted by the slot
                     d = dyes[slot]
@@ -44,8 +44,8 @@ def carved_quad(sc, m, q, body, tint):
     dyes = body.get('dyes')
     is_skin = mat == 'skin' or mat not in P.G.REGIONS
     col = tint if is_skin else None
-    if not is_skin and dyes and mat.startswith('inf_dye_') and mat[8:] in DYE_SLOTS:
-        d = dyes[DYE_SLOTS[mat[8:]]]
+    if not is_skin and dyes and mat.startswith('inf_dye_') and mat[8:].split('_')[0] in DYE_SLOTS:
+        d = dyes[DYE_SLOTS[mat[8:].split('_')[0]]]
         col = ((d >> 16) & 255, (d >> 8) & 255, d & 255)
     p = [np.array(m @ np.array([*v, 1.0]))[:3] for v in pos]
     nu = max(1, int(round(np.linalg.norm(pos[1] - pos[0]))))
