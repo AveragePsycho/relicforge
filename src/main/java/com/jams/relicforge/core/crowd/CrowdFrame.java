@@ -116,8 +116,16 @@ public final class CrowdFrame implements AgentEvents.Sink {
      */
     public int corpseCap = 64;
     public static final float CORPSE_TICKS = 600, CORPSE_R = 32;
-    /** Corpses nearer than this keep their detail (and carved wounds); farther ones draw at the far tier. */
-    public static final float CORPSE_NEAR = 6;
+    /**
+     * Corpses' own detail ceiling (R5 review): the nearest {@link #CORPSE_FULL_N} within {@link #CORPSE_FULL_R} blocks
+     * may be FULL (the ones just made, carved wounds and all), the next {@link #CORPSE_MID_N} within
+     * {@link #CORPSE_MID_R} at most MID, every other FAR; and they are the first the governor steps down under pressure.
+     * About 30k vertices for 64 corpses at worst.
+     */
+    public static final int CORPSE_FULL_N = 4, CORPSE_MID_N = 12;
+    public static final float CORPSE_FULL_R = 8, CORPSE_MID_R = 16;
+    private final int[] corpseK = new int[128];
+    private int nCorpse;
     private final int[] stillId = new int[128];
     private final float[][] stillWorld = new float[128][];
     private int stillN;
@@ -258,6 +266,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             wantD2 = new float[b.n * 2];
         }
         governor.ensure(b.n);
+        nCorpse = 0;
         for (int i = 0; i < b.n; i++) {
             if (b.hn[i] == 0) continue;
             float die = b.dieAt[i], gone = b.goneAt[i];
@@ -287,10 +296,12 @@ public final class CrowdFrame implements AgentEvents.Sink {
                     (float) dx + hw, (float) dy + h, (float) dz + hw);
             vis[nv] = i;
             visAlpha[nv] = alpha;
-            float gd = (float) Math.sqrt(d2) * zoomEased;
-            // A lying corpse past CORPSE_NEAR blocks is still and wounded: drawn far (its vertices go to the living).
-            if (!Float.isNaN(die) && t - die > ClipPick.FALL_TICKS + 1 && gd > CORPSE_NEAR) gd = Math.max(gd * 2, Governor.MID_R + 1);
-            governor.dist[nv] = gd;
+            governor.dist[nv] = (float) Math.sqrt(d2) * zoomEased;
+            boolean lyingNow = !Float.isNaN(die) && t - die > ClipPick.FALL_TICKS + 1;
+            governor.ceiling[nv] = Governor.FULL;
+            governor.yields[nv] = lyingNow;
+            if (lyingNow && nCorpse < corpseK.length) corpseK[nCorpse++] = nv;
+            else if (lyingNow) governor.ceiling[nv] = Governor.FAR;
             governor.vFull[nv] = body.full != null ? body.vertsFull : body.vertsMid;
             governor.vMid[nv] = body.vertsMid;
             governor.vFar[nv] = body.vertsFar;
@@ -300,6 +311,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             governor.culled[nv] = !inView;
             nv++;
         }
+        corpseCeilings();
         askBakes();
         long t1 = System.nanoTime();
         playNs = t1 - t0;
@@ -480,6 +492,22 @@ public final class CrowdFrame implements AgentEvents.Sink {
         Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
                 headYaw, headPitch, world);
         if (still != null) { System.arraycopy(world, 0, still, 0, body.parts * 12); markStill(b.id[i], body); }
+    }
+
+    /** Each lying corpse's ceiling by its rank among them, nearest first (at most 128 ranked: O(n^2), no sort, no allocation). */
+    private void corpseCeilings() {
+        for (int a = 0; a < nCorpse; a++) {
+            int k = corpseK[a];
+            float d2 = bodies.d2[vis[k]];
+            int rank = 0;
+            for (int c = 0; c < nCorpse; c++) {
+                if (c == a) continue;
+                float o = bodies.d2[vis[corpseK[c]]];
+                if (o < d2 || o == d2 && c < a) rank++;
+            }
+            governor.ceiling[k] = rank < CORPSE_FULL_N && d2 < CORPSE_FULL_R * CORPSE_FULL_R ? Governor.FULL
+                    : rank < CORPSE_FULL_N + CORPSE_MID_N && d2 < CORPSE_MID_R * CORPSE_MID_R ? Governor.MID : Governor.FAR;
+        }
     }
 
     /** Whether a dead body at slot i is kept as a corpse: gore on, near enough, under the cap, within its time. */
