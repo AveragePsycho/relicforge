@@ -149,6 +149,39 @@ class CrowdGovernorTest {
         }
     }
 
+    /**
+     * Corpses (R5 review): a ceiling holds a body's detail down whatever the room, and bodies that yield step down
+     * under pressure before any living body does.
+     */
+    @Test
+    void corpsesKeepTheirCeilingAndYieldFirst() {
+        int n = 20;
+        float[] d = new float[n];
+        for (int k = 0; k < n; k++) d[k] = 2 + k;   // 2..21 blocks
+        Governor g = fill(d, 3000, 800, 180);
+        g.promote = false;   // (no headroom FULLs: the living sit at their distance's tier)
+        for (int k = 0; k < n; k += 2) { g.yields[k] = true; g.ceiling[k] = k == 0 ? Governor.FULL : k < 8 ? Governor.MID : Governor.FAR; }
+        g.run(n, 1_000_000);
+        for (int f = 0; f < 60; f++) {   // lots of room: room steps run, yet no corpse rises past its ceiling
+            for (int k = 0; k < n; k++) g.prev[k] = g.tier[k];
+            g.run(n, 1_000_000);
+        }
+        for (int k = 0; k < n; k += 2) assertTrue(g.tier[k] >= g.ceiling[k], "corpse " + k + " at " + g.tier[k]);
+        // Squeeze: over the budget, the corpses go down first; the living keep their tiers while corpses can give.
+        int budget = sum(g, n) - 3000;
+        g.eased = budget;   // (the budget eases; start the squeeze at it)
+        for (int f = 0; f < Governor.HOLD_FRAMES + 2; f++) {
+            for (int k = 0; k < n; k++) g.prev[k] = g.tier[k];
+            g.run(n, budget);
+        }
+        // (Headroom FULLs may fall back to their distance's tier once room is gone; none goes below it.)
+        for (int k = 1; k < n; k += 2)
+            assertTrue(g.tier[k] <= Governor.wanted(d[k], Governor.NONE, g.farLine), "living body " + k + " stepped below its distance's tier");
+        boolean gave = false;
+        for (int k = 0; k < n; k += 2) gave |= g.tier[k] > g.ceiling[k];
+        assertTrue(gave, "no corpse stepped down under pressure");
+    }
+
     @Test
     void allocatesNothing() {
         Random r = new Random(9);

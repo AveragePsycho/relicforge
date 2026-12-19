@@ -60,6 +60,10 @@ public final class Governor {
     public boolean[] held = new boolean[0];
     /** Outside the view this frame (still planned for, not counted as drawn). */
     public boolean[] culled = new boolean[0];
+    /** The most detail the body may have (FULL: no ceiling). Crowd corpses (R5) get one by their rank. */
+    public byte[] ceiling = new byte[0];
+    /** Stepped down first under pressure, before any other body (crowd corpses, R5). */
+    public boolean[] yields = new boolean[0];
     // ---- output
     public byte[] tier = new byte[0];
     /** Bodies near to far (indices into the arrays above), valid after run. */
@@ -94,6 +98,8 @@ public final class Governor {
         prev = java.util.Arrays.copyOf(prev, c);
         held = java.util.Arrays.copyOf(held, c);
         culled = java.util.Arrays.copyOf(culled, c);
+        ceiling = java.util.Arrays.copyOf(ceiling, c);
+        yields = java.util.Arrays.copyOf(yields, c);
         tier = java.util.Arrays.copyOf(tier, c);
         order = java.util.Arrays.copyOf(order, c);
     }
@@ -157,6 +163,7 @@ public final class Governor {
                 if (!headroomFull && (!held[k] || w - p >= 2)) t = w;
             }
             if (t == FULL && !hasFull[k]) t = MID;
+            if (t < ceiling[k]) t = ceiling[k];
             tier[k] = t;
             if (t == FULL && dist[k] < FULL_R * (1 + HYST)) full++;
         }
@@ -175,6 +182,7 @@ public final class Governor {
             int k = order[i];
             if (prev[k] != NONE) continue;
             byte t = wanted(dist[k], NONE, farLine);
+            if (t < ceiling[k] && ceiling[k] != SKIP) t = ceiling[k];
             if (t == FULL) {
                 if (full >= MAX_FULL_NEAR || !hasFull[k]) t = MID;
                 else { full++; fullNew++; }
@@ -214,7 +222,7 @@ public final class Governor {
                 int cap = (int) (b * 0.8f - Math.max(peak, uOldDrawn));
                 for (int i = 0; i < n; i++) {
                     int k = order[i];
-                    if (prev[k] != NONE || culled[k] || tier[k] != MID || !hasFull[k]) continue;
+                    if (prev[k] != NONE || culled[k] || tier[k] != MID || !hasFull[k] || ceiling[k] > FULL) continue;
                     int add = vFull[k] - vMid[k];
                     if (uNew + add > cap) continue;
                     tier[k] = FULL;
@@ -236,6 +244,21 @@ public final class Governor {
         pressureFrames = uDrawn > b ? pressureFrames + 1 : 0;
         if (pressureFrames >= HOLD_FRAMES || rush) {
             int moves = rush ? RUSH_MOVES : MOVES;
+            // Bodies that yield (corpses) go first, any tier, farthest first, down to nothing if need be.
+            for (byte from = FULL; from <= FAR && moves > 0 && uDrawn > b; from++) {
+                for (int i = n - 1; i >= 0 && moves > 0 && uDrawn > b; i--) {
+                    int k = order[i];
+                    if (!yields[k] || prev[k] == NONE || culled[k] || tier[k] != from) continue;
+                    byte to = (byte) (from + 1);
+                    int d = verts(k, to) - verts(k, from);
+                    tier[k] = to;
+                    if (from == FULL && dist[k] < FULL_R * (1 + HYST)) full--;
+                    uDrawn += d;
+                    u += d;
+                    moves--;
+                    demoted++;
+                }
+            }
             // FULL to MID first (keeping 2 while a body is within 6), then MID to FAR, then FAR out.
             for (byte from = FULL; from <= FAR && moves > 0 && uDrawn > b; from++) {
                 for (int i = n - 1; i >= 0 && moves > 0 && uDrawn > b; i--) {
@@ -269,6 +292,7 @@ public final class Governor {
             byte w = (byte) Math.min(wanted(dist[k], p, farLine), wanted(dist[k], NONE, farLine));
             if (w >= cur) continue;
             byte to = (byte) (cur - 1);
+            if (to < ceiling[k]) continue;
             if (to == FULL && (!hasFull[k] || full >= MAX_FULL_NEAR)) continue;
             int add = verts(k, to) - verts(k, cur);
             if (moves > 0 && roomFrames >= HOLD_FRAMES && peak + add <= b * ROOM) {
@@ -312,7 +336,7 @@ public final class Governor {
             moves = MOVES;
             for (int i = 0; i < n && moves > 0; i++) {
                 int k = order[i];
-                if (prev[k] == NONE || held[k] || culled[k] || tier[k] != MID || prev[k] != MID || !hasFull[k]) continue;
+                if (prev[k] == NONE || held[k] || culled[k] || tier[k] != MID || prev[k] != MID || !hasFull[k] || ceiling[k] > FULL) continue;
                 // Only well inside MID: walking out to the FAR line (a whole band down) then takes longer than the hold.
                 if (dist[k] >= HEADROOM_R) continue;
                 int add = vFull[k] - vMid[k];
