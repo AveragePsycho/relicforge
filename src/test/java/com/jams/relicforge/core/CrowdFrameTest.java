@@ -99,14 +99,14 @@ class CrowdFrameTest {
         Count all = new Count(), culled = new Count();
         int a = e.body(all, b, Governor.MID, world, 10, -1, 3, 1f, 0, 0, 1, 0, false, false);
         int c = e.body(culled, b, Governor.MID, world, 10, -1, 3, 1f, 0, 0, 1, 0, true, false);
-        assertEquals(b.vertsMid, a);
+        assertEquals(BodyEmitter.vertices(b, Governor.MID), a);
         assertTrue(c < a * 0.7 && c > a * 0.3, "culled " + c + " of " + a);
         // A lost arm hides its parts and draws a stump.
         Count lost = new Count();
         int l = e.body(lost, b, Governor.MID, world, 10, -1, 3, 1f, 0, 0, 1, AgentEvents.LOST_ARM_L, false, true);
         int armVerts = 0;
         for (int p = 0; p < b.parts; p++)
-            if (b.role[p] == BakedBody.ARM_UPPER_L || b.role[p] == BakedBody.ARM_LOWER_L) armVerts += b.mid[p].vertices();
+            if (b.role[p] == BakedBody.ARM_UPPER_L || b.role[p] == BakedBody.ARM_LOWER_L) armVerts += BodyEmitter.meshes(b, Governor.MID)[p].vertices();
         assertTrue(armVerts > 0);
         assertEquals(a - armVerts + 4, l, "one flat cap quad where the arm was cut");
     }
@@ -246,6 +246,8 @@ class CrowdFrameTest {
     void aTierChangeCrossDissolvesForSixTicks() throws IOException {
         BakeCache cache = new BakeCache(64, BakeMeshTest.pool(), 2);
         CrowdFrame f = one(cache, BakeMeshTest.KINDS[0].stamp(11));
+        // The GPU path's rules: batched cuts instead where the body's mid isn't smaller than its full (same mesh).
+        f.gpu = true;
         java.util.concurrent.Executor direct = Runnable::run;
         Rec rec = new Rec();
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;

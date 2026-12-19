@@ -105,7 +105,13 @@ public final class CrowdFrame implements AgentEvents.Sink {
     /** The full mesh is asked for this near (apparent blocks), so it is in before the body crosses the FULL line. */
     public static final float WANT_FULL_R = Governor.FULL_R * (1 + Governor.HYST) + 6;
     /** Draw budgets (ns) for the vertex work; the rest of the horde's share is playback, pose and FarCrowd. */
-    public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.6e6;
+    public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.8e6;
+    /**
+     * The GPU path's ceiling in budgeted vertices: its CPU side costs per body, not per vertex, and the vertex work is
+     * the GPU's frame time, so the lines are held to this instead of a learned CPU cost (the lead's rule, 2026-12-19,
+     * until Jams's in-game bench says otherwise).
+     */
+    public static final int GPU_VERTS = 600_000;
     /** Starting cost per budgeted vertex (ns), learned from then on. */
     public static final double NS_START_PLAIN = 15, NS_START_PACK = 50;
 
@@ -185,6 +191,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
      */
     public float zoom = 1;
     private float zoomEased = 1;
+    /** This frame draws through the GPU path (W3): budget {@link #GPU_VERTS}, FULL floor kept; else batched. */
+    public boolean gpu;
 
     /** Learned ns per budgeted vertex (EMA over ~120 frames), by whether a shader pack is on. */
     private double nsPlain = NS_START_PLAIN, nsPack = NS_START_PACK;
@@ -193,6 +201,14 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public int drawn, heroes, mids, fars, skipped, standIns, budget, planned;
     /** Tier changes this frame, and bodies drawn twice (cross-dissolving). */
     public int flips, dissolving;
+    /**
+     * FAR bodies past this (apparent blocks) pose every second frame: a body there is under ~100 pixels tall at 1080p
+     * and already on its coarsest mesh; its limbs moving at half the frame rate (60 Hz at 120 fps, still twice the
+     * tick rate) don't show. Where it moves on screen is still worked out every frame.
+     */
+    public static final float HALF_POSE_R = 16;
+    /** Far bodies drawn from their kept pose this frame (posed the frame before). */
+    public int reused;
     public long playNs, tierNs, poseNs, drawNs;
     /** Time each stage (nanoTime around pose and draw per body). Draw time is always measured: the governor learns it. */
     public boolean timing;
@@ -277,7 +293,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 b.remove(i);
             }
         }
-        drawn = heroes = mids = fars = skipped = standIns = flips = dissolving = 0;
+        drawn = heroes = mids = fars = skipped = standIns = flips = dissolving = reused = 0;
         asks = cache == null ? 0 : Math.max(0, MAX_PENDING - cache.pending());
         playNs = tierNs = poseNs = drawNs = 0;
         zoomEased += (Math.max(0.05f, zoom) - zoomEased) * 0.15f;
@@ -333,8 +349,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
             governor.yields[nv] = lyingNow;
             if (lyingNow && nCorpse < corpseK.length) corpseK[nCorpse++] = nv;
             else if (lyingNow) governor.ceiling[nv] = Governor.FAR;
-            governor.vFull[nv] = body.full != null ? body.vertsFull : body.vertsMid;
-            governor.vMid[nv] = body.vertsMid;
+            governor.vFull[nv] = BodyEmitter.vertices(body, Governor.FULL);
+            governor.vMid[nv] = BodyEmitter.vertices(body, Governor.MID);
             governor.vFar[nv] = body.vertsFar;
             governor.hasFull[nv] = body.full != null;
             governor.prev[nv] = b.tier[i];
@@ -352,7 +368,9 @@ public final class CrowdFrame implements AgentEvents.Sink {
         //    for a body new past FADE_IN_FROM or back from SKIP, a fade out into SKIP; a cut where nobody sees it.
         double ns = pack ? nsPack : nsPlain;
         governor.farLine = far;
-        budget = (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
+        budget = gpu ? GPU_VERTS : (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
+        governor.fullFloor = gpu ? Governor.FULL_FLOOR_R : 0;
+        governor.deadBand = !gpu;
         governor.run(nv, budget);
         planned = governor.drawnUsed;
         int active = 0;
@@ -380,6 +398,9 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 if (nt != Governor.SKIP && b.d2[i] > FADE_IN_FROM * FADE_IN_FROM) { fr = Governor.SKIP; len = FADE_IN_TICKS; }
             } else if (old == Governor.SKIP) {
                 fr = Governor.SKIP;
+            } else if (!gpu && nt < Governor.SKIP && b.body[i] != null
+                    && BodyEmitter.drawTier(b.body[i], nt) == BodyEmitter.drawTier(b.body[i], old)) {
+                fr = Governor.NONE;   // the same mesh either way (a body with no mid): nothing to dissolve
             } else if (seen) {
                 boolean wasActive = b.from[i] != Governor.NONE && b.from[i] != Governor.SKIP;
                 if (nt == Governor.SKIP) fr = old;
@@ -417,7 +438,23 @@ public final class CrowdFrame implements AgentEvents.Sink {
             BakedBody body = b.body[i];
             long p0 = timing ? System.nanoTime() : 0;
             if (world.length < body.parts * 12) world = new float[body.parts * 24];
-            pose(i, body, t, cx, cy, cz);
+            // FAR past the FAR line, nothing else drawn of it: pose every second frame (alternate halves by slot) and
+            // keep it between (the lead's rule 2026-12-19: at that size half-rate motion doesn't show).
+            int pl = body.parts * 12;
+            boolean keep = showNew && tier == Governor.FAR && (fr == Governor.NONE || fr == Governor.SKIP)
+                    && governor.dist[k] > HALF_POSE_R && pl <= CrowdBodies.POSE_KEEP && Float.isNaN(b.dieAt[i]);
+            if (keep && ((i + frameNo) & 1) != 0 && b.keptBody[i] == body && b.keptFrame[i] == frameNo - 1) {
+                System.arraycopy(b.keptPose, i * CrowdBodies.POSE_KEEP, world, 0, pl);
+                b.keptFrame[i] = frameNo;
+                reused++;
+            } else {
+                pose(i, body, t, cx, cy, cz);
+                if (keep) {
+                    System.arraycopy(world, 0, b.keptPose, i * CrowdBodies.POSE_KEEP, pl);
+                    b.keptFrame[i] = frameNo;
+                    b.keptBody[i] = body;
+                }
+            }
             int lostMask = b.lost[i];
             BakedBody heroBody = body;
             int heroLost = lostMask;
@@ -475,7 +512,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         poseNs = poseSum;
         drawNs = drawSum;
         // Learn the cost of a budgeted vertex (only from frames with enough work to time).
-        if (planned > 2000) {
+        if (planned > 2000 && !gpu) {
             double sample = drawSum / (double) planned;
             double next = ns + (sample - ns) / 120;
             next = Math.max(5, Math.min(120, next));

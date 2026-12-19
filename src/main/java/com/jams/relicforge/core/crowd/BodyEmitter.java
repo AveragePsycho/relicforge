@@ -42,10 +42,20 @@ public final class BodyEmitter {
         n20 = n33[6]; n21 = n33[7]; n22 = n33[8];
     }
 
-    /** The meshes a tier draws (FULL falls back to MID while the full bake is out). */
+    /**
+     * The tier a body really draws: FULL falls back to MID while the full bake is out, and MID draws the full mesh
+     * when the mid isn't smaller (the lead's rule 2026-12-19: such a body has no mid).
+     */
+    public static int drawTier(BakedBody body, int tier) {
+        if (tier == Governor.FULL && body.full == null) return Governor.MID;
+        if (tier == Governor.MID && body.full != null && body.vertsMid >= body.vertsFull) return Governor.FULL;
+        return tier;
+    }
+
+    /** The meshes a tier draws. */
     public static BakedMesh[] meshes(BakedBody body, int tier) {
-        return switch (tier) {
-            case Governor.FULL -> body.full != null ? body.full : body.mid;
+        return switch (drawTier(body, tier)) {
+            case Governor.FULL -> body.full;
             case Governor.MID -> body.mid;
             default -> body.far;
         };
@@ -53,8 +63,8 @@ public final class BodyEmitter {
 
     /** Vertex count of a tier's meshes. */
     public static int vertices(BakedBody body, int tier) {
-        return switch (tier) {
-            case Governor.FULL -> body.full != null ? body.vertsFull : body.vertsMid;
+        return switch (tier >= Governor.SKIP ? Governor.SKIP : drawTier(body, tier)) {
+            case Governor.FULL -> body.vertsFull;
             case Governor.MID -> body.vertsMid;
             case Governor.FAR -> body.vertsFar;
             default -> 0;
@@ -123,19 +133,34 @@ public final class BodyEmitter {
             float q00 = k00 * w00 + k01 * w10 + k02 * w20, q01 = k00 * w01 + k01 * w11 + k02 * w21, q02 = k00 * w02 + k01 * w12 + k02 * w22;
             float q10 = k10 * w00 + k11 * w10 + k12 * w20, q11 = k10 * w01 + k11 * w11 + k12 * w21, q12 = k10 * w02 + k11 * w12 + k12 * w22;
             float q20 = k20 * w00 + k21 * w10 + k22 * w20, q21 = k20 * w01 + k21 * w11 + k22 * w21, q22 = k20 * w02 + k21 * w12 + k22 * w22;
+            // The camera (v03..v23 in the pose stack's space) in this part's own space, once a part: then a quad
+            // faces away when (corner - camera) . normal >= 0 in mesh space, 3 multiplies before any transform
+            // (R4c). Exact for any part matrix (it is the inverse-transpose normal test); a singular part draws all.
+            boolean partCull = false;
+            float ex = 0, ey = 0, ez = 0;
+            if (cull) {
+                float c00 = m11 * m22 - m12 * m21, c01 = m02 * m21 - m01 * m22, c02 = m01 * m12 - m02 * m11;
+                float det = m00 * c00 + m10 * c01 + m20 * c02;
+                if (Math.abs(det) > 1e-12f) {
+                    float id = 1 / det;
+                    float c10 = m12 * m20 - m10 * m22, c11 = m00 * m22 - m02 * m20, c12 = m02 * m10 - m00 * m12;
+                    float c20 = m10 * m21 - m11 * m20, c21 = m01 * m20 - m00 * m21, c22 = m00 * m11 - m01 * m10;
+                    float dx = v03 - m03, dy = v13 - m13, dz = v23 - m23;
+                    ex = (c00 * dx + c01 * dy + c02 * dz) * id;
+                    ey = (c10 * dx + c11 * dy + c12 * dz) * id;
+                    ez = (c20 * dx + c21 * dy + c22 * dz) * id;
+                    partCull = true;
+                }
+            }
             float[] q = mesh.q;
             byte[] flags = mesh.flags;
             for (int i = 0, o = 0; i < quads; i++, o += BakedMesh.STRIDE) {
                 float nx = q[o], ny = q[o + 1], nz = q[o + 2];
                 float x0 = q[o + 3], y0 = q[o + 4], z0 = q[o + 5];
+                if (partCull && nx * (x0 - ex) + ny * (y0 - ey) + nz * (z0 - ez) >= 0) continue;
                 float ax = m00 * x0 + m01 * y0 + m02 * z0 + m03;
                 float ay = m10 * x0 + m11 * y0 + m12 * z0 + m13;
                 float az = m20 * x0 + m21 * y0 + m22 * z0 + m23;
-                if (cull) {
-                    // Facing away from the camera (at the view's own origin, v03..v23): skip.
-                    float ex = m00 * nx + m01 * ny + m02 * nz, ey = m10 * nx + m11 * ny + m12 * nz, ez = m20 * nx + m21 * ny + m22 * nz;
-                    if (ex * (ax - v03) + ey * (ay - v13) + ez * (az - v23) >= 0) continue;
-                }
                 float tnx = q00 * nx + q01 * ny + q02 * nz, tny = q10 * nx + q11 * ny + q12 * nz, tnz = q20 * nx + q21 * ny + q22 * nz;
                 int rgb = Float.floatToRawIntBits(q[o + BakedMesh.COLOUR]);
                 float r = (rgb >> 16 & 255) * (1 / 255f), g = (rgb >> 8 & 255) * (1 / 255f), bl = (rgb & 255) * (1 / 255f);

@@ -244,7 +244,8 @@ def wear_vox():
         for z in range(-1, 9):
             for y in (6, 7, 8):
                 outside = x in (-1, 8) or z in (-1, 8) or y == 8
-                if outside and not (z == 8 and y < 8) and (x * 3 + z * 5 + y) % 4:
+                # A solid shell: the old speckled one was 48 cubes, 1100+ verts (perf budget 2026-12-19).
+                if outside and not (z == 8 and y < 8):
                     curly[(x, y, z)] = "dye_hair"
     out["curly"] = ("head", curly)
     cap = {(x, 8, z): "dye_hat" for x in range(8) for z in range(8)}

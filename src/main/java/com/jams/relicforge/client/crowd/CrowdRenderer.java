@@ -177,6 +177,7 @@ public final class CrowdRenderer {
      */
     public static void frame(ClientLevel level, double cx, double cy, double cz, float partialTick, float[] clip16,
                              boolean shadow, boolean pack, CrowdFrame.Draw draw) {
+        FRAME.gpu = !(draw instanceof BatchedBackend);
         BodyPool pool = RelicContent.bodies();
         if (pool != cacheFrom) {
             // New body data (first use or a resource reload): bakes start over.

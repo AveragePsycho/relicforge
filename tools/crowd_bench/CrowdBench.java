@@ -86,6 +86,7 @@ public final class CrowdBench {
         CrowdFrame f = new CrowdFrame();
         f.cache(cache);
         f.farCells = false;   // as in game: agents draw to 128 blocks
+        f.gpu = INSTANCED;
         // CROWD_FIXED=1: no promotions with headroom (the wanted tiers only), for a fixed amount of work per frame.
         f.governor.promote = System.getenv("CROWD_FIXED") == null;
         Random r = new Random(1);
@@ -204,6 +205,7 @@ public final class CrowdBench {
             fullLine += fl;
             midLine += ml;
             dissolves += f.dissolving;
+            reusedSum += f.reused;
             for (int s2 = 0; s2 < f.bodies.n; s2++) {
                 int id = f.bodies.id[s2];
                 byte tt = f.bodies.tier[s2];
@@ -222,6 +224,7 @@ public final class CrowdBench {
                 lastTier[id] = tt;
             }
         }
+        System.out.printf("far bodies drawn from a kept pose: %.1f a frame%n", reusedSum / (double) frames);
         System.out.printf("lines: farthest drawn FULL body %.1f blocks, farthest MID %.1f (mean over frames)%n",
                 fullLine / frames, midLine / frames);
         if (System.getenv("CROWD_DEBUG") != null) {
@@ -291,6 +294,7 @@ public final class CrowdBench {
 
     static int[] DRAWN = new int[1];
     /** CROWD_R: the crowd's radius (blocks), 96 by default. */
+    static long reusedSum;
     static final double RADIUS = System.getenv("CROWD_R") == null ? 96 : Double.parseDouble(System.getenv("CROWD_R"));
     static int frameNo = -100;
 

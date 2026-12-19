@@ -119,13 +119,14 @@ class CrowdGovernorTest {
 
     @Test
     void offCentreBodiesGiveWayFirst() {
-        float[] d = {40, 40, 40, 40};
+        // Six, as the nearest MIN_FULL (4) FULL bodies are always kept.
+        float[] d = {40, 40, 40, 40, 40, 40};
         Governor g = fill(d, 1000, 400, 100);
         g.off[0] = 0;
         g.off[1] = 0.9f;
         g.off[2] = 0.1f;
         g.off[3] = 0.6f;
-        g.run(4, 3400);   // one FULL must go
+        g.run(6, 5400);   // one FULL must go
         assertEquals(Governor.MID, g.tier[1]);
         assertEquals(Governor.FULL, g.tier[0]);
         assertEquals(Governor.FULL, g.tier[2]);
@@ -392,5 +393,30 @@ class CrowdGovernorTest {
         for (int k = 0; k < d.length; k++) { c.prev[k] = c.tier[k]; c.culled[k] = true; }
         for (int f = 0; f < 30; f++) c.run(d.length, 100_000);
         for (int k = 0; k < d.length; k++) assertEquals(Governor.MID, c.tier[k]);
+    }
+
+    /** Batched dead band: 5% over keeps every FULL; 15% over for HOLD_FRAMES frames gives some up. */
+    @Test
+    void deadBandHoldsDetailNearTheBudget() {
+        for (int over : new int[]{105, 115}) {
+            float[] d = new float[20];
+            for (int k = 0; k < d.length; k++) d[k] = 20 + k;
+            Governor g = fill(d, 1000, 400, 100);
+            g.deadBand = true;
+            g.fullFloor = 0;
+            for (int k = 0; k < d.length; k++) g.prev[k] = Governor.FULL;
+            int budget = 20_000 * 100 / over;
+            int full = 0;
+            for (int f = 0; f < Governor.HOLD_FRAMES + 5; f++) {
+                g.run(d.length, budget);
+                full = 0;
+                for (int k = 0; k < d.length; k++) {
+                    if (g.tier[k] == Governor.FULL) full++;
+                    g.prev[k] = g.tier[k];
+                }
+            }
+            if (over == 105) assertEquals(d.length, full, "5% over: nothing moves");
+            else assertTrue(full < d.length, "15% over: detail gives way");
+        }
     }
 }

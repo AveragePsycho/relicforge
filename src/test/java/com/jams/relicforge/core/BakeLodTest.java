@@ -55,7 +55,11 @@ class BakeLodTest {
                         farBoxes += n;
                         if (b.full[p].quads > 0) assertTrue(b.mid[p].quads > 0, st + " part " + p + " vanished at mid");
                     }
-                    assertTrue(b.vertsMid <= BodyBaker.MID_VERTS, st + " " + stage + " mid " + b.vertsMid);
+                    // Mid is under 400 and 70% of full, or the body draws its full mesh there.
+                    if (b.mid != b.full) {
+                        assertTrue(b.vertsMid <= BodyBaker.MID_VERTS, st + " " + stage + " mid " + b.vertsMid);
+                        assertTrue(b.vertsMid <= b.vertsFull * BodyBaker.MID_SHARE, st + " " + stage + " mid " + b.vertsMid + " full " + b.vertsFull);
+                    }
                     assertTrue(farBoxes <= BodyBaker.FAR_BODY_BOXES, st + " " + stage + " far boxes " + farBoxes);
                     // Drawn with three camera faces a box at most.
                     assertTrue(farBoxes * 3 * 4 <= 200, st + " " + stage + " far drawn " + farBoxes * 12);
@@ -94,7 +98,7 @@ class BakeLodTest {
     void lodColoursAreTheBodysColours() throws IOException {
         for (BakeMeshTest.Ref r : BakeMeshTest.refs()) {
             BakedBody b = r.baked();
-            for (BakedMesh[] level : new BakedMesh[][]{b.mid, b.far}) {
+            for (BakedMesh[] level : new BakedMesh[][]{b.far}) {
                 for (BakedMesh m : level) {
                     for (int q = 0; q < m.quads; q++) {
                         int o = q * BakedMesh.STRIDE;
@@ -104,11 +108,9 @@ class BakeLodTest {
                 }
             }
             // The body's overall colour survives: mid and far area-weighted means near the full mesh's drawn mean.
-            double[] full = mean(b.full, true), mid = mean(b.mid, false), far = mean(b.far, false);
-            for (int c = 0; c < 3; c++) {
-                assertEquals(full[c], mid[c], 40, r.kind().key() + " mid colour channel " + c);
-                assertEquals(full[c], far[c], 50, r.kind().key() + " far colour channel " + c);
-            }
+            // (Mid is the full mesh's own boxes and texels.)
+            double[] full = mean(b.full, true), far = mean(b.far, false);
+            for (int c = 0; c < 3; c++) assertEquals(full[c], far[c], 50, r.kind().key() + " far colour channel " + c);
         }
     }
 
@@ -182,7 +184,11 @@ class BakeLodTest {
             double lift = 0;
             for (int a = 0; a < 3; a++) lift += (m.q[o + 3 + a] - plain.full[torso].q[base + 3 + a]) * m.q[o + a];
             assertEquals(0.15, lift, 1e-3);
-            assertFalse(java.util.Arrays.equals(mean(plain.mid, false), mean(b.mid, false)), "mould tints mid");
+            assertFalse(java.util.Arrays.equals(mean(plain.far, false), mean(b.far, false)), "mould tints far");
+            // A 16 px rect is large enough for mid (unless the body draws its full mesh there).
+            int midMould = 0;
+            for (int q = 0; q < b.mid[torso].quads; q++) if ((b.mid[torso].flags[q] & BakedMesh.MOULD) != 0) midMould++;
+            assertEquals(1, midMould, "mid keeps the large rect");
         } finally {
             BodyBaker.mould = null;
         }
