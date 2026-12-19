@@ -23,6 +23,15 @@ public final class HordeDirector {
             return raw;
         }
 
+        /**
+         * The kind a city cell's far figures are drawn as and step out as (R1): the top 16 bits of a body seed (BloomKind
+         * 56-63, BloomSiteHint 48-55), the cell's most common, sent to clients with its count (FarCrowdPacket). A figure's
+         * walking body gets exactly these bits over its own dress bits, so the takeover matches by construction.
+         */
+        default int cellStamp(long cellKey) {
+            return 0;
+        }
+
         /** May a body appear standing here now? (By day the city keeps its crowd indoors: the host says which stands are.) */
         default boolean standOk(int x, int y, int z, boolean night) {
             return true;
@@ -215,6 +224,7 @@ public final class HordeDirector {
                 int h = figureStand(k);
                 if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
+                boolean fig = h >= 0;
                 if (h < 0) {
                     raw = rng.nextLong();
                     h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
@@ -223,7 +233,7 @@ public final class HordeDirector {
                     }, rng);
                 }
                 if (h < 0 || city.take(k, 1) == 0) break;
-                int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
+                int agent = horde.add(h, fig ? figureSeed(k, raw) : host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
                 if (agent < 0) { city.add(k, 1); break; }
                 if (sweep) horde.setAlert(agent, x, z);
                 else horde.setState(agent, Horde.CHASE);
@@ -373,6 +383,17 @@ public final class HordeDirector {
         return spotsOf(k);
     }
 
+    /** The body seed of a far figure of cell k stepping out: the cell's stamp (Host.cellStamp) over the figure's dress bits. */
+    long figureSeed(long k, long raw) {
+        return (raw & 0x0000_FFFF_FFFF_FFFFL) | (long) (host.cellStamp(k) & 0xFFFF) << 48;
+    }
+
+    /** Whether cell k's far figure spots were read whole (every point loaded). */
+    public boolean figureSpotsWhole(long k) {
+        spotsOf(k);
+        return !figSpotsAt.containsKey(k);
+    }
+
     /** Whether the crowd runs as by night now (far figures out on the streets, milling). */
     public boolean nightNow() {
         return nightNow;
@@ -505,7 +526,7 @@ public final class HordeDirector {
                 int got = city.take(k, 1 + extra);
                 if (got < 1 + extra) { city.add(k, got); break; }
                 int made = 0;
-                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) >= 0) made++;
+                if (horde.add(h, figureSeed(k, raw)) >= 0) made++;
                 else city.add(k, 1);
                 for (int e : extras) {
                     if (horde.add(e, host.bodySeed(nav.x(e), nav.y(e), nav.z(e), rng.nextLong())) >= 0) made++;
@@ -733,6 +754,7 @@ public final class HordeDirector {
                 int h = figureStand(k);
                 if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
+                boolean fig = h >= 0;
                 if (h < 0) {
                     raw = rng.nextLong();
                     h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
@@ -743,7 +765,7 @@ public final class HordeDirector {
                 }
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
-                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) < 0) { city.add(k, 1); break; }
+                if (horde.add(h, fig ? figureSeed(k, raw) : host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) < 0) { city.add(k, 1); break; }
                 local[who[0]]++;
                 materializedTotal++;
             }

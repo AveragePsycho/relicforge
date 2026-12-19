@@ -407,6 +407,7 @@ class HordeTest {
                 public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
                 public int groundAt(int x, int z) { return street(t, x, z); }
                 public boolean standOk(int x, int y, int z, boolean n) { return n; }   // open ground: no roof by day
+                public int cellStamp(long k) { return 0x2A07; }   // the kind clients draw the cell's figures as
             }, 1);
             String tag = (night ? "night" : "day") + (full ? ", crowd full" : "");
             long cell = CityField.key(4, 1);   // x 128-159, z 32-63
@@ -436,6 +437,12 @@ class HordeTest {
                     for (int a = 0; a < d.horde.size(); a++)
                         best = Math.min(best, Math.hypot(d.horde.x(a) - at[f][0], d.horde.z(a) - at[f][2]));
                     assertTrue(best <= 1.5, tag + ": figure " + f + " " + (int) dist + " blocks off went with no body on its spot (nearest " + best + ")");
+                    boolean drawnKind = false;
+                    for (int ag = 0; ag < d.horde.size(); ag++)
+                        if (Math.hypot(d.horde.x(ag) - at[f][0], d.horde.z(ag) - at[f][2]) <= 1.5
+                                && d.horde.seed(ag) == (com.jams.relicforge.core.horde.FarFigures.rawSeed(com.jams.relicforge.core.horde.FarFigures.hash(cell, f)) | 0x2A07L << 48))
+                            drawnKind = true;
+                    assertTrue(drawnKind, tag + ": figure " + f + "'s body is the kind and dress it was drawn as");
                     checked++;
                 }
             }

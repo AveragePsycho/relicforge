@@ -919,6 +919,34 @@ public final class HordeService {
                     : BloomedFacsimile.anyKind(raw).stamp(raw);
         }
 
+        /** Cell stamps worked out (R1), for cells whose spots were read whole. */
+        private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap stamps = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+        /**
+         * A cell's stamp (Host.cellStamp): the top 16 bits a body standing up on each of its far figure spots would get
+         * (strain, stage and biome as BloomSites stamps them there, and the building's site hint), with one roll for the
+         * whole cell; the most common of them.
+         */
+        @Override
+        public int cellStamp(long k) {
+            if (stamps.containsKey(k)) return stamps.get(k);
+            int[] spots = director.figureSpots(k);
+            long roll = com.jams.relicforge.core.horde.IdleLife.mix(k * 0x51ED27L) & 0x0000_FFFF_FFFF_FFFFL;
+            it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap n = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+            int best = -1, bestN = 0;
+            for (int i = 0; i + 2 < spots.length; i += 3) {
+                int st = (int) (bodySeed(spots[i], spots[i + 1], spots[i + 2], roll) >>> 48) & 0xFFFF;
+                int c = n.addTo(st, 1) + 1;
+                if (c > bestN || c == bestN && st < best) { bestN = c; best = st; }
+            }
+            if (best < 0) {
+                int x = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2, z = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2;
+                best = (int) (bodySeed(x, terrain.maxY(), z, roll) >>> 48) & 0xFFFF;
+            }
+            if (director.figureSpotsWhole(k)) stamps.put(k, best);
+            return best;
+        }
+
         @Override
         public boolean navAllowed(int cx, int cz) {
             if (!level.hasChunk(cx, cz)) return false;
@@ -1086,10 +1114,11 @@ public final class HordeService {
                         if (dx * dx + dz * dz > (r + 24) * (r + 24)) continue;
                         inRange.add(k);
                         int n = f.countAt(c);
-                        if (!full && v.farSent.containsKey(k) && v.farSent.get(k) == n) continue;
-                        v.farSent.put(k, n);
-                        out.add(CityField.cellX(k)); out.add(CityField.cellZ(k)); out.add(n);
-                        if (out.size() >= 3 * 1000) break;
+                        int stamp = n > 0 ? cellStamp(k) : 0, sent = n * 65537 ^ stamp;
+                        if (!full && v.farSent.containsKey(k) && v.farSent.get(k) == sent) continue;
+                        v.farSent.put(k, sent);
+                        out.add(CityField.cellX(k)); out.add(CityField.cellZ(k)); out.add(n); out.add(stamp);
+                        if (out.size() >= 4 * 1000) break;
                     }
                     v.farSent.keySet().removeIf(k -> !inRange.contains(k));
                     cells = out.toIntArray();

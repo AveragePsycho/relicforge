@@ -164,6 +164,12 @@ public final class HordeGroundGameTests {
                     for (int i = 0; i < h.size(); i++) best = Math.min(best, Math.hypot(h.x(i) - a[0], h.z(i) - a[2]));
                     if (best > 1.5) throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz)
                             + " blocks off with no body on its spot (nearest " + best + ")");
+                    // Its body is the kind the cell's figures are drawn as (the stamp the far packet carries).
+                    long want = FarFigures.rawSeed(FarFigures.hash(cell, f)) | (long) (in.cellStamp(cell) & 0xFFFF) << 48;
+                    boolean kind = false;
+                    for (int i = 0; i < h.size(); i++)
+                        if (Math.hypot(h.x(i) - a[0], h.z(i) - a[2]) <= 1.5 && h.seed(i) == want) kind = true;
+                    if (!kind) throw fail("figure " + f + "'s body is not the kind and dress it was drawn as");
                     stepped[0]++;
                 }
             double[][] at = new double[shown][];
