@@ -55,6 +55,11 @@ public final class FarCrowd {
      * agents, each on its figure's own spot: core.horde.FarFigures) out to at most OUTER.
      */
     static final double INNER = 24, OUTER = 256;
+    /**
+     * Cells whose middle is within this draw each figure from its body's own far mesh (R3 farBoxes: the look of the
+     * walking body it turns into); further out, the three-box figure (a far mesh is ~5x the vertices, unseen past here).
+     */
+    static final double MESH_RADIUS = 96;
     /** Mesh builds a frame. */
     static final int BUILDS_PER_FRAME = 6;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */
@@ -81,6 +86,9 @@ public final class FarCrowd {
         /** The same vertices for drawing under a shader pack: x, y, z, colour, light (5 a vertex). */
         float[] verts = new float[0];
         int vertCount, shown = -1;
+        /** Built with far meshes (within MESH_RADIUS), and whether a mesh was still baking then (rebuild when in). */
+        boolean meshTier, meshMissing;
+        int meshSeen;
         long builtAt = -1_000_000, wantSince;
         double bx, bz;
         int minY, maxY;
@@ -225,6 +233,8 @@ public final class FarCrowd {
             boolean edge = d - 23 < INNER + 4 || d + 23 > outer - 4;
             if (edge && Math.hypot(cam.x - c.bx, cam.z - c.bz) > 4) rebuild = true;
             if (night && now - c.builtAt > 40) rebuild = true;
+            boolean meshTier = d < MESH_RADIUS;
+            if (c.shown >= 0 && (meshTier != c.meshTier || c.meshMissing && c.meshSeen != meshesIn)) rebuild = true;
             if (!c.spotsWhole && now - c.spotsAt > 20) rebuild = true;
             if (c.vb == null && c.vertCount > 0 && !ShaderPacks.inUse()) rebuild = true;
             if (rebuild && (builds < BUILDS_PER_FRAME || want < c.shown)) {
@@ -294,6 +304,11 @@ public final class FarCrowd {
 
     private static void build(ClientLevel level, long k, Cell c, int want, Vec3 cam, double outer, long now, FarCrowdSetting setting) {
         if (!c.spotsWhole && now - c.spotsAt > 20 || c.spots == null) spots(level, k, c, now);
+        double cd = Math.hypot(CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0 - cam.x,
+                CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0 - cam.z);
+        c.meshTier = cd < MESH_RADIUS;
+        c.meshMissing = false;
+        c.meshSeen = meshesIn;
         c.shown = want;
         c.wantSince = 0;
         c.builtAt = now;
@@ -314,7 +329,12 @@ public final class FarCrowd {
             c.minY = Math.min(c.minY, y);
             c.maxY = Math.max(c.maxY, y + 2);
             int spot = (int) ((h >>> 16) % (c.spots.length / 3));
-            figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
+            float[] m = c.meshTier ? farMesh(h) : null;
+            if (m != null) mesh(m, (float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], c.light[spot]);
+            else {
+                if (c.meshTier) c.meshMissing = true;
+                figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
+            }
         }
         c.vertCount = sn / 5;
         c.verts = java.util.Arrays.copyOf(scratch, sn);
@@ -335,6 +355,76 @@ public final class FarCrowd {
         c.vb.bind();
         c.vb.upload(rb);
         VertexBuffer.unbind();
+    }
+
+    // ------------------------------------------------------------------ far meshes (R3 farBoxes)
+
+    /**
+     * Each dress seed's far mesh (FarFigures.rawSeed, 256 of them), baked on the crowd's bake worker the first time a
+     * figure wants it (0.9-4 ms a seed: never on the render thread), as quads of 13 floats: the shaded colour, then
+     * four corners x, y, z in blocks (feet at 0, front -Z). Bottom faces are left out (never seen from the street).
+     * Until a seed's is in, its figures draw as the three-box figure.
+     */
+    private static final java.util.concurrent.atomic.AtomicReferenceArray<float[]> MESHES = new java.util.concurrent.atomic.AtomicReferenceArray<>(256);
+    private static final java.util.concurrent.atomic.AtomicIntegerArray ASKED = new java.util.concurrent.atomic.AtomicIntegerArray(256);
+    private static final float[] NO_MESH = new float[0];
+    /** Meshes baked so far (cells built while one was missing rebuild when this moves). */
+    private static volatile int meshesIn;
+    private static volatile boolean warned;
+
+    private static float[] farMesh(long h) {
+        int i = (int) (h >>> 24 & 255);
+        float[] m = MESHES.get(i);
+        if (m != null) return m == NO_MESH ? null : m;
+        if (ASKED.compareAndSet(i, 0, 1)) {
+            long raw = com.jams.relicforge.core.horde.FarFigures.rawSeed(h);
+            com.jams.relicforge.client.crowd.CrowdRenderer.baker().execute(() -> {
+                float[] out = NO_MESH;
+                try {
+                    var pool = com.jams.relicforge.RelicContent.bodies();
+                    if (pool != null) out = pack(com.jams.relicforge.core.bake.BakedBody.farBoxes(pool, raw));
+                } catch (Throwable t) {
+                    if (!warned) { warned = true; RelicForge.LOGGER.warn("Bloom far figure mesh failed; three-box figures stay", t); }
+                }
+                MESHES.set(i, out.length == 0 ? NO_MESH : out);
+                meshesIn++;
+            });
+        }
+        return null;
+    }
+
+    /** A far mesh as 13-float quads (colour shaded by its face, corners), bottoms dropped. */
+    static float[] pack(com.jams.relicforge.core.bake.BakedMesh m) {
+        int st = com.jams.relicforge.core.bake.BakedMesh.STRIDE;
+        float[] out = new float[m.quads * 13];
+        int n = 0;
+        for (int qd = 0; qd < m.quads; qd++) {
+            int o = qd * st;
+            float nx = m.q[o], ny = m.q[o + 1], nz = m.q[o + 2];
+            if (ny < -0.5f) continue;
+            float s = ny > 0.5f ? 1f : Math.abs(nx) > Math.abs(nz) ? 0.9f : 0.8f;
+            out[n++] = Float.intBitsToFloat(shade(m.rgb(qd), s));
+            for (int k = 0; k < 4; k++) {
+                int c = o + 3 + k * 5;
+                out[n++] = m.q[c];
+                out[n++] = m.q[c + 1];
+                out[n++] = m.q[c + 2];
+            }
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
+    /** A far mesh at (x, y, z) facing yaw (radians, atan2 convention): its front (-Z) turned to (cos, sin). */
+    private static void mesh(float[] m, float x, float y, float z, float yaw, int light) {
+        float fx = (float) Math.cos(yaw), fz = (float) Math.sin(yaw);
+        for (int o = 0; o < m.length; o += 13) {
+            int col = Float.floatToRawIntBits(m[o]);
+            for (int k = 0; k < 4; k++) {
+                float lx = m[o + 1 + k * 3], ly = m[o + 2 + k * 3], lz = m[o + 3 + k * 3];
+                // Body right (+X) goes to (-fz, fx), body front (-Z) to (fx, fz).
+                vert(x - lx * fz - lz * fx, y + ly, z + lx * fx - lz * fz, col, light);
+            }
+        }
     }
 
     /** One far body at (x, y, z) facing yaw (radians, atan2 convention): legs, body, head, a slight stoop by stage. */
