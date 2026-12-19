@@ -74,7 +74,8 @@ public final class BodyBaker {
         Coat coat = coat(body, g);
         List<List<Entry>> cubes = entries(body, plan, coat);
         BakedMesh[] fullMeshes = fullMeshes(cubes, plan, g, skinMaterial, dyes, coat);
-        BakedMesh[][] lods = lods(body, plan, cubes, fullMeshes, g.tint() & 0xFFFFFF, true);
+        BakedMesh[] far = far(body, plan, cubes, fullMeshes, g.tint() & 0xFFFFFF);
+        BakedMesh[] mid = mid(body, plan, g, skinMaterial, dyes, coat, fullMeshes);
         List<BakedBody.Fixture> fixtures = new ArrayList<>();
         List<BakedBody.Special> specials = new ArrayList<>();
         extras(cubes, fixtures, specials);
@@ -84,7 +85,7 @@ public final class BodyBaker {
         float[] turns = turns(plan.restRot(), clips.base, plan.role(), pick);
         return new BakedBody(g.seed(), plan.parent(), plan.pivot(), posed(plan.restRot(), turns), carry(turns, plan.role()),
                 plan.base(),
-                plan.bone(), plan.partOf(), plan.role(), plan.headPart(), full ? fullMeshes : null, lods[0], lods[1], fixtures,
+                plan.bone(), plan.partOf(), plan.role(), plan.headPart(), full ? fullMeshes : null, mid, far, fixtures,
                 specials, (float) body.scale(), (float) body.heightBlocks(), (float) body.widthBlocks(), key.hashCode(), clips,
                 false, body, skinMaterial);
     }
@@ -261,30 +262,29 @@ public final class BodyBaker {
 
     // ---------------------------------------------------------------------------------------------------------- mid, far
 
-    /** Mid cells and far cells, pixels. */
-    public static final int MID_CELL = 2, FAR_CELL = 4;
+    /** Far cells, pixels. */
+    public static final int FAR_CELL = 4;
     /** Boxes a part keeps at most in the far mesh, and a whole body. */
     public static final int FAR_BOXES = 3, FAR_BODY_BOXES = 16;
-    /** The mid mesh's vertex budget per body (worst case): colours merge more loosely until it fits. */
-    public static final int MID_VERTS = 800;
     /**
-     * How far apart two mid cells' colours may be (largest channel difference, 0..255) and still share a box: 48 by
-     * the perf thread's ruling, looser only for a body that won't fit otherwise.
+     * The mid mesh's vertex cap per body, and the most of its full count it may be (perf ruling 2026-12-19, plain
+     * bodies): a body whose mid can't come in under both has no mid of its own and draws its full mesh there.
      */
-    private static final double[] MID_TOLERANCE = {48, 72, 110, 1e9};
+    public static final int MID_VERTS = 400;
+    public static final double MID_SHARE = 0.7;
+    /** The mould rects mid keeps: at least this many texels on each side. */
+    public static final double MID_RECT_PX = 8;
     /** A growth keeps a cell of its own when it fills at least this share of one. */
     private static final double GROWTH_SHARE = 0.125;
 
     /**
-     * Mid and far meshes from the full body (see {@link BodyGrid}): {mid, far}, per part. {@code wantMid} false
-     * leaves mid null (the far figure path).
+     * The far meshes from the full body (see {@link BodyGrid}), per part: a 4 px grid of it, colours (mould included)
+     * averaged from the full mesh's texels.
      */
-    static BakedMesh[][] lods(BodyAssembly.Assembled body, Plan plan, List<List<Entry>> cubes, BakedMesh[] full, int fallback,
-                              boolean wantMid) {
+    static BakedMesh[] far(BodyAssembly.Assembled body, Plan plan, List<List<Entry>> cubes, BakedMesh[] full, int fallback) {
         int parts = plan.parts();
         List<BodyAssembly.Placed> bones = body.bones();
-        BodyGrid.Level[] mid = new BodyGrid.Level[parts], far = new BodyGrid.Level[parts];
-        int[][] midColours = new int[parts][];
+        BodyGrid.Level[] far = new BodyGrid.Level[parts];
         int[] growthOfPart = new int[parts];
         int[] partColour = new int[parts];
         BodyGrid.Samples[] samples = new BodyGrid.Samples[parts];
@@ -301,16 +301,11 @@ public final class BodyBaker {
             samples[p] = s;
             if (s.empty()) continue;
             far[p] = BodyGrid.level(s, FAR_CELL, GROWTH_SHARE);
-            if (wantMid) mid[p] = BodyGrid.level(s, MID_CELL, GROWTH_SHARE);
-            BodyGrid.gather(wantMid ? new BodyGrid.Level[]{far[p], mid[p]} : new BodyGrid.Level[]{far[p]}, full[p]);
+            BodyGrid.gather(new BodyGrid.Level[]{far[p]}, full[p]);
             partColour[p] = BodyGrid.partColour(far[p], fallback);
             int big = -1;
             for (int id = 0; id < s.growthCount.length; id++) if (big < 0 || s.growthCount[id] > s.growthCount[big]) big = id;
             growthOfPart[p] = big;
-            if (wantMid) {
-                midColours[p] = new int[mid[p].cnt.length];
-                for (int c = 0; c < midColours[p].length; c++) midColours[p][c] = BodyGrid.cellColour(mid[p], c);
-            }
         }
         // Far: every part's largest box first, then the box carrying each part's largest growth, then the rest by
         // volume, at most FAR_BOXES a part and FAR_BODY_BOXES a body.
@@ -361,52 +356,49 @@ public final class BodyBaker {
         BakedMesh[] farMeshes = new BakedMesh[parts];
         for (int p = 0; p < parts; p++)
             farMeshes[p] = far[p] == null ? BakedMesh.EMPTY : BodyGrid.mesh(far[p], farKeep.get(p), partColour[p]);
-        if (!wantMid) return new BakedMesh[][]{null, farMeshes};
-        BakedMesh[] midMeshes = new BakedMesh[parts];
-        List<List<BodyGrid.Box>> midBoxes = new ArrayList<>();
-        int verts = 0;
-        for (double tol : MID_TOLERANCE) {
-            verts = 0;
-            midBoxes.clear();
-            for (int p = 0; p < parts; p++) {
-                List<BodyGrid.Box> bs = mid[p] == null ? new ArrayList<>() : BodyGrid.scanBoxes(mid[p], midColours[p], tol);
-                midBoxes.add(bs);
-                midMeshes[p] = mid[p] == null ? BakedMesh.EMPTY : BodyGrid.mesh(mid[p], bs, partColour[p]);
-                verts += midMeshes[p].vertices();
+        return farMeshes;
+    }
+
+    /**
+     * The mid meshes (perf ruling 2026-12-19, plain bodies): the full mesh's own body boxes, textured as full is, with
+     * the largest of the coat's rects (at least {@link #MID_RECT_PX} texels a side, in the coat's order, largest first)
+     * and no tufts, as many as fit under {@link #MID_VERTS} and {@link #MID_SHARE} of full. A body whose bare boxes
+     * don't fit gets {@code full} itself (it draws its full mesh at mid).
+     */
+    static BakedMesh[] mid(BodyAssembly.Assembled body, Plan plan, BodyGenome g, String skinMaterial, int[] dyes, Coat coat,
+                           BakedMesh[] full) {
+        int fullVerts = 0;
+        for (BakedMesh m : full) fullVerts += m.vertices();
+        int cap = Math.min(MID_VERTS, (int) (fullVerts * MID_SHARE));
+        List<List<Entry>> cubes = entries(body, plan);
+        BakedMesh[] bare = meshes(cubes, null, plan, g, skinMaterial, dyes);
+        if (vertices(bare) > cap) return full;
+        List<Rect> big = new ArrayList<>();
+        for (Rect r : coat.rects())
+            if (Math.abs(r.u1() - r.u0()) * 512 >= MID_RECT_PX - 1e-6 && Math.abs(r.v1() - r.v0()) * 512 >= MID_RECT_PX - 1e-6) big.add(r);
+        if (big.isEmpty()) return bare;
+        BakedMesh[] all = overlay(cubes, plan.partOf(), bare, new Coat(big, List.of()), null);
+        if (vertices(all) <= cap) return all;
+        // The longest prefix that fits (patches only add, so the count grows with the prefix).
+        int lo = 0, hi = big.size();
+        BakedMesh[] best = bare;
+        while (hi - lo > 1) {
+            int n = (lo + hi) / 2;
+            BakedMesh[] m = overlay(cubes, plan.partOf(), bare, new Coat(big.subList(0, n), List.of()), null);
+            if (vertices(m) <= cap) {
+                lo = n;
+                best = m;
+            } else {
+                hi = n;
             }
-            if (verts <= MID_VERTS) break;
         }
-        // Still over with colours merged as loosely as they go: the smallest boxes go (each part keeps its largest).
-        int drop = Math.max(1, (verts - MID_VERTS) / 20);
-        while (verts > MID_VERTS) {
-            int bp = -1, bi = -1;
-            for (int p = 0; p < parts; p++) {
-                List<BodyGrid.Box> bs = midBoxes.get(p);
-                if (bs.size() <= 1) continue;
-                int largest = 0;
-                for (int i = 1; i < bs.size(); i++) if (bs.get(i).volume() > bs.get(largest).volume()) largest = i;
-                for (int i = 0; i < bs.size(); i++) {
-                    if (i == largest) continue;
-                    if (bp < 0 || bs.get(i).volume() < midBoxes.get(bp).get(bi).volume()) {
-                        bp = p;
-                        bi = i;
-                    }
-                }
-            }
-            if (bp >= 0) {
-                midBoxes.get(bp).remove(bi);
-                // A box is about five faces: drop that many at once before re-meshing (re-meshing is the cost).
-                if (--drop > 0) continue;
-            }
-            verts = 0;
-            for (int p = 0; p < parts; p++) {
-                if (mid[p] != null) midMeshes[p] = BodyGrid.mesh(mid[p], midBoxes.get(p), partColour[p]);
-                verts += midMeshes[p].vertices();
-            }
-            drop = Math.max(1, (verts - MID_VERTS) / 20);
-            if (bp < 0) break;
-        }
-        return new BakedMesh[][]{midMeshes, farMeshes};
+        return best;
+    }
+
+    static int vertices(BakedMesh[] ms) {
+        int v = 0;
+        for (BakedMesh m : ms) v += m.vertices();
+        return v;
     }
 
     /** The far cell holding most of growth {@code id}. */
@@ -435,7 +427,7 @@ public final class BodyBaker {
         Coat coat = coat(body, g);
         List<List<Entry>> cubes = entries(body, plan, coat);
         BakedMesh[] full = fullMeshes(cubes, plan, g, skinMaterial, dyes, coat);
-        BakedMesh[] far = lods(body, plan, cubes, full, g.tint() & 0xFFFFFF, false)[1];
+        BakedMesh[] far = far(body, plan, cubes, full, g.tint() & 0xFFFFFF);
         double[][] still = ClipLibrary.motion(body).base();
         float[] stance = new float[plan.parts() * 3];
         for (int p = 0; p < plan.parts(); p++) for (int a = 0; a < 3; a++) stance[p * 3 + a] = (float) still[plan.bone()[p]][a];

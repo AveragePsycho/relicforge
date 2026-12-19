@@ -70,10 +70,12 @@ class BloomMouldTest {
         BakedBody b = BodyBaker.bake(body(g), g, skin, true);
         int full = 0, lod = 0;
         for (BakedMesh m : b.full) for (int i = 0; i < m.quads; i++) if ((m.flags[i] & BakedMesh.MOULD) != 0) full++;
-        for (BakedMesh m : b.mid) for (int i = 0; i < m.quads; i++) if ((m.flags[i] & BakedMesh.MOULD) != 0) lod++;
+        int mid = 0;
+        for (BakedMesh m : b.mid) for (int i = 0; i < m.quads; i++) if ((m.flags[i] & BakedMesh.MOULD) != 0) mid++;
         for (BakedMesh m : b.far) for (int i = 0; i < m.quads; i++) if ((m.flags[i] & BakedMesh.MOULD) != 0) lod++;
         assertTrue(full > 10, "a Fruiting body wears mould: " + full);
-        assertEquals(0, lod);
+        assertTrue(mid <= full, "mid keeps at most the coat's large rects: " + mid);
+        assertEquals(0, lod, "far takes the mould into its colours, not as patches");
         assertTrue(b.vertsFull <= 6000, "full mesh budget " + b.vertsFull);
     }
 }

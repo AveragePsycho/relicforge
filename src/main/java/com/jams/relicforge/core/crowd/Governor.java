@@ -33,6 +33,11 @@ public final class Governor {
     /** Pressure never takes FULL from a body nearer than this (apparent blocks). */
     public static final float FULL_FLOOR_R = 24;
     /**
+     * This frame's floor: {@link #FULL_FLOOR_R} on the GPU path; 0 on the batched path (the lead's rule 2026-12-19:
+     * there the lines are only a ceiling and the vertex budget is filled by on-screen size, nearest MIN_FULL kept).
+     */
+    public float fullFloor = FULL_FLOOR_R;
+    /**
      * Lines in apparent blocks: a 70 degree fov at 1080 pixels high (CrowdFrame.zoom scales real distance to these).
      * Set by what can be made out (2026-12-19, Jams: coarse meshes showed too near; the lead's rule): a model pixel
      * covers 48 / d screen pixels there, and a tier may show only where its cells are at most ~1.5 screen pixels: the
@@ -205,7 +210,7 @@ public final class Governor {
                 for (int i = n - 1; i >= keep && uNew > left; i--) {
                     int k = order[i];
                     if (prev[k] != NONE || culled[k] || tier[k] != from) continue;
-                    if (pass == 0 && dist[k] < FULL_FLOOR_R) continue;
+                    if (pass == 0 && dist[k] < fullFloor) continue;
                     tier[k] = (byte) (from + 1);
                     uNew += verts(k, (byte) (from + 1)) - verts(k, from);
                     demoted++;
@@ -268,7 +273,7 @@ public final class Governor {
                 for (int i = n - 1; i >= keep && moves > 0 && uDrawn > b; i--) {
                     int k = order[i];
                     if (prev[k] == NONE || culled[k] || held[k] || tier[k] != from) continue;
-                    if (pass == 0 && dist[k] < FULL_FLOOR_R) continue;
+                    if (pass == 0 && dist[k] < fullFloor) continue;
                     byte to = (byte) (from + 1);
                     int d = verts(k, to) - verts(k, from);
                     tier[k] = to;
@@ -391,14 +396,14 @@ public final class Governor {
         return u;
     }
 
-    /** Pressure passes: FULL past the floor, MID, FULL within it (but the nearest MIN_FULL), MID again, FAR. */
+    /** Pressure passes: FULL past the floor, MID, FULL within it (never the nearest MIN_FULL), MID again, FAR. */
     private static final byte[] PASS_FROM = {FULL, MID, FULL, MID, FAR};
     /** FULL bodies (nearest first) pressure leaves alone in its third pass. */
     public static final int MIN_FULL = 4;
 
-    /** The first order index a pass may touch: for the floor's own pass, past the nearest MIN_FULL FULL bodies. */
+    /** The first order index a FULL pass may touch: past the nearest MIN_FULL FULL bodies (always kept). */
     private int keepFrom(int pass, int n, boolean newOnly) {
-        if (pass != 2) return 0;
+        if (pass != 0 && pass != 2) return 0;
         int seen = 0;
         for (int i = 0; i < n; i++) {
             int k = order[i];

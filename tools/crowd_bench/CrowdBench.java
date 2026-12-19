@@ -86,6 +86,7 @@ public final class CrowdBench {
         CrowdFrame f = new CrowdFrame();
         f.cache(cache);
         f.farCells = false;   // as in game: agents draw to 128 blocks
+        f.gpu = INSTANCED;
         // CROWD_FIXED=1: no promotions with headroom (the wanted tiers only), for a fixed amount of work per frame.
         f.governor.promote = System.getenv("CROWD_FIXED") == null;
         Random r = new Random(1);
