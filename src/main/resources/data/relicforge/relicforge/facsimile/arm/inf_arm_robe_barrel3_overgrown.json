@@ -103,7 +103,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_overgrown"
+     "mat": "inf_fibre_overgrown"
     },
     {
      "from": [
@@ -143,19 +143,6 @@
      ],
      "to": [
       2,
-      2,
-      2
-     ],
-     "mat": "inf_fibre2_overgrown"
-    },
-    {
-     "from": [
-      0,
-      2,
-      1
-     ],
-     "to": [
-      2,
       4,
       2
      ],
@@ -189,7 +176,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_overgrown"
+     "mat": "inf_fibre_overgrown"
     },
     {
      "from": [
@@ -229,19 +216,6 @@
      ],
      "to": [
       2,
-      2,
-      2
-     ],
-     "mat": "inf_fibre2_overgrown"
-    },
-    {
-     "from": [
-      0,
-      2,
-      1
-     ],
-     "to": [
-      2,
       4,
       2
      ],
@@ -275,7 +249,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_overgrown"
+     "mat": "inf_fibre_overgrown"
     },
     {
      "from": [
@@ -318,7 +292,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_overgrown"
+     "mat": "inf_fibre_overgrown"
     },
     {
      "from": [
@@ -359,7 +333,7 @@
      "to": [
       2,
       -12,
-      0
+      4
      ],
      "mat": "inf_plate_overgrown"
     },
@@ -399,32 +373,6 @@
       -2,
       -12,
       2
-     ],
-     "mat": "inf_plate_overgrown"
-    },
-    {
-     "from": [
-      0,
-      -14,
-      0
-     ],
-     "to": [
-      2,
-      -12,
-      2
-     ],
-     "mat": "dark"
-    },
-    {
-     "from": [
-      0,
-      -14,
-      2
-     ],
-     "to": [
-      2,
-      -12,
-      4
      ],
      "mat": "inf_plate_overgrown"
     },

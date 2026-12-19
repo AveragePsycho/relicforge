@@ -100,6 +100,8 @@ public final class FacsimileAtlas {
         r("inf_film_ashen_3", 432, 240, 16, 16, false);
         r("inf_film_ashen_4", 448, 240, 16, 16, false);
         r("inf_film_ashen_5", 464, 240, 16, 16, false);
+        r("inf_wound_cap", 480, 224, 4, 4, false);
+        r("inf_wound_rim", 484, 224, 2, 2, false);
         r("inf_mould_overgrown", 256, 128, 32, 32, true);
         r("inf_mould2_overgrown", 288, 128, 32, 32, true);
         r("inf_cap_overgrown", 320, 128, 32, 32, true);

@@ -57,7 +57,7 @@ public final class BloomBodies {
             armL = arm;
             armR = arm;
             leg = "inf_leg_" + dress.legCut();
-            head = kind.stage() > 1 ? "inf_head_cloud" : "inf_head";
+            head = BloomMould.PLAIN_HEAD;
         }
         String gait = kind.stage() > 1 && ((h >>> 1) & 3) == 0 ? "limp" : "shamble";
         double scale = 0.94 + ((h >>> 8) & 0xFF) / 255.0 * 0.12;

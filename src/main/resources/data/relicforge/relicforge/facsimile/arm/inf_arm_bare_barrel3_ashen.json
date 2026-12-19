@@ -90,7 +90,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
@@ -130,19 +130,6 @@
      ],
      "to": [
       2,
-      2,
-      2
-     ],
-     "mat": "inf_fibre2_ashen"
-    },
-    {
-     "from": [
-      0,
-      2,
-      1
-     ],
-     "to": [
-      2,
       4,
       2
      ],
@@ -176,7 +163,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
@@ -216,19 +203,6 @@
      ],
      "to": [
       2,
-      2,
-      2
-     ],
-     "mat": "inf_fibre2_ashen"
-    },
-    {
-     "from": [
-      0,
-      2,
-      1
-     ],
-     "to": [
-      2,
       4,
       2
      ],
@@ -262,7 +236,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
@@ -305,7 +279,7 @@
       2,
       2
      ],
-     "mat": "inf_fibre2_ashen"
+     "mat": "inf_fibre_ashen"
     },
     {
      "from": [
@@ -346,7 +320,7 @@
      "to": [
       2,
       -12,
-      0
+      4
      ],
      "mat": "inf_plate_ashen"
     },
@@ -386,32 +360,6 @@
       -2,
       -12,
       2
-     ],
-     "mat": "inf_plate_ashen"
-    },
-    {
-     "from": [
-      0,
-      -14,
-      0
-     ],
-     "to": [
-      2,
-      -12,
-      2
-     ],
-     "mat": "dark"
-    },
-    {
-     "from": [
-      0,
-      -14,
-      2
-     ],
-     "to": [
-      2,
-      -12,
-      4
      ],
      "mat": "inf_plate_ashen"
     },

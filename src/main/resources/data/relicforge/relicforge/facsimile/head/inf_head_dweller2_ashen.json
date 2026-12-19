@@ -459,7 +459,7 @@
      "to": [
       4,
       4,
-      6
+      8
      ],
      "mat": "inf_strand_ashen"
     },
@@ -470,11 +470,24 @@
       6
      ],
      "to": [
-      6,
+      2,
       4,
       8
      ],
      "mat": "inf_fibre2_ashen"
+    },
+    {
+     "from": [
+      4,
+      2,
+      6
+     ],
+     "to": [
+      6,
+      4,
+      8
+     ],
+     "mat": "inf_strand_ashen"
     },
     {
      "from": [
@@ -498,7 +511,7 @@
      "to": [
       8,
       4,
-      10
+      12
      ],
      "mat": "inf_strand_ashen"
     },
@@ -510,19 +523,6 @@
      ],
      "to": [
       0,
-      4,
-      12
-     ],
-     "mat": "inf_fibre2_ashen"
-    },
-    {
-     "from": [
-      6,
-      2,
-      10
-     ],
-     "to": [
-      8,
       4,
       12
      ],
@@ -539,7 +539,7 @@
       4,
       14
      ],
-     "mat": "inf_strand_ashen"
+     "mat": "inf_fibre_ashen"
     }
    ]
   }

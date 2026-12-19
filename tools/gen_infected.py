@@ -72,6 +72,10 @@ MOULD_LEVELS = 6
 for b, biome in enumerate(BIOMES):
     for lv in range(MOULD_LEVELS):
         REGIONS[f"inf_film_{biome}_{lv}"] = (384 + lv * 16, 224 + b * 16, 16, 16)
+# Crowd wound caps (gore thread, R5 crowd wounds): a 4x4 flesh ring round a bone centre, a 2x2 dark rim. x480-512 y224-256
+# is otherwise free for later decals.
+REGIONS["inf_wound_cap"] = (480, 224, 4, 4)
+REGIONS["inf_wound_rim"] = (484, 224, 2, 2)
 for b, biome in enumerate(BIOMES):
     for i, name in enumerate(FUNGUS):
         k = b * len(FUNGUS) + i
@@ -217,6 +221,20 @@ def paint(img):
             v = _shade(rgb(0xB8B8B8 if dark else 0xEEEEEE), 0.88 + 0.16 * n(x, y) + 0.05 * (((x + y) % 3 == 0) - 0.3))
             return v
         fill("inf_" + name, pat)
+
+    # Wound cap and rim.
+    cap = {(1, 1): (226, 214, 190), (2, 1): (214, 202, 178), (1, 2): (204, 192, 168), (2, 2): (190, 178, 156)}
+    x0, y0, _, _ = REGIONS["inf_wound_cap"]
+    for j in range(4):
+        for i in range(4):
+            c = cap.get((i, j))
+            if c is None:
+                c = (122, 30, 30) if (i + j) % 3 else (150, 44, 40)
+            px[x0 + i, y0 + j] = c + (255,)
+    x0, y0, _, _ = REGIONS["inf_wound_rim"]
+    for j in range(2):
+        for i in range(2):
+            px[x0 + i, y0 + j] = ((58, 14, 16) if (i + j) % 2 else (44, 10, 12)) + (255,)
 
     # Mould tiles: the 16 px crop of each film level whose cover is nearest the level's own (alpha kept).
     from PIL import Image as _Image
@@ -967,6 +985,13 @@ def build_all():
             build_leg(cut, biome)
     build_head("inf_head", head_vox(False))
     build_head("inf_head_cloud", head_vox(True))
+    # The plain Bloomed head (Jams 2026-12-19: plain zombies under the mould): one box, hair on top and back by face;
+    # eyes and mouth are decals the mould pass lays on (core/infected/BloomMould), so the crowd mesh stays one box.
+    part("head", "inf_head_plain", provides=["infected"],
+         bones=[{"name": "head", "pivot": [0, 0, 0], "role": "head",
+                 "cubes": [{"from": [-4.0, 0.0, -4.0], "to": [4.0, 8.0, 4.0], "mat": "skin",
+                            "faces": {"up": "inf_dye_hair", "south": "inf_dye_hair"}}]}],
+         sockets=dict({"crown": sock("head", (0, 8, 0))}, **{f"inf_h{i}": sock("head", (0, 0, 0)) for i in range(HEAD_SOCKETS)}))
     build_wear()
     # plans: lean forward a little more each stage; arms reach out ahead (Facsimile front is -Z: +X turns raise them)
     for name, pitch, arms in (("1", 6, 70), ("2", 18, 50), ("3", 30, 35), ("low", 42, 20)):
