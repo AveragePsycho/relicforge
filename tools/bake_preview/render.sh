@@ -4,7 +4,9 @@
 #                                              build/bake_preview/clips.png (15 clips for one Dweller)
 #                                              build/bake_preview/real_overgrown.png, real_ashen.png (every strain x stage:
 #                                                full / mid / far, and each at its on-screen size at 12 / 24 / 64 blocks)
-#                                              build/bake_preview/lineup_<strain>.png (24 seeds standing: postures)
+#                                              build/bake_preview/lineup_<strain>.png (12 seeds standing: postures
+#                                                and arm carriages, front / side / three-quarter, full and mid, and
+#                                                mid at its on-screen size at 24 blocks)
 set -e
 cd "$(dirname "$0")/../.."
 J=${JARS:-/mnt/project-files/build-jars}
@@ -28,6 +30,7 @@ done
 if [ -z "$NOLINEUP" ]; then
   for s in dweller ward stack bulwark quillgunner blind; do
     java -cp "$O/classes:$CP" BakeDump $O/lineup_$s.json lineup $s
-    python3 tools/bake_preview/render.py $O/lineup_$s.json $O/lineup_$s.png 8 -25 6
+    java -cp "$O/classes:$CP" BakeDump $O/lineup_${s}_mid.json lineup $s mid
+    python3 tools/bake_preview/lineup.py $O/lineup_$s.json $O/lineup_${s}_mid.json $O/lineup_$s.png
   done
 fi

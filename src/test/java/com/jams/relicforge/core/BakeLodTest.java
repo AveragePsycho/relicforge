@@ -4,6 +4,7 @@ import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.BakedMesh;
 import com.jams.relicforge.core.bake.BodyBaker;
 import com.jams.relicforge.core.bake.ClipSet;
+import com.jams.relicforge.core.bake.Pose;
 import com.jams.relicforge.core.bake.Posture;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
 import com.jams.relicforge.core.facsimile.BodyGenome;
@@ -192,6 +193,7 @@ class BakeLodTest {
         for (BloomStrain st : BloomStrain.values()) {
             int[] seen = new int[Posture.COUNT];
             Set<Integer> swings = new HashSet<>();
+            int[] arms = new int[Posture.CARRIAGES];
             for (int i = 0; i < 900; i++) {
                 long seed = new BloomKind(st, 1 + i % 3, 0).stamp(i * 7919L);
                 Posture.Pick p = Posture.of(seed);
@@ -199,7 +201,9 @@ class BakeLodTest {
                 seen[p.kind()]++;
                 swings.add(p.swing());
                 assertTrue(p.swingScale() >= 0.7f - 1e-6 && p.swingScale() <= 1.15f + 1e-6);
-                assertTrue(p.stride() >= -1 && p.stride() <= 4);
+                assertTrue(p.stride() >= -1 && p.stride() <= 8);
+                assertTrue(p.amount() >= 0.85f - 1e-6 && p.amount() <= 1.15f + 1e-6);
+                arms[p.arms()]++;
             }
             int kinds = 0;
             for (int n : seen) if (n > 0) kinds++;
@@ -210,6 +214,8 @@ class BakeLodTest {
                 assertEquals(0, seen[Posture.HEAD_BACK]);
             }
             if (st == BloomStrain.BLIND) assertEquals(0, seen[Posture.HEAD_HANG], "the Blind carry the head up");
+            for (int c = 0; c < Posture.CARRIAGES; c++) assertTrue(arms[c] > 0, st + " never holds its arms " + Posture.CARRIAGE_NAMES[c]);
+            assertTrue(arms[Posture.ARMS_FORWARD] < 900 / 4, st + ": both arms forward is the minority, " + arms[Posture.ARMS_FORWARD]);
         }
     }
 
@@ -217,9 +223,11 @@ class BakeLodTest {
     void postureTurnsRestAndScalesTheArmSwing() throws IOException {
         BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[3], 7);
         BakedBody plain = r.baked();
-        Posture.Pick pick = new Posture.Pick(Posture.HUNCH, 1, 1f, 0, 2f);
+        Posture.Pick pick = new Posture.Pick(Posture.HUNCH, 1, 1f, 0, 2f, Posture.ARMS_HANG);
         BakedBody b = BodyBaker.bake(r.body(), r.g(), r.skin(), false, pick);
-        float[] o = Posture.offsets(pick, b.role);
+        float[] stand = plain.restRot.clone();
+        for (int i = 0; i < stand.length; i++) stand[i] += plain.clips.base[i];
+        float[] o = Posture.offsets(pick, b.role, stand);
         for (int i = 0; i < o.length; i++) assertEquals(plain.restRot[i] + o[i], b.restRot[i], 1e-5f);
         int arm = b.part(BakedBody.ARM_UPPER_L);
         float s = pick.swingScale();
@@ -233,5 +241,66 @@ class BakeLodTest {
         int head = b.headPart;
         assertEquals(plain.clips.offset(ClipSet.WALK, 3, head, 0), b.clips.offset(ClipSet.WALK, 3, head, 0));
         assertEquals(plain.clips.offset(ClipSet.LUNGE, 3, arm, 0), b.clips.offset(ClipSet.LUNGE, 3, arm, 0));
+    }
+
+    /** Trunk lean from upright and each upper arm's angle forward of hanging, in the world, at rest (degrees). */
+    private static float[] stance(BakedBody b) {
+        float lean = 0;
+        for (int p = 0; p < b.parts; p++) if (b.role[p] == BakedBody.TORSO || b.role[p] == BakedBody.CHEST) lean -= b.restRot[p * 3];
+        float l = -lean + b.restRot[b.part(BakedBody.ARM_UPPER_L) * 3], rr = -lean + b.restRot[b.part(BakedBody.ARM_UPPER_R) * 3];
+        return new float[]{lean, l, rr};
+    }
+
+    @Test
+    void posturesReadApartAndArmsHangOrReach() throws IOException {
+        BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[3], 7);
+        for (int arms = 0; arms < Posture.CARRIAGES; arms++) {
+            BakedBody hunch = BodyBaker.bake(r.body(), r.g(), r.skin(), false, new Posture.Pick(Posture.HUNCH, 1, 0.85f, 0, 0, arms));
+            BakedBody upright = BodyBaker.bake(r.body(), r.g(), r.skin(), false, new Posture.Pick(Posture.UPRIGHT, 1, 1.15f, 0, 0, arms));
+            float[] h = stance(hunch), u = stance(upright);
+            assertTrue(h[0] >= 25 - 1e-3, "a hunch leans 25 or more: " + h[0]);
+            assertTrue(u[0] >= -1e-3 && u[0] <= 5 + 1e-3, "upright stands within 5: " + u[0]);
+            // The carriage is aimed in the world, whatever the trunk does.
+            assertEquals(h[1], u[1], 1e-3f);
+            assertEquals(h[2], u[2], 1e-3f);
+            if (arms == Posture.ARMS_HANG) assertTrue(h[1] < 15 && h[2] < 15, "hanging arms hang");
+            if (arms == Posture.ARMS_FORWARD) assertTrue(h[1] > 60 && h[2] > 60, "forward arms reach");
+            if (arms == Posture.ARMS_ONE_FORWARD) assertTrue(h[1] > 60 && h[2] < 15, "side +1 reaches with the left arm");
+        }
+    }
+
+    @Test
+    void lungeAndGrabReachAsAuthoredWithHangingArms() throws IOException {
+        BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[3], 7);
+        BakedBody plain = BodyBaker.bake(r.body(), r.g(), r.skin(), false, null);
+        BakedBody hang = BodyBaker.bake(r.body(), r.g(), r.skin(), false, new Posture.Pick(Posture.HUNCH, 1, 1f, 3, 0, Posture.ARMS_HANG));
+        float[] a = new float[plain.parts * 12], b = new float[plain.parts * 12];
+        int[] arms = {hang.part(BakedBody.ARM_UPPER_L), hang.part(BakedBody.ARM_LOWER_L), hang.part(BakedBody.ARM_UPPER_R), hang.part(BakedBody.ARM_LOWER_R)};
+        for (int clip : new int[]{ClipSet.LUNGE, ClipSet.GRAB}) {
+            for (float ph : new float[]{0.3f, 0.5f, 0.8f}) {
+                Pose.compute(plain, plain.clips, ClipSet.WALK, 0.2f, ClipSet.IDLE_STAND, 0, 0, clip, ph, 1f, 0, 0, a);
+                Pose.compute(hang, hang.clips, ClipSet.WALK, 0.2f, ClipSet.IDLE_STAND, 0, 0, clip, ph, 1f, 0, 0, b);
+                // Each arm part turns against its parent exactly as the rig's own arms do (the hunch is the trunk's).
+                for (int p : arms) assertArrayEquals(local(plain, a, p), local(hang, b, p), 0.02f, ClipSet.NAMES[clip] + " part " + p);
+            }
+        }
+        // At rest the arms hang instead.
+        Pose.compute(plain, plain.clips, ClipSet.IDLE_STAND, 0, ClipSet.IDLE_STAND, 0, 0, -1, 0, 0, 0, 0, a);
+        Pose.compute(hang, hang.clips, ClipSet.IDLE_STAND, 0, ClipSet.IDLE_STAND, 0, 0, -1, 0, 0, 0, 0, b);
+        float[] x = local(plain, a, arms[0]), y = local(hang, b, arms[0]);
+        assertTrue(Math.abs(x[4] - y[4]) > 0.2f, "the carriage shows at rest");
+    }
+
+    /** A part's rotation against its parent's (3x3 row-major). */
+    private static float[] local(BakedBody body, float[] w, int p) {
+        int q = body.parent[p];
+        float[] r = new float[9];
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++) {
+                float v = 0;
+                for (int k = 0; k < 3; k++) v += w[q * 12 + k * 4 + i] * w[p * 12 + k * 4 + j];
+                r[i * 3 + j] = v;
+            }
+        return r;
     }
 }
