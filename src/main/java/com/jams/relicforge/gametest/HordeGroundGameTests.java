@@ -168,8 +168,9 @@ public final class HordeGroundGameTests {
                         best = Math.min(best, d);
                         if (h.seed(i) == want) mine = Math.min(mine, d);
                     }
-                    // 1.5 blocks from its spot, plus one tick of walking (the crowd steps in the same tick it is made).
-                    if (mine > 2.0) {
+                    // On the stand nearest its spot: its own column's stand is within 0.71, but a spot over a block with no
+                    // stand (a wall top, a kerb edge) takes the nearest within two columns (up to ~2.9), plus a tick of walking.
+                    if (mine > 3.0) {
                         double[] now = FarFigures.place(cell, f, spots, night, in.director.figureClock());
                         throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz) + " blocks off with no body of"
                                 + " its kind on its spot (its own " + mine + ", nearest any " + best + "; shown " + lastShown[0] + " -> "

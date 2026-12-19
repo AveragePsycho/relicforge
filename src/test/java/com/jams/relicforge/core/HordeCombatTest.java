@@ -175,6 +175,47 @@ class HordeCombatTest {
     }
 
     @Test
+    void limbsGoAsOnCreatures() {
+        // R5: the entity rules with real weapon numbers. A Turned Dweller has 20 health; its arm 15% of it (3).
+        HordeTuning tune = new HordeTuning();
+        Yard y = new Yard(32, tune);
+        y.h.setSenses(0, new double[0], new float[0], new float[0]);
+        int a = y.add(10.5, 10.5, 0L);
+        y.h.setFace(a, 0f);   // facing +x: its right is +z
+        Combat.Log log = y.h.combat().log;
+        // A diamond sword (7) on the right arm: Broken, not off (7 < 2.5 x 3); the HIT says so, with the weapon's style.
+        y.h.blow(com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), com.jams.relicforge.core.gore.WoundFamily.CUT.ordinal());
+        assertFalse(y.h.hurtAt(a, 7, 10.5, 65.3, 10.9, 1, 0, 0));
+        assertEquals(0, y.h.lostParts(y.h.index(a)));
+        int hit = log.arg[0];
+        assertEquals(AgentEvents.LOST_ARM_R, AgentEvents.hitLimb(hit));
+        assertTrue(AgentEvents.hitBroken(hit));
+        assertEquals(com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), AgentEvents.hitStyle(hit));
+        assertEquals(com.jams.relicforge.core.gore.WoundFamily.CUT.ordinal(), AgentEvents.hitFamily(hit));
+        // The next blow there, however light, takes it.
+        assertFalse(y.h.hurtAt(a, 1, 10.5, 65.3, 10.9, 1, 0, 0));
+        assertEquals(AgentEvents.LOST_ARM_R, y.h.lostParts(y.h.index(a)));
+        // A netherite axe (10 >= 7.5) takes the other arm in one blow.
+        assertFalse(y.h.hurtAt(a, 10, 10.5, 65.3, 10.1, 1, 0, 0));
+        assertEquals(AgentEvents.LOST_ARM_R | AgentEvents.LOST_ARM_L, y.h.lostParts(y.h.index(a)));
+        // A cutting kill to the head takes the head (LOST then DIED, no HIT).
+        int b = y.add(20.5, 20.5, 0L);
+        log.n = 0;
+        y.h.blow(0, com.jams.relicforge.core.gore.WoundFamily.CUT.ordinal());
+        assertTrue(y.h.hurtAt(b, 40, 20.5, 64 + 1.8, 20.5, 1, 0, 0));
+        assertEquals(AgentEvents.LOST, log.type[0]);
+        assertEquals(AgentEvents.LOST_HEAD, log.arg[0] & AgentEvents.LOST_HEAD);
+        assertEquals(AgentEvents.DIED, log.type[1]);
+        // A proxy's kill (vanilla died): killedAt decides from the point; a big blow on a leg takes it.
+        int c = y.add(24.5, 10.5, 0L);
+        y.h.setFace(c, 0f);
+        log.n = 0;
+        y.h.killedAt(c, 24.5, 64.3, 10.3, 12);
+        assertEquals(AgentEvents.LOST_LEG_L, y.h.lostParts(y.h.index(c)));
+        assertEquals(AgentEvents.LOST, log.type[0]);
+    }
+
+    @Test
     void zonesLimbsAndHead() {
         HordeTuning tune = new HordeTuning();
         Yard y = new Yard(32, tune);
@@ -185,8 +226,8 @@ class HordeCombatTest {
         int ia = y.h.index(a);
         float max = y.h.maxHealth(ia);
         assertEquals(20f, max, 1e-6, "a Turned Dweller's health");
-        // A shin-height blow on its left side, 40% of its health: a leg hit that takes the leg.
-        assertFalse(y.h.hurtAt(a, max * 0.4f, 10.5, 64.3, 10.3, 1, 0, 0));
+        // A shin-height blow on its left side, 60% of its health (3x the leg's): a leg hit that takes the leg at once.
+        assertFalse(y.h.hurtAt(a, max * 0.6f, 10.5, 64.3, 10.3, 1, 0, 0));
         Combat.Log log = y.h.combat().log;
         assertEquals(AgentEvents.HIT, log.type[0]);
         assertEquals(AgentEvents.LOST_LEG_L, AgentEvents.hitLimb(log.arg[0]));
@@ -210,7 +251,7 @@ class HordeCombatTest {
         Yard r = new Yard(64, tune, 60.5, 64, 32.5);
         int whole = r.add(10.5, 28.5, 0L), crawl = r.add(10.5, 36.5, 0L);
         r.h.setFace(crawl, 0f);
-        r.h.hurtAt(crawl, 8, 10.5, 64.3, 36.3, 1, 0, -1);
+        r.h.hurtAt(crawl, 11, 10.5, 64.3, 36.3, 1, 0, -1);
         assertNotEquals(0, r.h.lostParts(r.h.index(crawl)));
         for (int tk = 0; tk < 40; tk++) r.h.tick();
         double dw = r.h.x(r.h.index(whole)) - 10.5, dc = r.h.x(r.h.index(crawl)) - 10.5;
@@ -247,7 +288,7 @@ class HordeCombatTest {
         int a = y.add(10.5, 10.5, 0L);
         y.h.setFace(a, 0f);
         assertFalse(y.h.hurtAt(a, 2, 10.5, 65.2, 10.5, 1, 0, 1));
-        assertFalse(y.h.hurtAt(a, 9, 10.5, 64.3, 10.7, 1, 0, 1));    // right leg off
+        assertFalse(y.h.hurtAt(a, 11, 10.5, 64.3, 10.7, 1, 0, 1));   // right leg off (11 >= 2.5 x its 4)
         assertTrue(y.h.hurtAt(a, 30, 10.5, 65.8, 10.5, 1, 0, 2));    // a head blow kills
         assertFalse(y.h.hurtAt(a, 5, 10.5, 65, 10.5, 1, 0, 2), "a dead body takes nothing more");
         Combat.Log log = y.h.combat().log;

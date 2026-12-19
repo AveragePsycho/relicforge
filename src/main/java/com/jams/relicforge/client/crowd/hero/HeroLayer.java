@@ -87,7 +87,7 @@ public final class HeroLayer implements CrowdFrame.Hero, HeroSet.Blocks {
     @Override
     public void event(int agentId, byte type, int arg) {
         if (type != AgentEvents.HIT && type != AgentEvents.LOST) return;
-        if (!set.isHero(agentId, 2)) return;
+        // Every body's blows are kept (R5): one that walks into hero range later shows the wounds it already took.
         if (type == AgentEvents.HIT) carve.hit(agentId, arg, now);
         else carve.lost(agentId, arg, now);
     }

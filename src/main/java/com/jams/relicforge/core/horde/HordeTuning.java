@@ -107,8 +107,13 @@ public final class HordeTuning {
     public int attackSlots = 4;
     /** One landed blow in grabOneIn is a grab, when 3+ bodies press round the player and it has both arms. */
     public int grabOneIn = 4;
-    /** A limb comes off at a single blow of limbBlow of max health to it, or limbWear of max health taken there. */
-    public double limbBlow = 0.35, limbWear = 0.5;
+    /**
+     * Limbs as the entity gore rules have them (R5; core/gore LimbRules, Jams Q4 B): a limb's health is a share of max
+     * health (limbArm, limbLeg); spending it Breaks the limb, and the next blow there takes it off; a single blow of
+     * oneBlow times the limb's health takes a whole limb at once. A killing blow with overkill of max health left over
+     * takes the limb it hit, and a cutting kill to the head the head.
+     */
+    public double limbArm = 0.15, limbLeg = 0.20, oneBlow = 2.5, overkill = 0.5;
     /** Head blows hurt this much more; a body missing a leg crawls at this share of its pace. */
     public double headMul = 1.5, legLostPace = 0.4;
 

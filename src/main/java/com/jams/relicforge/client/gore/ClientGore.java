@@ -326,12 +326,21 @@ public final class ClientGore {
             boolean withHalf = whole != null && (whole.cutAway & (1 << limb)) != 0;
             if (family != WoundFamily.FREEZE && family != WoundFamily.VOID && !withHalf) GoreGibs.spawn(e, l, at, dir, fluid);
         }
+        effects(level, e, at, dir, stage, family, fluid, dist, frame.scale() / 16);
+    }
+
+    /**
+     * A wound's spray where it is (any body: a creature's limb, or a crowd body's hit point, R5): stains thrown on what's
+     * round it, a puff of its fluid, spores for the Bloom, chunks when it breaks or goes. {@code k}: blocks a body pixel.
+     */
+    static void effects(ClientLevel level, Entity source, Vec3 at, Vec3 dir, int stage, WoundFamily family, GoreFluid fluid, double dist, double k) {
+        double[] w = {at.x, at.y, at.z};
         boolean wet = !(family == WoundFamily.BURN || family == WoundFamily.FREEZE || family == WoundFamily.SHOCK) && fluid != GoreFluid.DUST;
         if (wet && dist <= GoreStains.RANGE) {
             int throwsN = stage == LimbState.GONE ? 4 : stage == LimbState.BROKEN ? 2 : 1;
             for (int i = 0; i < throwsN; i++) {
                 Vec3 d = dir.add((RANDOM.nextDouble() - 0.5) * 0.8, -0.6 - RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 0.8);
-                GoreStains.throwAt(level, e, at, d, 3, stage == LimbState.GONE ? 0.8 : stage == LimbState.BROKEN ? 0.5 : 0.25, fluid.rgb(), RANDOM.nextLong());
+                GoreStains.throwAt(level, source, at, d, 3, stage == LimbState.GONE ? 0.8 : stage == LimbState.BROKEN ? 0.5 : 0.25, fluid.rgb(), RANDOM.nextLong());
             }
         }
         boolean dry = family == WoundFamily.BURN || family == WoundFamily.FREEZE || family == WoundFamily.SHOCK;
@@ -340,8 +349,7 @@ public final class ClientGore {
         int rgb = dry ? (family == WoundFamily.FREEZE ? 0xCFE8F2 : 0x2A2420) : fluid.rgb();
         DustParticleOptions dust = new DustParticleOptions(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f),
                 stage == LimbState.GONE ? 1.6f : 1.1f);
-        double k = frame.scale() / 16;
-        for (int i = 0; i < n; i++) {
+                for (int i = 0; i < n; i++) {
             double s = 0.05 + RANDOM.nextDouble() * 0.25;
             level.addParticle(dust, w[0] + (RANDOM.nextDouble() - 0.5) * 4 * k, w[1] + (RANDOM.nextDouble() - 0.5) * 4 * k,
                     w[2] + (RANDOM.nextDouble() - 0.5) * 4 * k, dir.x * s, 0.05 + RANDOM.nextDouble() * 0.1, dir.z * s);
@@ -372,7 +380,7 @@ public final class ClientGore {
                         dir.z * s + (RANDOM.nextDouble() - 0.5) * 0.15);
             }
         }
-    }
+        }
 
     /** What a limb breaking or coming off sounds like: a crack of bone, a wet tear, a shatter of ice, a hiss. */
     static void sound(ClientLevel level, Vec3 at, int stage, WoundFamily family, GoreFluid fluid) {

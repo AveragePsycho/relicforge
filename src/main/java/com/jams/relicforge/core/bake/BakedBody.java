@@ -48,6 +48,12 @@ public final class BakedBody {
     /** parts*3: the source bone's rest turn, degrees. */
     public final float[] restRot;
     /**
+     * parts*3 or null: the arm carriage of the body's posture (horde rework R3, round 2), already in {@link #restRot}.
+     * {@link Pose} takes it back while a clip that uses the arms plays ({@link ClipSet#usesArms}), so a lunge or a grab
+     * reaches as authored whatever the arms hang like at rest.
+     */
+    public final float[] carry;
+    /**
      * parts*12, 3x4 row-major: from the parent part's frame to this part's pivot (any welded bones between folded in;
      * for most parts just the translation to {@link #pivot}). Pose: world = world[parent] * base * R(restRot + offsets).
      */
@@ -81,7 +87,7 @@ public final class BakedBody {
     /** The skin material its skin faces were drawn from. */
     public final String skinMaterial;
 
-    BakedBody(long seed, int[] parent, float[] pivot, float[] restRot, float[] base, int[] bone, int[] partOf, byte[] role,
+    BakedBody(long seed, int[] parent, float[] pivot, float[] restRot, float[] carry, float[] base, int[] bone, int[] partOf, byte[] role,
               int headPart, BakedMesh[] full, BakedMesh[] mid, BakedMesh[] far, List<Fixture> fixtures, List<Special> specials,
               float scale, float height, float width, int rig, ClipSet clips, boolean standIn, BodyAssembly.Assembled source,
               String skinMaterial) {
@@ -90,6 +96,7 @@ public final class BakedBody {
         this.parent = parent;
         this.pivot = pivot;
         this.restRot = restRot;
+        this.carry = carry;
         this.base = base;
         this.bone = bone;
         this.partOf = partOf;
@@ -115,7 +122,7 @@ public final class BakedBody {
 
     /** The same body with its full meshes. */
     BakedBody withFull(BakedMesh[] full) {
-        return new BakedBody(seed, parent, pivot, restRot, base, bone, partOf, role, headPart, full, mid, far, fixtures, specials,
+        return new BakedBody(seed, parent, pivot, restRot, carry, base, bone, partOf, role, headPart, full, mid, far, fixtures, specials,
                 scale, height, width, rig, clips, standIn, source, skinMaterial);
     }
 
