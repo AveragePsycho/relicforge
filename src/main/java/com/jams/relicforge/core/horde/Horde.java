@@ -54,6 +54,9 @@ public final class Horde {
     float[] maxHp = new float[256], attack = new float[256], kbRes = new float[256];
     byte[] armor = new byte[256], lost = new byte[256], atkState = new byte[256], atkPrey = new byte[256], killer = new byte[256];
     byte[] wear = new byte[256 * 4];
+    /** Kept blows (crowd wounds, WoundRecord): {@link WoundRecord#KEEP} HIT args an agent, and how many. */
+    int[] hits = new int[256 * WoundRecord.KEEP];
+    byte[] nHits = new byte[256];
     int[] atkUntil = new int[256], stillUntil = new int[256], cTick = new int[256], lineT = new int[256];
     byte[] linePrey = new byte[256];
     boolean[] lineOk = new boolean[256];
@@ -456,6 +459,7 @@ public final class Horde {
         atkPrey[i] = 0;
         killer[i] = -1;
         wear[i * 4] = wear[i * 4 + 1] = wear[i * 4 + 2] = wear[i * 4 + 3] = 0;
+        nHits[i] = 0;
         atkUntil[i] = stillUntil[i] = cTick[i] = lineT[i] = 0;
         linePrey[i] = -1;
         lineOk[i] = false;
@@ -487,6 +491,8 @@ public final class Horde {
             maxHp[i] = maxHp[last]; attack[i] = attack[last]; kbRes[i] = kbRes[last]; armor[i] = armor[last];
             lost[i] = lost[last]; atkState[i] = atkState[last]; atkPrey[i] = atkPrey[last]; killer[i] = killer[last];
             System.arraycopy(wear, last * 4, wear, i * 4, 4);
+            System.arraycopy(hits, last * WoundRecord.KEEP, hits, i * WoundRecord.KEEP, WoundRecord.KEEP);
+            nHits[i] = nHits[last];
             atkUntil[i] = atkUntil[last]; stillUntil[i] = stillUntil[last]; cTick[i] = cTick[last]; lineT[i] = lineT[last];
             linePrey[i] = linePrey[last]; lineOk[i] = lineOk[last];
             proxied[i] = proxied[last]; slow[i] = slow[last]; stunUntil[i] = stunUntil[last];
@@ -514,6 +520,16 @@ public final class Horde {
     public float hp(int i) { return hp[i]; }
     /** Its lost parts (AgentEvents.LOST_* bits; 0 whole). */
     public byte lostParts(int i) { return lost[i]; }
+    /** Its Broken limbs (AgentEvents.LOST_ARM_L..LOST_LEG_R bits). */
+    public int brokenParts(int i) { return WoundRecord.broken(wear, i * 4) & ~lost[i]; }
+    /** Its kept blows (crowd wounds): how many, and the k-th HIT arg. */
+    public int keptHits(int i) { return nHits[i]; }
+    public int keptHit(int i, int k) { return hits[i * WoundRecord.KEEP + k]; }
+
+    private int keep(int i, int arg) {
+        nHits[i] = (byte) WoundRecord.push(hits, i * WoundRecord.KEEP, nHits[i], arg);
+        return arg;
+    }
     /** Its attack state (Combat.READY, WINDUP, RECOVER, HOLD). */
     public byte attackState(int i) { return atkState[i]; }
     /** The kind's max health (real hearts x2, as BloomStats). */
@@ -625,6 +641,7 @@ public final class Horde {
         maxHp = Arrays.copyOf(maxHp, n); attack = Arrays.copyOf(attack, n); kbRes = Arrays.copyOf(kbRes, n);
         armor = Arrays.copyOf(armor, n); lost = Arrays.copyOf(lost, n); atkState = Arrays.copyOf(atkState, n);
         atkPrey = Arrays.copyOf(atkPrey, n); killer = Arrays.copyOf(killer, n); wear = Arrays.copyOf(wear, n * 4);
+        hits = Arrays.copyOf(hits, n * WoundRecord.KEEP); nHits = Arrays.copyOf(nHits, n);
         atkUntil = Arrays.copyOf(atkUntil, n); stillUntil = Arrays.copyOf(stillUntil, n); cTick = Arrays.copyOf(cTick, n);
         lineT = Arrays.copyOf(lineT, n); linePrey = Arrays.copyOf(linePrey, n); lineOk = Arrays.copyOf(lineOk, n);
         proxied = Arrays.copyOf(proxied, n); slow = Arrays.copyOf(slow, n); stunUntil = Arrays.copyOf(stunUntil, n);
@@ -763,18 +780,20 @@ public final class Horde {
         if (lost[i] != before) combat.limbs++;
         if (killer >= 0) this.killer[i] = (byte) killer;
         hp[i] -= amount * tune.health / Math.max(1f, maxHp[i]);
+        int px = (int) Math.round(side * 16), pz = (int) Math.round(fwd * 16), py = (int) Math.round(ry * 16);
+        int hitArg = keep(i, AgentEvents.hit(limb, px, py, pz, blowStyle, blowFamily, broken));
         if (hp[i] <= 0) {
             int wounded = lost[i];
-            killBlow(i, limb, head, -hp[i] * maxHp[i] / tune.health);
+            killBlow(i, limb, head, -hp[i] * maxHp[i] / tune.health, amount);
             if (lost[i] != wounded) combat.limbs++;
+            combat.log.add(id[i], AgentEvents.HIT, hitArg, x[i], z[i]);   // (the killing wound shows on the corpse)
             if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
             combat.log.add(id[i], AgentEvents.DIED, cause == Combat.BLAST ? 1 : 0, x[i], z[i]);
             combat.deaths[Math.min(3, cause)]++;
             die(i, cause);
             return true;
         }
-        int px = (int) Math.round(side * 16), pz = (int) Math.round(fwd * 16), py = (int) Math.round(ry * 16);
-        combat.log.add(id[i], AgentEvents.HIT, AgentEvents.hit(limb, px, py, pz, blowStyle, blowFamily, broken), x[i], z[i]);
+        combat.log.add(id[i], AgentEvents.HIT, hitArg, x[i], z[i]);
         blowStyle = blowFamily = 0;
         if (lost[i] != before) combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
         // A heavy blow breaks a wind-up (the slot frees); anyone else's blow on a body holding someone frees them.
@@ -795,6 +814,12 @@ public final class Horde {
     public void blow(int style, int family) {
         blowStyle = style;
         blowFamily = family;
+    }
+
+    /** Cutting styles that can take a body in two (WoundStyle SLASH, CLEAVE, CHOP, SLICE). */
+    private static boolean cleaving(int style) {
+        return style == com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal() || style == com.jams.relicforge.core.gore.WoundStyle.CLEAVE.ordinal()
+                || style == com.jams.relicforge.core.gore.WoundStyle.CHOP.ordinal() || style == com.jams.relicforge.core.gore.WoundStyle.SLICE.ordinal();
     }
 
     /** WoundFamily ordinals the kill rules read (core.gore.WoundFamily: NONE, CUT, ...). */
@@ -828,8 +853,11 @@ public final class Horde {
      * goes if {@code over} (health past death) is at least {@link HordeTuning#overkill} of max; a blow on the head
      * takes the head when it is a cut or has that much over. Sets the lost bits; the caller logs LOST and DIED.
      */
-    private void killBlow(int i, int limb, boolean head, double over) {
+    private void killBlow(int i, int limb, boolean head, double over, double amount) {
         float max = Math.max(1f, maxHp[i]);
+        // Cut in two (as an entity's Bisect): a killing cut on the trunk of at least bisectShare of max, half the time.
+        if (limb == 0 && !head && blowFamily == FAMILY_CUT && amount >= tune.bisectShare * max && cleaving(blowStyle)
+                && hash01(seed[i] * 31 + tick) < tune.bisectChance) lost[i] |= AgentEvents.LOST_HALF;
         if (limb != 0 && limb != AgentEvents.LOST_HEAD) {
             wound(i, limb, (float) (over + 0.01));
             if (over >= tune.overkill * max) lost[i] |= (byte) limb;
@@ -843,11 +871,16 @@ public final class Horde {
      * off, as {@link #hurtAt}'s own kills do; then {@link #removeKilled} logs it. {@code over}: health past death.
      */
     public void killedAt(int agentId, double hx, double hy, double hz, double over) {
+        killedAt(agentId, hx, hy, hz, over, over);
+    }
+
+    /** As above; {@code amount}: the blow itself (a cut-in-two needs a heavy one). */
+    public void killedAt(int agentId, double hx, double hy, double hz, double over, double amount) {
         int i = byId.get(agentId);
         if (i < 0) return;
         double rx = hx - x[i], rz = hz - z[i], ry = hy - y[i];
         double fx = Math.cos(face[i]), fz = Math.sin(face[i]);
-        double side = rx * fz - rz * fx;
+        double side = rx * fz - rz * fx, fwd = rx * fx + rz * fz;
         double fy = ry / Combat.BODY_H;
         int limb = 0;
         boolean head = false;
@@ -856,7 +889,10 @@ public final class Horde {
         else if (Math.abs(side) > 0.2) limb = side >= 0 ? AgentEvents.LOST_ARM_L : AgentEvents.LOST_ARM_R;
         if ((lost[i] & limb) != 0) limb = 0;
         int before = lost[i];
-        killBlow(i, limb, head, over);
+        int hitArg = keep(i, AgentEvents.hit(limb, (int) Math.round(side * 16), (int) Math.round(ry * 16), (int) Math.round(fwd * 16),
+                blowStyle, blowFamily, false));
+        killBlow(i, limb, head, over, amount);
+        combat.log.add(id[i], AgentEvents.HIT, hitArg, x[i], z[i]);
         if (lost[i] != before) {
             combat.limbs++;
             combat.log.add(id[i], AgentEvents.LOST, lost[i] & 0xFF, x[i], z[i]);
@@ -1227,6 +1263,7 @@ public final class Horde {
                 double sp = night ? Math.max(speed[i], tune.runSpeed) : speed[i];
                 if (holdUntil[i] > tick) sp *= tune.holdPace;
                 if ((lost[i] & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legLostPace;
+                else if ((WoundRecord.broken(wear, i * 4) & (AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R)) != 0) sp *= tune.legBrokenPace;
                 wx = (ux * cs - uz * sn) * sp;
                 wz = (ux * sn + uz * cs) * sp;
             }

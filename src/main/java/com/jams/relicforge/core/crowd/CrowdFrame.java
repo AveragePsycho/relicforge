@@ -207,6 +207,11 @@ public final class CrowdFrame implements AgentEvents.Sink {
             case AgentEvents.LUNGE -> ClipPick.shot(bodies, s, ClipSet.LUNGE, now);
             case AgentEvents.GRAB -> ClipPick.shot(bodies, s, ClipSet.GRAB, now);
             case AgentEvents.HIT -> {
+                bodies.hit(s, arg);
+                if (AgentEvents.hitBroken(arg)) {
+                    int limb = AgentEvents.hitLimb(arg) & ~AgentEvents.LOST_HEAD;
+                    bodies.broken[s] |= (byte) limb;
+                }
                 ClipPick.shot(bodies, s, ClipSet.HIT, now);
                 bodies.hurtUntil[s] = now + 6;
             }
