@@ -87,11 +87,12 @@ public class BakeDump {
             // 12 seeds of one strain (a[2]), stages mixed, standing still: postures side by side; a[3] full (default) or mid.
             BloomStrain st = BloomStrain.valueOf(a[2].toUpperCase());
             boolean mid = a.length > 3 && a[3].equals("mid");
+            int idle = a.length > 4 ? java.util.Arrays.asList(ClipSet.NAMES).indexOf(a[4]) : ClipSet.IDLE_STAND;   // e.g. idle_slump
             for (int i = 0; i < 12; i++) {
                 long seed = new BloomKind(st, 1 + i % 3, (i / 3) % 2).stamp(1000 + i * 7919L);
                 BakedBody b = bake(pool, seed);
                 float[] w = new float[b.parts * 12];
-                Pose.compute(b, b.clips, ClipSet.IDLE_STAND, 0.3f, w);
+                Pose.compute(b, b.clips, idle, 0.3f, w);
                 Posture.Pick pk = Posture.of(seed);
                 first = sep(out, first);
                 baked(out, (1 + i % 3) + " " + Posture.NAMES[pk.kind()].replace("_", "") + "/" + Posture.CARRIAGE_NAMES[pk.arms()].replace("one_forward", "one"),

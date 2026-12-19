@@ -291,6 +291,87 @@ class BakeLodTest {
         assertTrue(Math.abs(x[4] - y[4]) > 0.2f, "the carriage shows at rest");
     }
 
+    @Test
+    void idlesKeepEachBodysOwnPosture() throws IOException {
+        // Jams's playtest 2026-12-19: every resting body bent over the same way, arms swung behind (the slump idle laid
+        // 30 degrees and dropped arms on top of the postures). Standing idles may only add a little to a posture.
+        BakeMeshTest.Ref r = BakeMeshTest.ref(BakeMeshTest.KINDS[3], 7);
+        int[] idles = {ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_SLUMP, ClipSet.IDLE_LEAN, ClipSet.TWITCH_HEAD, ClipSet.TWITCH_ARM};
+        for (int kind = 0; kind < Posture.COUNT; kind++) {
+            for (int arms = 0; arms < Posture.CARRIAGES; arms++) {
+                BakedBody b = BodyBaker.bake(r.body(), r.g(), r.skin(), false, new Posture.Pick(kind, 1, 1f, 3, 1, arms));
+                float[] w = new float[b.parts * 12];
+                int ch = b.part(BakedBody.CHEST);
+                Pose.compute(b, b.clips, ClipSet.IDLE_STAND, 0, w);
+                float own = trunkAngle(w, ch);
+                for (int clip : idles) {
+                    for (int f = 0; f < ClipSet.FRAMES; f++) {
+                        Pose.compute(b, b.clips, clip, f / (float) ClipSet.FRAMES, w);
+                        String at = Posture.NAMES[kind] + "/" + Posture.CARRIAGE_NAMES[arms] + " " + ClipSet.NAMES[clip] + " " + f;
+                        assertEquals(own, trunkAngle(w, ch), 12, at + ": trunk");
+                        for (byte arm : new byte[]{BakedBody.ARM_UPPER_L, BakedBody.ARM_UPPER_R}) {
+                            int p = b.part(arm);
+                            float fwd = (float) Math.toDegrees(Math.atan2(w[p * 12 + 9], w[p * 12 + 5]));
+                            assertTrue(fwd > -20, at + ": arm swung behind the body, " + fwd);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void noIdleFoldsABodyOver() throws IOException {
+        BodyPool pool = BakeMeshTest.pool();
+        // Perf review 2026-12-19: every strain, stage and posture, every idle at every phase: the trunk leans under 45
+        // degrees from upright, the head under 45 either way.
+        int[] idles = {ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_SLUMP, ClipSet.IDLE_LEAN, ClipSet.TWITCH_HEAD, ClipSet.TWITCH_ARM};
+        for (BloomStrain st : BloomStrain.values()) {
+            for (int stage = 1; stage <= 3; stage++) {
+                long seed = new BloomKind(st, stage, 0).stamp(stage * 131L + 5);
+                BodyGenome g = BloomBodies.genome(seed);
+                BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+                String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+                for (int kind = 0; kind < Posture.COUNT; kind++) {
+                    Posture.Pick pick = new Posture.Pick(kind, kind % 2 == 0 ? 1 : -1, 1.15f, 3, 1, kind % Posture.CARRIAGES);
+                    BakedBody b = BodyBaker.bake(body, g, skin, false, pick);
+                    float[] w = new float[b.parts * 12];
+                    int ch = b.part(BakedBody.CHEST) >= 0 ? b.part(BakedBody.CHEST) : b.part(BakedBody.TORSO);
+                    for (int clip : idles) {
+                        // The slump is never a hunched or head-hanging seed's rest idle.
+                        if (clip == ClipSet.IDLE_SLUMP && (kind == Posture.HUNCH || kind == Posture.HEAD_HANG)) continue;
+                        for (int f = 0; f < ClipSet.FRAMES; f++) {
+                            Pose.compute(b, b.clips, clip, f / (float) ClipSet.FRAMES, w);
+                            String at = st + " " + stage + " " + Posture.NAMES[kind] + " " + ClipSet.NAMES[clip] + " " + f;
+                            float trunk = trunkAngle(w, ch), head = trunkAngle(w, b.headPart);
+                            assertTrue(trunk < 45, at + ": trunk " + trunk);
+                            assertTrue(Math.abs(head) < 45, at + ": head " + head);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void restIdlesAreMixedAndNeverSlumpAHunch() {
+        int[] seen = new int[ClipSet.COUNT];
+        for (int i = 0; i < 2000; i++) {
+            long seed = new BloomKind(BloomStrain.values()[i % 6], 1 + i % 3, 0).stamp(i * 7919L);
+            int idle = Posture.restIdle(seed), kind = Posture.of(seed).kind();
+            seen[idle]++;
+            if (kind == Posture.HUNCH || kind == Posture.HEAD_HANG) assertNotEquals(ClipSet.IDLE_SLUMP, idle);
+        }
+        for (int c : new int[]{ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_LEAN, ClipSet.IDLE_SLUMP})
+            assertTrue(seen[c] > 2000 / 8, ClipSet.NAMES[c] + " " + seen[c]);
+        assertTrue(seen[ClipSet.IDLE_SLUMP] < 2000 / 4, "slump " + seen[ClipSet.IDLE_SLUMP]);
+    }
+
+    /** How far a part's up axis leans forward of upright, degrees. */
+    private static float trunkAngle(float[] w, int p) {
+        return (float) Math.toDegrees(Math.atan2(-w[p * 12 + 9], w[p * 12 + 5]));
+    }
+
     /** A part's rotation against its parent's (3x3 row-major). */
     private static float[] local(BakedBody body, float[] w, int p) {
         int q = body.parent[p];
