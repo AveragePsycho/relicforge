@@ -160,17 +160,21 @@ public final class HordeGroundGameTests {
             if (lastShown[0] >= 0)
                 for (int f = shown; f < lastShown[0]; f++) {
                     double[] a = lastAt[0][f];
-                    double best = 99;
-                    for (int i = 0; i < h.size(); i++) best = Math.min(best, Math.hypot(h.x(i) - a[0], h.z(i) - a[2]));
-                    // 1.5 blocks from its spot, plus one tick of walking (the crowd steps in the same tick it is made).
-                    if (best > 2.0) throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz)
-                            + " blocks off with no body on its spot (nearest " + best + ")");
-                    // Its body is the kind the cell's figures are drawn as (the stamp the far packet carries).
+                    // Its body: the kind the cell's figures are drawn as (the stamp the far packet carries) over its dress.
                     long want = FarFigures.rawSeed(FarFigures.hash(cell, f)) | (long) (in.cellStamp(cell) & 0xFFFF) << 48;
-                    boolean kind = false;
-                    for (int i = 0; i < h.size(); i++)
-                        if (Math.hypot(h.x(i) - a[0], h.z(i) - a[2]) <= 2.0 && h.seed(i) == want) kind = true;
-                    if (!kind) throw fail("figure " + f + "'s body is not the kind and dress it was drawn as");
+                    double best = 99, mine = 99;
+                    for (int i = 0; i < h.size(); i++) {
+                        double d = Math.hypot(h.x(i) - a[0], h.z(i) - a[2]);
+                        best = Math.min(best, d);
+                        if (h.seed(i) == want) mine = Math.min(mine, d);
+                    }
+                    // 1.5 blocks from its spot, plus one tick of walking (the crowd steps in the same tick it is made).
+                    if (mine > 2.0) {
+                        double[] now = FarFigures.place(cell, f, spots, night, in.director.figureClock());
+                        throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz) + " blocks off with no body of"
+                                + " its kind on its spot (its own " + mine + ", nearest any " + best + "; shown " + lastShown[0] + " -> "
+                                + shown + ", night " + night + ", at " + a[0] + "," + a[2] + " now " + (now == null ? "-" : now[0] + "," + now[2]) + ")");
+                    }
                     stepped[0]++;
                 }
             double[][] at = new double[shown][];
