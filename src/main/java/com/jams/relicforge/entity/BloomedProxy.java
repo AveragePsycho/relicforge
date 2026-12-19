@@ -278,7 +278,8 @@ public class BloomedProxy extends LivingEntity implements Enemy, BloomedLike {
         float before = getHealth();
         super.actuallyHurt(source, amount);
         float taken = before - getHealth();
-        if (taken > 0 && level() instanceof ServerLevel) HordeService.proxyHurt(this, source, taken, getHealth() <= 0);
+        // (Health past death, for the killing blow's gore: the blow as struck, less what it had left.)
+        if (taken > 0 && level() instanceof ServerLevel) HordeService.proxyHurt(this, source, taken, getHealth() <= 0, amount - before);
     }
 
     @Override

@@ -25,15 +25,30 @@ public final class AgentEvents {
     /** Bits of an agent's lost-parts mask. */
     public static final int LOST_ARM_L = 1, LOST_ARM_R = 2, LOST_LEG_L = 4, LOST_LEG_R = 8, LOST_HEAD = 16;
 
-    /** Packs a HIT's arg: limb bit (or 0) and the hit point in body pixels (x, z -32..31; y 0..63). */
+    /**
+     * Packs a HIT's arg: limb bit (or 0) and the hit point in body pixels (x, z -32..31; y 0..63), and what struck it
+     * (R5: a WoundStyle and WoundFamily ordinal, 0 when unknown) and whether the limb is Broken now. Layout: limb as an
+     * index (3 bits), x, y, z (6 each), style (5), family (4), broken (1); never negative, so a varint stays short.
+     */
     public static int hit(int limb, int px, int py, int pz) {
-        return limb & 0xFF | (clamp(px + 32) & 63) << 8 | (clamp(py) & 63) << 14 | (clamp(pz + 32) & 63) << 20;
+        return hit(limb, px, py, pz, 0, 0, false);
     }
 
-    public static int hitLimb(int arg) { return arg & 0xFF; }
-    public static int hitX(int arg) { return (arg >> 8 & 63) - 32; }
-    public static int hitY(int arg) { return arg >> 14 & 63; }
-    public static int hitZ(int arg) { return (arg >> 20 & 63) - 32; }
+    public static int hit(int limb, int px, int py, int pz, int style, int family, boolean broken) {
+        int li = limb == 0 ? 0 : Integer.numberOfTrailingZeros(limb) + 1;
+        return li & 7 | (clamp(px + 32) & 63) << 3 | (clamp(py) & 63) << 9 | (clamp(pz + 32) & 63) << 15
+                | (style & 31) << 21 | (family & 15) << 26 | (broken ? 1 << 30 : 0);
+    }
+
+    public static int hitLimb(int arg) { int li = arg & 7; return li == 0 ? 0 : 1 << (li - 1); }
+    public static int hitX(int arg) { return (arg >> 3 & 63) - 32; }
+    public static int hitY(int arg) { return arg >> 9 & 63; }
+    public static int hitZ(int arg) { return (arg >> 15 & 63) - 32; }
+    /** WoundStyle ordinal of a HIT (0 = FAMILY: the family's own look). */
+    public static int hitStyle(int arg) { return arg >> 21 & 31; }
+    /** WoundFamily ordinal of a HIT (0 = unknown: carve as a cut). */
+    public static int hitFamily(int arg) { return arg >> 26 & 15; }
+    public static boolean hitBroken(int arg) { return (arg & 1 << 30) != 0; }
 
     private static int clamp(int v) { return Math.max(0, Math.min(63, v)); }
 

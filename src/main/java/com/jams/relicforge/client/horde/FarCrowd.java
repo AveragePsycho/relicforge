@@ -55,6 +55,11 @@ public final class FarCrowd {
      * agents, each on its figure's own spot: core.horde.FarFigures) out to at most OUTER.
      */
     static final double INNER = 24, OUTER = 256;
+    /**
+     * Cells whose middle is within this draw each figure from its body's own far mesh (R3 farBoxes: the look of the
+     * walking body it turns into); further out, the three-box figure (a far mesh is ~5x the vertices, unseen past here).
+     */
+    static final double MESH_RADIUS = 96;
     /** Mesh builds a frame. */
     static final int BUILDS_PER_FRAME = 6;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */
@@ -66,6 +71,9 @@ public final class FarCrowd {
     private static final Int2ObjectOpenHashMap<Group> MARCHES = new Int2ObjectOpenHashMap<>();
     private static boolean night;
     private static long heardAt = Long.MIN_VALUE;
+    /** The horde the counts are from (FarCrowdPacket.epoch), and its nav band (street heights are read within it). */
+    private static int epoch, bandMin, bandMax;
+    private static boolean haveEpoch;
     private static int[][] palettes;
     private static BufferBuilder builder;
 
@@ -78,6 +86,9 @@ public final class FarCrowd {
         /** The same vertices for drawing under a shader pack: x, y, z, colour, light (5 a vertex). */
         float[] verts = new float[0];
         int vertCount, shown = -1;
+        /** Built with far meshes (within MESH_RADIUS), and whether a mesh was still baking then (rebuild when in). */
+        boolean meshTier, meshMissing;
+        int meshSeen;
         long builtAt = -1_000_000, wantSince;
         double bx, bz;
         int minY, maxY;
@@ -94,6 +105,17 @@ public final class FarCrowd {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         long now = level.getGameTime();
+        if (!haveEpoch || msg.epoch() != epoch) {
+            // Another horde (a city's starting again, the test yard): none of the old cells is its.
+            clear();
+            epoch = msg.epoch();
+            haveEpoch = true;
+        }
+        if (msg.bandMin() != bandMin || msg.bandMax() != bandMax) {
+            bandMin = msg.bandMin();
+            bandMax = msg.bandMax();
+            for (Cell c : CELLS.values()) { c.spots = null; c.shown = -1; }
+        }
         if (msg.full()) COUNTS.clear();
         int[] c = msg.cells();
         for (int i = 0; i + 2 < c.length; i += 3) COUNTS.put(CityField.key(c[i], c[i + 1]), c[i + 2]);
@@ -128,6 +150,17 @@ public final class FarCrowd {
 
     public static int cellsShown() {
         return CELLS.size();
+    }
+
+    /**
+     * HordeClient heard a horde other than these counts' (its epoch): drop them. The far crowd's own first packet
+     * from that horde may already be here (then nothing goes).
+     */
+    public static void horde(int hordeEpoch) {
+        if (haveEpoch && hordeEpoch != epoch) {
+            clear();
+            haveEpoch = false;
+        }
     }
 
     private static void clear() {
@@ -200,7 +233,9 @@ public final class FarCrowd {
             boolean edge = d - 23 < INNER + 4 || d + 23 > outer - 4;
             if (edge && Math.hypot(cam.x - c.bx, cam.z - c.bz) > 4) rebuild = true;
             if (night && now - c.builtAt > 40) rebuild = true;
-            if (!c.spotsWhole && now - c.spotsAt > 100) rebuild = true;
+            boolean meshTier = d < MESH_RADIUS;
+            if (c.shown >= 0 && (meshTier != c.meshTier || c.meshMissing && c.meshSeen != meshesIn)) rebuild = true;
+            if (!c.spotsWhole && now - c.spotsAt > 20) rebuild = true;
             if (c.vb == null && c.vertCount > 0 && !ShaderPacks.inUse()) rebuild = true;
             if (rebuild && (builds < BUILDS_PER_FRAME || want < c.shown)) {
                 build(level, k, c, want, cam, outer, now, setting);
@@ -255,8 +290,7 @@ public final class FarCrowd {
     private static void spots(ClientLevel level, long k, Cell c, long now) {
         boolean[] whole = {true};
         c.spots = com.jams.relicforge.core.horde.FarFigures.spots(k,
-                (x, z) -> level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)
-                        : com.jams.relicforge.core.horde.FarFigures.UNLOADED, whole);
+                (x, z) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax), whole);
         c.spotsAt = now;
         c.spotsWhole = whole[0];
         BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
@@ -269,7 +303,12 @@ public final class FarCrowd {
     private static int sn;
 
     private static void build(ClientLevel level, long k, Cell c, int want, Vec3 cam, double outer, long now, FarCrowdSetting setting) {
-        if (!c.spotsWhole && now - c.spotsAt > 100 || c.spots == null) spots(level, k, c, now);
+        if (!c.spotsWhole && now - c.spotsAt > 20 || c.spots == null) spots(level, k, c, now);
+        double cd = Math.hypot(CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0 - cam.x,
+                CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0 - cam.z);
+        c.meshTier = cd < MESH_RADIUS;
+        c.meshMissing = false;
+        c.meshSeen = meshesIn;
         c.shown = want;
         c.wantSince = 0;
         c.builtAt = now;
@@ -290,7 +329,12 @@ public final class FarCrowd {
             c.minY = Math.min(c.minY, y);
             c.maxY = Math.max(c.maxY, y + 2);
             int spot = (int) ((h >>> 16) % (c.spots.length / 3));
-            figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
+            float[] m = c.meshTier ? farMesh(h) : null;
+            if (m != null) mesh(m, (float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], c.light[spot]);
+            else {
+                if (c.meshTier) c.meshMissing = true;
+                figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
+            }
         }
         c.vertCount = sn / 5;
         c.verts = java.util.Arrays.copyOf(scratch, sn);
@@ -311,6 +355,76 @@ public final class FarCrowd {
         c.vb.bind();
         c.vb.upload(rb);
         VertexBuffer.unbind();
+    }
+
+    // ------------------------------------------------------------------ far meshes (R3 farBoxes)
+
+    /**
+     * Each dress seed's far mesh (FarFigures.rawSeed, 256 of them), baked on the crowd's bake worker the first time a
+     * figure wants it (0.9-4 ms a seed: never on the render thread), as quads of 13 floats: the shaded colour, then
+     * four corners x, y, z in blocks (feet at 0, front -Z). Bottom faces are left out (never seen from the street).
+     * Until a seed's is in, its figures draw as the three-box figure.
+     */
+    private static final java.util.concurrent.atomic.AtomicReferenceArray<float[]> MESHES = new java.util.concurrent.atomic.AtomicReferenceArray<>(256);
+    private static final java.util.concurrent.atomic.AtomicIntegerArray ASKED = new java.util.concurrent.atomic.AtomicIntegerArray(256);
+    private static final float[] NO_MESH = new float[0];
+    /** Meshes baked so far (cells built while one was missing rebuild when this moves). */
+    private static volatile int meshesIn;
+    private static volatile boolean warned;
+
+    private static float[] farMesh(long h) {
+        int i = (int) (h >>> 24 & 255);
+        float[] m = MESHES.get(i);
+        if (m != null) return m == NO_MESH ? null : m;
+        if (ASKED.compareAndSet(i, 0, 1)) {
+            long raw = com.jams.relicforge.core.horde.FarFigures.rawSeed(h);
+            com.jams.relicforge.client.crowd.CrowdRenderer.baker().execute(() -> {
+                float[] out = NO_MESH;
+                try {
+                    var pool = com.jams.relicforge.RelicContent.bodies();
+                    if (pool != null) out = pack(com.jams.relicforge.core.bake.BakedBody.farBoxes(pool, raw));
+                } catch (Throwable t) {
+                    if (!warned) { warned = true; RelicForge.LOGGER.warn("Bloom far figure mesh failed; three-box figures stay", t); }
+                }
+                MESHES.set(i, out.length == 0 ? NO_MESH : out);
+                meshesIn++;
+            });
+        }
+        return null;
+    }
+
+    /** A far mesh as 13-float quads (colour shaded by its face, corners), bottoms dropped. */
+    static float[] pack(com.jams.relicforge.core.bake.BakedMesh m) {
+        int st = com.jams.relicforge.core.bake.BakedMesh.STRIDE;
+        float[] out = new float[m.quads * 13];
+        int n = 0;
+        for (int qd = 0; qd < m.quads; qd++) {
+            int o = qd * st;
+            float nx = m.q[o], ny = m.q[o + 1], nz = m.q[o + 2];
+            if (ny < -0.5f) continue;
+            float s = ny > 0.5f ? 1f : Math.abs(nx) > Math.abs(nz) ? 0.9f : 0.8f;
+            out[n++] = Float.intBitsToFloat(shade(m.rgb(qd), s));
+            for (int k = 0; k < 4; k++) {
+                int c = o + 3 + k * 5;
+                out[n++] = m.q[c];
+                out[n++] = m.q[c + 1];
+                out[n++] = m.q[c + 2];
+            }
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
+    /** A far mesh at (x, y, z) facing yaw (radians, atan2 convention): its front (-Z) turned to (cos, sin). */
+    private static void mesh(float[] m, float x, float y, float z, float yaw, int light) {
+        float fx = (float) Math.cos(yaw), fz = (float) Math.sin(yaw);
+        for (int o = 0; o < m.length; o += 13) {
+            int col = Float.floatToRawIntBits(m[o]);
+            for (int k = 0; k < 4; k++) {
+                float lx = m[o + 1 + k * 3], ly = m[o + 2 + k * 3], lz = m[o + 3 + k * 3];
+                // Body right (+X) goes to (-fz, fx), body front (-Z) to (fx, fz).
+                vert(x - lx * fz - lz * fx, y + ly, z + lx * fx - lz * fz, col, light);
+            }
+        }
     }
 
     /** One far body at (x, y, z) facing yaw (radians, atan2 convention): legs, body, head, a slight stoop by stage. */
@@ -407,8 +521,8 @@ public final class FarCrowd {
                 double d = Math.hypot(x - cam.x, z - cam.z);
                 if (d < INNER || d > outer) continue;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-                if (!level.hasChunk(bx >> 4, bz >> 4)) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                int y = com.jams.relicforge.horde.StreetHeight.at(level, bx, bz, bandMin, bandMax);
+                if (y == com.jams.relicforge.core.horde.FarFigures.UNLOADED || y == com.jams.relicforge.core.horde.FarFigures.NO_STAND) continue;
                 float bob = (float) Math.abs(Math.sin(t * 0.35 + (h >>> 8 & 63))) * 0.08f;
                 int light = LevelRenderer.getLightColor(level, bp.set(bx, y + 1, bz));
                 figure((float) (x - cam.x), (float) (y + bob - cam.y), (float) (z - cam.z), g.heading, palette(h), light, (int) (h >>> 56 & 3));

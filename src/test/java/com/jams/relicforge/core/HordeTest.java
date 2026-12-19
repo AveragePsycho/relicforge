@@ -361,6 +361,118 @@ class HordeTest {
         }
     }
 
+    /** The street height the server and client read (R1), over a voxel box. */
+    static int street(VoxelTerrain t, int x, int z) {
+        if (x < 0 || z < 0 || x >= t.sx || z >= t.sz) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
+        return com.jams.relicforge.core.horde.FarFigures.street(x, z, t.top(x, z) + 1, t.minY(), t.maxY(),
+                (bx, by, bz) -> t.solid(bx, by, bz) ? com.jams.relicforge.core.horde.FarFigures.Blocks.SOLID
+                        : com.jams.relicforge.core.horde.FarFigures.Blocks.AIR);
+    }
+
+    @Test
+    void streetHeightLooksPastAPlatformOverTheBand() {
+        VoxelTerrain t = new VoxelTerrain(0, 60, 0, 64, 60, 64);
+        t.fill(0, 60, 0, 63, 63, 63, true);
+        t.fill(0, 110, 0, 31, 110, 63, true);   // a test yard's floor left in the sky
+        // Within a band that reaches it, the platform is a stand; within the city's band (to 90) it is not: the street
+        // under it is (48 rows down from the band's top at most).
+        assertEquals(111, com.jams.relicforge.core.horde.FarFigures.street(5, 5, 111, 59, 119, (x, y, z) -> t.solid(x, y, z) ? 1 : 0));
+        assertEquals(64, com.jams.relicforge.core.horde.FarFigures.street(5, 5, 111, 59, 90, (x, y, z) -> t.solid(x, y, z) ? 1 : 0));
+        // Nothing to stand on under the band's top (open air to the bottom of the scan): no stand, no figure.
+        assertEquals(com.jams.relicforge.core.horde.FarFigures.NO_STAND,
+                com.jams.relicforge.core.horde.FarFigures.street(5, 5, 111, 0, 105, (x, y, z) -> y < 100 ? 0 : t.solid(x, y, z) ? 1 : 0));
+        assertEquals(64, com.jams.relicforge.core.horde.FarFigures.street(5, 5, 111, 59, 80, (x, y, z) -> t.solid(x, y, z) ? 1 : 0));
+        assertEquals(64, com.jams.relicforge.core.horde.FarFigures.street(40, 5, 64, 59, 90, (x, y, z) -> t.solid(x, y, z) ? 1 : 0));
+        // Water over the street is no stand.
+        assertEquals(com.jams.relicforge.core.horde.FarFigures.NO_STAND, com.jams.relicforge.core.horde.FarFigures.street(40, 5, 66, 59, 90,
+                (x, y, z) -> t.solid(x, y, z) ? 1 : y < 66 ? com.jams.relicforge.core.horde.FarFigures.Blocks.WET : 0));
+    }
+
+    /**
+     * R1 (Jams 2026-12-19: far figures vanish when walked up to): a player walks into a counted cell from 120 blocks.
+     * Every figure the cell stops drawing while the player is still past 24 blocks of it (clients draw figures from 24
+     * out) has a walking body within 1.5 blocks of where it stood. Night and day; by day with no roof in the cell for
+     * the indoor sleepers; with the player's crowd full of bodies too near to fold back.
+     */
+    @Test
+    void figuresYouWalkUpToBecomeBodiesWhereTheyStood() {
+        for (int run = 0; run < 3; run++) {
+            boolean night = run != 1, full = run == 2;
+            VoxelTerrain t = ground(256, 64);
+            HordeTuning tune = new HordeTuning();
+            tune.localCap = full ? 20 : 300;
+            HordeDirector d = new HordeDirector(t, tune, new HordeDirector.Host() {
+                public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+                public int entitiesNear(int player) { return 0; }
+                public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+                public int groundAt(int x, int z) { return street(t, x, z); }
+                public boolean standOk(int x, int y, int z, boolean n) { return n; }   // open ground: no roof by day
+            }, 1);
+            String tag = (night ? "night" : "day") + (full ? ", crowd full" : "");
+            long cell = CityField.key(4, 1);   // x 128-159, z 32-63
+            d.city.addCell(4, 1, 0);
+            double px = 20.5;
+            d.setPlayers(new double[]{px, 64, 40.5}, 1);
+            long time = 5000;
+            for (int i = 0; i < 40; i++) { d.setTime(time++); d.tick(night ? 1 : 0); }
+            if (full) for (int k = 0; k < 20; k++) d.horde.add(18.5f + k % 5, 64, 34.5f + k / 5, k, 20);
+            d.city.add(cell, 30);
+            boolean[] whole = {true};
+            int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z) -> street(t, x, z), whole);
+            int checked = 0;
+            for (int i = 0; i < 900 && px < 150; i++) {
+                int before = com.jams.relicforge.core.horde.FarFigures.shown(d.city.count(cell), night);
+                double[][] at = new double[before][];
+                for (int f = 0; f < before; f++) at[f] = com.jams.relicforge.core.horde.FarFigures.place(cell, f, spots, night, time);
+                px += 0.15;
+                d.setPlayers(new double[]{px, 64, 40.5}, 1);
+                d.setTime(time++);
+                d.tick(night ? 1 : 0);
+                int after = com.jams.relicforge.core.horde.FarFigures.shown(d.city.count(cell), night);
+                for (int f = after; f < before; f++) {
+                    double dist = Math.hypot(at[f][0] - px, at[f][2] - 40.5);
+                    if (dist < 24) continue;   // clients no longer drew it
+                    double best = 99;
+                    for (int a = 0; a < d.horde.size(); a++)
+                        best = Math.min(best, Math.hypot(d.horde.x(a) - at[f][0], d.horde.z(a) - at[f][2]));
+                    assertTrue(best <= 1.5, tag + ": figure " + f + " " + (int) dist + " blocks off went with no body on its spot (nearest " + best + ")");
+                    checked++;
+                }
+            }
+            assertTrue(checked >= (night ? 20 : 3), tag + ": figures stepped out " + checked);
+        }
+    }
+
+    @Test
+    void bodiesStandOnSlabTopsNotOverThem() {
+        // R1 (Jams 2026-12-19): bodies walked a block over bottom slabs, hovering half a block in the air.
+        VoxelTerrain t = ground(64, 16);
+        for (int x = 20; x < 40; x++)
+            for (int z = 0; z < 16; z++) t.setPartial(x, 64, z, x < 30 ? 8 : 1);   // slabs, then carpet-high blocks
+        NavWorld nav = nav(t);
+        int slab = nav.find(25, 65, 8), low = nav.find(35, 65, 8), ground = nav.find(10, 64, 8);
+        assertTrue(slab >= 0 && low >= 0 && ground >= 0);
+        assertEquals(64.5f, nav.footY(slab), 1e-6);
+        assertEquals(64.0625f, nav.footY(low), 1e-6);
+        assertEquals(64f, nav.footY(ground), 1e-6);
+        assertEquals(1, nav.linkDy(nav.find(19, 64, 8), EAST), "onto the slabs is still a step of one on the graph");
+        HordeDirector d = director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{60.5, 64, 8.5}, 1);
+        for (int i = 0; i < 40; i++) d.tick(1);
+        int id = d.horde.add(5.5f, 64, 8.5f, 3L, 20);
+        d.horde.setState(id, Horde.CHASE);
+        boolean seenSlab = false, seenLow = false;
+        for (int i = 0; i < 400; i++) {
+            d.tick(1);
+            int k = d.horde.index(id);
+            float x = d.horde.x(k), y = d.horde.y(k);
+            if (x > 21 && x < 29) { seenSlab = true; assertEquals(64.5f, y, 1 / 16f + 1e-4, "on a slab at x " + x); }
+            if (x > 31 && x < 39) { seenLow = true; assertEquals(64.0625f, y, 1 / 16f + 1e-4, "on a low block at x " + x); }
+            if (x > 42 && x < 55) assertEquals(64f, y, 1 / 16f + 1e-4, "back on the ground at x " + x);
+        }
+        assertTrue(seenSlab && seenLow, "the body crossed both");
+    }
+
     @Test
     void aHeldHunterFallsBehind() {
         VoxelTerrain t = ground(96, 32);

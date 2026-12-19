@@ -129,6 +129,11 @@ public final class HordeService {
     public static void stop(ServerLevel level) {
         Instance in = LEVELS.remove(level.dimension());
         if (in == null) return;
+        // R1: the far crowd it drew goes with it (a client kept a stopped yard's cells while another horde's packets came).
+        for (UUID u : in.viewers.keySet()) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(u);
+            if (p != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), FarCrowdPacket.stopped(in.epoch));
+        }
         in.fights.releaseAll();
         in.dropProxies();
         if (in.cityMode) {
@@ -143,6 +148,7 @@ public final class HordeService {
         } else {
             for (Mob z : in.elites) z.discard();
         }
+        if (in.yard != null) in.yard.restore();
         in.stopped = true;
     }
 
@@ -195,6 +201,7 @@ public final class HordeService {
         double dist = Math.sqrt((at[0] - eye.x) * (at[0] - eye.x) + (at[1] - eye.y) * (at[1] - eye.y) + (at[2] - eye.z) * (at[2] - eye.z));
         double dl = Math.max(1e-6, d.length());
         Horde h = in.director.horde;
+        h.blow(com.jams.relicforge.core.gore.WoundStyle.BULLET.ordinal(), com.jams.relicforge.core.gore.WoundFamily.PIERCE.ordinal());
         if (!h.hurtAt(id, (float) damage, at[0], at[1], at[2], d.x / dl, d.z / dl, in.indexOf(shooter), com.jams.relicforge.core.horde.Combat.SHOT))
             h.knock(id, d.x / dl, d.z / dl, 0.3);
         return Math.min(len, dist);
@@ -233,6 +240,7 @@ public final class HordeService {
         double[] at = in.hitAt;
         int id = in.director.horde.raycast(from.x, from.y, from.z, d.x, d.y, d.z, len, at);
         if (id < 0) return false;
+        in.director.horde.blow(com.jams.relicforge.core.gore.WoundStyle.BORE.ordinal(), 0);
         in.director.horde.hurtAt(id, amount, at[0], at[1], at[2], d.x / len, d.z / len, in.indexOf(player), com.jams.relicforge.core.horde.Combat.SHOT);
         return true;
     }
@@ -319,9 +327,9 @@ public final class HordeService {
     }
 
     /** What a proxy took (vanilla's hurt: armour, enchantments, effects already applied) goes on to its agent. */
-    public static void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing) {
+    public static void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing, float overkill) {
         Instance in = of(p);
-        if (in != null) in.proxyHurt(p, src, taken, killing);
+        if (in != null) in.proxyHurt(p, src, taken, killing, overkill);
     }
 
     /** A proxy's vanilla death (loot, XP and the death event went that way): its agent goes, paid for. */
@@ -350,7 +358,8 @@ public final class HordeService {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         Instance in = LEVELS.get(level.dimension());
         // Only edits that change what bodies can stand in rebuild the nav (leaves, fluids, crops never do).
-        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ(), e.getState().blocksMotion());
+        if (in != null) in.director.nav.blockChanged(e.getPos().getX(), e.getPos().getY(), e.getPos().getZ(), e.getState().blocksMotion(),
+                LevelTerrain.partial(e.getState()));
     }
 
     @SubscribeEvent
@@ -370,7 +379,17 @@ public final class HordeService {
             int i = h.index(in.areaIds[k]);
             if (i < 0) continue;
             double d = Math.sqrt((h.x(i) - c.x) * (h.x(i) - c.x) + (h.z(i) - c.z) * (h.z(i) - c.z));
+            h.blow(0, com.jams.relicforge.core.gore.WoundFamily.BLAST.ordinal());
             h.hurtBlast(in.areaIds[k], (float) (30 * Math.max(0.3, 1 - d / 6)), c.x, c.y, c.z, who);
+        }
+    }
+
+    /** A test yard still running when the server stops is taken down first (its blocks put back). */
+    @SubscribeEvent
+    public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent e) {
+        for (ServerLevel level : e.getServer().getAllLevels()) {
+            Instance in = LEVELS.get(level.dimension());
+            if (in != null && in.yard != null) stop(level);
         }
     }
 
@@ -419,7 +438,14 @@ public final class HordeService {
         int tick, kills, broken;
         /** Which horde this is, for the client (HordePacket): ids and ticks start over with every new one. */
         final int epoch = ++EPOCHS;
-        boolean alwaysNight;
+        public boolean alwaysNight;
+        /** The nav band (stands in [min + 1, max]; far figures stand within it too). */
+        public int terrainMinY() { return terrain.minY(); }
+
+        public int terrainMaxY() { return terrain.maxY(); }
+
+        /** The test yard this horde runs in (put back when it stops), or null. */
+        public HordeYard.Restore yard;
         /** A Bloom city's horde (calm senses, counts from {@link CityHordeData}); false for the test yard. */
         final boolean cityMode;
         final CityHordeData data;
@@ -565,6 +591,7 @@ public final class HordeService {
                     if (id < 0) continue;
                     double l = Math.max(1e-6, v.length());
                     int who = indexOf(a.getOwner() instanceof ServerPlayer sp ? sp : null);
+                    director.horde.blow(com.jams.relicforge.core.gore.WoundStyle.ARROW.ordinal(), com.jams.relicforge.core.gore.WoundFamily.PIERCE.ordinal());
                     if (!director.horde.hurtAt(id, (float) (a.getBaseDamage() * v.length()), hitAt[0], hitAt[1], hitAt[2], v.x / l, v.z / l,
                             who, com.jams.relicforge.core.horde.Combat.SHOT))
                         director.horde.knock(id, v.x / l, v.z / l, 0.3 + a.getKnockback() * 0.5);
@@ -839,11 +866,14 @@ public final class HordeService {
             return (float) Math.toDegrees(face) - 90f;
         }
 
-        void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing) {
+        /** Scratch for GoreStyles' swing angle (unused by the crowd's HIT). */
+        private final int[] styleAngle = new int[1];
+
+        void proxyHurt(BloomedProxy p, net.minecraft.world.damagesource.DamageSource src, float taken, boolean killing, float overkill) {
             int id = p.hordeId();
             Horde h = director.horde;
             int i = h.index(id);
-            if (i < 0 || killing) return;   // a killing blow: vanilla's death (proxyDied) takes the agent
+            if (i < 0) return;
             // Where it was struck: along the projectile's flight or the attacker's look, through the body's box;
             // the chest when nothing says.
             double hx = p.getX(), hy = p.getY() + 1.2, hz = p.getZ(), dx = 0, dz = 0;
@@ -866,7 +896,22 @@ public final class HordeService {
                         : com.jams.relicforge.core.horde.Combat.MELEE;
             }
             if (src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) cause = com.jams.relicforge.core.horde.Combat.BLAST;
+            // A gun's round: the line it was fired along (as the entity gore reads it).
+            if (com.jams.relicforge.gore.GoreStyles.shotFrom != null && com.jams.relicforge.gore.GoreStyles.shotDir != null) {
+                Vec3 f = com.jams.relicforge.gore.GoreStyles.shotFrom, d = com.jams.relicforge.gore.GoreStyles.shotDir;
+                var hit = p.getBoundingBox().inflate(0.05).clip(f, f.add(d.scale(256)));
+                if (hit.isPresent()) { hx = hit.get().x; hy = hit.get().y; hz = hit.get().z; }
+                cause = com.jams.relicforge.core.horde.Combat.SHOT;
+            }
             int who = indexOf(src.getEntity() instanceof ServerPlayer sp ? sp : null);
+            // What struck it, as on a creature (R5): wounds by weapon on the crowd's bodies too.
+            h.blow(com.jams.relicforge.gore.GoreStyles.of(src, p.getRandom(), styleAngle).ordinal(),
+                    com.jams.relicforge.gore.GoreFamilies.of(src).ordinal());
+            if (killing) {
+                // Vanilla's death (proxyDied) takes the agent; where this blow landed decides what it takes off.
+                h.killedAt(id, hx, hy, hz, Math.max(0, overkill));
+                return;
+            }
             if (h.hurtAt(id, taken, hx, hy, hz, dx, dz, who, cause, true)) {
                 // Its head took more than vanilla knew (a head blow): the crowd's own death paid for it (HordeFights).
                 idle(id);
@@ -879,8 +924,8 @@ public final class HordeService {
             byte cause = src.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) ? com.jams.relicforge.core.horde.Combat.BLAST
                     : src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile ? com.jams.relicforge.core.horde.Combat.SHOT
                     : src.getEntity() != null ? com.jams.relicforge.core.horde.Combat.MELEE : com.jams.relicforge.core.horde.Combat.OTHER;
-            boolean head = src.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile pr && pr.getY() > p.getY() + 1.5;
-            if (director.horde.removeKilled(id, cause, head)) {
+            // (What the killing blow took off was decided where it landed: proxyHurt, Horde.killedAt.)
+            if (director.horde.removeKilled(id, cause, false)) {
                 kills++;
                 proxyKills++;
                 com.jams.relicforge.bloom.dress.BloomVoices.say(level, p.getX(), p.getY(), p.getZ(), p.seed(), "death");
@@ -915,8 +960,8 @@ public final class HordeService {
 
         @Override
         public int groundAt(int x, int z) {
-            if (!level.hasChunk(x >> 4, z >> 4)) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
-            return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            // R1: the street under the heightmap within the nav band (the client reads it the same way: FarCrowdPacket band).
+            return StreetHeight.at(level, x, z, terrain.minY(), terrain.maxY());
         }
 
         /**
@@ -1006,7 +1051,7 @@ public final class HordeService {
                         near[c++] = (long) (Math.sqrt(d2) * 64) << 32 | h.id(i);
                 }
                 Arrays.sort(near, 0, c);
-                c = Math.min(c, director.tune.localCap);
+                c = Math.min(c, director.tune.localCap + director.tune.figureExtra);   // R1: figures stepped out past a full crowd
                 IntOpenHashSet visible = new IntOpenHashSet(c);
                 int[] ids = new int[c];
                 int m = 0;
@@ -1081,7 +1126,7 @@ public final class HordeService {
                 if (!cellTick && ms.isEmpty() && !v.hadMarches) continue;
                 v.hadMarches = !ms.isEmpty();
                 int[] marchArr = ms.toIntArray();
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new FarCrowdPacket(night, full, cells, marchArr));
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new FarCrowdPacket(epoch, terrain.minY(), terrain.maxY(), night, full, cells, marchArr));
                 long size = 4 + cells.length * 2L + marchArr.length * 2L;
                 v.bytes += size;
                 v.perTick[tick % v.perTick.length] += size;
@@ -1126,8 +1171,9 @@ public final class HordeService {
             }
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
-            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d)",
-                    director.figureHandoffs, director.figureEvictions));
+            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, past a full crowd: %d); "
+                    + "spot had no stand, kept for later: %d", director.figureHandoffs, director.figureEvictions, director.figureOverCap,
+                    director.figureNoStand));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds (%d from edits), %d snapshots; field last reached %d nodes, %d builds skipped",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.nav.snapEdits,
                     director.nav.snapshots(), director.field.lastSettled, director.fieldReused));

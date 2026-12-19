@@ -55,6 +55,13 @@ public final class HordeTuning {
     public int marchEvery = 2, marchBatch = 3;
     /** Far figures within figureReach of a player become walking bodies on their spots; clients draw them to figureMin. */
     public double figureReach = 72, figureMin = 16;
+    /**
+     * R1: when a player's crowd is full and none of it stands past figureReach + 16 to fold back, figures walked up to
+     * still step out, up to this many past localCap (the server sends that many more).
+     */
+    public int figureExtra = 24;
+    /** Ticks a figure whose spot has no stand keeps its place (retried) before its cell lets a body out elsewhere. */
+    public int figureNoStandWait = 100;
     /** Far crowd sent to clients (L1): cells within this of a player. */
     public double farRadius = 256;
     /** New agents appear at least this far from every player (out of plain sight). */
@@ -100,8 +107,13 @@ public final class HordeTuning {
     public int attackSlots = 4;
     /** One landed blow in grabOneIn is a grab, when 3+ bodies press round the player and it has both arms. */
     public int grabOneIn = 4;
-    /** A limb comes off at a single blow of limbBlow of max health to it, or limbWear of max health taken there. */
-    public double limbBlow = 0.35, limbWear = 0.5;
+    /**
+     * Limbs as the entity gore rules have them (R5; core/gore LimbRules, Jams Q4 B): a limb's health is a share of max
+     * health (limbArm, limbLeg); spending it Breaks the limb, and the next blow there takes it off; a single blow of
+     * oneBlow times the limb's health takes a whole limb at once. A killing blow with overkill of max health left over
+     * takes the limb it hit, and a cutting kill to the head the head.
+     */
+    public double limbArm = 0.15, limbLeg = 0.20, oneBlow = 2.5, overkill = 0.5;
     /** Head blows hurt this much more; a body missing a leg crawls at this share of its pace. */
     public double headMul = 1.5, legLostPace = 0.4;
 

@@ -161,6 +161,84 @@ public final class HordeGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Crowd gore (R5) end to end on a real level: a player's sword blows on a proxy's left arm Break it (the HIT says
+     * so, with the sword's style and family), the next blow takes it (a LOST event with the arm's bit), the body lives
+     * on, and the wire the clients read carries the lost arm. The rules are the creatures' (LimbRules: an arm is 15%
+     * of max health, Broken first, then gone); each blow here is 30% of max health. Its own batch: one horde a level.
+     */
+    @GameTest(template = "testbench_empty", timeoutTicks = 200, batch = "horde_limbs")
+    public static void aProxysArmComesOff(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);
+        for (int x = 0; x < 32; x++)
+            for (int z = 0; z < 32; z++) {
+                level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 0; y < 4; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+        ServerPlayer p = MockPlayers.inLevel(t);
+        p.setGameMode(GameType.CREATIVE);
+        p.teleportTo(level, o.getX() + 16.5, o.getY(), o.getZ() + 16.5, 0, 0);
+        level.getChunkSource().move(p);
+        HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
+                new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 34, o.getY() + 8, o.getZ() + 34));
+        Runnable cleanup = () -> {
+            HordeService.stop(level);
+            level.getServer().getPlayerList().remove(p);
+        };
+        Horde h = in.director.horde;
+        for (int cx = o.getX() >> 4; cx <= (o.getX() + 31) >> 4; cx++)
+            for (int cz = o.getZ() >> 4; cz <= (o.getZ() + 31) >> 4; cz++) in.director.nav.build(cx, cz);
+        int id = h.add((float) (o.getX() + 19.5), o.getY(), (float) (o.getZ() + 16.5), 0x1000L, in.director.tune.health);
+        if (id < 0) { cleanup.run(); t.fail("no nav for the agent"); return; }
+        t.startSequence()
+                .thenExecuteAfter(30, guard(cleanup, () -> {
+                    BloomedProxy px = in.proxyOf(id);
+                    if (px == null) throw fail("the agent got no proxy");
+                    int i = h.index(id);
+                    // It faces -x; its left is +z. The player stands 2 blocks to its front-left and looks at its upper arm.
+                    h.setFace(id, (float) Math.PI);
+                    double ax = h.x(i), ay = h.y(i), az = h.z(i);
+                    p.teleportTo(level, ax - 2, ay, az + 0.25, 0, 0);
+                    p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            new net.minecraft.world.phys.Vec3(ax - 0.3, ay + 1.2, az + 0.25));
+                    float blow = px.getMaxHealth() * 0.3f;
+                    var log = h.combat().log;
+                    int from = log.n;
+                    if (!px.hurt(level.damageSources().playerAttack(p), blow)) throw fail("the first blow was refused");
+                    int hit = find(log, from, id, com.jams.relicforge.core.horde.AgentEvents.HIT);
+                    if (hit < 0) throw fail("no HIT event");
+                    int arg = log.arg[hit];
+                    if (com.jams.relicforge.core.horde.AgentEvents.hitLimb(arg) != com.jams.relicforge.core.horde.AgentEvents.LOST_ARM_L)
+                        throw fail("the blow landed on limb bit " + com.jams.relicforge.core.horde.AgentEvents.hitLimb(arg) + ", not the left arm");
+                    if (!com.jams.relicforge.core.horde.AgentEvents.hitBroken(arg)) throw fail("30% of max health didn't Break the arm");
+                    if (com.jams.relicforge.core.horde.AgentEvents.hitFamily(arg) == 0) throw fail("the HIT carries no wound family");
+                    if (h.lostParts(i) != 0) throw fail("one blow under 250% of the arm took it off");
+                    from = log.n;
+                    px.invulnerableTime = 0;
+                    if (!px.hurt(level.damageSources().playerAttack(p), blow)) throw fail("the second blow was refused");
+                    int lost = find(log, from, id, com.jams.relicforge.core.horde.AgentEvents.LOST);
+                    if (lost < 0) throw fail("a blow on a Broken arm sent no LOST");
+                    if ((log.arg[lost] & com.jams.relicforge.core.horde.AgentEvents.LOST_ARM_L) == 0)
+                        throw fail("LOST carried " + log.arg[lost] + ", not the left arm");
+                    if (h.index(id) < 0) throw fail("two 30% blows killed it");
+                    // The wire the clients read: the lost arm rides on the body's state.
+                    com.jams.relicforge.core.horde.HordeWire w = new com.jams.relicforge.core.horde.HordeWire();
+                    w.write((int) ax, (int) az, 1, h, new int[]{id}, 1, k -> true);
+                    var snap = com.jams.relicforge.core.horde.HordeWire.read(w.bytes());
+                    if (snap.n != 1 || (snap.lost[0] & com.jams.relicforge.core.horde.AgentEvents.LOST_ARM_L) == 0)
+                        throw fail("the wire lost " + (snap.n == 1 ? snap.lost[0] : -1) + ", not the left arm");
+                    cleanup.run();
+                }))
+                .thenSucceed();
+    }
+
+    /** The first entry from {@code from} on for agent id of the type given, or -1. */
+    private static int find(com.jams.relicforge.core.horde.Combat.Log log, int from, int id, byte type) {
+        for (int k = from; k < log.n; k++) if (log.id[k] == id && log.type[k] == type) return k;
+        return -1;
+    }
+
     /** Every proxy in use stands on its agent's spot (nothing but the horde moves it). */
     private static void standOnAgents(HordeService.Instance in, Horde h) {
         for (int i = 0; i < h.size(); i++) {
