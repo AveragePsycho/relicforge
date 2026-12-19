@@ -25,6 +25,8 @@ public final class HeroRig {
     /** The sole's height standing (IDLE_STAND), body pixels: a foot within 1 px of it is planted. */
     final float[] soleLow = new float[2];
     int head;
+    /** The pelvis: the part with no parent (its -Z is the body's forward). */
+    int root;
 
     // ---- who and where (this frame)
     public int agentId = -1;
@@ -112,6 +114,8 @@ public final class HeroRig {
         armU[R] = b.part(BakedBody.ARM_UPPER_R);
         armL[R] = b.part(BakedBody.ARM_LOWER_R);
         head = b.headPart;
+        root = 0;
+        for (int p = 0; p < parts; p++) if (b.parent[p] < 0) { root = p; break; }
         for (int f = 0; f < 2; f++) {
             if (legL[f] < 0 || !farEnd(b, legL[f], sole, f * 3)) legL[f] = -1;
             if (armU[f] >= 0 && !farEnd(b, armU[f], elbow, f * 3)) armU[f] = -1;
