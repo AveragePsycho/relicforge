@@ -150,7 +150,7 @@ public final class HordeGroundGameTests {
             // The client's own read of the spots (StreetHeight within the band the far packet carries).
             boolean[] whole = {true};
             int[] client = FarFigures.spots(cell, (x, z) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY()), whole);
-            boolean same = whole[0] && java.util.Arrays.equals(spots, client);
+            boolean same = whole[0] && spots.length > 0 && java.util.Arrays.equals(spots, client);
             if (lastShown[0] < 0) {
                 // The forced chunks finish loading first; until then the player waits (a part-read cell is read again).
                 if (!same && ++waited[0] < 100) return;
