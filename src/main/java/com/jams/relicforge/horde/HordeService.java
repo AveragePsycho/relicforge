@@ -909,7 +909,7 @@ public final class HordeService {
                     com.jams.relicforge.gore.GoreFamilies.of(src).ordinal());
             if (killing) {
                 // Vanilla's death (proxyDied) takes the agent; where this blow landed decides what it takes off.
-                h.killedAt(id, hx, hy, hz, Math.max(0, overkill));
+                h.killedAt(id, hx, hy, hz, Math.max(0, overkill), taken);
                 return;
             }
             if (h.hurtAt(id, taken, hx, hy, hz, dx, dz, who, cause, true)) {

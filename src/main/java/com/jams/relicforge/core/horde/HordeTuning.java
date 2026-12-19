@@ -116,6 +116,8 @@ public final class HordeTuning {
     public double limbArm = 0.15, limbLeg = 0.20, oneBlow = 2.5, overkill = 0.5;
     /** Head blows hurt this much more; a body missing a leg crawls at this share of its pace. */
     public double headMul = 1.5, legLostPace = 0.4;
+    /** A Broken leg limps (crowd wounds): its pace. A killing cut on the trunk of bisectShare of max health takes the body in two, bisectChance of the time (as ServerConfig gore.bisect*). */
+    public double legBrokenPace = 0.7, bisectShare = 0.4, bisectChance = 0.5;
 
     /** Health of a flow-tier agent (one unit = one heart of damage, like vanilla). */
     public float health = 20;
