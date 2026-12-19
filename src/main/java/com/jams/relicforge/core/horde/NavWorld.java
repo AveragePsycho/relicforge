@@ -145,14 +145,26 @@ public final class NavWorld {
      * city (leaves, grass, fluids, crops, redstone) are of that kind; each used to rebuild a whole chunk.
      */
     public void blockChanged(int x, int y, int z, boolean solidNow) {
+        blockChanged(x, y, z, solidNow, false);
+    }
+
+    /**
+     * As above, with whether the block is now solid but lower than a full block ({@link HordeTerrain#topSixteenths}
+     * under 16): a slab laid where stone was changes where bodies stand, so it rebuilds too.
+     */
+    public void blockChanged(int x, int y, int z, boolean solidNow, boolean partialNow) {
         if (y < snapLo || y > snapHi) return;
+        partialNow &= solidNow;
         Snap sn = snaps.get(key(x >> 4, z >> 4));
         if (sn != null) {
             int b = bit(x, y, z);
-            boolean was = (sn.bits[b >>> 6] & (1L << b)) != 0;
-            if (was == solidNow) return;
+            boolean was = (sn.bits[b >>> 6] & (1L << b)) != 0, wasPartial = sn.partial != null && (sn.partial[b >>> 6] & (1L << b)) != 0;
+            if (was == solidNow && wasPartial == partialNow) return;
+            if (partialNow && sn.partial == null) sn.partial = new long[sn.bits.length];
             if (solidNow) sn.bits[b >>> 6] |= 1L << b;
             else sn.bits[b >>> 6] &= ~(1L << b);
+            if (partialNow) sn.partial[b >>> 6] |= 1L << b;
+            else if (sn.partial != null) sn.partial[b >>> 6] &= ~(1L << b);
             snapEdits++;
         }
         markDirty(x, z);
@@ -192,10 +204,13 @@ public final class NavWorld {
      */
     static final class Snap {
         final long[] bits;
+        /** Solid blocks lower than a full block (slabs), same layout: their nodes stand lower. Null when none. */
+        long[] partial;
         long stamp;
 
-        Snap(long[] bits, long stamp) {
+        Snap(long[] bits, long[] partial, long stamp) {
             this.bits = bits;
+            this.partial = partial;
             this.stamp = stamp;
         }
     }
@@ -229,11 +244,22 @@ public final class NavWorld {
                 Snap sn = snaps.get(k);
                 // The chunk being built is always read afresh (catches writes that sent no block update).
                 if (sn == null || (dx == 0 && dz == 0) || clock - sn.stamp > SNAP_STALE) {
-                    long[] bits = sn != null ? sn.bits : new long[((snapHi - snapLo + 1) * 256 + 63) >>> 6];
+                    int words = ((snapHi - snapLo + 1) * 256 + 63) >>> 6;
+                    long[] bits = sn != null ? sn.bits : new long[words];
                     if (sn != null) java.util.Arrays.fill(bits, 0L);
-                    if (terrain.fillSolid(cx + dx, cz + dz, snapLo, snapHi, bits)) {
-                        if (sn == null) snaps.put(k, sn = new Snap(bits, clock));
-                        else sn.stamp = clock;
+                    if (partialScratch == null) partialScratch = new long[words];
+                    if (terrain.fillSolid(cx + dx, cz + dz, snapLo, snapHi, bits, partialScratch)) {
+                        // Most chunks have no slabs in the band: keep no partial bits for them at all.
+                        long[] partial = null;
+                        for (int w = 0; w < words; w++)
+                            if (partialScratch[w] != 0) {
+                                partial = sn != null && sn.partial != null ? sn.partial : new long[words];
+                                System.arraycopy(partialScratch, 0, partial, 0, words);
+                                java.util.Arrays.fill(partialScratch, 0L);
+                                break;
+                            }
+                        if (sn == null) snaps.put(k, sn = new Snap(bits, partial, clock));
+                        else { sn.stamp = clock; sn.partial = partial; }
                     } else {
                         snaps.remove(k);
                         sn = null;
@@ -242,6 +268,8 @@ public final class NavWorld {
                 ctx[(dz + 1) * 3 + dx + 1] = sn;
             }
     }
+
+    private long[] partialScratch;
 
     /** Solid, from the snapshots round the chunk being built (terrain past them). */
     private boolean s(int x, int y, int z) {
@@ -252,6 +280,17 @@ public final class NavWorld {
         if (sn == null) return terrain.solid(x, y, z);
         int b = bit(x, y, z);
         return (sn.bits[b >>> 6] & (1L << b)) != 0;
+    }
+
+    /** How high the top of the solid block at (x,y,z) of the chunk being built stands, in sixteenths. */
+    private int top(int x, int y, int z) {
+        Snap sn = ctx[4];
+        if (sn != null && y >= snapLo && y <= snapHi) {
+            if (sn.partial == null) return 16;
+            int b = bit(x, y, z);
+            if ((sn.partial[b >>> 6] & (1L << b)) == 0) return 16;
+        }
+        return Math.max(1, Math.min(16, terrain.topSixteenths(x, y, z)));
     }
 
     /** Drops snapshots no built chunk can read (not built and no built neighbour). */
@@ -306,10 +345,13 @@ public final class NavWorld {
         c.count = new int[n];
         c.pile = new float[n];
         c.edge = new byte[n];
+        c.drop = new byte[n];
+        boolean flat = ctx[4] != null && ctx[4].partial == null;   // no slab in this chunk's band: every drop is 0
         for (int col = 0; col < 256; col++) {
             int x = bx + (col & 15), z = bz + (col >> 4);
             for (int i = c.colStart[col]; i < c.colStart[col + 1]; i++) {
                 int yy = c.y[i];
+                if (!flat) c.drop[i] = (byte) (16 - top(x, yy - 1, z));
                 for (int d = 0; d < 8; d += 2) c.linkDy[i * 8 + d] = linkDy(x, yy, z, d);
                 for (int d = 1; d < 8; d += 2) {
                     short a = c.linkDy[i * 8 + d - 1], b = c.linkDy[i * 8 + (d + 1) % 8];
@@ -413,6 +455,13 @@ public final class NavWorld {
 
     public int y(int h) {
         return chunkOf(h).y[h & IDX_MASK];
+    }
+
+    /** Where a body standing on node h has its feet: the top of the block under it (half a block down on a slab). */
+    public float footY(int h) {
+        NavChunk c = chunkOf(h);
+        int i = h & IDX_MASK;
+        return c.y[i] - c.drop[i] / 16f;
     }
 
     public int link(int h, int d) {

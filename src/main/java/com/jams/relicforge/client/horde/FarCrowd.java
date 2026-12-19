@@ -66,6 +66,9 @@ public final class FarCrowd {
     private static final Int2ObjectOpenHashMap<Group> MARCHES = new Int2ObjectOpenHashMap<>();
     private static boolean night;
     private static long heardAt = Long.MIN_VALUE;
+    /** The horde the counts are from (FarCrowdPacket.epoch), and its nav band (street heights are read within it). */
+    private static int epoch, bandMin, bandMax;
+    private static boolean haveEpoch;
     private static int[][] palettes;
     private static BufferBuilder builder;
 
@@ -94,6 +97,17 @@ public final class FarCrowd {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         long now = level.getGameTime();
+        if (!haveEpoch || msg.epoch() != epoch) {
+            // Another horde (a city's starting again, the test yard): none of the old cells is its.
+            clear();
+            epoch = msg.epoch();
+            haveEpoch = true;
+        }
+        if (msg.bandMin() != bandMin || msg.bandMax() != bandMax) {
+            bandMin = msg.bandMin();
+            bandMax = msg.bandMax();
+            for (Cell c : CELLS.values()) { c.spots = null; c.shown = -1; }
+        }
         if (msg.full()) COUNTS.clear();
         int[] c = msg.cells();
         for (int i = 0; i + 2 < c.length; i += 3) COUNTS.put(CityField.key(c[i], c[i + 1]), c[i + 2]);
@@ -128,6 +142,17 @@ public final class FarCrowd {
 
     public static int cellsShown() {
         return CELLS.size();
+    }
+
+    /**
+     * HordeClient heard a horde other than these counts' (its epoch): drop them. The far crowd's own first packet
+     * from that horde may already be here (then nothing goes).
+     */
+    public static void horde(int hordeEpoch) {
+        if (haveEpoch && hordeEpoch != epoch) {
+            clear();
+            haveEpoch = false;
+        }
     }
 
     private static void clear() {
@@ -255,8 +280,7 @@ public final class FarCrowd {
     private static void spots(ClientLevel level, long k, Cell c, long now) {
         boolean[] whole = {true};
         c.spots = com.jams.relicforge.core.horde.FarFigures.spots(k,
-                (x, z) -> level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z)
-                        : com.jams.relicforge.core.horde.FarFigures.UNLOADED, whole);
+                (x, z) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax), whole);
         c.spotsAt = now;
         c.spotsWhole = whole[0];
         BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
@@ -407,8 +431,8 @@ public final class FarCrowd {
                 double d = Math.hypot(x - cam.x, z - cam.z);
                 if (d < INNER || d > outer) continue;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-                if (!level.hasChunk(bx >> 4, bz >> 4)) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                int y = com.jams.relicforge.horde.StreetHeight.at(level, bx, bz, bandMin, bandMax);
+                if (y == com.jams.relicforge.core.horde.FarFigures.UNLOADED || y == com.jams.relicforge.core.horde.FarFigures.NO_STAND) continue;
                 float bob = (float) Math.abs(Math.sin(t * 0.35 + (h >>> 8 & 63))) * 0.08f;
                 int light = LevelRenderer.getLightColor(level, bp.set(bx, y + 1, bz));
                 figure((float) (x - cam.x), (float) (y + bob - cam.y), (float) (z - cam.z), g.heading, palette(h), light, (int) (h >>> 56 & 3));

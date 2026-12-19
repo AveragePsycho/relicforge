@@ -1,0 +1,240 @@
+package com.jams.relicforge.gametest;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.command.HordeProbeCommand;
+import com.jams.relicforge.core.horde.CityField;
+import com.jams.relicforge.core.horde.FarFigures;
+import com.jams.relicforge.core.horde.Horde;
+import com.jams.relicforge.horde.HordeService;
+import com.jams.relicforge.horde.StreetHeight;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+/**
+ * Where the Bloom's crowd stands on a real level (R1, Jams 2026-12-19): bodies on slabs, carpet and stairs stand on
+ * their tops (they walked a block up, hovering half a block over slabs); far figures a player walks up to become walking
+ * bodies on their own spots (they vanished); a platform in the sky over a counted cell gets no figures (frozen figures
+ * at Y300 stood on a test yard's floor left in the sky). Each in its own batch: the horde is one per level.
+ */
+@GameTestHolder(RelicForge.MODID)
+@PrefixGameTestTemplate(false)
+public final class HordeGroundGameTests {
+    private HordeGroundGameTests() {}
+
+    /** Strips across the bodies' way, 6 wide each: bottom slabs, top slabs, carpet, stairs; the player past them. */
+    @GameTest(template = "testbench_empty", timeoutTicks = 400, batch = "horde_ground_slabs")
+    public static void bodiesStandOnSlabsCarpetAndStairs(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);
+        for (int x = 0; x < 44; x++)
+            for (int z = 0; z < 32; z++) {
+                level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 0; y < 5; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
+        BlockState bottom = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM),
+                top = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP),
+                carpet = Blocks.WHITE_CARPET.defaultBlockState(),
+                stairs = Blocks.STONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.EAST);
+        BlockState[] strip = {bottom, top, carpet, stairs};
+        // Feet height over the plot floor on each strip: half a block, a block, carpet (not solid: the floor, within 1/16), a block.
+        double[] feet = {0.5, 1, 0, 1};
+        for (int s = 0; s < 4; s++)
+            for (int x = 4 + s * 8; x < 10 + s * 8; x++)
+                for (int z = 0; z < 32; z++) level.setBlock(o.offset(x, 0, z), strip[s], 2);
+        ServerPlayer p = MockPlayers.inLevel(t);
+        p.teleportTo(level, o.getX() + 41.5, o.getY(), o.getZ() + 16.5, 0, 0);
+        HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
+                new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 46, o.getY() + 8, o.getZ() + 34));
+        Runnable cleanup = () -> {
+            HordeService.stop(level);
+            level.getServer().getPlayerList().remove(p);
+        };
+        Horde h = in.director.horde;
+        for (int cx = o.getX() >> 4; cx <= (o.getX() + 43) >> 4; cx++)
+            for (int cz = o.getZ() >> 4; cz <= (o.getZ() + 31) >> 4; cz++) in.director.nav.build(cx, cz);
+        for (int k = 0; k < 12; k++) {
+            int id = h.add(o.getX() + 1.5f, o.getY(), o.getZ() + 4.5f + 2 * k, 0x1000L + k, in.director.tune.health);
+            if (id < 0) { cleanup.run(); throw fail("no nav for agent " + k); }
+            h.setState(id, Horde.CHASE);
+        }
+        int[] checked = new int[4];
+        double[] worst = new double[4];
+        t.onEachTick(guard(cleanup, () -> {
+            for (int i = 0; i < h.size(); i++) {
+                double lx = h.x(i) - o.getX();
+                for (int s = 0; s < 4; s++) {
+                    // Well inside the strip (the body eases between heights at its edges).
+                    if (lx < 6.3 + s * 8 || lx > 7.7 + s * 8) continue;
+                    double off = Math.abs(h.y(i) - (o.getY() + feet[s]));
+                    worst[s] = Math.max(worst[s], off);
+                    checked[s]++;
+                    if (off > 1 / 16.0 + 1e-3)
+                        throw fail("a body on " + strip[s].getBlock().getName().getString() + " stands at " + h.y(i)
+                                + ", " + off + " off its top " + (o.getY() + feet[s]));
+                }
+            }
+        }));
+        t.runAfterDelay(300, guard(cleanup, () -> {
+            for (int s = 0; s < 4; s++)
+                if (checked[s] < 5) throw fail("too few bodies crossed strip " + s + ": " + checked[s] + " (crowd went where?)");
+            cleanup.run();
+            t.succeed();
+        }));
+    }
+
+    /**
+     * A player walks in from 120 blocks (6 blocks a second) on a counted cell at night. Every figure the cell stops
+     * drawing has a walking body within 1.5 blocks of where it stood, and no figure is still drawn within 40 blocks of
+     * the player. The server's figure spots are the ones a client reads (the same street heights in the same band).
+     */
+    @GameTest(template = "testbench_empty", timeoutTicks = 600, batch = "horde_ground_figures")
+    public static void figuresYouWalkUpToBecomeBodies(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        // Built in the air over the plot, out of every other test's way: a floor 160 x 32 blocks.
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 48, -16);
+        int x0 = Math.floorDiv(o.getX(), 32) * 32 - 32, z0 = Math.floorDiv(o.getZ(), 32) * 32;
+        java.util.List<long[]> forced = new java.util.ArrayList<>();
+        for (int cx = x0 >> 4; cx <= (x0 + 175) >> 4; cx++)
+            for (int cz = z0 >> 4; cz <= (z0 + 31) >> 4; cz++) {
+                level.setChunkForced(cx, cz, true);
+                forced.add(new long[]{cx, cz});
+            }
+        for (int x = x0; x < x0 + 176; x++)
+            for (int z = z0; z < z0 + 32; z++) level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+        ServerPlayer p = MockPlayers.inLevel(t);
+        double[] px = {x0 + 2.5};
+        double pz = z0 + 16.5;
+        p.teleportTo(level, px[0], o.getY(), pz, 0, 0);
+        HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
+                new AABB(x0 - 2, o.getY() - 3, z0 - 2, x0 + 178, o.getY() + 8, z0 + 34));
+        in.alwaysNight = true;
+        long cell = CityField.key((x0 + 128) / 32, z0 / 32);   // x0 + 128 .. x0 + 159: 112-157 blocks from the start
+        for (int cx = x0 / 32; cx < x0 / 32 + 5; cx++) in.city().addCell(cx, z0 / 32, 0);
+        in.city().add(cell, 30);
+        Runnable cleanup = () -> {
+            HordeService.stop(level);
+            level.getServer().getPlayerList().remove(p);
+            for (long[] c : forced) level.setChunkForced((int) c[0], (int) c[1], false);
+        };
+        Horde h = in.director.horde;
+        int[] lastShown = {-1};
+        double[][][] lastAt = {new double[0][]};
+        int[] stepped = {0};
+        t.onEachTick(guard(cleanup, () -> {
+            boolean night = in.director.nightNow();
+            int[] spots = in.director.figureSpots(cell);
+            // The client's own read of the spots (StreetHeight within the band the far packet carries).
+            boolean[] whole = {true};
+            int[] client = FarFigures.spots(cell, (x, z) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY()), whole);
+            if (whole[0] && !java.util.Arrays.equals(spots, client)) throw fail("server and client read different figure spots");
+            int shown = FarFigures.shown(in.city().count(cell), night);
+            if (lastShown[0] >= 0)
+                for (int f = shown; f < lastShown[0]; f++) {
+                    double[] a = lastAt[0][f];
+                    double best = 99;
+                    for (int i = 0; i < h.size(); i++) best = Math.min(best, Math.hypot(h.x(i) - a[0], h.z(i) - a[2]));
+                    if (best > 1.5) throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz)
+                            + " blocks off with no body on its spot (nearest " + best + ")");
+                    stepped[0]++;
+                }
+            double[][] at = new double[shown][];
+            long time = in.director.figureClock();
+            for (int f = 0; f < shown; f++) {
+                at[f] = FarFigures.place(cell, f, spots, night, time);
+                if (at[f] == null) throw fail("figure " + f + " has no spot");
+                double d = Math.hypot(at[f][0] - px[0], at[f][2] - pz);
+                if (d < 40) throw fail("figure " + f + " still drawn " + (int) d + " blocks from the player");
+            }
+            lastShown[0] = shown;
+            lastAt[0] = at;
+            // The player walks east.
+            if (px[0] < x0 + 150) {
+                px[0] += 0.3;
+                p.teleportTo(level, px[0], o.getY(), pz, -90, 0);
+            }
+        }));
+        t.runAfterDelay(560, guard(cleanup, () -> {
+            if (stepped[0] < 20) throw fail("only " + stepped[0] + " of 30 figures stepped out");
+            cleanup.run();
+            t.succeed();
+        }));
+    }
+
+    /**
+     * Y300 repro: a slab platform 200 blocks over a counted cell (as a test yard laid while flying is left). The nav
+     * band is the street's; no far figure may stand on the platform, every one stands on the street. The probe command
+     * finds a figure on the line to it.
+     */
+    @GameTest(template = "testbench_empty", timeoutTicks = 100, batch = "horde_ground_sky")
+    public static void aPlatformInTheSkyGetsNoFigures(GameTestHelper t) {
+        ServerLevel level = t.getLevel();
+        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);
+        int x0 = Math.floorDiv(o.getX(), 32) * 32, z0 = Math.floorDiv(o.getZ(), 32) * 32;
+        int sky = Math.min(o.getY() + 200, level.getMaxBuildHeight() - 4);
+        BlockState slab = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+        for (int x = x0; x < x0 + 32; x++)
+            for (int z = z0; z < z0 + 32; z++) {
+                level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+                for (int y = 0; y < 4; y++) level.setBlock(new BlockPos(x, o.getY() + y, z), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(new BlockPos(x, sky, z), slab, 2);
+            }
+        HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
+                new AABB(x0 - 2, o.getY() - 3, z0 - 2, x0 + 34, o.getY() + 8, z0 + 34));
+        Runnable cleanup = () -> {
+            HordeService.stop(level);
+            for (int x = x0; x < x0 + 32; x++)
+                for (int z = z0; z < z0 + 32; z++) level.setBlock(new BlockPos(x, sky, z), Blocks.AIR.defaultBlockState(), 2);
+        };
+        try {
+            in.alwaysNight = true;
+            long cell = CityField.key(x0 / 32, z0 / 32);
+            in.city().addCell(x0 / 32, z0 / 32, 0);
+            in.city().add(cell, 30);
+            int[] spots = in.director.figureSpots(cell);
+            if (spots.length == 0) throw fail("no street spots read under the platform");
+            for (int i = 0; i < spots.length; i += 3)
+                if (spots[i + 1] != o.getY()) throw fail("a figure spot at y " + spots[i + 1] + ", not on the street at " + o.getY());
+            // The probe, looking along the street at a figure from 20 blocks.
+            double[] f = FarFigures.place(cell, 0, spots, true, in.director.figureClock());
+            Vec3 eye = new Vec3(f[0] - 20, f[1] + 1, f[2]);
+            List<String> lines = HordeProbeCommand.lines(level, in, eye, new Vec3(1, 0, 0), null);
+            if (lines.stream().noneMatch(s -> s.startsWith("Far figure"))) throw fail("the probe saw no figure: " + lines);
+        } catch (RuntimeException e) {
+            cleanup.run();
+            throw e;
+        }
+        cleanup.run();
+        t.succeed();
+    }
+
+    private static GameTestAssertException fail(String m) {
+        return new GameTestAssertException(m);
+    }
+
+    private static Runnable guard(Runnable cleanup, Runnable step) {
+        return () -> {
+            try {
+                step.run();
+            } catch (RuntimeException e) {
+                cleanup.run();
+                throw e;
+            }
+        };
+    }
+}
