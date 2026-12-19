@@ -7,6 +7,7 @@ import com.jams.relicforge.core.bake.Pose;
 import com.jams.relicforge.core.crowd.BodyEmitter;
 import com.jams.relicforge.core.crowd.CrowdBodies;
 import com.jams.relicforge.core.crowd.Governor;
+import com.jams.relicforge.core.crowd.hero.HeroRig;
 import com.jams.relicforge.core.crowd.hero.HeroSet;
 import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.facsimile.BodyPool;
@@ -40,16 +41,21 @@ public final class HeroPreview {
     static final class World implements HeroSet.Blocks {
         double stepTop = 0, stepX = 0;
         double wallX = -99, wallTop = 0;
+        double frontZ = 99, frontTop = 0;   // a block edge in front of the body (world +Z)
+
+        double floor(double x, double z) {
+            return z > frontZ ? frontTop : x < stepX ? stepTop : 0;
+        }
 
         @Override
         public double ground(double x, double y, double z, double down) {
-            double g = x < stepX ? stepTop : 0;
+            double g = floor(x, z);
             return g <= y + 1e-4 && g >= y - down ? g : Double.NaN;
         }
 
         @Override
         public boolean solid(double x, double y, double z) {
-            return y < (x < stepX ? stepTop : 0) || x < wallX && y < wallTop;
+            return y < floor(x, z) || x < wallX && y < wallTop;
         }
 
         @Override
@@ -113,6 +119,13 @@ public final class HeroPreview {
         BakedBody dweller = BakeCache.bake(pool, new BloomKind(BloomStrain.DWELLER, 2, 0).stamp(7), true);
         BakedBody bulwark = BakeCache.bake(pool, new BloomKind(BloomStrain.BULWARK, 3, 0).stamp(7), true);
         StringBuilder out = new StringBuilder("[");
+        if (args.length > 1 && args[1].equals("knees")) {
+            KNEES = true;
+            knees(out, dweller, bulwark);
+            out.append("]");
+            Files.writeString(Path.of(args[0]), out);
+            return;
+        }
         World stair = new World();
         stair.stepTop = 0.5;
         // Its right foot (body +X; world -X when it faces +Z) on the step.
@@ -141,6 +154,57 @@ public final class HeroPreview {
     }
 
     static boolean firstPanel = true;
+    static boolean KNEES;
+
+    /** Round 2 (R2): knee stills, the hero layer only, side on. Printed flexion: + = knee bends forward, - = backwards. */
+    static void knees(StringBuilder out, BakedBody dweller, BakedBody bulwark) {
+        World slab = new World();
+        slab.stepTop = 0.5;
+        panel(out, "foot on slab", dweller, ClipSet.IDLE_STAND, 0, slab, true, 0);
+        World up = new World();
+        up.stepTop = 0.5;
+        up.stepX = 0.02;
+        panel(out, "walk up slab", dweller, ClipSet.WALK, 0.25f, up, true, 0);
+        World front = new World();
+        front.frontZ = 0.05;
+        front.frontTop = 0.25;
+        panel(out, "sprint onto step", dweller, ClipSet.SPRINT, 0f, front, true, 0);
+        World front2 = new World();
+        front2.frontZ = 0.05;
+        front2.frontTop = 0.5;
+        panel(out, "step onto slab", bulwark, ClipSet.WALK, 0.5f, front2, true, 0);
+        World ledge = new World();
+        ledge.frontZ = 0.05;
+        ledge.frontTop = -0.3;
+        panel(out, "walk off ledge", dweller, ClipSet.WALK, 0.5f, ledge, true, 0);
+        World limp = new World();
+        limp.stepTop = 0.5;
+        panel(out, "limp onto slab", bulwark, ClipSet.LIMP, 0.6f, limp, true, 0);
+    }
+
+    /** Signed knee flexion of foot f in degrees (sign by the pelvis right axis, as LegIk). */
+    static float knee(BakedBody b, HeroRig r, float[] world, int f) {
+        int up = r.legUpper(f), lo = r.legLower(f);
+        if (up < 0 || lo < 0) return Float.NaN;
+        int root = 0;
+        for (int p = 0; p < b.parts; p++) if (b.parent[p] < 0) { root = p; break; }
+        float fx = world[root * 12], fy = world[root * 12 + 4], fz = world[root * 12 + 8];
+        float[] s = new float[3];
+        r.sole(f, s);
+        float[] w = new float[3];
+        com.jams.relicforge.core.crowd.hero.Rigid.point(world, lo, s[0], s[1], s[2], w, 0);
+        float hx = world[up * 12 + 3], hy = world[up * 12 + 7], hz = world[up * 12 + 11];
+        float kx = world[lo * 12 + 3], ky = world[lo * 12 + 7], kz = world[lo * 12 + 11];
+        float ax = kx - hx, ay = ky - hy, az = kz - hz, bx = w[0] - kx, by = w[1] - ky, bz = w[2] - kz;
+        double c = (ax * bx + ay * by + az * bz) / Math.max(1e-6, Math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz)));
+        float ang = (float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, c))));
+        float ux = w[0] - hx, uy = w[1] - hy, uz = w[2] - hz;
+        float ul = (float) Math.max(1e-6, Math.sqrt(ux * ux + uy * uy + uz * uz));
+        ux /= ul; uy /= ul; uz /= ul;
+        float dd = ax * ux + ay * uy + az * uz;
+        float px = fy * uz - fz * uy, py = fz * ux - fx * uz, pz = fx * uy - fy * ux;
+        return (ax - ux * dd) * px + (ay - uy * dd) * py + (az - uz * dd) * pz >= 0 ? ang : -ang;
+    }
 
     static void panel(StringBuilder out, String title, BakedBody b, int clip, float phase, World w, boolean hero, int lost) {
         float[] world = new float[b.parts * 12];
@@ -158,15 +222,26 @@ public final class HeroPreview {
             if (hero) set.adjust(cb, s, b, world, clip, i);
             set.tick(w, i);
         }
+        if (hero && KNEES) {
+            var r = set.rig(1);
+            title = String.format("%s  %+.0f/%+.0f", title, knee(b, r, world, 0), knee(b, r, world, 1));
+        }
         if (hero) {
             var r = set.rig(1);
-            System.out.printf("%s: arm steps %d/%d head %d drop %.2f px ground %.2f/%.2f%n", title, r.armStep(0), r.armStep(1),
-                    r.headStep(), r.drop, r.ground(0), r.ground(1));
+            System.out.printf("%s: arm steps %d/%d head %d drop %.2f px ground %.2f/%.2f knees %.1f/%.1f deg%n", title, r.armStep(0),
+                    r.armStep(1), r.headStep(), r.drop, r.ground(0), r.ground(1), knee(b, r, world, 0), knee(b, r, world, 1));
         }
         Sink sink = start(out, title, b, Governor.FULL);
         new BodyEmitter().body(sink, b, Governor.FULL, world, 0, 0, 0, (float) (Math.PI / 2), 0xF000F0, 0, 1, lost, false, true);
         if (w.stepTop > 0) sink.box(-1.2f, -1, -0.6f, (float) w.stepX, (float) w.stepTop, 0.25f, 0x8A8A8A);
-        sink.box(-1.2f, -1, -0.6f, 1.2f, 0, 0.25f, 0x6A6A6A);
+        if (w.frontZ < 99) {
+            float lo = (float) Math.min(0, w.frontTop);
+            sink.box(-1.2f, -1, -0.6f, 1.2f, lo, (float) Math.min(0.25, w.frontZ), 0x6A6A6A);
+            sink.box(-1.2f, -1, (float) w.frontZ, 1.2f, (float) w.frontTop, 1.0f, 0x8A8A8A);
+            if (w.frontTop < 0) sink.box(-1.2f, -1, -0.6f, 1.2f, 0, (float) w.frontZ, 0x6A6A6A);
+        } else {
+            sink.box(-1.2f, -1, -0.6f, 1.2f, 0, 0.25f, 0x6A6A6A);
+        }
         if (w.wallTop > 0) sink.box(-1.2f, 0, -0.6f, (float) w.wallX, 2.2f, 0.6f, 0x9A9AA6);
         out.append("]}");
     }

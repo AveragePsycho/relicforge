@@ -2,6 +2,7 @@
 # Horde rework W2: the crowd micro bench and preview sheet, no game needed.
 #   tools/crowd_bench/render.sh            -> bench for 600 bodies (plain and shader-pack budgets), build/crowd_bench/sheet.png
 #   BODIES=1000 tools/crowd_bench/render.sh
+#   CROWD_TURN=3 tools/crowd_bench/render.sh   -> camera turning 3 deg a frame: counts visible tier changes (R4)
 set -e
 cd "$(dirname "$0")/../.."
 J=${JARS:-/mnt/project-files/build-jars}

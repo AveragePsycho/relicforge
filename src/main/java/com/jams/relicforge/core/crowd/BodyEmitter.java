@@ -31,8 +31,6 @@ public final class BodyEmitter {
     // View: camera-relative world to the pose stack's space (3x4 row-major), and the normal matrix (3x3).
     private float v00 = 1, v01, v02, v03, v10, v11 = 1, v12, v13, v20, v21, v22 = 1, v23;
     private float n00 = 1, n01, n02, n10, n11 = 1, n12, n20, n21, n22 = 1;
-    /** Testbench swap view: every body flat blue. */
-    public boolean tint;
     private boolean[] hidden = new boolean[16];
 
     public void view(float[] m34, float[] n33) {
@@ -135,9 +133,7 @@ public final class BodyEmitter {
                 }
                 float tnx = q00 * nx + q01 * ny + q02 * nz, tny = q10 * nx + q11 * ny + q12 * nz, tnz = q20 * nx + q21 * ny + q22 * nz;
                 int rgb = Float.floatToRawIntBits(q[o + BakedMesh.COLOUR]);
-                float r, g, bl;
-                if (tint) { r = 0.3f; g = 0.5f; bl = 1f; }
-                else { r = (rgb >> 16 & 255) * (1 / 255f); g = (rgb >> 8 & 255) * (1 / 255f); bl = (rgb & 255) * (1 / 255f); }
+                float r = (rgb >> 16 & 255) * (1 / 255f), g = (rgb >> 8 & 255) * (1 / 255f), bl = (rgb & 255) * (1 / 255f);
                 int lt = (flags[i] & BakedMesh.GLOW) != 0 ? FULL_BRIGHT : light;
                 sink.vertex(ax, ay, az, r, g, bl, alpha, q[o + 6], q[o + 7], overlay, lt, tnx, tny, tnz);
                 for (int k = 1; k < 4; k++) {
