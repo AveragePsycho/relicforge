@@ -93,6 +93,26 @@ public final class HeroCarve {
         return stale;
     }
 
+    /**
+     * A hero's blows and lost parts from the crowd's own record (CrowdBodies.hits, the server's WoundRecord): the hero
+     * carves exactly what the crowd body shows as decals, so nothing appears or heals when it turns hero or back.
+     */
+    void sync(int id, int[] rec, int off, int n, int lost, float t) {
+        Entry e = find(id);
+        if (e == null) {
+            if (n == 0 && (lost & LIMB_BITS) == 0) return;
+            e = make(id, t);
+        }
+        boolean same = e.nHits == n && e.lost == (lost & LIMB_BITS);
+        for (int k = 0; same && k < n; k++) same = e.hits[k] == rec[off + k];
+        if (same) return;
+        System.arraycopy(rec, off, e.hits, 0, n);
+        e.nHits = n;
+        e.hitCount++;
+        e.lost = lost & LIMB_BITS;
+        e.dirty = true;
+    }
+
     /** A hit on a hero (arg as AgentEvents.hit). */
     void hit(int id, int arg, float t) {
         Entry e = make(id, t);

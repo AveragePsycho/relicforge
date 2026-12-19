@@ -72,6 +72,10 @@ public final class CrowdGore implements CrowdFrame.Gore {
     static final int QUEUE = 64;
     private final byte[] qType = new byte[QUEUE];
     private final int[] qArg = new int[QUEUE], qLost = new int[QUEUE];
+    /** A LOST event's body as it stood when it lost the part (crowd wounds: gibs fly from the posed body), and its length. */
+    private final float[] qPose = new float[QUEUE * POSE];
+    private final int[] qPoseN = new int[QUEUE];
+    static final int POSE = 24 * 12;
     private final double[] qX = new double[QUEUE], qY = new double[QUEUE], qZ = new double[QUEUE], qDist = new double[QUEUE];
     private final float[] qYaw = new float[QUEUE];
     private final BakedBody[] qBody = new BakedBody[QUEUE];
@@ -101,7 +105,17 @@ public final class CrowdGore implements CrowdFrame.Gore {
         qYaw[q] = b.pyaw[s];
         qBody[q] = b.body[s];
         qDist[q] = dist;
+        qPoseN[q] = 0;
+        BakedBody pb = b.body[s];
+        if (type == AgentEvents.LOST && pb != null && pb.parts * 12 <= POSE && CrowdRenderer.FRAME.poseNow(s, poseTmp)) {
+            System.arraycopy(poseTmp, 0, qPose, q * POSE, pb.parts * 12);
+            qPoseN[q] = pb.parts * 12;
+        }
     }
+
+    private final float[] poseTmp = new float[POSE];
+    /** The queue entry whose pose the gibs being thrown use (-1: the rest pose). */
+    private int poseQ = -1;
 
     /** The client tick: what the frame wrote down is sprayed, sounded and thrown. */
     private void drain(ClientLevel level, net.minecraft.world.entity.Entity source) {
@@ -109,6 +123,7 @@ public final class CrowdGore implements CrowdFrame.Gore {
         for (int q = 0; q < qN; q++) {
             BakedBody body = qBody[q];
             qBody[q] = null;
+            poseQ = qPoseN[q] > 0 ? q : -1;
             if (setting != GoreSetting.OFF) spray(level, source, setting, qType[q], qArg[q], qLost[q], qX[q], qY[q], qZ[q], qYaw[q], body, qDist[q]);
         }
         qN = 0;
@@ -134,13 +149,15 @@ public final class CrowdGore implements CrowdFrame.Gore {
         }
         // LOST: the parts that went since the body last showed them.
         int gone = arg & ~lostBefore & (AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R
-                | AgentEvents.LOST_HEAD);
+                | AgentEvents.LOST_HEAD | AgentEvents.LOST_HALF);
         if (gone == 0 || body == null) return;
-        for (int bit = 1; bit <= AgentEvents.LOST_HEAD; bit <<= 1) {
+        if ((gone & AgentEvents.LOST_HALF) != 0) gone &= ~(AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_HEAD);
+        for (int bit = 1; bit <= AgentEvents.LOST_HALF; bit <<= 1) {
             if ((gone & bit) == 0) continue;
             // Where the part joins, roughly (body pixels: right +X, up +Y): arms at the shoulders, legs at the hips.
             double sx = 0, sy;
             if (bit == AgentEvents.LOST_HEAD) sy = 26;
+            else if (bit == AgentEvents.LOST_HALF) sy = 12;
             else if (bit == AgentEvents.LOST_ARM_L || bit == AgentEvents.LOST_ARM_R) { sx = bit == AgentEvents.LOST_ARM_L ? -6 : 6; sy = 21; }
             else { sx = bit == AgentEvents.LOST_LEG_L ? -2 : 2; sy = 8; }
             // (Body right is the facing's -left.)
@@ -193,7 +210,8 @@ public final class CrowdGore implements CrowdFrame.Gore {
         }
         int len = body.parts * 12;
         if (g.rest.length < len) { g.rest = new float[len]; g.drawn = new float[len]; }
-        Pose.compute(body, body.clips, ClipSet.IDLE_STAND, 0, g.rest);
+        if (poseQ >= 0 && qPoseN[poseQ] == len) System.arraycopy(qPose, poseQ * POSE, g.rest, 0, len);
+        else Pose.compute(body, body.clips, ClipSet.IDLE_STAND, 0, g.rest);
         // The pivot: the root part of the piece (one whose parent is not in it).
         int root = -1;
         for (int p = 0; p < body.parts; p++) {

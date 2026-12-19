@@ -83,10 +83,12 @@ class CrowdGpuTest {
                     BodyEmitter e = new BodyEmitter();
                     e.view(I34, I33);
                     Rec want = new Rec();
-                    e.body(want, b, tier, world, x, y, z, yaw, LIGHT, 0, 1, lost, false, true);
+                    // (Crowd wounds: the GPU draws the meshes; caps and decals go through the CPU emitter's extras.)
+                    e.body(want, b, tier, world, x, y, z, yaw, LIGHT, 0, 1, lost, false, false);
                     Palette.compute(b, world, x, y, z, yaw, rows);
                     int hidden = Palette.hiddenMask(b, lost), stumps = Palette.stumpMask(b, hidden);
-                    Rec got = gpu(b, tier, rows, hidden, stumps);
+                    Rec got = gpu(b, tier, rows, hidden, 0);
+                    assertEquals(4 * Integer.bitCount(stumps), e.extras(new Rec(), b, tier, world, x, y, z, yaw, LIGHT, 0, 1, lost));
                     String at = r.kind().key() + " tier " + tier + " lost " + lost;
                     assertEquals(want.n, got.n, at + ": vertex count");
                     for (int i = 0; i < want.n * 10; i++) {

@@ -104,6 +104,25 @@ public final class CrowdBench {
             head[i] = r.nextDouble() * Math.PI * 2;
             speed[i] = r.nextInt(4) == 0 ? 0 : 0.04 + r.nextDouble() * 0.16;
         }
+        // Crowd wounds: CROWD_WOUNDED=k gives the k nearest bodies four kept blows (a gash, a shaft, a Broken bullet hole, a
+        // burn), a Broken left arm (hanging), and to every third a lost right arm, every tenth cut in two.
+        int wounded = System.getenv("CROWD_WOUNDED") == null ? 0 : Integer.parseInt(System.getenv("CROWD_WOUNDED"));
+        if (wounded > 0) {
+            Integer[] byDist = new Integer[n];
+            for (int i = 0; i < n; i++) byDist[i] = i;
+            Arrays.sort(byDist, (p1, p2) -> Double.compare(dist[p1], dist[p2]));
+            for (int k = 0; k < Math.min(wounded, n); k++) {
+                int i = byDist[k];
+                f.bodies.setHits(i, new int[]{
+                        AgentEvents.hit(0, 1, 16, -3, com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), 1, false),
+                        AgentEvents.hit(0, -2, 20, -3, com.jams.relicforge.core.gore.WoundStyle.ARROW.ordinal(), 3, false),
+                        AgentEvents.hit(AgentEvents.LOST_LEG_R, -2, 6, -2, com.jams.relicforge.core.gore.WoundStyle.BULLET.ordinal(), 3, true),
+                        AgentEvents.hit(AgentEvents.LOST_HEAD, 0, 28, -3, 0, com.jams.relicforge.core.gore.WoundFamily.BURN.ordinal(), false)});
+                f.bodies.broken[i] = (byte) AgentEvents.LOST_ARM_L;
+                if (k % 3 == 0) f.bodies.lost[i] = AgentEvents.LOST_ARM_R;
+                if (k % 10 == 0) f.bodies.lost[i] = AgentEvents.LOST_HALF;
+            }
+        }
         // Camera at the origin, eye 65, looking +x: view = Ry(90 deg) (x -> -z); projection 70 deg, 16:9.
         float[] view = {0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0}, normal = {0, 0, 1, 0, 1, 0, -1, 0, 0};
         float[] clip = clip(view);
@@ -111,13 +130,20 @@ public final class CrowdBench {
         BodyEmitter e = new BodyEmitter();
         e.view(view, normal);
         BufferSink sink = new BufferSink();
-        InstanceSink inst = new InstanceSink(f);
-        CrowdFrame.Draw draw = INSTANCED ? inst : (body, tier, world, x, y, z, yaw, light, overlay, alpha, mask, lost) ->
-                e.body(sink, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
-        CrowdFrame.Draw inner = draw;
-        draw = (body, tier, world, x, y, z, yaw, lt, overlay, alpha, mask, lost) -> {
-            DRAWN[f.drawingId] = frameNo;
-            inner.body(body, tier, world, x, y, z, yaw, lt, overlay, alpha, mask, lost);
+        InstanceSink inst = new InstanceSink(f, e, sink);
+        CrowdFrame.Draw draw = new CrowdFrame.Draw() {
+            @Override
+            public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int lt,
+                             int overlay, float alpha, float mask, int lost) {
+                DRAWN[f.drawingId] = frameNo;
+                if (INSTANCED) inst.body(body, tier, world, x, y, z, yaw, lt, overlay, alpha, mask, lost);
+                else e.body(sink, body, tier, world, x, y, z, yaw, lt, overlay, alpha, lost, x * x + z * z > 36, true);
+            }
+
+            @Override
+            public void wounds(int[] pos, int[] aux, int off, int nn) {
+                e.decals(pos, aux, off, nn);
+            }
         };
         DRAWN = new int[n + 1];
         CrowdFrame.Light light = (x, y, z) -> 0xF000F0;
@@ -179,6 +205,7 @@ public final class CrowdBench {
             fullLine += fl;
             midLine += ml;
             dissolves += f.dissolving;
+            reusedSum += f.reused;
             for (int s2 = 0; s2 < f.bodies.n; s2++) {
                 int id = f.bodies.id[s2];
                 byte tt = f.bodies.tier[s2];
@@ -197,6 +224,7 @@ public final class CrowdBench {
                 lastTier[id] = tt;
             }
         }
+        System.out.printf("far bodies drawn from a kept pose: %.1f a frame%n", reusedSum / (double) frames);
         System.out.printf("lines: farthest drawn FULL body %.1f blocks, farthest MID %.1f (mean over frames)%n",
                 fullLine / frames, midLine / frames);
         if (System.getenv("CROWD_DEBUG") != null) {
@@ -214,6 +242,7 @@ public final class CrowdBench {
         System.out.printf("drawn/frame %.1f (full %.1f, mid %.1f, far %.1f, skipped %.1f, demoted %.1f), vertices/frame %.0f (budgeted %.0f, budget %d)%n",
                 drawn / (double) frames, heroes / (double) frames, mids / (double) frames, fars / (double) frames, skipped / (double) frames,
                 demoted / (double) frames, verts / (double) frames, planned / (double) frames, f.budget);
+        if (INSTANCED) System.out.printf("GPU path's CPU-drawn caps and decals: %.0f vertices a frame%n", inst.sideVerts / (double) frames);
         stat("frame", whole); stat("play", play); stat("tier", tier); stat("pose", pose); stat("draw", drw);
         double meanWhole = Arrays.stream(whole).average().orElse(0), meanDraw = Arrays.stream(drw).average().orElse(0);
         System.out.printf("ns/body drawn %.0f, ns/vertex (draw) %.2f, learned ns/budgeted vertex %.2f%n", meanWhole / (drawn / (double) frames),
@@ -230,8 +259,14 @@ public final class CrowdBench {
         final ByteBuffer b = ByteBuffer.allocateDirect(4 << 20).order(ByteOrder.nativeOrder());
         long verts;
 
-        InstanceSink(CrowdFrame f) {
+        final BodyEmitter e;
+        final BufferSink side;
+        long sideVerts;
+
+        InstanceSink(CrowdFrame f, BodyEmitter e, BufferSink side) {
             this.f = f;
+            this.e = e;
+            this.side = side;
         }
 
         @Override
@@ -241,7 +276,9 @@ public final class CrowdBench {
             if (rows == null) byId.put(f.drawingId, rows = new float[com.jams.relicforge.core.crowd.gpu.Palette.FLOATS]);
             com.jams.relicforge.core.crowd.gpu.Palette.compute(body, world, x + 100, y + 64, z - 50, yaw, rows);
             int hidden = com.jams.relicforge.core.crowd.gpu.Palette.hiddenMask(body, lost);
-            int stumps = com.jams.relicforge.core.crowd.gpu.Palette.stumpMask(body, hidden);
+            int stumps = 0;   // (crowd wounds: caps and decals go through the CPU emitter, as InstancedBackend does)
+            if (e.hasExtras(tier, lost)) sideVerts += e.extras(side, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost);
+            else e.decals(null, null, 0, 0);
             if (b.remaining() < 612) b.clear();
             int o = b.position();
             b.putInt(o, -1).putShort(o + 4, (short) overlay).putShort(o + 6, (short) (overlay >>> 16))
@@ -257,6 +294,7 @@ public final class CrowdBench {
 
     static int[] DRAWN = new int[1];
     /** CROWD_R: the crowd's radius (blocks), 96 by default. */
+    static long reusedSum;
     static final double RADIUS = System.getenv("CROWD_R") == null ? 96 : Double.parseDouble(System.getenv("CROWD_R"));
     static int frameNo = -100;
 

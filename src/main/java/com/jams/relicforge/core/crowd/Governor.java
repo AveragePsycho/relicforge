@@ -38,6 +38,13 @@ public final class Governor {
      */
     public float fullFloor = FULL_FLOOR_R;
     /**
+     * A dead band on the budget (batched, the lead's rule 2026-12-19, against hunting when all-FULL sits at the
+     * budget): pressure starts only past {@link #BAND_OVER} x budget (for {@link #HOLD_FRAMES} frames), room steps up
+     * only under {@link #BAND_ROOM}.
+     */
+    public boolean deadBand;
+    public static final float BAND_OVER = 1.1f, BAND_ROOM = 0.85f;
+    /**
      * Lines in apparent blocks: a 70 degree fov at 1080 pixels high (CrowdFrame.zoom scales real distance to these).
      * Set by what can be made out (2026-12-19, Jams: coarse meshes showed too near; the lead's rule): a model pixel
      * covers 48 / d screen pixels there, and a tier may show only where its cells are at most ~1.5 screen pixels: the
@@ -247,7 +254,7 @@ public final class Governor {
 
         // 3. Pressure: drawn bodies over the budget for a while step down, farthest first, a few a frame.
         boolean rush = uDrawn > b * 1.5f;
-        pressureFrames = uDrawn > b ? pressureFrames + 1 : 0;
+        pressureFrames = uDrawn > b * (deadBand ? BAND_OVER : 1) ? pressureFrames + 1 : 0;
         if (pressureFrames >= HOLD_FRAMES || rush) {
             int moves = rush ? RUSH_MOVES : MOVES;
             // Bodies that yield (corpses) go first, any tier, farthest first, down to nothing if need be.
@@ -287,7 +294,8 @@ public final class Governor {
 
         // 4. Room (by the drawn peak): step bodies up toward what their distance wants, nearest first.
         peak = Math.max(uDrawn, peak - b * 0.005f);
-        roomFrames = peak <= b * ROOM ? roomFrames + 1 : 0;
+        float room = deadBand ? BAND_ROOM : ROOM;
+        roomFrames = peak <= b * room ? roomFrames + 1 : 0;
         headroomFrames = peak < b * 0.6f ? headroomFrames + 1 : 0;
         int moves = MOVES, trades = TRADES;
         for (int i = 0; i < n && (moves > 0 || trades > 0); i++) {
@@ -303,7 +311,7 @@ public final class Governor {
             if (to < ceiling[k]) continue;
             if (to == FULL && !hasFull[k]) continue;
             int add = verts(k, to) - verts(k, cur);
-            if (moves > 0 && roomFrames >= HOLD_FRAMES && peak + add <= b * ROOM) {
+            if (moves > 0 && roomFrames >= HOLD_FRAMES && peak + add <= b * room) {
                 tier[k] = to;
                 u += add;
                 peak += add;

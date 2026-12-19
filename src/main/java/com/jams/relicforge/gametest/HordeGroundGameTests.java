@@ -161,7 +161,9 @@ public final class HordeGroundGameTests {
                 // when this batch runs first, beside 28 others): 100 ticks was ~1.5 s, too short on a loaded runner.
                 if (!same && ++waited[0] < 1200) return;
                 if (!same) throw fail("server and client never read the same figure spots (server " + spots.length / 3
-                        + ", client " + client.length / 3 + ", client whole " + whole[0] + ")");
+                        + ", client " + client.length / 3 + ", client whole " + whole[0] + "; at the cell: " + column(level, x0 + 140, z0 + 10, o.getY() - 1)
+                        + ", band " + in.terrainMinY() + ".." + in.terrainMaxY() + ", street " + StreetHeight.at(level, x0 + 140, z0 + 10,
+                        in.terrainMinY(), in.terrainMaxY()) + ")");
             } else if (whole[0] && !same) throw fail("server and client read different figure spots");
             int shown = FarFigures.shown(in.city().count(cell), night);
             if (lastShown[0] >= 0)
@@ -218,6 +220,13 @@ public final class HordeGroundGameTests {
                 t.succeed();
             }
         }));
+    }
+
+    /** A column, for a failure message: the floor block, the motion heightmap, the chunk's state. */
+    private static String column(ServerLevel level, int x, int z, int floorY) {
+        return "floor y " + floorY + " " + level.getBlockState(new BlockPos(x, floorY, z)).getBlock().getName().getString()
+                + ", heightmap " + level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z)
+                + ", chunk loaded " + level.hasChunk(x >> 4, z >> 4) + ", build " + level.getMinBuildHeight() + ".." + level.getMaxBuildHeight();
     }
 
     /** What the director did, for a failure message: counts and its counters. */
