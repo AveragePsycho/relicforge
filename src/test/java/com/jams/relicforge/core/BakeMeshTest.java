@@ -46,7 +46,7 @@ class BakeMeshTest {
         return pool;
     }
 
-    /** A reference body: its genome, assembly, skin and full bake. */
+    /** A reference body: its genome, assembly, skin and full bake (no posture: the assembly's own stance). */
     record Ref(BloomKind kind, BodyGenome g, BodyAssembly.Assembled body, String skin, BakedBody baked) {}
 
     static Ref ref(BloomKind k, long r) throws IOException {
@@ -54,7 +54,7 @@ class BakeMeshTest {
         BodyGenome g = BloomBodies.genome(seed);
         BodyAssembly.Assembled a = BodyAssembly.assemble(pool(), g);
         String skin = pool().get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
-        return new Ref(k, g, a, skin, BodyBaker.bake(a, g, skin, true));
+        return new Ref(k, g, a, skin, BodyBaker.bake(a, g, skin, true, null));
     }
 
     static List<Ref> refs() throws IOException {
@@ -263,12 +263,11 @@ class BakeMeshTest {
     void texturesAndColoursMatchFacsimileModel() throws IOException {
         for (Ref r : refs()) {
             int[] dyes = BloomDress.of(r.g().seed()).dyes();
-            for (BakedMesh[] level : new BakedMesh[][]{r.baked().full, r.baked().mid}) {
+            for (BakedMesh[] level : new BakedMesh[][]{r.baked().full}) {
                 for (BakedMesh mesh : level) {
                     for (int q = 0; q < mesh.quads; q++) {
                         int s = mesh.src[q];
                         int bone = s >>> 16, ci = (s >>> 3) & 0x1FFF, f = s & 7;
-                        if (ci == BodyBaker.HULL) continue;   // a mid hull (checked below)
                         BodyAssembly.Placed b = r.body().bones().get(bone);
                         BodyPart.Cube c = b.cubes().get(ci);
                         String mat = c.faces().getOrDefault(FaceUv.FACES[f], c.mat());
@@ -306,39 +305,6 @@ class BakeMeshTest {
                     BakedBody.LEG_UPPER_L, BakedBody.LEG_UPPER_R})
                 assertTrue(r.baked().part(role) >= 0, r.kind().key() + " role " + role);
             for (int p = 0; p < parts; p++) assertTrue(r.baked().parent[p] < p, "parents before children");
-            // The far mesh only on trunk, head, upper arms and upper legs.
-            for (int p = 0; p < parts; p++) {
-                byte role = r.baked().role[p];
-                boolean host = role == BakedBody.TORSO || role == BakedBody.HEAD || role == BakedBody.ARM_UPPER_L || role == BakedBody.ARM_UPPER_R
-                        || role == BakedBody.LEG_UPPER_L || role == BakedBody.LEG_UPPER_R;
-                if (!host) assertEquals(0, r.baked().far[p].quads);
-            }
-        }
-    }
-
-    @Test
-    void midHullsCoverTheBody() throws IOException {
-        for (Ref r : refs()) {
-            int hulls = 0;
-            for (int p = 0; p < r.baked().parts; p++) {
-                BakedMesh m = r.baked().mid[p];
-                for (int q = 0; q < m.quads; q++) if (((m.src[q] >>> 3) & 0x1FFF) == BodyBaker.HULL) hulls++;
-            }
-            assertTrue(hulls >= 6 * 8, r.kind().key() + ": hull faces for trunk, head and limbs, " + hulls);
-        }
-    }
-
-    @Test
-    void midKeepsTheLargestCubesAndEveryPart() throws IOException {
-        for (Ref r : refs()) {
-            int cubes = 0;
-            for (int p = 0; p < r.baked().parts; p++) {
-                java.util.Set<Integer> seen = new java.util.HashSet<>();
-                for (int q = 0; q < r.baked().mid[p].quads; q++) seen.add(r.baked().mid[p].src[q] >>> 3);
-                cubes += seen.size();
-                if (r.baked().full[p].quads > 0) assertTrue(r.baked().mid[p].quads > 0, "every drawn part keeps a cube");
-            }
-            assertTrue(cubes <= BodyBaker.MID_BOXES, r.kind().key() + " mid cubes " + cubes);
         }
     }
 

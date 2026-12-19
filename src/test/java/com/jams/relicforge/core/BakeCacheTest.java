@@ -202,10 +202,11 @@ class BakeCacheTest {
         }
         double pose = (System.nanoTime() - t) / (double) calls;
         assertTrue(Float.isFinite(sink));
-        System.out.printf("bake far+mid %.3f ms (budget 0.3), with full %.3f ms (budget 1.5), Pose.compute %.0f ns for %d parts (budget 400), "
+        System.out.printf("bake far+mid %.3f ms (budget 8, off-thread), with full %.3f ms, Pose.compute %.0f ns for %d parts (budget 400), "
                 + "1,000 bodies %.2f ms%n", lazy, full, pose, b.parts, pose * 1000 / 1e6);
-        assertTrue(lazy < 0.9, "far+mid bake " + lazy + " ms");
-        assertTrue(full < 4.5, "full bake " + full + " ms");
+        // Horde rework R3: mid and far are made from the full body now (budget ~8 ms off the render thread).
+        assertTrue(lazy < 16, "far+mid bake " + lazy + " ms");
+        assertTrue(full < 18, "full bake " + full + " ms");
         assertTrue(pose < 1200, "pose " + pose + " ns");
     }
 }

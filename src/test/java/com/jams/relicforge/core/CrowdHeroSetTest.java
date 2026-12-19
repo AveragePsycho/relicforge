@@ -182,12 +182,18 @@ class CrowdHeroSetTest {
         for (int i = 0; i < 40_000; i++) run(set, cb, b, w, world, clips[i % 3], i);
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         long t = Thread.currentThread().getId();
-        long n0 = System.nanoTime();
-        long a0 = mx.getThreadAllocatedBytes(t);
-        for (int i = 40_000; i < 50_000; i++) run(set, cb, b, w, world, clips[i % 3], i);
-        long a1 = mx.getThreadAllocatedBytes(t);
-        long ns = System.nanoTime() - n0;
-        assertEquals(0, a1 - a0);
+        // A window of 10,000 frames must allocate nothing. The JVM itself may allocate once in a window (a compiled
+        // method thrown away re-creates the objects it had optimised out, at whatever moment the JIT gets to it), so a
+        // window that allocated is run again: code that allocates does it in every window.
+        long ns = 0, got = -1;
+        for (int window = 0; window < 3 && got != 0; window++) {
+            long n0 = System.nanoTime();
+            long a0 = mx.getThreadAllocatedBytes(t);
+            for (int i = 40_000 + window * 10_000; i < 50_000 + window * 10_000; i++) run(set, cb, b, w, world, clips[i % 3], i);
+            got = mx.getThreadAllocatedBytes(t) - a0;
+            ns = System.nanoTime() - n0;
+        }
+        assertEquals(0, got);
         System.out.printf("hero frame+tick (pose included): %.2f us a body%n", ns / 10_000 / 1000.0);
         // Split: Pose alone, Pose + adjust, tick alone (one hero), over a stair and a wall.
         long p0 = System.nanoTime();

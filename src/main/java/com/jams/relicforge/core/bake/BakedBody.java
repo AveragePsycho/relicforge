@@ -1,7 +1,10 @@
 package com.jams.relicforge.core.bake;
 
 import com.jams.relicforge.core.facsimile.BodyAssembly;
+import com.jams.relicforge.core.facsimile.BodyGenome;
 import com.jams.relicforge.core.facsimile.BodyPart;
+import com.jams.relicforge.core.facsimile.BodyPool;
+import com.jams.relicforge.core.infected.BloomBodies;
 
 import java.util.List;
 
@@ -59,7 +62,7 @@ public final class BakedBody {
     public final int headPart;
     /** Per part, in that part's space (stretch already applied), pixels. {@code full} is null until baked (needFull). */
     public final BakedMesh[] full, mid;
-    /** Per part; only torso, head, upper arms and upper legs carry boxes. */
+    /** Per part: at most {@link BodyBaker#FAR_BOXES} flat boxes made from the full body (a stand-in: BloomLod's boxes). */
     public final BakedMesh[] far;
     public final List<Fixture> fixtures;
     public final List<Special> specials;
@@ -149,5 +152,19 @@ public final class BakedBody {
      */
     public static BakedBody farOnly(long seed) {
         return BodyBaker.standIn(seed);
+    }
+
+    /**
+     * The far mesh of a seed's body standing (its posture and still stance), every part in one mesh in body space,
+     * blocks (feet at 0, front -Z), flat-coloured on the atlas's white texel with no face shading (horde rework R3):
+     * what a far crowd figure draws, so the figure looks like the walking body it turns into. The cheap path: no clips
+     * and no full mesh kept, but the body is still assembled and sampled (about 1-3 ms): call it off the render thread
+     * or cache it by seed. Quad src: {@code part << 16 | box << 3 | face}.
+     */
+    public static BakedMesh farBoxes(BodyPool pool, long seed) {
+        BodyGenome g = BloomBodies.genome(seed);
+        BodyAssembly.Assembled a = BodyAssembly.assemble(pool, g);
+        String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+        return BodyBaker.farFigure(a, g, skin);
     }
 }

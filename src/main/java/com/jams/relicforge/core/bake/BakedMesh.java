@@ -25,6 +25,11 @@ public final class BakedMesh {
     public static final int SKIN = 16;
     /** {@link #flags}: never culled as facing away (a face on an inverted cube axis, a carved wound's quad). W7 only. */
     public static final int NOCULL = 32;
+    /**
+     * {@link #flags}: a mould overlay quad (horde rework R6, {@link BodyBaker#mould}): laid over a full mesh face, so the
+     * mid and far colours count it as covering that much of the face under it.
+     */
+    public static final int MOULD = 64;
 
     public static final BakedMesh EMPTY = new BakedMesh(new float[0], new byte[0], new int[0], 0);
 
