@@ -53,6 +53,8 @@ public final class BakedBody {
      * reaches as authored whatever the arms hang like at rest.
      */
     public final float[] carry;
+    /** The idle it plays standing at rest ({@link Posture#restIdle}; IDLE_STAND for a body without a posture). */
+    public final int restIdle;
     /**
      * parts*12, 3x4 row-major: from the parent part's frame to this part's pivot (any welded bones between folded in;
      * for most parts just the translation to {@link #pivot}). Pose: world = world[parent] * base * R(restRot + offsets).
@@ -97,6 +99,7 @@ public final class BakedBody {
         this.pivot = pivot;
         this.restRot = restRot;
         this.carry = carry;
+        this.restIdle = carry == null ? ClipSet.IDLE_STAND : Posture.restIdle(seed);
         this.base = base;
         this.bone = bone;
         this.partOf = partOf;
