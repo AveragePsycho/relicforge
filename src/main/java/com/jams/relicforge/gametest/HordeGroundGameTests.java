@@ -61,6 +61,9 @@ public final class HordeGroundGameTests {
         p.teleportTo(level, o.getX() + 41.5, o.getY(), o.getZ() + 16.5, 0, 0);
         HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
                 new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 46, o.getY() + 8, o.getZ() + 34));
+        // Night, whatever the test server's clock says (it runs unthrottled, so a run can cross dusk): by day most bodies
+        // shamble at half speed and too few would cross the strips in 300 ticks.
+        in.alwaysNight = true;
         Runnable cleanup = () -> {
             HordeService.stop(level);
             level.getServer().getPlayerList().remove(p);
