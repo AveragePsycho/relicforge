@@ -67,31 +67,61 @@ public final class CrowdGore implements CrowdFrame.Gore {
 
     // ------------------------------------------------------------------------------------------------- events
 
+    // Events come in during the crowd's frame (horde.render.crowd); they are only written down here, into fixed
+    // arrays (no allocation), and sprayed, sounded and thrown at the client tick, outside the frame's budget.
+    static final int QUEUE = 64;
+    private final byte[] qType = new byte[QUEUE];
+    private final int[] qArg = new int[QUEUE], qLost = new int[QUEUE];
+    private final double[] qX = new double[QUEUE], qY = new double[QUEUE], qZ = new double[QUEUE], qDist = new double[QUEUE];
+    private final float[] qYaw = new float[QUEUE];
+    private final BakedBody[] qBody = new BakedBody[QUEUE];
+    private int qN;
+
     @Override
     public void event(CrowdBodies b, int s, int agentId, byte type, int arg, float t) {
-        GoreSetting setting = ClientGore.setting();
-        if (setting == GoreSetting.OFF) return;
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        if (level == null || mc.player == null) return;
-        BakedBody body = b.body[s];
         if (type != AgentEvents.HIT && type != AgentEvents.LOST) return;
-        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-        double dx = b.px[s] - cam.x, dy = b.py[s] - cam.y, dz = b.pz[s] - cam.z;
+        if (ClientGore.setting() == GoreSetting.OFF) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        net.minecraft.client.Camera camera = mc.gameRenderer.getMainCamera();
+        double dx = b.px[s] - camera.getPosition().x, dy = b.py[s] - camera.getPosition().y, dz = b.pz[s] - camera.getPosition().z;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist > SPRAY_R) return;
-        if (level.getGameTime() != tickNo) {
-            tickNo = level.getGameTime();
+        if (mc.level.getGameTime() != tickNo) {
+            tickNo = mc.level.getGameTime();
             effectsThisTick = 0;
         }
-        float yaw = b.pyaw[s];
+        if (type == AgentEvents.HIT && ++effectsThisTick > PER_TICK) return;
+        if (qN == QUEUE) return;
+        int q = qN++;
+        qType[q] = type;
+        qArg[q] = arg;
+        qLost[q] = b.lost[s];   // (what it showed before this event: the frame sets the new mask after)
+        qX[q] = b.px[s]; qY[q] = b.py[s]; qZ[q] = b.pz[s];
+        qYaw[q] = b.pyaw[s];
+        qBody[q] = b.body[s];
+        qDist[q] = dist;
+    }
+
+    /** The client tick: what the frame wrote down is sprayed, sounded and thrown. */
+    private void drain(ClientLevel level, net.minecraft.world.entity.Entity source) {
+        GoreSetting setting = ClientGore.setting();
+        for (int q = 0; q < qN; q++) {
+            BakedBody body = qBody[q];
+            qBody[q] = null;
+            if (setting != GoreSetting.OFF) spray(level, source, setting, qType[q], qArg[q], qLost[q], qX[q], qY[q], qZ[q], qYaw[q], body, qDist[q]);
+        }
+        qN = 0;
+    }
+
+    private void spray(ClientLevel level, net.minecraft.world.entity.Entity source, GoreSetting setting, byte type, int arg, int lostBefore,
+                       double bx, double by, double bz, float yaw, BakedBody body, double dist) {
         double fx = Math.cos(yaw), fz = Math.sin(yaw), lx = fz, lz = -fx;   // its front, and its left
         double k = body != null ? body.scale / 16.0 : 1 / 16.0;
         if (type == AgentEvents.HIT) {
-            if (++effectsThisTick > PER_TICK) return;
             // The point in world pixels (x to its left, y up, z to its front).
             double px = AgentEvents.hitX(arg) / 16.0, py = AgentEvents.hitY(arg) / 16.0, pz = AgentEvents.hitZ(arg) / 16.0;
-            Vec3 at = new Vec3(b.px[s] + lx * px + fx * pz, b.py[s] + py, b.pz[s] + lz * px + fz * pz);
+            Vec3 at = new Vec3(bx + lx * px + fx * pz, by + py, bz + lz * px + fz * pz);
             // Away from where it was struck: outward through the point, from the body's middle.
             double ox = lx * px + fx * pz, oz = lz * px + fz * pz, ol = Math.sqrt(ox * ox + oz * oz);
             Vec3 dir = ol > 1e-3 ? new Vec3(ox / ol, 0, oz / ol) : new Vec3(fx, 0, fz);
@@ -99,11 +129,11 @@ public final class CrowdGore implements CrowdFrame.Gore {
             if (!fam.wounds()) return;
             int stage = AgentEvents.hitBroken(arg) ? LimbState.BROKEN : LimbState.HURT;
             ClientGore.sound(level, at, stage, fam, GoreFluid.SPORE);
-            ClientGore.effects(level, mc.player, at, dir, stage, fam, GoreFluid.SPORE, dist, k);
+            ClientGore.effects(level, source, at, dir, stage, fam, GoreFluid.SPORE, dist, k);
             return;
         }
         // LOST: the parts that went since the body last showed them.
-        int gone = arg & ~b.lost[s] & (AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R
+        int gone = arg & ~lostBefore & (AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R
                 | AgentEvents.LOST_HEAD);
         if (gone == 0 || body == null) return;
         for (int bit = 1; bit <= AgentEvents.LOST_HEAD; bit <<= 1) {
@@ -114,13 +144,13 @@ public final class CrowdGore implements CrowdFrame.Gore {
             else if (bit == AgentEvents.LOST_ARM_L || bit == AgentEvents.LOST_ARM_R) { sx = bit == AgentEvents.LOST_ARM_L ? -6 : 6; sy = 21; }
             else { sx = bit == AgentEvents.LOST_LEG_L ? -2 : 2; sy = 8; }
             // (Body right is the facing's -left.)
-            double wx = b.px[s] - lx * sx * k, wz = b.pz[s] - lz * sx * k;
-            Vec3 at = new Vec3(wx, b.py[s] + sy * k, wz);
+            double wx = bx - lx * sx * k, wz = bz - lz * sx * k;
+            Vec3 at = new Vec3(wx, by + sy * k, wz);
             double ol = Math.abs(sx) < 1e-3 ? 0 : Math.signum(sx);
             Vec3 dir = ol == 0 ? new Vec3(fx, 0, fz) : new Vec3(-lx * ol, 0, -lz * ol);
             ClientGore.sound(level, at, LimbState.GONE, WoundFamily.CUT, GoreFluid.SPORE);
-            if (++effectsThisTick <= PER_TICK) ClientGore.effects(level, mc.player, at, dir, LimbState.GONE, WoundFamily.CUT, GoreFluid.SPORE, dist, k);
-            if (!body.standIn && setting == GoreSetting.FULL) spawnGib(body, bit, b.px[s], b.py[s], b.pz[s], yaw, dir, level);
+            ClientGore.effects(level, source, at, dir, LimbState.GONE, WoundFamily.CUT, GoreFluid.SPORE, dist, k);
+            if (!body.standIn && setting == GoreSetting.FULL) spawnGib(body, bit, bx, by, bz, yaw, dir, level);
         }
     }
 
@@ -339,7 +369,9 @@ public final class CrowdGore implements CrowdFrame.Gore {
         GoreSetting setting = ClientGore.setting();
         frame.corpseCap = setting == GoreSetting.OFF ? 0 : setting == GoreSetting.REDUCED ? CORPSES / 4 : CORPSES;
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && !Minecraft.getInstance().isPaused()) INSTANCE.tickGibs(level);
+        if (level == null) { INSTANCE.qN = 0; return; }
+        if (Minecraft.getInstance().player != null) INSTANCE.drain(level, Minecraft.getInstance().player);
+        if (!Minecraft.getInstance().isPaused()) INSTANCE.tickGibs(level);
     }
 
     @SubscribeEvent
@@ -351,5 +383,7 @@ public final class CrowdGore implements CrowdFrame.Gore {
     @SubscribeEvent
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut e) {
         for (Gib g : INSTANCE.gibs) { g.live = false; g.body = null; }
+        for (int q = 0; q < QUEUE; q++) INSTANCE.qBody[q] = null;
+        INSTANCE.qN = 0;
     }
 }

@@ -116,6 +116,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
      */
     public int corpseCap = 64;
     public static final float CORPSE_TICKS = 600, CORPSE_R = 32;
+    /** Corpses nearer than this keep their detail (and carved wounds); farther ones draw at the far tier. */
+    public static final float CORPSE_NEAR = 6;
     private final int[] stillId = new int[128];
     private final float[][] stillWorld = new float[128][];
     private int stillN;
@@ -285,7 +287,10 @@ public final class CrowdFrame implements AgentEvents.Sink {
                     (float) dx + hw, (float) dy + h, (float) dz + hw);
             vis[nv] = i;
             visAlpha[nv] = alpha;
-            governor.dist[nv] = (float) Math.sqrt(d2) * zoomEased;
+            float gd = (float) Math.sqrt(d2) * zoomEased;
+            // A lying corpse past CORPSE_NEAR blocks is still and wounded: drawn far (its vertices go to the living).
+            if (!Float.isNaN(die) && t - die > ClipPick.FALL_TICKS + 1 && gd > CORPSE_NEAR) gd = Math.max(gd * 2, Governor.MID_R + 1);
+            governor.dist[nv] = gd;
             governor.vFull[nv] = body.full != null ? body.vertsFull : body.vertsMid;
             governor.vMid[nv] = body.vertsMid;
             governor.vFar[nv] = body.vertsFar;
