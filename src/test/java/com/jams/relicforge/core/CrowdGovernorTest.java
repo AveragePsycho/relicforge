@@ -119,13 +119,14 @@ class CrowdGovernorTest {
 
     @Test
     void offCentreBodiesGiveWayFirst() {
-        float[] d = {40, 40, 40, 40};
+        // Six, as the nearest MIN_FULL (4) FULL bodies are always kept.
+        float[] d = {40, 40, 40, 40, 40, 40};
         Governor g = fill(d, 1000, 400, 100);
         g.off[0] = 0;
         g.off[1] = 0.9f;
         g.off[2] = 0.1f;
         g.off[3] = 0.6f;
-        g.run(4, 3400);   // one FULL must go
+        g.run(6, 5400);   // one FULL must go
         assertEquals(Governor.MID, g.tier[1]);
         assertEquals(Governor.FULL, g.tier[0]);
         assertEquals(Governor.FULL, g.tier[2]);

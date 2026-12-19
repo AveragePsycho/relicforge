@@ -138,4 +138,39 @@ class CrowdGpuTest {
         System.out.printf("palette + masks: %.0f ns a body (%d)%n", ns / 1e5, sink);
         assertEquals(0, bytes);
     }
+
+    /** Face culling (R4c: tested in part space) drops exactly the quads that face away from the camera. */
+    @Test
+    void culledQuadsAreTheOnesFacingAway() throws Exception {
+        int[] tiers = {Governor.FULL, Governor.MID, Governor.FAR};
+        int checked = 0;
+        for (BakeMeshTest.Ref r : BakeMeshTest.refs()) {
+            BakedBody b = r.baked();
+            float[] world = new float[b.parts * 12];
+            Pose.compute(b, b.clips, ClipSet.WALK, 0.3f, world);
+            for (int tier : tiers) {
+                double x = 9.25, y = -1.5, z = 7.75;
+                BodyEmitter e = new BodyEmitter();
+                e.view(I34, I33);
+                Rec all = new Rec();
+                e.body(all, b, tier, world, x, y, z, 2.1f, LIGHT, 0, 1, 0, false, true);
+                int front = 0, edge = 0;
+                for (int q = 0; q < all.n / 4; q++) {
+                    int o = q * 40;
+                    // The camera is at the origin: a quad faces it when (corner . normal) < 0.
+                    double dot = all.v[o] * all.v[o + 5] + all.v[o + 1] * all.v[o + 6] + all.v[o + 2] * all.v[o + 7];
+                    if (Math.abs(dot) < 1e-3) edge++;
+                    else if (dot < 0) front++;
+                }
+                Rec culled = new Rec();
+                e.body(culled, b, tier, world, x, y, z, 2.1f, LIGHT, 0, 1, 0, true, true);
+                String at = r.kind().key() + " tier " + tier;
+                assertTrue(culled.n / 4 >= front && culled.n / 4 <= front + edge,
+                        at + ": " + culled.n / 4 + " quads kept, " + front + " face the camera (+" + edge + " edge-on)");
+                assertTrue(culled.n < all.n, at + ": nothing culled");
+                checked++;
+            }
+        }
+        assertTrue(checked > 0);
+    }
 }

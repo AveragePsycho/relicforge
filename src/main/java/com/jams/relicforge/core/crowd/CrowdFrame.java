@@ -99,7 +99,13 @@ public final class CrowdFrame implements AgentEvents.Sink {
     /** The full mesh is asked for this near (apparent blocks), so it is in before the body crosses the FULL line. */
     public static final float WANT_FULL_R = Governor.FULL_R * (1 + Governor.HYST) + 6;
     /** Draw budgets (ns) for the vertex work; the rest of the horde's share is playback, pose and FarCrowd. */
-    public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.6e6;
+    public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.8e6;
+    /**
+     * The GPU path's ceiling in budgeted vertices: its CPU side costs per body, not per vertex, and the vertex work is
+     * the GPU's frame time, so the lines are held to this instead of a learned CPU cost (the lead's rule, 2026-12-19,
+     * until Jams's in-game bench says otherwise).
+     */
+    public static final int GPU_VERTS = 600_000;
     /** Starting cost per budgeted vertex (ns), learned from then on. */
     public static final double NS_START_PLAIN = 15, NS_START_PACK = 50;
 
@@ -166,6 +172,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
      */
     public float zoom = 1;
     private float zoomEased = 1;
+    /** This frame draws through the GPU path (W3): budget {@link #GPU_VERTS}, FULL floor kept; else batched. */
+    public boolean gpu;
 
     /** Learned ns per budgeted vertex (EMA over ~120 frames), by whether a shader pack is on. */
     private double nsPlain = NS_START_PLAIN, nsPack = NS_START_PACK;
@@ -308,8 +316,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
             governor.yields[nv] = lyingNow;
             if (lyingNow && nCorpse < corpseK.length) corpseK[nCorpse++] = nv;
             else if (lyingNow) governor.ceiling[nv] = Governor.FAR;
-            governor.vFull[nv] = body.full != null ? body.vertsFull : body.vertsMid;
-            governor.vMid[nv] = body.vertsMid;
+            governor.vFull[nv] = BodyEmitter.vertices(body, Governor.FULL);
+            governor.vMid[nv] = BodyEmitter.vertices(body, Governor.MID);
             governor.vFar[nv] = body.vertsFar;
             governor.hasFull[nv] = body.full != null;
             governor.prev[nv] = b.tier[i];
@@ -327,7 +335,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
         //    for a body new past FADE_IN_FROM or back from SKIP, a fade out into SKIP; a cut where nobody sees it.
         double ns = pack ? nsPack : nsPlain;
         governor.farLine = far;
-        budget = (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
+        budget = gpu ? GPU_VERTS : (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
+        governor.fullFloor = gpu ? Governor.FULL_FLOOR_R : 0;
         governor.run(nv, budget);
         planned = governor.drawnUsed;
         int active = 0;
@@ -355,6 +364,9 @@ public final class CrowdFrame implements AgentEvents.Sink {
                 if (nt != Governor.SKIP && b.d2[i] > FADE_IN_FROM * FADE_IN_FROM) { fr = Governor.SKIP; len = FADE_IN_TICKS; }
             } else if (old == Governor.SKIP) {
                 fr = Governor.SKIP;
+            } else if (!gpu && nt < Governor.SKIP && b.body[i] != null
+                    && BodyEmitter.drawTier(b.body[i], nt) == BodyEmitter.drawTier(b.body[i], old)) {
+                fr = Governor.NONE;   // the same mesh either way (a body with no mid): nothing to dissolve
             } else if (seen) {
                 boolean wasActive = b.from[i] != Governor.NONE && b.from[i] != Governor.SKIP;
                 if (nt == Governor.SKIP) fr = old;
@@ -446,7 +458,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         poseNs = poseSum;
         drawNs = drawSum;
         // Learn the cost of a budgeted vertex (only from frames with enough work to time).
-        if (planned > 2000) {
+        if (planned > 2000 && !gpu) {
             double sample = drawSum / (double) planned;
             double next = ns + (sample - ns) / 120;
             next = Math.max(5, Math.min(120, next));
