@@ -61,6 +61,9 @@ public final class HordeGroundGameTests {
         p.teleportTo(level, o.getX() + 41.5, o.getY(), o.getZ() + 16.5, 0, 0);
         HordeService.Instance in = HordeService.start(level, o.getY() - 3, o.getY() + 8,
                 new AABB(o.getX() - 2, o.getY() - 3, o.getZ() - 2, o.getX() + 46, o.getY() + 8, o.getZ() + 34));
+        // Night, whatever the test server's clock says (it runs unthrottled, so a run can cross dusk): by day most bodies
+        // shamble at half speed and too few would cross the strips in 300 ticks.
+        in.alwaysNight = true;
         Runnable cleanup = () -> {
             HordeService.stop(level);
             level.getServer().getPlayerList().remove(p);
@@ -143,14 +146,14 @@ public final class HordeGroundGameTests {
         Horde h = in.director.horde;
         int[] lastShown = {-1};
         double[][][] lastAt = {new double[0][]};
-        int[] stepped = {0}, waited = {0};
+        int[] stepped = {0}, waited = {0}, near = new int[64];
         t.onEachTick(guard(cleanup, () -> {
             boolean night = in.director.nightNow();
             int[] spots = in.director.figureSpots(cell);
             // The client's own read of the spots (StreetHeight within the band the far packet carries).
             boolean[] whole = {true};
             int[] client = FarFigures.spots(cell, (x, z) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY()), whole);
-            boolean same = whole[0] && java.util.Arrays.equals(spots, client);
+            boolean same = whole[0] && spots.length > 0 && java.util.Arrays.equals(spots, client);
             if (lastShown[0] < 0) {
                 // The forced chunks finish loading first; until then the player waits (a part-read cell is read again).
                 if (!same && ++waited[0] < 100) return;
@@ -160,10 +163,24 @@ public final class HordeGroundGameTests {
             if (lastShown[0] >= 0)
                 for (int f = shown; f < lastShown[0]; f++) {
                     double[] a = lastAt[0][f];
-                    double best = 99;
-                    for (int i = 0; i < h.size(); i++) best = Math.min(best, Math.hypot(h.x(i) - a[0], h.z(i) - a[2]));
-                    if (best > 1.5) throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz)
-                            + " blocks off with no body on its spot (nearest " + best + ")");
+                    // Nearer than clients draw figures (FarCrowd.INNER 24): nobody saw it, its body may come out anywhere out of sight.
+                    if (Math.hypot(a[0] - px[0], a[2] - pz) < 24) continue;
+                    // Its body: the kind the cell's figures are drawn as (the stamp the far packet carries) over its dress.
+                    long want = FarFigures.rawSeed(FarFigures.hash(cell, f)) | (long) (in.cellStamp(cell) & 0xFFFF) << 48;
+                    double best = 99, mine = 99;
+                    for (int i = 0; i < h.size(); i++) {
+                        double d = Math.hypot(h.x(i) - a[0], h.z(i) - a[2]);
+                        best = Math.min(best, d);
+                        if (h.seed(i) == want) mine = Math.min(mine, d);
+                    }
+                    // On the stand nearest its spot: its own column's stand is within 0.71, but a spot over a block with no
+                    // stand (a wall top, a kerb edge) takes the nearest within two columns (up to ~2.9), plus a tick of walking.
+                    if (mine > 3.0) {
+                        double[] now = FarFigures.place(cell, f, spots, night, in.director.figureClock());
+                        throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz) + " blocks off with no body of"
+                                + " its kind on its spot (its own " + mine + ", nearest any " + best + "; shown " + lastShown[0] + " -> "
+                                + shown + ", night " + night + ", at " + a[0] + "," + a[2] + " now " + (now == null ? "-" : now[0] + "," + now[2]) + ")");
+                    }
                     stepped[0]++;
                 }
             double[][] at = new double[shown][];
@@ -172,8 +189,14 @@ public final class HordeGroundGameTests {
                 at[f] = FarFigures.place(cell, f, spots, night, time);
                 if (at[f] == null) throw fail("figure " + f + " has no spot");
                 double d = Math.hypot(at[f][0] - px[0], at[f][2] - pz);
-                if (d < 40) throw fail("figure " + f + " still drawn " + (int) d + " blocks from the player");
+                // Drawn (24+) within 40 blocks: figurePass (every 5 ticks, 16-72 blocks) must take it within 10 ticks. A figure
+                // that has just come back (a body folded into the count) gets the same 10 ticks.
+                near[f] = d < 40 && d >= 24 ? near[f] + 1 : 0;
+                if (near[f] > 10) throw fail("figure " + f + " still drawn " + (int) d + " blocks from the player (shown "
+                        + lastShown[0] + " -> " + shown + "; no stand " + in.director.figureNoStand + ", nav built "
+                        + in.director.figureNavBuilds + ", near out " + in.director.figureNearOut + ")");
             }
+            for (int f = shown; f < near.length; f++) near[f] = 0;
             lastShown[0] = shown;
             lastAt[0] = at;
             // The player walks east.

@@ -23,6 +23,15 @@ public final class HordeDirector {
             return raw;
         }
 
+        /**
+         * The kind a city cell's far figures are drawn as and step out as (R1): the top 16 bits of a body seed (BloomKind
+         * 56-63, BloomSiteHint 48-55), the cell's most common, sent to clients with its count (FarCrowdPacket). A figure's
+         * walking body gets exactly these bits over its own dress bits, so the takeover matches by construction.
+         */
+        default int cellStamp(long cellKey) {
+            return 0;
+        }
+
         /** May a body appear standing here now? (By day the city keeps its crowd indoors: the host says which stands are.) */
         default boolean standOk(int x, int y, int z, boolean night) {
             return true;
@@ -215,6 +224,7 @@ public final class HordeDirector {
                 int h = figureStand(k);
                 if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
+                boolean fig = h >= 0;
                 if (h < 0) {
                     raw = rng.nextLong();
                     h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
@@ -223,7 +233,7 @@ public final class HordeDirector {
                     }, rng);
                 }
                 if (h < 0 || city.take(k, 1) == 0) break;
-                int agent = horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
+                int agent = horde.add(h, fig ? figureSeed(k, raw) : host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw));
                 if (agent < 0) { city.add(k, 1); break; }
                 if (sweep) horde.setAlert(agent, x, z);
                 else horde.setState(agent, Horde.CHASE);
@@ -373,6 +383,17 @@ public final class HordeDirector {
         return spotsOf(k);
     }
 
+    /** The body seed of a far figure of cell k stepping out: the cell's stamp (Host.cellStamp) over the figure's dress bits. */
+    long figureSeed(long k, long raw) {
+        return (raw & 0x0000_FFFF_FFFF_FFFFL) | (long) (host.cellStamp(k) & 0xFFFF) << 48;
+    }
+
+    /** Whether cell k's far figure spots were read whole (every point loaded). */
+    public boolean figureSpotsWhole(long k) {
+        spotsOf(k);
+        return !figSpotsAt.containsKey(k);
+    }
+
     /** Whether the crowd runs as by night now (far figures out on the streets, milling). */
     public boolean nightNow() {
         return nightNow;
@@ -394,12 +415,13 @@ public final class HordeDirector {
         return sp;
     }
 
-    static final int NO_FIGURE = -2, WAIT = -3, NO_STAND = -4;
+    static final int NO_FIGURE = -2, WAIT = -3, NO_STAND = -4, NEAR = -5;
 
     /**
      * Taking one body out of cell k: if that hides one of its far figures (players see them out to 256 blocks), the
      * stand on that figure's own spot, so the walking body takes over right where it stood ({@link #figRaw} its seed);
-     * {@link #NO_STAND} if no stand is there; {@link #NO_FIGURE} if no figure goes (or it is nearer than figures are drawn);
+     * {@link #NO_STAND} if no stand is there; {@link #NO_FIGURE} if no figure goes; {@link #NEAR} if it is nearer than
+     * figures are drawn ({@link #figRaw} still its seed);
      * {@link #WAIT} if the figure that would go stands past the flow tier (take from this cell later).
      */
     private int figureStand(long k) {
@@ -415,9 +437,12 @@ public final class HordeDirector {
      */
     private boolean noStandGiveUp(long k) {
         figureNoStand++;
-        Long since = noStandSince.get(k);
-        if (since == null) { noStandSince.put(k, (long) tick); return false; }
-        if (tick - since < tune.figureNoStandWait) return false;
+        // since << 32 | last try: the wait counts unbroken failure only (a spot tried long ago, before the nav there was
+        // built, must not let the next try give up at once).
+        Long v = noStandSince.get(k);
+        long since = v == null ? tick : v >> 32, last = v == null ? tick : v & 0xFFFFFFFFL;
+        if (tick - last > 30) since = tick;
+        if (tick - since < tune.figureNoStandWait) { noStandSince.put(k, since << 32 | tick); return false; }
         noStandSince.remove(k);
         return true;
     }
@@ -426,7 +451,7 @@ public final class HordeDirector {
     /** Times a far figure's spot had no stand (kept and retried); for the stats line. */
     public long figureNoStand;
 
-    /** As above, for a figure between minD and maxD of the nearest player (nearer: NO_FIGURE, further: WAIT). */
+    /** As above, for a figure between minD and maxD of the nearest player (nearer: NEAR, further: WAIT). */
     private int figureStand(long k, double minD, double maxD) {
         return figureStand(k, minD, maxD, city.count(k));
     }
@@ -438,10 +463,11 @@ public final class HordeDirector {
         if (after >= before) return NO_FIGURE;
         double[] f = FarFigures.place(k, before - 1, spotsOf(k), nightNow, clock());
         if (f == null) return NO_FIGURE;
-        double dd = nearestPlayer(f[0], f[2], null);
-        if (dd < minD) return NO_FIGURE;
-        if (dd > maxD) return WAIT;
         figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
+        double dd = nearestPlayer(f[0], f[2], null);
+        if (dd < minD) return NEAR;
+        if (dd > maxD) return WAIT;
+        figX = f[0]; figZ = f[2];
         int h = standNear(f[0], f[1], f[2]);
         if (h >= 0 && !noStandSince.isEmpty()) noStandSince.remove(k);
         return h < 0 ? NO_STAND : h;
@@ -471,7 +497,16 @@ public final class HordeDirector {
                 while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
                 int extra = count - 1 - c2;
                 int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+                if (h == NO_STAND && buildUnder(figX, figZ)) h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
                 if (h == NO_STAND) { figureNoStand++; break; }   // kept: tried again next pass
+                if (h == NEAR) {
+                    // The cell's top figure is nearer than clients draw figures: nobody sees it go, but it held back
+                    // every figure under it (taken top down), so those stayed drawn as the player walked into them and
+                    // vanished at the draw radius. Its body steps out out of sight in the cell instead.
+                    h = nav.anyStand(x0, z0, CityField.CELL, hh -> host.unseen(nav.x(hh), nav.y(hh), nav.z(hh))
+                            && nearestPlayer(nav.x(hh) + 0.5, nav.z(hh) + 0.5, null) >= tune.figureMin, rng);
+                    if (h >= 0) figureNearOut++;
+                }
                 if (h < 0) break;
                 long raw = figRaw;
                 int[] extras = new int[extra];
@@ -505,7 +540,7 @@ public final class HordeDirector {
                 int got = city.take(k, 1 + extra);
                 if (got < 1 + extra) { city.add(k, got); break; }
                 int made = 0;
-                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) >= 0) made++;
+                if (horde.add(h, figureSeed(k, raw)) >= 0) made++;
                 else city.add(k, 1);
                 for (int e : extras) {
                     if (horde.add(e, host.bodySeed(nav.x(e), nav.y(e), nav.z(e), rng.nextLong())) >= 0) made++;
@@ -535,6 +570,28 @@ public final class HordeDirector {
         horde.remove(horde.id(best));
         figureEvictions++;
         return true;
+    }
+
+    /** Last figure place {@link #figureStand} looked at. */
+    private double figX, figZ;
+    public long figureNavBuilds, figureNearOut;
+
+    /**
+     * A figure walked up to before the nav round it was built (a player running in outpaces the nav budget) has no
+     * stand under it and would vanish at figureMin instead of stepping out: build the chunks it may stand on now,
+     * at most one a pass. True if one was built.
+     */
+    private boolean buildUnder(double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        for (int dz = -2; dz <= 2; dz += 2)
+            for (int dx = -2; dx <= 2; dx += 2) {
+                int cx = (bx + dx) >> 4, cz = (bz + dz) >> 4;
+                if (nav.has(cx, cz) || !host.navAllowed(cx, cz)) continue;
+                nav.build(cx, cz);
+                figureNavBuilds++;
+                return true;
+            }
+        return false;
     }
 
     /**
@@ -733,6 +790,7 @@ public final class HordeDirector {
                 int h = figureStand(k);
                 if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
+                boolean fig = h >= 0;
                 if (h < 0) {
                     raw = rng.nextLong();
                     h = nav.anyStand(x0, z0, CityField.CELL, hh -> {
@@ -743,7 +801,7 @@ public final class HordeDirector {
                 }
                 if (h < 0) break;
                 if (city.take(k, 1) == 0) break;
-                if (horde.add(h, host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) < 0) { city.add(k, 1); break; }
+                if (horde.add(h, fig ? figureSeed(k, raw) : host.bodySeed(nav.x(h), nav.y(h), nav.z(h), raw)) < 0) { city.add(k, 1); break; }
                 local[who[0]]++;
                 materializedTotal++;
             }

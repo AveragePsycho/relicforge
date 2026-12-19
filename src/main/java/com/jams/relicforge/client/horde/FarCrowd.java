@@ -62,11 +62,15 @@ public final class FarCrowd {
     static final double MESH_RADIUS = 96;
     /** Mesh builds a frame. */
     static final int BUILDS_PER_FRAME = 6;
+    /** Cell builds a frame stop once they have taken this long (but for counts that went down). */
+    static final long BUILD_BUDGET_NS = 500_000;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */
     static final int VIEW_WAIT = 200;
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/misc/white.png");
 
     private static final Long2IntOpenHashMap COUNTS = new Long2IntOpenHashMap();
+    /** Per cell, the stamp its figures are drawn as (FarCrowdPacket: strain, stage, biome and site bits). */
+    private static final Long2IntOpenHashMap STAMPS = new Long2IntOpenHashMap();
     private static final Long2ObjectOpenHashMap<Cell> CELLS = new Long2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Group> MARCHES = new Int2ObjectOpenHashMap<>();
     private static boolean night;
@@ -88,7 +92,7 @@ public final class FarCrowd {
         int vertCount, shown = -1;
         /** Built with far meshes (within MESH_RADIUS), and whether a mesh was still baking then (rebuild when in). */
         boolean meshTier, meshMissing;
-        int meshSeen;
+        int meshSeen, stamp;
         long builtAt = -1_000_000, wantSince;
         double bx, bz;
         int minY, maxY;
@@ -116,9 +120,13 @@ public final class FarCrowd {
             bandMax = msg.bandMax();
             for (Cell c : CELLS.values()) { c.spots = null; c.shown = -1; }
         }
-        if (msg.full()) COUNTS.clear();
+        if (msg.full()) { COUNTS.clear(); STAMPS.clear(); }
         int[] c = msg.cells();
-        for (int i = 0; i + 2 < c.length; i += 3) COUNTS.put(CityField.key(c[i], c[i + 1]), c[i + 2]);
+        for (int i = 0; i + 3 < c.length; i += 4) {
+            long k = CityField.key(c[i], c[i + 1]);
+            COUNTS.put(k, c[i + 2]);
+            STAMPS.put(k, c[i + 3]);
+        }
         night = msg.night();
         heardAt = now;
         float pt = Minecraft.getInstance().getFrameTime();
@@ -167,6 +175,7 @@ public final class FarCrowd {
         for (Cell c : CELLS.values()) if (c.vb != null) c.vb.close();
         CELLS.clear();
         COUNTS.clear();
+        STAMPS.clear();
         MARCHES.clear();
     }
 
@@ -198,6 +207,7 @@ public final class FarCrowd {
         if (level == null || COUNTS.isEmpty() && MARCHES.isEmpty() && CELLS.isEmpty()) return;
         if (ShaderPacks.inShadowPass()) return;
         long now = level.getGameTime();
+        takeBaked();
         FarCrowdSetting setting = ClientConfig.farBloomCrowds();
         if (setting == FarCrowdSetting.OFF || now - heardAt > 200) { clear(); return; }
         Vec3 cam = event.getCamera().getPosition();
@@ -205,6 +215,7 @@ public final class FarCrowd {
         Frustum frustum = event.getFrustum();
         // Cells: build what changed (out of view first), forget what left the ring.
         int builds = 0;
+        long spent = 0;
         CELLS.keySet().removeIf(k -> {
             if (COUNTS.containsKey(k)) return false;
             Cell c = CELLS.get(k);
@@ -234,11 +245,16 @@ public final class FarCrowd {
             if (edge && Math.hypot(cam.x - c.bx, cam.z - c.bz) > 4) rebuild = true;
             if (night && now - c.builtAt > 40) rebuild = true;
             boolean meshTier = d < MESH_RADIUS;
-            if (c.shown >= 0 && (meshTier != c.meshTier || c.meshMissing && c.meshSeen != meshesIn)) rebuild = true;
+            if (c.shown >= 0 && (meshTier != c.meshTier || c.meshMissing && c.meshSeen != meshesIn || STAMPS.get(k) != c.stamp))
+                rebuild = true;
             if (!c.spotsWhole && now - c.spotsAt > 20) rebuild = true;
             if (c.vb == null && c.vertCount > 0 && !ShaderPacks.inUse()) rebuild = true;
-            if (rebuild && (builds < BUILDS_PER_FRAME || want < c.shown)) {
+            // A count that went down builds at once (its figure became a walking body); the rest wait for room in the
+            // frame's budget (a far-mesh cell is ~10k vertices: the night mill must not rebuild several in one frame).
+            if (rebuild && (want < c.shown || builds < BUILDS_PER_FRAME && spent < BUILD_BUDGET_NS)) {
+                long b0 = System.nanoTime();
                 build(level, k, c, want, cam, outer, now, setting);
+                spent += System.nanoTime() - b0;
                 builds++;
             }
             if (c.vertCount > 0 && frustum.isVisible(new AABB(cx - 16, c.minY, cz - 16, cx + 16, c.maxY + 2, cz + 16)))
@@ -309,6 +325,7 @@ public final class FarCrowd {
         c.meshTier = cd < MESH_RADIUS;
         c.meshMissing = false;
         c.meshSeen = meshesIn;
+        c.stamp = STAMPS.get(k);
         c.shown = want;
         c.wantSince = 0;
         c.builtAt = now;
@@ -329,7 +346,7 @@ public final class FarCrowd {
             c.minY = Math.min(c.minY, y);
             c.maxY = Math.max(c.maxY, y + 2);
             int spot = (int) ((h >>> 16) % (c.spots.length / 3));
-            float[] m = c.meshTier ? farMesh(h) : null;
+            float[] m = c.meshTier ? farMesh(c.stamp, h) : null;
             if (m != null) mesh(m, (float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], c.light[spot]);
             else {
                 if (c.meshTier) c.meshMissing = true;
@@ -360,34 +377,52 @@ public final class FarCrowd {
     // ------------------------------------------------------------------ far meshes (R3 farBoxes)
 
     /**
-     * Each dress seed's far mesh (FarFigures.rawSeed, 256 of them), baked on the crowd's bake worker the first time a
-     * figure wants it (0.9-4 ms a seed: never on the render thread), as quads of 13 floats: the shaded colour, then
-     * four corners x, y, z in blocks (feet at 0, front -Z). Bottom faces are left out (never seen from the street).
-     * Until a seed's is in, its figures draw as the three-box figure.
+     * Far meshes by (cell stamp, dress seed): the body a figure turns into (FarFigures.rawSeed dress bits under its
+     * cell's stamp), baked on the crowd's bake worker the first time a figure wants it (0.9-4 ms a seed: never on the
+     * render thread), as quads of 13 floats: the shaded colour, then four corners x, y, z in blocks (feet at 0, front -Z).
+     * Bottom faces are left out (never seen from the street). At most MESH_CACHE kept, least recently used dropped. Until
+     * a mesh is in, its figures draw as the three-box figure. Render thread only, but for the baked queue.
      */
-    private static final java.util.concurrent.atomic.AtomicReferenceArray<float[]> MESHES = new java.util.concurrent.atomic.AtomicReferenceArray<>(256);
-    private static final java.util.concurrent.atomic.AtomicIntegerArray ASKED = new java.util.concurrent.atomic.AtomicIntegerArray(256);
+    static final int MESH_CACHE = 512;
+    private static final java.util.LinkedHashMap<Integer, float[]> MESHES = new java.util.LinkedHashMap<>(MESH_CACHE * 2, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Integer, float[]> e) {
+            return size() > MESH_CACHE;
+        }
+    };
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet BAKING = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Object[]> BAKED = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private static final float[] NO_MESH = new float[0];
     /** Meshes baked so far (cells built while one was missing rebuild when this moves). */
-    private static volatile int meshesIn;
+    private static int meshesIn;
     private static volatile boolean warned;
 
-    private static float[] farMesh(long h) {
-        int i = (int) (h >>> 24 & 255);
-        float[] m = MESHES.get(i);
+    /** Takes in what the bake worker finished (start of a frame). */
+    private static void takeBaked() {
+        Object[] b;
+        while ((b = BAKED.poll()) != null) {
+            int key = (Integer) b[0];
+            BAKING.remove(key);
+            MESHES.put(key, (float[]) b[1]);
+            meshesIn++;
+        }
+    }
+
+    private static float[] farMesh(int stamp, long h) {
+        int key = (stamp & 0xFFFF) << 8 | (int) (h >>> 24 & 255);
+        float[] m = MESHES.get(key);
         if (m != null) return m == NO_MESH ? null : m;
-        if (ASKED.compareAndSet(i, 0, 1)) {
-            long raw = com.jams.relicforge.core.horde.FarFigures.rawSeed(h);
+        if (BAKING.add(key)) {
+            long seed = com.jams.relicforge.core.horde.FarFigures.rawSeed(h) | (long) (stamp & 0xFFFF) << 48;
             com.jams.relicforge.client.crowd.CrowdRenderer.baker().execute(() -> {
                 float[] out = NO_MESH;
                 try {
                     var pool = com.jams.relicforge.RelicContent.bodies();
-                    if (pool != null) out = pack(com.jams.relicforge.core.bake.BakedBody.farBoxes(pool, raw));
+                    if (pool != null) out = pack(com.jams.relicforge.core.bake.BakedBody.farBoxes(pool, seed));
                 } catch (Throwable t) {
                     if (!warned) { warned = true; RelicForge.LOGGER.warn("Bloom far figure mesh failed; three-box figures stay", t); }
                 }
-                MESHES.set(i, out.length == 0 ? NO_MESH : out);
-                meshesIn++;
+                BAKED.add(new Object[]{key, out.length == 0 ? NO_MESH : out});
             });
         }
         return null;
