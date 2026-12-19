@@ -584,7 +584,7 @@
      ],
      "to": [
       8,
-      6,
+      4,
       10
      ],
      "mat": "inf_mould2_overgrown"
@@ -598,27 +598,14 @@
      "to": [
       10,
       6,
-      8
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      4,
-      4,
-      8
-     ],
-     "to": [
-      6,
-      6,
-      10
+      6
      ],
      "mat": "inf_mould2_overgrown"
     },
     {
      "from": [
       8,
-      6,
+      4,
       6
      ],
      "to": [
@@ -626,7 +613,20 @@
       8,
       8
      ],
-     "mat": "inf_mould2_overgrown"
+     "mat": "inf_mould_overgrown"
+    },
+    {
+     "from": [
+      4,
+      4,
+      8
+     ],
+     "to": [
+      8,
+      6,
+      10
+     ],
+     "mat": "inf_mould_overgrown"
     },
     {
      "from": [
@@ -646,19 +646,6 @@
       6,
       8,
       4
-     ],
-     "to": [
-      8,
-      10,
-      6
-     ],
-     "mat": "inf_mould2_overgrown"
-    },
-    {
-     "from": [
-      6,
-      8,
-      6
      ],
      "to": [
       8,

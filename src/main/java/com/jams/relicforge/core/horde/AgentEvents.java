@@ -24,6 +24,8 @@ public final class AgentEvents {
 
     /** Bits of an agent's lost-parts mask. */
     public static final int LOST_ARM_L = 1, LOST_ARM_R = 2, LOST_LEG_L = 4, LOST_LEG_R = 8, LOST_HEAD = 16;
+    /** Cut in two at the waist (crowd wounds): the upper torso, head and arms gone, as an entity's Bisect. */
+    public static final int LOST_HALF = 32;
 
     /**
      * Packs a HIT's arg: limb bit (or 0) and the hit point in body pixels (x, z -32..31; y 0..63), and what struck it

@@ -587,11 +587,37 @@
       6,
       10
      ],
-     "mat": "inf_mould2_ashen"
+     "mat": "inf_mould_ashen"
     },
     {
      "from": [
       0,
+      4,
+      8
+     ],
+     "to": [
+      2,
+      6,
+      10
+     ],
+     "mat": "inf_mould2_ashen"
+    },
+    {
+     "from": [
+      2,
+      4,
+      8
+     ],
+     "to": [
+      4,
+      8,
+      10
+     ],
+     "mat": "inf_mould_ashen"
+    },
+    {
+     "from": [
+      4,
       4,
       8
      ],
@@ -610,7 +636,7 @@
      ],
      "to": [
       8,
-      8,
+      10,
       10
      ],
      "mat": "inf_mould_ashen"
@@ -626,20 +652,7 @@
       8,
       10
      ],
-     "mat": "dark"
-    },
-    {
-     "from": [
-      2,
-      6,
-      8
-     ],
-     "to": [
-      4,
-      8,
-      10
-     ],
-     "mat": "inf_mould2_ashen"
+     "mat": "inf_mould_ashen"
     },
     {
      "from": [
@@ -652,7 +665,7 @@
       8,
       10
      ],
-     "mat": "dark"
+     "mat": "inf_mould_ashen"
     },
     {
      "from": [
@@ -704,7 +717,7 @@
       10,
       8
      ],
-     "mat": "inf_mould2_ashen"
+     "mat": "inf_mould_ashen"
     },
     {
      "from": [
@@ -721,46 +734,20 @@
     },
     {
      "from": [
-      6,
-      8,
-      8
-     ],
-     "to": [
-      8,
-      10,
-      10
-     ],
-     "mat": "dark"
-    },
-    {
-     "from": [
       2,
       10,
       4
      ],
      "to": [
-      4,
-      12,
-      6
-     ],
-     "mat": "inf_mould2_ashen"
-    },
-    {
-     "from": [
-      4,
-      10,
-      4
-     ],
-     "to": [
       6,
       12,
-      8
+      6
      ],
      "mat": "inf_mould_ashen"
     },
     {
      "from": [
-      6,
+      4,
       10,
       6
      ],
@@ -769,7 +756,7 @@
       12,
       8
      ],
-     "mat": "inf_mould2_ashen"
+     "mat": "inf_mould_ashen"
     }
    ]
   },

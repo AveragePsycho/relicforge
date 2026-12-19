@@ -31,11 +31,21 @@ class BloomMoveTest {
 
     @Test
     void stagesStack() {
-        Set<BloomMove> fruiting = BloomMoves.moves(new BloomKind(BloomStrain.WARD, 3, 0), BloomMoves.Body.whole(3, 1));
-        assertTrue(fruiting.containsAll(Set.of(BloomMove.RETCH, BloomMove.SAC_TOSS, BloomMove.MEND_BLOOM, BloomMove.LAST_BREATH)));
-        Set<BloomMove> turned = BloomMoves.moves(new BloomKind(BloomStrain.WARD, 1, 0), BloomMoves.Body.whole(1, 0));
-        assertFalse(turned.contains(BloomMove.SAC_TOSS));
-        assertFalse(turned.contains(BloomMove.STRAND_CURTAIN), "never another strain's");
+        Set<BloomMove> fruiting = BloomMoves.moves(new BloomKind(BloomStrain.DWELLER, 3, 0), BloomMoves.Body.whole(3, 1));
+        assertTrue(fruiting.containsAll(Set.of(BloomMove.CORNER_WAIT, BloomMove.STRAND_CURTAIN, BloomMove.CAP_BREATH)));
+        Set<BloomMove> turned = BloomMoves.moves(new BloomKind(BloomStrain.DWELLER, 1, 0), BloomMoves.Body.whole(1, 1));
+        assertFalse(turned.contains(BloomMove.STRAND_CURTAIN));
+        assertFalse(turned.contains(BloomMove.LOCKJAW), "never another strain's");
+    }
+
+    @Test
+    void droppedStrainsKeepOnlyTheSharedKit() {
+        // Jams 2026-12-19: Ward, Stack, Bulwark and Quillgunner moves went with the plain bodies.
+        for (BloomStrain s : BloomMoves.NO_OWN_MOVES) {
+            Set<BloomMove> have = BloomMoves.moves(new BloomKind(s, 3, 0), BloomMoves.Body.whole(3, 1));
+            for (BloomMove m : have) assertTrue(m.shared(), s + " still has " + m);
+            assertTrue(have.contains(BloomMove.GRAB_BITE));
+        }
     }
 
     @Test
@@ -48,13 +58,15 @@ class BloomMoveTest {
         assertFalse(BloomMoves.can(dweller, headless, BloomMove.CAP_BREATH), "head gone, hood with it");
         assertFalse(BloomMoves.can(dweller, headless, BloomMove.CALL));
 
-        BloomKind bulwark = new BloomKind(BloomStrain.BULWARK, 3, 0);
-        BloomMoves.Body clubless = new BloomMoves.Body(1, 1, 1, 1, true, 1, false, true);
-        assertFalse(BloomMoves.can(bulwark, clubless, BloomMove.CLUB_SLAM));
-        assertTrue(BloomMoves.can(bulwark, clubless, BloomMove.SHELL_TURN));
+        // A plain body (BloomedFacsimile.plainMoveBody): trunk broken = no body moves, head broken = no head moves.
+        BloomMoves.Body brokenTrunk = new BloomMoves.Body(0, 1, 1, 1, true, 2, false, true);
+        assertFalse(BloomMoves.can(dweller, brokenTrunk, BloomMove.CORNER_WAIT));
+        assertTrue(BloomMoves.can(dweller, brokenTrunk, BloomMove.CAP_BREATH));
+        BloomMoves.Body brokenHead = new BloomMoves.Body(1, 1, 0, 1, false, 2, false, true);
+        assertFalse(BloomMoves.can(new BloomKind(BloomStrain.BLIND, 3, 0), brokenHead, BloomMove.LOCKJAW));
 
         BloomMoves.Body limping = new BloomMoves.Body(1, 1, 1, 1, true, 2, true, false);
-        assertFalse(BloomMoves.can(bulwark, limping, BloomMove.LURCH), "a broken leg can't lurch");
+        assertFalse(BloomMoves.can(dweller, limping, BloomMove.LURCH), "a broken leg can't lurch");
     }
 
     @Test

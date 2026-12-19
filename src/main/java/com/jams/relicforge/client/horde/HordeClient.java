@@ -76,6 +76,8 @@ public final class HordeClient {
             b.state[slot] = s.state[k];
             b.act[slot] = s.act[k];
             b.seenAt[slot] = now;
+            b.broken[slot] = s.broken[k];
+            if (s.hits[k] != null) b.setHits(slot, s.hits[k]);   // a first sight of a wounded body: its kept blows
             int lost = s.lost[k] & 0xFF;
             if (lost != b.lost[slot]) {   // W5: its lost parts changed (or a late viewer's first sight of a wounded body)
                 b.lost[slot] = lost;

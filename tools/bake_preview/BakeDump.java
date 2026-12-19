@@ -71,6 +71,18 @@ public class BakeDump {
                     baked(out, k + " far (" + b.vertsFar + " v)", b, b.far, w);
                 }
             }
+        } else if (a[1].equals("list")) {
+            // Bodies given as strain:stage:biome[:seed], standing still, full mesh (R6 plain-body mockups).
+            for (int k = 2; k < a.length; k++) {
+                String[] sp = a[k].split(":");
+                long seed = new BloomKind(BloomStrain.valueOf(sp[0].toUpperCase()), Integer.parseInt(sp[1]), Integer.parseInt(sp[2]))
+                        .stamp(sp.length > 3 ? Long.parseLong(sp[3]) : 7);
+                BakedBody b = bake(pool, seed);
+                float[] w = new float[b.parts * 12];
+                Pose.compute(b, b.clips, ClipSet.IDLE_STAND, 0.3f, w);
+                first = sep(out, first);
+                baked(out, sp[0] + sp[1] + " (" + b.vertsFull + " v, mid " + b.vertsMid + ")", b, b.full, w);
+            }
         } else if (a[1].equals("lineup")) {
             // 12 seeds of one strain (a[2]), stages mixed, standing still: postures side by side; a[3] full (default) or mid.
             BloomStrain st = BloomStrain.valueOf(a[2].toUpperCase());

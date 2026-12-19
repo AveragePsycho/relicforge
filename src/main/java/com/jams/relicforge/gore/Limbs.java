@@ -53,6 +53,15 @@ public final class Limbs {
         return state;
     }
 
+    /**
+     * Whether an entity can't use its limb of {@code role} on {@code side} (-1 left, +1 right, 0 any): every such limb
+     * Broken or gone (core.gore.LimbQuery). False for a mob with no gore plan.
+     */
+    public static boolean unusable(LivingEntity e, com.jams.relicforge.core.gore.BodyPlan.Role role, int side) {
+        Limbs l = get(e);
+        return l != null && com.jams.relicforge.core.gore.LimbQuery.unusable(l.plan(), l.state, role, side);
+    }
+
     public GoreFluid fluid() {
         return fluid;
     }

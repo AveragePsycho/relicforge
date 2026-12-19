@@ -129,8 +129,9 @@ public final class ClipPick {
         float dt = Float.isNaN(last) ? 0 : Math.max(0, Math.min(5, t - last));
         int lost = s.lost[i];
         boolean legLost = (lost & (com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R)) != 0;
-        int loco = legLost ? ClipSet.CRAWL : (s.gait[i] & LIMPS) != 0 ? ClipSet.LIMP : ClipSet.WALK;
-        float run = legLost ? 0 : Math.max(0, Math.min(1, (speed - WALK_TOP) / (SPRINT_FROM - WALK_TOP)));
+        boolean legBroken = (s.broken[i] & (com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R)) != 0;
+        int loco = legLost ? ClipSet.CRAWL : (s.gait[i] & LIMPS) != 0 || legBroken ? ClipSet.LIMP : ClipSet.WALK;
+        float run = legLost || legBroken ? 0 : Math.max(0, Math.min(1, (speed - WALK_TOP) / (SPRINT_FROM - WALK_TOP)));
         // One eased weight: 0 standing, 1 striding, 1 to 2 the share of the run. It moves at most a full blend in
         // SWITCH_TICKS, whatever the speed does (the walk/run band is narrow: raw, a pace on the line flicks).
         float mw = s.moveW[i], goal = moving ? 1 + run : 0;

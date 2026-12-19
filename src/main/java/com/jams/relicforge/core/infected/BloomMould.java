@@ -29,7 +29,17 @@ import java.util.Set;
 public final class BloomMould {
     private BloomMould() {}
 
-    public static final int CELL = 4, MAX_SIDE = 16, MAX_RECTS = 100, MAX_TUFTS = 8, LEVELS = 6;
+    public static final int MAX_SIDE = 16, MAX_RECTS = 100, MAX_TUFTS = 8, LEVELS = 6;
+    /**
+     * Mould style (mockups 2026-12-19, Jams found the first pass rough): A = 4 px speckle (the first pass), B = 8 px
+     * patches with a sparse fringe, following body regions, C = whole-face coats by region. Mockup switch.
+     */
+    static final String STYLE = System.getProperty("relicforge.mouldStyle", "B");
+    static final int CELL = STYLE.equals("A") ? 4 : 8;
+    static final double NOISE = STYLE.equals("A") ? 5 : 8;
+    static final int RECT_CAP = STYLE.equals("A") ? MAX_RECTS : 40;
+    /** The plain head (one box): eyes and mouth come as decals from this pass. */
+    public static final String PLAIN_HEAD = "inf_head_plain";
     /** The field's cut and the step between levels. */
     static final double CUT = 0.5, STEP = 0.05;
     /** Field base by stage (Turned, Rooted, Fruiting). */
@@ -49,7 +59,7 @@ public final class BloomMould {
     public static BodyBaker.Coat coat(BodyAssembly.Assembled body, BodyGenome g) {
         if (!BloomBodies.bloomed(g)) return BodyBaker.Coat.NONE;
         BloomKind kind = BloomKind.of(g.seed());
-        return coat(body, g.seed(), kind);
+        return coat(body, g.seed(), kind, PLAIN_HEAD.equals(g.head()));
     }
 
     static boolean fungal(String mat) {
@@ -76,6 +86,12 @@ public final class BloomMould {
     record Cell(int bone, int cube, int face, int cols, int rows, float w, float h, int[] level) {}
 
     public static BodyBaker.Coat coat(BodyAssembly.Assembled body, long seed, BloomKind kind) {
+        return coat(body, seed, kind, false);
+    }
+
+    public static BodyBaker.Coat coat(BodyAssembly.Assembled body, long seed, BloomKind kind, boolean plainHead) {
+        BloomStrain strain = kind.strain();
+        boolean blind = strain == BloomStrain.BLIND;
         List<BodyAssembly.Placed> bones = body.bones();
         BodyPose.Frames fr = BodyPose.fk(body, null);
         int s32 = (int) Seeds.mix(seed & 0xFFFFFFFFFFFFL);
@@ -121,6 +137,8 @@ public final class BloomMould {
                 if (w < 2 || h < 2) continue;
                 corners(cube, f, cs);
                 double[] n = turn(m, NORMALS[f]);
+                boolean faceFront = (p.kind() == BodyAssembly.Kind.HEAD || p.kind() == BodyAssembly.Kind.JAW) && n[2] < -0.5;
+                if (plainHead && faceFront && !blind) continue;   // the face decals' own face (no z-fight, keeps the read)
                 if (n[1] < -0.6) continue;   // undersides: soles, chins, hems (unseen, and a sole carries the foot point)
                 int cols = (int) Math.ceil(w / CELL - 1e-6), rows = (int) Math.ceil(h / CELL - 1e-6);
                 int[] lv = new int[cols * rows];
@@ -133,15 +151,20 @@ public final class BloomMould {
                         double[] q = at(cs, s, t);
                         double[] pw = world(m, p.stretch(), q[0], q[1], q[2]);
                         if (covered(solids, k, pw[0] + n[0] * 0.3, pw[1] + n[1] * 0.3, pw[2] + n[2] * 0.3)) continue;
-                        double v = noise(pw[0] / 5.0, pw[1] / 5.0, pw[2] / 5.0, s32) * 0.55
+                        if (STYLE.equals("C")) {   // one reading per face, at its centre
+                            q = at(cs, 0.5, 0.5);
+                            pw = world(m, p.stretch(), q[0], q[1], q[2]);
+                        }
+                        double v = noise(pw[0] / NOISE, pw[1] / NOISE, pw[2] / NOISE, s32) * 0.55
                                 + unit(Seeds.mix(s32 ^ ((long) b << 40) ^ ((long) c << 28) ^ ((long) f << 24) ^ (i << 12) ^ j)) * 0.15
-                                + STAGE_BASE[stage - 1] + region(p, n);
+                                * (STYLE.equals("C") ? 0 : 1) + (STYLE.equals("C") ? 0.075 : 0) + STAGE_BASE[stage - 1] + region(p, n) + signature(strain, p, n);
                         double near = Double.MAX_VALUE;
                         for (double[] r : roots) near = Math.min(near, dist(pw, r));
                         // The face keeps its read (the Dweller's feelers root at the mouth): no root boost there.
                         boolean face = (p.kind() == BodyAssembly.Kind.HEAD || p.kind() == BodyAssembly.Kind.JAW) && n[2] < -0.5;
                         if (near < ROOT_REACH && !face) v += ROOT_BOOST * (1 - near / ROOT_REACH);
                         if (v >= CUT) lv[j * cols + i] = Math.min(LEVELS - 1, (int) ((v - CUT) / STEP));
+                        else if (STYLE.equals("B") && v >= CUT - 0.08) lv[j * cols + i] = 0;   // the patch's sparse fringe
                     }
                 }
                 cells.add(new Cell(b, c, f, cols, rows, w, h, lv));
@@ -176,9 +199,9 @@ public final class BloomMould {
                 }
             }
         }
-        if (patches.size() > MAX_RECTS) {
+        if (patches.size() > RECT_CAP) {
             patches.sort(Comparator.comparingInt(Patch::level).thenComparingDouble(Patch::area).reversed());
-            patches = new ArrayList<>(patches.subList(0, MAX_RECTS));
+            patches = new ArrayList<>(patches.subList(0, RECT_CAP));
         }
         String biome = kind.biomeId();
         List<BodyBaker.Rect> rects = new ArrayList<>(patches.size());
@@ -202,6 +225,8 @@ public final class BloomMould {
             BodyAssembly.Placed p = bones.get(pt.bone);
             // Not on legs or forearms: a tuft there would widen the limb's box (feet, grips and IK read those).
             if (p.kind() == BodyAssembly.Kind.LEG || (p.kind() == BodyAssembly.Kind.ARM && !"upper".equals(p.role()))) continue;
+            if (!STYLE.equals("A") && !(p.kind() == BodyAssembly.Kind.HEAD || p.kind() == BodyAssembly.Kind.TORSO
+                    || (p.kind() == BodyAssembly.Kind.ARM && "upper".equals(p.role())))) continue;
             double[] n = turn(fr.world()[pt.bone], NORMALS[pt.face]);
             if (n[1] < -0.5 || n[2] < -0.5) continue;
             BodyPart.Cube cube = p.cubes().get(pt.cube);
@@ -226,7 +251,52 @@ public final class BloomMould {
             }
             tufts.add(new BodyBaker.Tuft(pt.bone, new BodyPart.Cube(from, to, tuftMat, java.util.Map.of())));
         }
+        // Largest first (texel area = UV span x atlas size), face decals last: the mid mesh's reduced coat is a prefix.
+        rects.sort(Comparator.comparingDouble((BodyBaker.Rect r) -> (r.u1() - r.u0()) * (r.v1() - r.v0())).reversed());
+        if (plainHead) decals(bones, stage, blind, rects);
         return new BodyBaker.Coat(List.copyOf(rects), List.copyOf(tufts));
+    }
+
+    /**
+     * The plain head's face (FaceUv: s from the top-left as seen from outside, t down): eyes (dark, clouded from
+     * Rooted, none on a Blind: its eyes are under the mould) and a slack mouth, drawn like the old voxel head's.
+     */
+    static void decals(List<BodyAssembly.Placed> bones, int stage, boolean blind, List<BodyBaker.Rect> rects) {
+        for (int b = 0; b < bones.size(); b++) {
+            BodyAssembly.Placed p = bones.get(b);
+            if (p.kind() != BodyAssembly.Kind.HEAD || p.cubes().isEmpty()) continue;
+            FacsimileAtlas.Region dark = FacsimileAtlas.get("dark"), eye = FacsimileAtlas.get(stage > 1 ? "inf_eye_cloud" : "dark");
+            if (dark == null || eye == null) return;
+            float inv = 1f / FacsimileAtlas.SIZE;
+            if (!blind) {
+                for (float s0 : new float[]{1 / 8f, 5 / 8f})
+                    rects.add(new BodyBaker.Rect(b, 0, 0, s0, 3 / 8f, s0 + 2 / 8f, 4 / 8f,
+                            (eye.x() + 1) * inv, (eye.y() + 1) * inv, (eye.x() + 3) * inv, (eye.y() + 2) * inv));
+            }
+            rects.add(new BodyBaker.Rect(b, 0, 0, 2 / 8f, 6 / 8f, 6 / 8f, 7 / 8f,
+                    (dark.x() + 1) * inv, (dark.y() + 1) * inv, (dark.x() + 5) * inv, (dark.y() + 2) * inv));
+            return;
+        }
+    }
+
+    /**
+     * Each strain's mould signature, so plain bodies still read apart (with clothes, build and posture): Dweller round
+     * the mouth and scalp, Ward chest and gut, Stack down the spine, Bulwark shoulders and upper arms, Quillgunner one
+     * forearm, Blind the whole head, eyes included.
+     */
+    static double signature(BloomStrain strain, BodyAssembly.Placed p, double[] n) {
+        boolean up = n[1] > 0.6, back = n[2] > 0.5, front = n[2] < -0.5;
+        BodyAssembly.Kind k = p.kind();
+        boolean head = k == BodyAssembly.Kind.HEAD || k == BodyAssembly.Kind.JAW, torso = k == BodyAssembly.Kind.TORSO;
+        boolean upperArm = k == BodyAssembly.Kind.ARM && "upper".equals(p.role()), foreArm = k == BodyAssembly.Kind.ARM && !"upper".equals(p.role());
+        return switch (strain) {
+            case DWELLER -> head ? (up ? 0.12 : 0.08) : 0;
+            case WARD -> torso ? (front ? 0.3 : 0.1) : 0;
+            case STACK -> torso && back ? 0.35 : head && back ? 0.15 : 0;
+            case BULWARK -> (torso && up) || upperArm ? 0.25 : 0;
+            case QUILLGUNNER -> foreArm && p.side() > 0 ? 0.45 : 0;
+            case BLIND -> head ? (front ? 0.75 : 0.3) : 0;
+        };
     }
 
     static double region(BodyAssembly.Placed p, double[] n) {

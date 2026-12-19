@@ -1,6 +1,7 @@
 package com.jams.relicforge.core.bloom;
 
 import com.jams.relicforge.core.infected.BloomKind;
+import com.jams.relicforge.core.infected.BloomStrain;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -56,18 +57,30 @@ public final class BloomMoves {
         };
     }
 
+    /**
+     * The strains whose own moves were dropped with the plain bodies (Jams 2026-12-19: they don't play well with the new
+     * look). They keep the shared kit; the Dweller and the Blind keep theirs.
+     */
+    public static final Set<BloomStrain> NO_OWN_MOVES = EnumSet.of(BloomStrain.WARD, BloomStrain.STACK, BloomStrain.BULWARK,
+            BloomStrain.QUILLGUNNER);
+
+    /** Whether a strain move is still in the game (shared moves always are). */
+    public static boolean kept(BloomMove m) {
+        return m.strain == null || !NO_OWN_MOVES.contains(m.strain);
+    }
+
     /** Every move a body of {@code kind} has, growths allowed for. */
     public static Set<BloomMove> moves(BloomKind kind, Body body) {
         Set<BloomMove> out = EnumSet.noneOf(BloomMove.class);
         for (BloomMove m : BloomMove.values()) {
-            if (m.of(kind.strain(), kind.stage()) && has(m.need, body)) out.add(m);
+            if (kept(m) && m.of(kind.strain(), kind.stage()) && has(m.need, body)) out.add(m);
         }
         return out;
     }
 
     /** Whether a body has {@code m} right now. */
     public static boolean can(BloomKind kind, Body body, BloomMove m) {
-        return m.of(kind.strain(), kind.stage()) && has(m.need, body);
+        return kept(m) && m.of(kind.strain(), kind.stage()) && has(m.need, body);
     }
 
     /**

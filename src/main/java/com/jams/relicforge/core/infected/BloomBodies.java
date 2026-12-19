@@ -23,6 +23,12 @@ public final class BloomBodies {
      * (BloomDress: outfit cut, skin tone, hair and what it carried). Its walking gait: all shamble, and one in four of
      * the Rooted and Fruiting limps on a bad leg (a sprinter runs in "sprint" once it gets going, entity.BloomedFacsimile).
      */
+    /**
+     * Plain bodies (Jams 2026-12-19): no growths, a plain head and limbs under the mould (style B), so gore carves them
+     * as it does vanilla mobs. {@code -Drelicforge.plainBloom=false} brings back the grown bodies (previews only).
+     */
+    public static final boolean PLAIN = !"false".equals(System.getProperty("relicforge.plainBloom"));
+
     public static BodyGenome genome(long seed) {
         BloomKind kind = BloomKind.of(seed);
         BloomRecipes.Recipe r = BloomRecipes.ALL.get(kind.key());
@@ -31,7 +37,7 @@ public final class BloomBodies {
         long h = mix(seed);
         List<BodyGenome.Growth> growths = new ArrayList<>();
         int nextHead = 0, nextTorso = 0;
-        for (String[] g : r.growths()) {
+        for (String[] g : PLAIN ? new String[0][] : r.growths()) {
             boolean head = g[1].startsWith("inf_h");
             growths.add(new BodyGenome.Growth(g[0], head ? -1 : 0, g[1]));
             int at = Integer.parseInt(g[1].substring(5)) + 1;
@@ -48,9 +54,17 @@ public final class BloomBodies {
         String arm = "inf_arm_" + dress.armCut();
         String armL = arm + (swap ? r.armR() : r.armL()), armR = arm + (swap ? r.armL() : r.armR());
         String leg = "inf_leg_" + dress.legCut() + (r.plated() ? "_plated_" + kind.biomeId() : "");
+        String head = r.head();
+        if (PLAIN) {
+            // A plain body under the mould, no growths; clouded eyes once Rooted (BloomMould.decals).
+            armL = arm;
+            armR = arm;
+            leg = "inf_leg_" + dress.legCut();
+            head = BloomMould.PLAIN_HEAD;
+        }
         String gait = kind.stage() > 1 && ((h >>> 1) & 3) == 0 ? "limp" : "shamble";
         double scale = 0.94 + ((h >>> 8) & 0xFF) / 255.0 * 0.12;
-        return new BodyGenome(seed, r.plan(), dress.torso(), 1, r.head(), armL, armR, leg, leg, List.copyOf(growths),
+        return new BodyGenome(seed, r.plan(), dress.torso(), 1, head, armL, armR, leg, leg, List.copyOf(growths),
                 r.skin(), gait, List.of(), scale, dress.skin());
     }
 

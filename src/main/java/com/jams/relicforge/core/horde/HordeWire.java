@@ -16,6 +16,12 @@ public final class HordeWire {
     public static final int FLAG_SEED = 0x80;
     /** State byte bit: one more byte follows (after any seed), the body's lost parts (AgentEvents.LOST_*), sent while non-zero (W5). */
     public static final int FLAG_LOST = 0x40;
+    /**
+     * Wounds byte bits (crowd wounds): low 6 = lost parts; BROKEN: a byte of Broken limbs follows; HITS (only with the
+     * seed, to a player first seeing the body): a count and that many kept HIT args (4 bytes each) follow. An unwounded
+     * body sends no wounds byte at all.
+     */
+    public static final int WOUND_BROKEN = 0x80, WOUND_HITS = 0x40;
 
     private byte[] buf = new byte[1024];
     private int pos;
@@ -58,13 +64,24 @@ public final class HordeWire {
             double yaw = h.face(i);
             put((int) Math.round(yaw / (Math.PI * 2) * 256) & 0xFF);
             boolean sendSeed = !known.test(ids[k]);
-            int lost = h.lostParts(i) & 0xFF;
-            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0) | (lost != 0 ? FLAG_LOST : 0));
+            int broken = h.brokenParts(i), kept = sendSeed ? h.keptHits(i) : 0;
+            int wounds = h.lostParts(i) & 0x3F | (broken != 0 ? WOUND_BROKEN : 0) | (kept > 0 ? WOUND_HITS : 0);
+            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0) | (wounds != 0 ? FLAG_LOST : 0));
             if (sendSeed) {
                 long s = h.seed(i);
                 for (int b = 7; b >= 0; b--) put((int) (s >>> (b * 8)));
             }
-            if (lost != 0) put(lost);
+            if (wounds != 0) {
+                put(wounds);
+                if (broken != 0) put(broken);
+                if (kept > 0) {
+                    put(kept);
+                    for (int q = 0; q < kept; q++) {
+                        int a = h.keptHit(i, q);
+                        put(a >>> 24); put(a >>> 16); put(a >>> 8); put(a);
+                    }
+                }
+            }
         }
     }
 
@@ -80,6 +97,10 @@ public final class HordeWire {
         public boolean[] hasSeed;
         /** Lost parts (AgentEvents.LOST_* bits; 0 whole). */
         public byte[] lost;
+        /** Broken limbs (the arm and leg LOST_* bits). */
+        public byte[] broken;
+        /** Kept blows (WoundRecord; HIT args), sent with the seed; null when none came. */
+        public int[][] hits;
     }
 
     public static Snapshot read(byte[] b) {
@@ -92,6 +113,7 @@ public final class HordeWire {
         int n = s.n = readVar(b, p);
         s.id = new int[n]; s.x = new float[n]; s.y = new float[n]; s.z = new float[n]; s.yaw = new float[n];
         s.state = new byte[n]; s.act = new byte[n]; s.seed = new long[n]; s.hasSeed = new boolean[n]; s.lost = new byte[n];
+        s.broken = new byte[n]; s.hits = new int[n][];
         int prev = 0;
         for (int k = 0; k < n; k++) {
             prev += readVar(b, p);
@@ -109,7 +131,20 @@ public final class HordeWire {
                 s.seed[k] = v;
                 s.hasSeed[k] = true;
             }
-            if ((st & FLAG_LOST) != 0) s.lost[k] = b[p[0]++];
+            if ((st & FLAG_LOST) != 0) {
+                int w = b[p[0]++] & 0xFF;
+                s.lost[k] = (byte) (w & 0x3F);
+                if ((w & WOUND_BROKEN) != 0) s.broken[k] = b[p[0]++];
+                if ((w & WOUND_HITS) != 0) {
+                    int c = b[p[0]++] & 0xFF;
+                    int[] a = new int[c];
+                    for (int q = 0; q < c; q++) {
+                        a[q] = (b[p[0]] & 0xFF) << 24 | (b[p[0] + 1] & 0xFF) << 16 | (b[p[0] + 2] & 0xFF) << 8 | (b[p[0] + 3] & 0xFF);
+                        p[0] += 4;
+                    }
+                    s.hits[k] = a;
+                }
+            }
         }
         return s;
     }

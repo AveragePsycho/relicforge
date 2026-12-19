@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.crowd;
 
+import com.jams.relicforge.core.horde.WoundRecord;
+
 import com.jams.relicforge.core.bake.BakedBody;
 
 /**
@@ -66,6 +68,19 @@ public final class CrowdBodies {
     /** Bit 1: limps (from the seed). */
     public byte[] gait;
     public int[] lost;
+    // ---- wounds (crowd wounds: core/crowd/WoundDecals, core/horde/WoundRecord)
+    /** Broken limbs (the arm and leg AgentEvents.LOST_* bits). */
+    public byte[] broken;
+    /** Kept blows: {@link WoundRecord#KEEP} HIT args a slot, and how many. */
+    public int[] hits;
+    public byte[] nHits;
+    /** The blows as decals on the body they were placed on (WoundDecals.pos/aux), how many, and that body. */
+    public int[] decalPos, decalAux;
+    public byte[] decalN;
+    public BakedBody[] decalFor;
+    /** Corpse fit (CorpseFit): 0 not yet, 1 asked, 2 done; the fitted lean (radians about the body's x and z) and drop (px). */
+    public byte[] fit;
+    public float[] fitPitch, fitRoll, fitDrop;
     /** Packed light, the frame it was sampled, the block it was sampled at. */
     public int[] light, lightFrame, lightX, lightY, lightZ;
     public float[] hurtUntil;
@@ -108,6 +123,10 @@ public final class CrowdBodies {
         tierAt = grow(tierAt, c); from = grow(from, c); fromAt = grow(fromAt, c); fromLen = grow(fromLen, c);
         drawnFrame = grow(drawnFrame, c);
         lost = grow(lost, c);
+        broken = grow(broken, c); nHits = grow(nHits, c); decalN = grow(decalN, c); fit = grow(fit, c);
+        hits = grow(hits, c * WoundRecord.KEEP); decalPos = grow(decalPos, c * WoundRecord.KEEP); decalAux = grow(decalAux, c * WoundRecord.KEEP);
+        decalFor = decalFor == null ? new BakedBody[c] : java.util.Arrays.copyOf(decalFor, c);
+        fitPitch = grow(fitPitch, c); fitRoll = grow(fitRoll, c); fitDrop = grow(fitDrop, c);
         light = grow(light, c); lightFrame = grow(lightFrame, c); lightX = grow(lightX, c); lightY = grow(lightY, c); lightZ = grow(lightZ, c);
         hurtUntil = grow(hurtUntil, c);
         main = grow(main, c); prev = grow(prev, c);
@@ -145,6 +164,11 @@ public final class CrowdBodies {
         drawnFrame[s] = Integer.MIN_VALUE / 2;
         gait[s] = 0;
         lost[s] = 0;
+        broken[s] = 0;
+        nHits[s] = decalN[s] = 0;
+        decalFor[s] = null;
+        fit[s] = 0;
+        fitPitch[s] = fitRoll[s] = fitDrop[s] = 0;
         light[s] = 0;
         lightFrame[s] = Integer.MIN_VALUE / 2;
         lightX[s] = lightY[s] = lightZ[s] = Integer.MIN_VALUE;
@@ -171,10 +195,25 @@ public final class CrowdBodies {
             slots.put(id[s], s);
         }
         body[last] = null;
+        decalFor[last] = null;
+    }
+
+    /** A blow on slot s (a HIT arg): kept as the server keeps it; its decals are placed again. */
+    public void hit(int s, int arg) {
+        nHits[s] = (byte) WoundRecord.push(hits, s * WoundRecord.KEEP, nHits[s], arg);
+        decalFor[s] = null;
+    }
+
+    /** The server's kept blows for slot s (a first sight of a wounded body): they replace what the slot had. */
+    public void setHits(int s, int[] args) {
+        int n = Math.min(args.length, WoundRecord.KEEP);
+        System.arraycopy(args, 0, hits, s * WoundRecord.KEEP, n);
+        nHits[s] = (byte) n;
+        decalFor[s] = null;
     }
 
     public void clear() {
-        for (int i = 0; i < n; i++) body[i] = null;
+        for (int i = 0; i < n; i++) { body[i] = null; decalFor[i] = null; }
         n = 0;
         slots.clear();
         clockOff = Double.NaN;
@@ -205,6 +244,11 @@ public final class CrowdBodies {
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
         sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; moveOn[b] = moveOn[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
+        broken[b] = broken[a]; nHits[b] = nHits[a]; decalN[b] = decalN[a]; decalFor[b] = decalFor[a]; fit[b] = fit[a];
+        fitPitch[b] = fitPitch[a]; fitRoll[b] = fitRoll[a]; fitDrop[b] = fitDrop[a];
+        System.arraycopy(hits, a * WoundRecord.KEEP, hits, b * WoundRecord.KEEP, WoundRecord.KEEP);
+        System.arraycopy(decalPos, a * WoundRecord.KEEP, decalPos, b * WoundRecord.KEEP, WoundRecord.KEEP);
+        System.arraycopy(decalAux, a * WoundRecord.KEEP, decalAux, b * WoundRecord.KEEP, WoundRecord.KEEP);
         tierAt[b] = tierAt[a]; from[b] = from[a]; fromAt[b] = fromAt[a]; fromLen[b] = fromLen[a];
         drawnFrame[b] = drawnFrame[a];
         light[b] = light[a]; lightFrame[b] = lightFrame[a]; lightX[b] = lightX[a]; lightY[b] = lightY[a]; lightZ[b] = lightZ[a];

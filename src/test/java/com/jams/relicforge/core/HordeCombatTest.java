@@ -198,21 +198,23 @@ class HordeCombatTest {
         // A netherite axe (10 >= 7.5) takes the other arm in one blow.
         assertFalse(y.h.hurtAt(a, 10, 10.5, 65.3, 10.1, 1, 0, 0));
         assertEquals(AgentEvents.LOST_ARM_R | AgentEvents.LOST_ARM_L, y.h.lostParts(y.h.index(a)));
-        // A cutting kill to the head takes the head (LOST then DIED, no HIT).
+        // A cutting kill to the head takes the head (the killing HIT, for the corpse's wound; LOST; DIED).
         int b = y.add(20.5, 20.5, 0L);
         log.n = 0;
         y.h.blow(0, com.jams.relicforge.core.gore.WoundFamily.CUT.ordinal());
         assertTrue(y.h.hurtAt(b, 40, 20.5, 64 + 1.8, 20.5, 1, 0, 0));
-        assertEquals(AgentEvents.LOST, log.type[0]);
-        assertEquals(AgentEvents.LOST_HEAD, log.arg[0] & AgentEvents.LOST_HEAD);
-        assertEquals(AgentEvents.DIED, log.type[1]);
+        assertEquals(AgentEvents.HIT, log.type[0]);
+        assertEquals(AgentEvents.LOST, log.type[1]);
+        assertEquals(AgentEvents.LOST_HEAD, log.arg[1] & AgentEvents.LOST_HEAD);
+        assertEquals(AgentEvents.DIED, log.type[2]);
         // A proxy's kill (vanilla died): killedAt decides from the point; a big blow on a leg takes it.
         int c = y.add(24.5, 10.5, 0L);
         y.h.setFace(c, 0f);
         log.n = 0;
         y.h.killedAt(c, 24.5, 64.3, 10.3, 12);
         assertEquals(AgentEvents.LOST_LEG_L, y.h.lostParts(y.h.index(c)));
-        assertEquals(AgentEvents.LOST, log.type[0]);
+        assertEquals(AgentEvents.HIT, log.type[0]);
+        assertEquals(AgentEvents.LOST, log.type[1]);
     }
 
     @Test
@@ -292,11 +294,12 @@ class HordeCombatTest {
         assertTrue(y.h.hurtAt(a, 30, 10.5, 65.8, 10.5, 1, 0, 2));    // a head blow kills
         assertFalse(y.h.hurtAt(a, 5, 10.5, 65, 10.5, 1, 0, 2), "a dead body takes nothing more");
         Combat.Log log = y.h.combat().log;
-        byte[] want = {AgentEvents.HIT, AgentEvents.HIT, AgentEvents.LOST, AgentEvents.LOST, AgentEvents.DIED};
+        // (The killing blow logs its HIT too: the corpse shows the wound.)
+        byte[] want = {AgentEvents.HIT, AgentEvents.HIT, AgentEvents.LOST, AgentEvents.HIT, AgentEvents.LOST, AgentEvents.DIED};
         assertEquals(want.length, log.n);
         for (int k = 0; k < want.length; k++) { assertEquals(want[k], log.type[k], "event " + k); assertEquals(a, log.id[k]); }
-        assertEquals(AgentEvents.LOST_LEG_R | AgentEvents.LOST_HEAD, log.arg[3], "the killing head blow takes the head");
-        assertEquals(0, log.arg[4], "falls where it stood");
+        assertEquals(AgentEvents.LOST_LEG_R | AgentEvents.LOST_HEAD, log.arg[4], "the killing head blow takes the head");
+        assertEquals(0, log.arg[5], "falls where it stood");
         int[] got = new int[3];
         y.h.drainDeaths((int id, float x, float yy, float z, long seed, int killer, byte cause, byte lost) -> {
             got[0] = id; got[1] = killer; got[2] = lost;
@@ -308,8 +311,9 @@ class HordeCombatTest {
         int b = y.add(20.5, 20.5, 0L);
         y.h.combat().log.clear();
         assertTrue(y.h.hurtBlast(b, 100, 18, 64, 20.5, -1));
-        assertEquals(AgentEvents.DIED, log.type[0]);
-        assertEquals(1, log.arg[0]);
+        assertEquals(AgentEvents.HIT, log.type[0]);
+        assertEquals(AgentEvents.DIED, log.type[1]);
+        assertEquals(1, log.arg[1]);
     }
 
     @Test
