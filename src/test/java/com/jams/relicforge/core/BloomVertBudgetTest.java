@@ -27,6 +27,17 @@ class BloomVertBudgetTest {
     @Test
     void everyPlainBodyFitsTheFullMeshBudget() throws IOException {
         BodyPool pool = BakeMeshTest.pool();
+        // Bake with the real mould pass whatever an earlier test left installed (BakeLodTest swaps in its own).
+        BodyBaker.Mould before = BodyBaker.mould;
+        com.jams.relicforge.core.infected.BloomMould.install();
+        try {
+            bakeAll(pool);
+        } finally {
+            BodyBaker.mould = before;
+        }
+    }
+
+    private static void bakeAll(BodyPool pool) {
         List<String> over = new ArrayList<>();
         int worst = 0;
         String worstKey = "";
@@ -50,6 +61,7 @@ class BloomVertBudgetTest {
             }
         }
         System.out.println("plain Bloomed worst full " + worst + " v (" + worstKey + ")");
+        assertTrue(worst > 0 && BodyBaker.mould != null, "baked with the mould pass");
         assertTrue(over.isEmpty(), over.size() + " bodies over " + BUDGET + " v:\n" + String.join("\n", over));
     }
 }

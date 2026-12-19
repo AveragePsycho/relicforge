@@ -377,14 +377,15 @@ public final class BodyBaker {
         for (Rect r : coat.rects())
             if (Math.abs(r.u1() - r.u0()) * 512 >= MID_RECT_PX - 1e-6 && Math.abs(r.v1() - r.v0()) * 512 >= MID_RECT_PX - 1e-6) big.add(r);
         if (big.isEmpty()) return bare;
-        BakedMesh[] all = overlay(cubes, plan.partOf(), bare, new Coat(big, List.of()), null);
+        // overlay writes into the array it is given: each try gets its own copy of bare.
+        BakedMesh[] all = overlay(cubes, plan.partOf(), bare.clone(), new Coat(big, List.of()), null);
         if (vertices(all) <= cap) return all;
         // The longest prefix that fits (patches only add, so the count grows with the prefix).
         int lo = 0, hi = big.size();
         BakedMesh[] best = bare;
         while (hi - lo > 1) {
             int n = (lo + hi) / 2;
-            BakedMesh[] m = overlay(cubes, plan.partOf(), bare, new Coat(big.subList(0, n), List.of()), null);
+            BakedMesh[] m = overlay(cubes, plan.partOf(), bare.clone(), new Coat(big.subList(0, n), List.of()), null);
             if (vertices(m) <= cap) {
                 lo = n;
                 best = m;

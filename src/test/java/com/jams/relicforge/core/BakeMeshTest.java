@@ -117,7 +117,7 @@ class BakeMeshTest {
             for (int p = 0; p < r.baked().parts; p++) {
                 BakedMesh mesh = r.baked().full[p];
                 // Mould (patches and tufts) is drawn over the body, not by FacsimileModel's body pass: BloomMouldTest checks it.
-                for (int q = 0; q < mesh.quads; q++) if ((mesh.flags[q] & BakedMesh.MOULD) == 0) got.add(quadCorners(mesh, q, out, p));
+                for (int q = 0; q < mesh.quads; q++) if ((mesh.flags[q] & BakedMesh.MOULD) == 0 && !tuft(r, mesh.src[q])) got.add(quadCorners(mesh, q, out, p));
             }
             Map<String, List<Integer>> index = new HashMap<>();
             for (int i = 0; i < want.size(); i++) index.computeIfAbsent(cell(want.get(i)), k -> new ArrayList<>()).add(i);
@@ -151,6 +151,12 @@ class BakeMeshTest {
             // made from the full boxes, or none (bake thread). Grown bodies still need a smaller mid.
             if (!com.jams.relicforge.core.infected.BloomBodies.PLAIN) assertTrue(r.baked().vertsMid < r.baked().vertsFull);
         }
+    }
+
+    /** A quad of a mould tuft: a cube the coat added after the bone's own (BodyBaker.Coat). */
+    static boolean tuft(Ref r, int src) {
+        int bone = src >>> 16, ci = (src >>> 3) & 0x1FFF;
+        return ci >= r.body().bones().get(bone).cubes().size();
     }
 
     /** Pose every part still: the parts' own bones in the still pose (what Pose gives for clip offsets = still). */
@@ -269,7 +275,7 @@ class BakeMeshTest {
             for (BakedMesh[] level : new BakedMesh[][]{r.baked().full}) {
                 for (BakedMesh mesh : level) {
                     for (int q = 0; q < mesh.quads; q++) {
-                        if ((mesh.flags[q] & BakedMesh.MOULD) != 0) continue;   // mould has its own UVs (BloomMouldTest)
+                        if ((mesh.flags[q] & BakedMesh.MOULD) != 0 || tuft(r, mesh.src[q])) continue;   // mould: BloomMouldTest
                         int s = mesh.src[q];
                         int bone = s >>> 16, ci = (s >>> 3) & 0x1FFF, f = s & 7;
                         BodyAssembly.Placed b = r.body().bones().get(bone);

@@ -169,6 +169,7 @@ class BakeLodTest {
         int src = plain.full[torso].src[0];
         int bone = src >>> 16, cube = (src >>> 3) & 0x1FFF, face = src & 7;
         float u0 = 160 / 512f, v0 = 64 / 512f, u1 = 176 / 512f, v1 = 80 / 512f;   // "dark"
+        BodyBaker.Mould before = BodyBaker.mould;
         BodyBaker.mould = (body, g) -> new BodyBaker.Coat(List.of(new BodyBaker.Rect(bone, cube, face, 0, 0, 1, 1, u0, v0, u1, v1)),
                 List.of());
         try {
@@ -190,7 +191,7 @@ class BakeLodTest {
             for (int q = 0; q < b.mid[torso].quads; q++) if ((b.mid[torso].flags[q] & BakedMesh.MOULD) != 0) midMould++;
             assertEquals(1, midMould, "mid keeps the large rect");
         } finally {
-            BodyBaker.mould = null;
+            BodyBaker.mould = before;   // the real mould pass for later tests (BloomVertBudgetTest)
         }
     }
 
