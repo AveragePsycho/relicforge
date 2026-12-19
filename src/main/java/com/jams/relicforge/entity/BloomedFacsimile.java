@@ -286,7 +286,30 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             grown = (leftGrown ? 1 : 0) + (rightGrown ? 1 : 0);
         }
         grownArms = grown;
+        if (com.jams.relicforge.core.infected.BloomBodies.PLAIN) return moveBody = plainMoveBody(plan, state, head, arms, legs);
         return moveBody = new com.jams.relicforge.core.bloom.BloomMoves.Body(now[0], start[0], now[1], start[1], head, arms, grown > 0, legs);
+    }
+
+    /**
+     * A plain body has no growths to shoot off (Jams 2026-12-19, "moves by limbs"): a move goes with the limb it is made
+     * with once that limb is Broken or gone, head moves (the Dweller's curtain and breath) with the head, body moves (its
+     * Corner Wait) with the trunk. The strains whose moves needed a grown arm have none now (BloomMoves.NO_OWN_MOVES).
+     */
+    private com.jams.relicforge.core.bloom.BloomMoves.Body plainMoveBody(@javax.annotation.Nullable com.jams.relicforge.core.gore.BodyPlan plan,
+                                                                        long state, boolean head, int arms, boolean legs) {
+        boolean trunk = true, headWorks = head;
+        if (plan != null) {
+            for (int i = 0; i < plan.size(); i++) {
+                boolean working = com.jams.relicforge.core.gore.LimbState.stage(state, i) < com.jams.relicforge.core.gore.LimbState.BROKEN;
+                switch (plan.limb(i).role()) {
+                    case TRUNK -> trunk &= working;
+                    case HEAD -> headWorks &= working;
+                    default -> {}
+                }
+            }
+        }
+        grownArms = 0;
+        return new com.jams.relicforge.core.bloom.BloomMoves.Body(trunk ? 1 : 0, 1, headWorks ? 1 : 0, 1, headWorks, arms, false, legs);
     }
 
     /** Its grown arms still working (one club or two). */

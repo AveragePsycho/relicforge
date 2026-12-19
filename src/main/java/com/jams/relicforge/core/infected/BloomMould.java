@@ -251,6 +251,8 @@ public final class BloomMould {
             }
             tufts.add(new BodyBaker.Tuft(pt.bone, new BodyPart.Cube(from, to, tuftMat, java.util.Map.of())));
         }
+        // Largest first (texel area = UV span x atlas size), face decals last: the mid mesh's reduced coat is a prefix.
+        rects.sort(Comparator.comparingDouble((BodyBaker.Rect r) -> (r.u1() - r.u0()) * (r.v1() - r.v0())).reversed());
         if (plainHead) decals(bones, stage, blind, rects);
         return new BodyBaker.Coat(List.copyOf(rects), List.copyOf(tufts));
     }

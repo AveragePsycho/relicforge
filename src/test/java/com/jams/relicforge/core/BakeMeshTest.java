@@ -116,7 +116,8 @@ class BakeMeshTest {
             List<double[][]> got = new ArrayList<>();
             for (int p = 0; p < r.baked().parts; p++) {
                 BakedMesh mesh = r.baked().full[p];
-                for (int q = 0; q < mesh.quads; q++) got.add(quadCorners(mesh, q, out, p));
+                // Mould (patches and tufts) is drawn over the body, not by FacsimileModel's body pass: BloomMouldTest checks it.
+                for (int q = 0; q < mesh.quads; q++) if ((mesh.flags[q] & BakedMesh.MOULD) == 0) got.add(quadCorners(mesh, q, out, p));
             }
             Map<String, List<Integer>> index = new HashMap<>();
             for (int i = 0; i < want.size(); i++) index.computeIfAbsent(cell(want.get(i)), k -> new ArrayList<>()).add(i);
@@ -146,7 +147,9 @@ class BakeMeshTest {
             int total = want.size();
             System.out.printf("%-18s faces %5d, hidden removed %5d (%.0f%%), verts full %6d mid %5d far %4d (FacsimileModel %6d)%n",
                     r.kind().key(), total, removed, 100.0 * removed / total, r.baked().vertsFull, r.baked().vertsMid, r.baked().vertsFar, total * 4);
-            assertTrue(r.baked().vertsMid < r.baked().vertsFull);
+            // Plain Bloomed bodies are often smaller full than the grid mid: the perf ruling (2026-12-19) gives them a mid
+            // made from the full boxes, or none (bake thread). Grown bodies still need a smaller mid.
+            if (!com.jams.relicforge.core.infected.BloomBodies.PLAIN) assertTrue(r.baked().vertsMid < r.baked().vertsFull);
         }
     }
 
@@ -266,6 +269,7 @@ class BakeMeshTest {
             for (BakedMesh[] level : new BakedMesh[][]{r.baked().full}) {
                 for (BakedMesh mesh : level) {
                     for (int q = 0; q < mesh.quads; q++) {
+                        if ((mesh.flags[q] & BakedMesh.MOULD) != 0) continue;   // mould has its own UVs (BloomMouldTest)
                         int s = mesh.src[q];
                         int bone = s >>> 16, ci = (s >>> 3) & 0x1FFF, f = s & 7;
                         BodyAssembly.Placed b = r.body().bones().get(bone);

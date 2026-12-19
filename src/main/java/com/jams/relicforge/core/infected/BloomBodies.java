@@ -23,8 +23,11 @@ public final class BloomBodies {
      * (BloomDress: outfit cut, skin tone, hair and what it carried). Its walking gait: all shamble, and one in four of
      * the Rooted and Fruiting limps on a bad leg (a sprinter runs in "sprint" once it gets going, entity.BloomedFacsimile).
      */
-    /** Mockup switch: plain bodies (no growths) under the mould. */
-    static final boolean PLAIN = Boolean.getBoolean("relicforge.plainBloom");
+    /**
+     * Plain bodies (Jams 2026-12-19): no growths, a plain head and limbs under the mould (style B), so gore carves them
+     * as it does vanilla mobs. {@code -Drelicforge.plainBloom=false} brings back the grown bodies (previews only).
+     */
+    public static final boolean PLAIN = !"false".equals(System.getProperty("relicforge.plainBloom"));
 
     public static BodyGenome genome(long seed) {
         BloomKind kind = BloomKind.of(seed);
@@ -53,7 +56,7 @@ public final class BloomBodies {
         String leg = "inf_leg_" + dress.legCut() + (r.plated() ? "_plated_" + kind.biomeId() : "");
         String head = r.head();
         if (PLAIN) {
-            // Mockup (Jams 2026-12-19): a plain body under the mould, no growths; clouded eyes once Rooted.
+            // A plain body under the mould, no growths; clouded eyes once Rooted (BloomMould.decals).
             armL = arm;
             armR = arm;
             leg = "inf_leg_" + dress.legCut();
