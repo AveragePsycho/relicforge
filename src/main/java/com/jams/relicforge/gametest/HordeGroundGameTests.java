@@ -147,6 +147,7 @@ public final class HordeGroundGameTests {
         int[] lastShown = {-1};
         double[][][] lastAt = {new double[0][]};
         int[] stepped = {0}, waited = {0}, walked = {0}, near = new int[64];
+        String[] diag = {""};
         t.onEachTick(guard(cleanup, () -> {
             boolean night = in.director.nightNow();
             int[] spots = in.director.figureSpots(cell);
@@ -171,9 +172,10 @@ public final class HordeGroundGameTests {
                     // Its body: the kind the cell's figures are drawn as (the stamp the far packet carries) over its dress.
                     long want = FarFigures.rawSeed(FarFigures.hash(cell, f)) | (long) (in.cellStamp(cell) & 0xFFFF) << 48;
                     double best = 99, mine = 99;
+                    long bestSeed = 0;
                     for (int i = 0; i < h.size(); i++) {
                         double d = Math.hypot(h.x(i) - a[0], h.z(i) - a[2]);
-                        best = Math.min(best, d);
+                        if (d < best) { best = d; bestSeed = h.seed(i); }
                         if (h.seed(i) == want) mine = Math.min(mine, d);
                     }
                     // On the stand nearest its spot: its own column's stand is within 0.71, but a spot over a block with no
@@ -182,7 +184,9 @@ public final class HordeGroundGameTests {
                         double[] now = FarFigures.place(cell, f, spots, night, in.director.figureClock());
                         throw fail("figure " + f + " went " + (int) Math.hypot(a[0] - px[0], a[2] - pz) + " blocks off with no body of"
                                 + " its kind on its spot (its own " + mine + ", nearest any " + best + "; shown " + lastShown[0] + " -> "
-                                + shown + ", night " + night + ", at " + a[0] + "," + a[2] + " now " + (now == null ? "-" : now[0] + "," + now[2]) + ")");
+                                + shown + ", night " + night + ", at " + a[0] + "," + a[2] + " now " + (now == null ? "-" : now[0] + "," + now[2])
+                                + "; wanted seed " + Long.toHexString(want) + ", nearest's " + Long.toHexString(bestSeed)
+                                + "; director before " + diag[0] + " now " + diag(in, cell) + ")");
                     }
                     stepped[0]++;
                 }
@@ -200,6 +204,7 @@ public final class HordeGroundGameTests {
                         + in.director.figureNavBuilds + ", near out " + in.director.figureNearOut + ")");
             }
             for (int f = shown; f < near.length; f++) near[f] = 0;
+            diag[0] = diag(in, cell);
             lastShown[0] = shown;
             lastAt[0] = at;
             // The player walks east (~500 ticks), then 100 more; counted from the first matching read, not the test's start.
@@ -213,6 +218,14 @@ public final class HordeGroundGameTests {
                 t.succeed();
             }
         }));
+    }
+
+    /** What the director did, for a failure message: counts and its counters. */
+    private static String diag(HordeService.Instance in, long cell) {
+        var d = in.director;
+        return "[count " + in.city().count(cell) + ", agents " + d.horde.size() + ", made " + d.materializedTotal + ", handoffs "
+                + d.figureHandoffs + ", near out " + d.figureNearOut + ", no stand " + d.figureNoStand + ", marching " + d.marching()
+                + ", marches " + d.marches().size() + ", promoted " + d.promotedTotal + ", folded " + d.foldedTotal + "]";
     }
 
     /**
