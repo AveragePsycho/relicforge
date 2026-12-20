@@ -4,6 +4,7 @@ import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.BodyBaker;
 import com.jams.relicforge.core.bake.ClipSet;
 import com.jams.relicforge.core.bake.HuntClips;
+import com.jams.relicforge.core.bake.Pose;
 import com.jams.relicforge.core.crowd.HuntLayer;
 import com.jams.relicforge.core.facsimile.BodyAnimator;
 import com.jams.relicforge.core.facsimile.BodyAssembly;
@@ -262,6 +263,66 @@ class CrowdHuntTest {
                                 assertTrue(anim[i][0] >= -1e-9, what + ": elbow past straight " + anim[i][0]);
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Jams's playtest (2026-12-20): the steps' side to side looked like stutter. Drawn at 120 fps through wander, hunt
+     * and scramble at every cadence, the trunk's roll never changes speed by much from one frame to the next, and the
+     * stride phase never leaps.
+     */
+    @Test
+    void theSwayNeverStutters() throws IOException {
+        BodyPool pool = BakeMeshTest.pool();
+        int fps = 120;
+        float dtk = 20f / fps;
+        for (String spec : new String[]{"DWELLER:2:0:7", "BLIND:3:1:3", "WARD:2:0:11", "STACK:1:1:5", "DWELLER:3:1:2"}) {
+            String[] sp = spec.split(":");
+            long seed = new BloomKind(BloomStrain.valueOf(sp[0]), Integer.parseInt(sp[1]), Integer.parseInt(sp[2])).stamp(Long.parseLong(sp[3]));
+            BodyGenome g = BloomBodies.genome(seed);
+            BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+            com.jams.relicforge.core.bake.BakedBody baked = BodyBaker.bake(body, g, "skin_waxy", true);
+            int torso = baked.part(BakedBody.TORSO);
+            float[] w = new float[baked.parts * 12];
+            for (byte st : new byte[]{Horde.WANDER, Horde.CHASE}) {
+                for (float speed : new float[]{0.04f, 0.1f, 0.17f}) {
+                    CrowdBodies b = one(seed);
+                    b.body[0] = baked;
+                    b.state[0] = st;
+                    ClipPick p = new ClipPick();
+                    double walked = 0, prevR = Double.NaN, prevV = Double.NaN, worstJump = 0, worstSpeed = 0;
+                    float prevPhase = Float.NaN, worstStep = 0;
+                    for (int f = 0; f < fps * 15; f++) {
+                        float t = 100 + f * dtk;
+                        walked += speed * dtk;
+                        b.pspeed[0] = speed;
+                        b.pmoving[0] = Math.min(1, speed * 12);
+                        b.pstride[0] = (float) walked;
+                        p.pick(b, 0, t, baked.scale);
+                        Pose.compute(baked, baked.clips, p.a, p.pa, p.b, p.pb, p.blend, p.c, p.pc, p.wc, 0, 0, p.sway, p.legA(), p.legB(), w);
+                        double roll = Math.toDegrees(Math.atan2(w[torso * 12 + 1], w[torso * 12 + 5]));
+                        if (f > fps * 4) {
+                            double v = (roll - prevR) * fps;
+                            worstSpeed = Math.max(worstSpeed, Math.abs(v));
+                            if (!Double.isNaN(prevV)) worstJump = Math.max(worstJump, Math.abs(v - prevV));
+                            prevV = v;
+                            if (p.blend > 0.99f && !Float.isNaN(prevPhase)) {
+                                float d = p.pb - prevPhase;
+                                d -= Math.round(d);
+                                worstStep = Math.max(worstStep, Math.abs(d));
+                            }
+                        }
+                        prevR = roll;
+                        prevPhase = p.blend > 0.99f ? p.pb : Float.NaN;
+                    }
+                    String what = spec + " " + (st == Horde.CHASE ? "chase" : "wander") + " " + speed;
+                    // Before the fix: rocking up to 1,040 deg/s, its speed changing by 880 deg/s in one frame.
+                    assertTrue(worstJump < 40, what + ": roll speed changed by " + worstJump + " deg/s in a frame");
+                    assertTrue(worstSpeed < 200, what + ": rolled at " + worstSpeed + " deg/s");
+                    // An even phase at the quickest cadence (7 ticks a loop) moves 1/84 of a loop a frame; the warp may run it 2.2x.
+                    assertTrue(worstStep < 0.04f, what + ": the stride phase leapt " + worstStep + " of a loop in a frame");
                 }
             }
         }

@@ -54,6 +54,22 @@ public final class ClipPick {
     // ---- the answer
     public int a, b, c;
     public float pa, pb, blend, pc, wc;
+    /** How much of the looping clips' root roll and yaw to play (Pose.compute's sway): less as the cadence quickens. */
+    public float sway = 1;
+    /** The legs' own phases for a and b (Pose.compute): the full stride warp, where pa / pb are evened. */
+    public float legPa, legPb;
+
+    /** The legs' phase for clip a (pa where the legs have none of their own). */
+    public float legA() {
+        return Float.isNaN(legPa) ? pa : legPa;
+    }
+
+    /** The legs' phase for clip b. */
+    public float legB() {
+        return Float.isNaN(legPb) ? pb : legPb;
+    }
+    /** Loop lengths (ticks) at which the root sways fully, and down to SWAY_MIN of it. */
+    static final float SWAY_FULL_TICKS = 26, SWAY_MIN_TICKS = 7, SWAY_MIN = 0.35f;
 
     /**
      * Blocks one loop of a moving clip walks for a body of {@code scale} with no measured stride (no baked body yet):
@@ -71,6 +87,13 @@ public final class ClipPick {
     }
 
     /** A body's blocks a loop for a moving clip: measured at bake when it has them, else {@link #loopBlocks}. */
+    /** The root sway for a loop of {@code ticks}: whole at SWAY_FULL_TICKS and slower, SWAY_MIN at SWAY_MIN_TICKS. */
+    static float swayFor(float ticks) {
+        float u = Math.max(0, Math.min(1, (ticks - SWAY_MIN_TICKS) / (SWAY_FULL_TICKS - SWAY_MIN_TICKS)));
+        u = u * u * (3 - 2 * u);
+        return SWAY_MIN + (1 - SWAY_MIN) * u;
+    }
+
     static float loopOf(BakedBody b, int clip, float scale, float speed) {
         if (b != null && b.loopBlocks != null) {
             float l = b.loopBlocks[clip];
@@ -196,6 +219,8 @@ public final class ClipPick {
      */
     public void pick(CrowdBodies s, int i, float t, float scale) {
         long seed = s.seed[i];
+        sway = 1;
+        legPa = legPb = Float.NaN;
         // Dead: the fall, held at its end.
         if (!Float.isNaN(s.dieAt[i])) {
             a = b = ClipSet.FALL;
@@ -275,10 +300,15 @@ public final class ClipPick {
         s.moveW[i] = mw;
         float sprintW = legLost ? 0 : Math.max(0, mw - 1);
         int runClip = s.runClip[i];
-        if (dd > 0) {
+        {
             float loop = sprintW <= 0 ? stepLoop : stepLoop * (1 - sprintW) + loopOf(own, runClip, scale, speed) * sprintW;
-            float ph = s.movePhase[i] + (float) (dd / phaseBlocks(loop, amp, speed));
-            s.movePhase[i] = ph - (float) Math.floor(ph);
+            float pb = phaseBlocks(loop, amp, speed);
+            float loopTicks = pb / Math.max(1e-3f, speed);
+            sway = swayFor(loopTicks);
+            if (dd > 0) {
+                float ph = s.movePhase[i] + (float) (dd / pb);
+                s.movePhase[i] = ph - (float) Math.floor(ph);
+            }
         }
 
         // The standing clip (main/prev hold only idles): a change of idle fades over SWITCH_TICKS.
@@ -301,23 +331,23 @@ public final class ClipPick {
         if (huntMid && mw >= 1) {
             // The hunt coming in over the walk (or going back out), at one phase: both lead with the left foot.
             a = walk;
-            pa = Stride.phase(own, walk, s.movePhase[i]);
+            pa = Stride.phase(own, walk, s.movePhase[i], 1); legPa = Stride.phase(own, walk, s.movePhase[i], 0);
             b = hunt;
-            pb = Stride.phase(own, hunt, s.movePhase[i]);
+            pb = Stride.phase(own, hunt, s.movePhase[i], 1); legPb = Stride.phase(own, hunt, s.movePhase[i], 0);
             blend = hw;
         } else if (mw >= 1 && sprintW <= 0 && amp < 1) {
             // Moving slowly: a short stride, the standing pose under it (amplitude follows the eased speed).
             a = idle;
             pa = idlePhase(idle, seed, t);
             b = loco;
-            pb = Stride.phase(own, loco, s.movePhase[i]);
+            pb = Stride.phase(own, loco, s.movePhase[i], 1); legPb = Stride.phase(own, loco, s.movePhase[i], 0);
             blend = amp;
         } else if (mw >= 1) {
             // Moving: the stride, run blended in by speed (eased by the playback, so it never steps).
             a = loco;
-            pa = Stride.phase(own, loco, s.movePhase[i]);
-            if (sprintW > 0) { b = runClip; pb = Stride.phase(own, runClip, s.movePhase[i]); blend = sprintW; }
-            else { b = a; pb = pa; blend = 0; }
+            pa = Stride.phase(own, loco, s.movePhase[i], 1); legPa = Stride.phase(own, loco, s.movePhase[i], 0);
+            if (sprintW > 0) { b = runClip; pb = Stride.phase(own, runClip, s.movePhase[i], 1); legPb = Stride.phase(own, runClip, s.movePhase[i], 0); blend = sprintW; }
+            else { b = a; pb = pa; legPb = legPa; blend = 0; }
         } else if (mw <= 0) {
             a = idle;
             pa = idlePhase(idle, seed, t);
@@ -328,9 +358,13 @@ public final class ClipPick {
             a = idle;
             pa = idlePhase(idle, seed, t);
             b = loco;
-            pb = Stride.phase(own, loco, s.movePhase[i]);
+            pb = Stride.phase(own, loco, s.movePhase[i], 1); legPb = Stride.phase(own, loco, s.movePhase[i], 0);
             blend = mw * mw * (3 - 2 * mw) * amp;
         }
+
+        // Idles, and the idle side of a blend, have no stride warp: their legs keep the body's phase.
+        if (!moving(a)) legPa = pa;
+        if (!moving(b)) legPb = pb;
 
         // Noticing you: the head and shoulders snap up as the body turns to alert or to the hunt.
         byte was = s.lastState[i];

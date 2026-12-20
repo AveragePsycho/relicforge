@@ -24,6 +24,26 @@ public final class Pose {
      */
     public static void compute(BakedBody body, ClipSet clips, int a, float pa, int b, float pb, float blend,
                                int c, float pc, float wc, float headYaw, float headPitch, float[] out) {
+        compute(body, clips, a, pa, b, pb, blend, c, pc, wc, headYaw, headPitch, 1, out);
+    }
+
+    /**
+     * As above, with the looping clips' root roll and yaw scaled by {@code sway} (ClipPick.sway: a quick cadence rocks
+     * less, or the side to side runs several times a second and reads as stutter). One-shots keep theirs.
+     */
+    public static void compute(BakedBody body, ClipSet clips, int a, float pa, int b, float pb, float blend,
+                               int c, float pc, float wc, float headYaw, float headPitch, float sway, float[] out) {
+        compute(body, clips, a, pa, b, pb, blend, c, pc, wc, headYaw, headPitch, sway, pa, pb, out);
+    }
+
+    /**
+     * As above, the legs at their own phases {@code legPa} / {@code legPb} (ClipPick: the stride warp that keeps the
+     * standing foot on the ground runs the legs quick through each change of feet; the rest of the body keeps an even
+     * phase, or the whole body leapt there and read as stutter, Jams's playtest 2026-12-20).
+     */
+    public static void compute(BakedBody body, ClipSet clips, int a, float pa, int b, float pb, float blend,
+                               int c, float pc, float wc, float headYaw, float headPitch, float sway, float legPa, float legPb,
+                               float[] out) {
         final int parts = body.parts, frames = clips.frames;
         // How much of the arm carriage to take back: the weight of the clips playing that use the arms.
         final float[] carry = body.carry;
@@ -61,6 +81,23 @@ public final class Pose {
         final int ra0 = (a * frames + a0) * stride, ra1 = (a * frames + a1) * stride;
         final int rb0 = (b * frames + b0) * stride, rb1 = (b * frames + b1) * stride;
         final int rc0 = c < 0 ? 0 : (c * frames + c0) * stride, rc1 = c < 0 ? 0 : (c * frames + c1) * stride;
+        // The legs' keyframes (the same as the body's unless their phase differs).
+        int la0 = a0, la1 = a1, lb0 = b0, lb1 = b1;
+        float law = aw, lbw = bw;
+        if (legPa != pa) {
+            float f = frame(clips, a, legPa);
+            la0 = (int) f;
+            law = f - la0;
+            la1 = next(clips, a, la0);
+        }
+        if (legPb != pb) {
+            float f = frame(clips, b, legPb);
+            lb0 = (int) f;
+            lbw = f - lb0;
+            lb1 = next(clips, b, lb0);
+        }
+        final int lra0 = (a * frames + la0) * stride, lra1 = (a * frames + la1) * stride;
+        final int lrb0 = (b * frames + lb0) * stride, lrb1 = (b * frames + lb1) * stride;
         final int head = body.headPart;
         final float yaw = clamp(headYaw, LOOK_YAW), pitch = clamp(headPitch, LOOK_PITCH);
         // The body's room for the clips' trunk turns (TrunkRoom): the loop pair's share and the one-shot's.
@@ -69,9 +106,13 @@ public final class Pose {
         final byte[] role = body.role;
         for (int p = 0; p < parts; p++) {
             int k = p * 3;
-            float x = blendAngle(rot, ra0 + k, ra1 + k, aw, rb0 + k, rb1 + k, bw, blend);
-            float y = blendAngle(rot, ra0 + k + 1, ra1 + k + 1, aw, rb0 + k + 1, rb1 + k + 1, bw, blend);
-            float z = blendAngle(rot, ra0 + k + 2, ra1 + k + 2, aw, rb0 + k + 2, rb1 + k + 2, bw, blend);
+            byte r = role[p];
+            boolean leg = r >= BakedBody.LEG_UPPER_L && r <= BakedBody.LEG_LOWER_R;
+            int ka0 = leg ? lra0 : ra0, ka1 = leg ? lra1 : ra1, kb0 = leg ? lrb0 : rb0, kb1 = leg ? lrb1 : rb1;
+            float wa = leg ? law : aw, wb = leg ? lbw : bw;
+            float x = blendAngle(rot, ka0 + k, ka1 + k, wa, kb0 + k, kb1 + k, wb, blend);
+            float y = blendAngle(rot, ka0 + k + 1, ka1 + k + 1, wa, kb0 + k + 1, kb1 + k + 1, wb, blend);
+            float z = blendAngle(rot, ka0 + k + 2, ka1 + k + 2, wa, kb0 + k + 2, kb1 + k + 2, wb, blend);
             boolean trunk = ts != null && (role[p] == BakedBody.TORSO || role[p] == BakedBody.CHEST);
             if (trunk) {
                 x = cb[k] + (x - cb[k]) * tsLoop;
@@ -117,8 +158,8 @@ public final class Pose {
                 int qa0 = (a * frames + a0) * 4, qa1 = (a * frames + a1) * 4, qb0 = (b * frames + b0) * 4, qb1 = (b * frames + b1) * 4;
                 float dy = lerp(lerp(root[qa0], root[qa1], aw), lerp(root[qb0], root[qb1], bw), blend);
                 float rp = blendAngle(root, qa0 + 1, qa1 + 1, aw, qb0 + 1, qb1 + 1, bw, blend);
-                float rr = blendAngle(root, qa0 + 2, qa1 + 2, aw, qb0 + 2, qb1 + 2, bw, blend);
-                float ry = blendAngle(root, qa0 + 3, qa1 + 3, aw, qb0 + 3, qb1 + 3, bw, blend);
+                float rr = blendAngle(root, qa0 + 2, qa1 + 2, aw, qb0 + 2, qb1 + 2, bw, blend) * sway;
+                float ry = blendAngle(root, qa0 + 3, qa1 + 3, aw, qb0 + 3, qb1 + 3, bw, blend) * sway;
                 if (c >= 0) {
                     int qc0 = (c * frames + c0) * 4, qc1 = (c * frames + c1) * 4;
                     dy += wc * lerp(root[qc0], root[qc1], cw);

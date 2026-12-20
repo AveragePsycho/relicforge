@@ -163,11 +163,14 @@ public class AnimDump {
             float[] world = new float[b.parts * 12];
             double walked = 0;
             float t = 0;
+            boolean chase = System.getenv("CHASE") != null;
+            int subs = chase ? 2 : 8;
             for (int f = 0; f < frames; f++) {
-                for (int sub = 0; sub < 8; sub++) {
+                for (int sub = 0; sub < subs; sub++) {
                     t += 0.25f;
                     float speed;
-                    if (t < 30) speed = 0.035f;
+                    if (chase) { cb.state[0] = com.jams.relicforge.core.horde.Horde.CHASE; speed = t < 50 ? 0.12f : 0.17f; }
+                    else if (t < 30) speed = 0.035f;
                     else if (t < 42) { speed = 0.01f; cb.state[0] = com.jams.relicforge.core.horde.Horde.ALERT; }
                     else {
                         cb.state[0] = com.jams.relicforge.core.horde.Horde.CHASE;
@@ -179,7 +182,7 @@ public class AnimDump {
                     cb.pstride[0] = (float) walked;
                     pick.pick(cb, 0, t, b.scale);
                 }
-                Pose.compute(b, b.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+                pose(b, pick, world);
                 String what = ClipSet.NAMES[pick.blend > 0.5f ? pick.b : pick.a].toLowerCase()
                         + (pick.c >= 0 && pick.wc > 0.1f && (pick.c == ClipSet.STUMBLE || pick.c == ClipSet.ALERT_SNAP) ? " + " + ClipSet.NAMES[pick.c].toLowerCase() : "");
                 if (k > 3 || f > 0) out.append(',');
@@ -190,5 +193,10 @@ public class AnimDump {
             }
         }
         Files.writeString(Paths.get(a[0]), out.append("]").toString());
+    }
+
+    /** As CrowdFrame poses a body (with the legs' own phase and the sway, where this build has them). */
+    static void pose(BakedBody b, com.jams.relicforge.core.crowd.ClipPick pick, float[] world) {
+        Pose.compute(b, b.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), world);
     }
 }
