@@ -133,8 +133,8 @@ public final class HordeGroundGameTests {
         // Built in open sky over the plot (y 200), out of every other test's way and above the world's terrain: the test
         // server's plot is sometimes under it (heightmap 63 over a plot at -60), where falling blocks and fluids from
         // the cut-open stone changed the street during the run ("server and client read different figure spots").
-        BlockPos a = t.absolutePos(new BlockPos(0, 1, 0));
-        BlockPos o = new BlockPos(a.getX() - 16, Math.min(200, level.getMaxBuildHeight() - 24), a.getZ() - 16);
+        BlockPos plot = t.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos o = new BlockPos(plot.getX() - 16, Math.min(200, level.getMaxBuildHeight() - 24), plot.getZ() - 16);
         int x0 = Math.floorDiv(o.getX(), 32) * 32 - 32, z0 = Math.floorDiv(o.getZ(), 32) * 32;
         java.util.List<long[]> forced = new java.util.ArrayList<>();
         for (int cx = x0 >> 4; cx <= (x0 + 175) >> 4; cx++)
