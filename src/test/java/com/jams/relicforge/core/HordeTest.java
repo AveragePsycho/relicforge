@@ -318,7 +318,8 @@ class HordeTest {
         cityOver(d, 192, 64);
         long k = CityField.key(2, 0);
         d.city.add(k, 10);
-        d.setPlayers(new double[]{20.5, 64, 32.5}, 1);
+        // Within figureView (48) of the cell's middle, so the cell hands over (lead ruling 2026-12-20).
+        d.setPlayers(new double[]{40.5, 64, 32.5}, 1);
         boolean[] whole = {true};
         int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z, top) -> 64 <= top ? 64 : com.jams.relicforge.core.horde.FarFigures.NO_STAND, whole);
         java.util.List<double[]> figs = new java.util.ArrayList<>();
@@ -359,6 +360,48 @@ class HordeTest {
             assertTrue(d.figureEvictions > 0, "far idle bodies folded back to make room");
             assertEquals(before, d.population(0));
         }
+    }
+
+    /** Lead ruling 2026-12-20: figures a player looks at step out from figureView (48); behind, they stay figures past 16. */
+    @Test
+    void figuresInViewStepOutFartherThanThoseBehind() {
+        VoxelTerrain t = ground(256, 96);
+        HordeTuning tune = new HordeTuning();
+        HordeDirector d = new HordeDirector(t, tune, new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+            public int entitiesNear(int player) { return 0; }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+            public int groundAt(int x, int z) { return x >= 0 && z >= 0 && x < t.sx && z < t.sz ? 64 : com.jams.relicforge.core.horde.FarFigures.UNLOADED; }
+        }, 1);
+        cityOver(d, 256, 96);
+        d.setCalm(true);
+        long ahead = CityField.key(5, 1), behind = CityField.key(2, 1);   // x 160-191 and 64-95; the player at x 128 looks +x
+        d.setPlayers(new double[]{128.5, 64, 48.5}, 1);
+        d.setLook(0, 1, 0);
+        for (int i = 0; i < 40; i++) { d.setTime(5000); d.tick(1); d.setLook(0, 1, 0); }
+        d.city.add(ahead, 12);
+        d.city.add(behind, 12);
+        int a0 = d.city.count(ahead), b0 = d.city.count(behind);
+        for (int i = 0; i < 40; i++) { d.setPlayers(new double[]{128.5, 64, 48.5}, 1); d.setLook(0, 1, 0); d.setTime(5000); d.tick(1); }
+        assertTrue(d.city.count(ahead) < a0, "figures in view within 48 stepped out: " + a0 + " -> " + d.city.count(ahead));
+        assertEquals(b0, d.city.count(behind), "figures behind the player stay figures");
+        // Those bodies are idle like the figures were: none hunts.
+        for (int i = 0; i < d.horde.size(); i++) assertNotEquals(Horde.CHASE, d.horde.state(i));
+    }
+
+    /** The hunting share stays where the old walking cap held it: past huntCap a body that would start hunting doesn't. */
+    @Test
+    void noMoreHuntThanTheCap() {
+        VoxelTerrain t = ground(64, 64);
+        NavWorld n = nav(t);
+        HordeTuning tune = new HordeTuning();
+        Horde h = new Horde(n, new FlowField(n), tune);
+        for (int k = 0; k < 40; k++) h.add(10.5f + k % 20, 64, 10.5f + k / 20, k, 20);
+        h.setHuntCap(15);
+        h.tick();
+        assertEquals(15, h.wake(20, 64, 11, 30));
+        h.tick();
+        assertEquals(15, h.hunting());
     }
 
     /** The street height the server and client read (R1), over a voxel box. */

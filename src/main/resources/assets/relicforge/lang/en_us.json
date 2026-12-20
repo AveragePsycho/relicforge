@@ -7741,6 +7741,8 @@
   "relicforge.configgui.gore.bisect": "Cut in two",
   "relicforge.configgui.gore.bisectMinShare": "Least blow to cut in two (share of max health)",
   "relicforge.configgui.gore.bisectChance": "Chance to cut in two",
+  "relicforge.configgui.horde.walkingCap": "Walking crowd near a player",
+  "relicforge.configgui.horde.figureView": "Far figures in view become bodies from (blocks)",
   "relicforge.configgui.loot.chunkBudget": "Per-chunk relic budget",
   "relicforge.configgui.loot.chunkBudgetSize": "Chunk budget size",
   "relicforge.configgui.loot.chunkBudgetMinutesPerPoint": "Minutes per budget point",

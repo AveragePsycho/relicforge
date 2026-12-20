@@ -476,7 +476,10 @@ public final class HordeService {
             this.level = level;
             this.terrain = new LevelTerrain(level, minY, maxY);
             this.bounds = bounds;
-            this.director = new HordeDirector(terrain, new HordeTuning(), this, seed != null ? seed : level.getSeed() ^ 0x48_4F_52_44_45L);
+            HordeTuning tune = new HordeTuning();
+            tune.localCap = com.jams.relicforge.config.ServerConfig.hordeWalkingCap();
+            tune.figureView = com.jams.relicforge.config.ServerConfig.hordeFigureView();
+            this.director = new HordeDirector(terrain, tune, this, seed != null ? seed : level.getSeed() ^ 0x48_4F_52_44_45L);
             director.horde.combat().setHost(this);
             this.cityMode = cityMode;
             if (cityMode) {
@@ -507,6 +510,10 @@ public final class HordeService {
                 xyz[i * 3] = p.getX(); xyz[i * 3 + 1] = p.getY(); xyz[i * 3 + 2] = p.getZ();
             }
             director.setPlayers(xyz, players.size());
+            for (int i = 0; i < players.size(); i++) {
+                net.minecraft.world.phys.Vec3 look = players.get(i).getLookAngle();
+                director.setLook(i, look.x, look.z);
+            }
             for (int i = 0; i < players.size(); i++) {
                 ServerPlayer p = players.get(i);
                 // Server players' motion isn't kept: velocity from how far they moved, eased over ~10 ticks.

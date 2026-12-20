@@ -56,6 +56,16 @@ public final class HordeTuning {
     /** Far figures within figureReach of a player become walking bodies on their spots; clients draw them to figureMin. */
     public double figureReach = 72, figureMin = 16;
     /**
+     * Far figures in a player's view (within the cos viewDot cone of where they look) step out as bodies from this
+     * far (lead ruling 2026-12-20: full bodies are drawn to 64, so statues inside that range showed); behind the player
+     * only under figureMin, out of sight. ServerConfig horde.figureView.
+     */
+    public double figureView = 48, viewDot = 0.34;
+    /** A body that stepped out for a player's view doesn't fold back until this long after it left every view. */
+    public int viewKeepTicks = 200;
+    /** Most bodies hunting at once per player present (all a player's crowd could hunt at the old walking cap 300). */
+    public int huntCap = 300;
+    /**
      * R1: when a player's crowd is full and none of it stands past figureReach + 16 to fold back, figures walked up to
      * still step out, up to this many past localCap (the server sends that many more).
      */
@@ -84,7 +94,7 @@ public final class HordeTuning {
     /** Hunting bodies held back (Horde.hold) run at this share of their pace. */
     public double holdPace = 0.6;
     /** Flow agents allowed within flowRadius of one player, and server-wide. */
-    public int localCap = 300, globalCap = 1000;
+    public int localCap = 450, globalCap = 1000;
     /** Most agents one city cell lets out per materialize pass (every 20 ticks). */
     public int cellBatch = 24;
     /** Nav: chunks kept round each player; building and rebuilding stop for the tick once navBudgetMs is spent. */

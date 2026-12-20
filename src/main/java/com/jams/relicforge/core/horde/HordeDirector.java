@@ -122,7 +122,36 @@ public final class HordeDirector {
         hearR[p] = stepRadius;
     }
 
+    private double[] lookX = new double[4], lookZ = new double[4];
+    private boolean[] hasLook = new boolean[4];
+
+    /** Where player p looks (horizontal, any length); set after {@link #setPlayers}. Without it every way is in view. */
+    public void setLook(int p, double lx, double lz) {
+        if (p >= players) return;
+        double l = Math.hypot(lx, lz);
+        if (l < 1e-6) { hasLook[p] = false; return; }
+        lookX[p] = lx / l; lookZ[p] = lz / l; hasLook[p] = true;
+    }
+
+    /** Whether (x, z) is within player p's view cone (no sight line: walls not counted). */
+    boolean inView(int p, double x, double z, boolean unknown) {
+        if (!hasLook[p]) return unknown;
+        double dx = x - px[p], dz = z - pz[p], d = Math.hypot(dx, dz);
+        return d < 1e-6 || (dx * lookX[p] + dz * lookZ[p]) / d >= tune.viewDot;
+    }
+
+    /** Whether a player within {@code within} looks toward (x, z); {@code unknown}: the answer for a player with no look set. */
+    private boolean inAnyView(double x, double z, double within, boolean unknown) {
+        for (int p = 0; p < players; p++) {
+            double d = Math.hypot(x - px[p], z - pz[p]);
+            if (d <= within && inView(p, x, z, unknown)) return true;
+        }
+        return false;
+    }
+
     public void setPlayers(double[] xyz, int n) {
+        if (hasLook.length < n) { lookX = new double[n * 2]; lookZ = new double[n * 2]; hasLook = new boolean[n * 2]; }
+        java.util.Arrays.fill(hasLook, false);
         if (sightMul.length < n) { sightMul = new float[n * 2]; hearR = new float[n * 2]; }
         for (int i = 0; i < n; i++) { sightMul[i] = 1f; hearR[i] = 5f; }
         if (px.length < n) { px = new double[n * 2]; py = new double[n * 2]; pz = new double[n * 2]; }
@@ -472,6 +501,13 @@ public final class HordeDirector {
         figRaw = FarFigures.rawSeed(FarFigures.hash(k, before - 1));
         double dd = nearestPlayer(f[0], f[2], null);
         if (dd < minD) return NEAR;
+        // VIEW (figurePass): out to figureView where a player looks, else only under minD (NEAR, out of sight).
+        // By cell (figures leave a cell top index first, so a cell hands over whole): its middle within figureView.
+        if (maxD == VIEW) {
+            double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
+            boolean near = nearestPlayer(cx, cz, null) <= tune.figureView;
+            maxD = near && inAnyView(f[0], f[2], tune.figureView + CityField.CELL, true) ? tune.figureView + CityField.CELL : minD;
+        }
         if (dd > maxD) return WAIT;
         figX = f[0]; figZ = f[2];
         int h = standNear(f[0], f[1], f[2]);
@@ -480,6 +516,7 @@ public final class HordeDirector {
     }
 
     public long figureHandoffs, figureEvictions, figureOverCap;
+    static final double VIEW = -1;
 
     /**
      * Why cell k's next far figure is or isn't stepping out now (for /relicforge horde probe): what figurePass would
@@ -494,10 +531,10 @@ public final class HordeDirector {
         if (f == null) return "no spots read";
         int[] who = {0};
         double dd = nearestPlayer(f[0], f[2], who);
-        int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+        int h = figureStand(k, tune.figureMin, VIEW, c2 + 1);
         String what = h >= 0 ? "stand at " + nav.x(h) + " " + nav.y(h) + " " + nav.z(h)
                 : h == NO_STAND ? "NO STAND near its spot (waits)" : h == NEAR ? "nearer than figureMin (steps out unseen)"
-                : h == WAIT ? "past figureReach (waits)" : "no figure goes";
+                : h == WAIT ? "past figureView in view, or figureMin behind (waits)" : "no figure goes";
         int local = 0;
         for (int i = 0; i < horde.size(); i++) {
             int[] w = {0};
@@ -522,7 +559,7 @@ public final class HordeDirector {
             if (city.countAt(c) == 0) continue;
             long k = city.keyOf(c);
             double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
-            if (nearestPlayer(cx, cz, null) > tune.figureReach + 24) continue;
+            if (nearestPlayer(cx, cz, null) > Math.max(tune.figureView, tune.figureMin) + 24) continue;
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             for (int m = 0; m < 4 && city.count(k) > 0; m++) {
                 // By day only a tenth stand outside: hiding one figure takes the indoor bodies that go with it too
@@ -530,8 +567,8 @@ public final class HordeDirector {
                 int count = city.count(k), before = FarFigures.shown(count, nightNow), c2 = count - 1;
                 while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
                 int extra = count - 1 - c2;
-                int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
-                if (h == NO_STAND && buildUnder(figX, figZ)) h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+                int h = figureStand(k, tune.figureMin, VIEW, c2 + 1);
+                if (h == NO_STAND && buildUnder(figX, figZ)) h = figureStand(k, tune.figureMin, VIEW, c2 + 1);
                 if (h == NO_STAND) { figureNoStand++; break; }   // kept: tried again next pass
                 if (h == NEAR) {
                     // The cell's top figure is nearer than clients draw figures: nobody sees it go, but it held back
@@ -574,7 +611,8 @@ public final class HordeDirector {
                 int got = city.take(k, 1 + extra);
                 if (got < 1 + extra) { city.add(k, got); break; }
                 int made = 0;
-                if (horde.add(h, figureSeed(k, raw)) >= 0) made++;
+                int out = horde.add(h, figureSeed(k, raw));
+                if (out >= 0) { made++; viewOut.put(out, tick); }
                 else city.add(k, 1);
                 for (int e : extras) {
                     if (horde.add(e, host.bodySeed(nav.x(e), nav.y(e), nav.z(e), rng.nextLong())) >= 0) made++;
@@ -595,7 +633,7 @@ public final class HordeDirector {
         for (int i = 0; i < horde.size(); i++) {
             byte st = horde.state(i);
             double d = nearestPlayer(horde.x(i), horde.z(i), w);
-            if (w[0] != p || d <= tune.figureReach + 16 || CityField.keyAt(horde.x(i), horde.z(i)) == from) continue;
+            if (w[0] != p || d <= tune.figureReach + 16 || CityField.keyAt(horde.x(i), horde.z(i)) == from || kept(i)) continue;
             double score = d + (st == Horde.CHASE || st == Horde.ALERT ? 0 : 1000);
             if (score > bd) { bd = score; best = i; }
         }
@@ -610,7 +648,7 @@ public final class HordeDirector {
                 if (st == Horde.CHASE || st == Horde.ALERT) continue;
                 double d = nearestPlayer(horde.x(i), horde.z(i), w);
                 // Never into the cell the figure leaves: its count would not drop, and another figure would go.
-                if (w[0] != p || d < 48 || CityField.keyAt(horde.x(i), horde.z(i)) == from) continue;
+                if (w[0] != p || d < 48 || CityField.keyAt(horde.x(i), horde.z(i)) == from || kept(i)) continue;
                 cand[nc++] = (long) (d * 16) << 32 | i;
             }
             java.util.Arrays.sort(cand, 0, nc);
@@ -629,6 +667,29 @@ public final class HordeDirector {
     }
 
     public long figureEvictionsNear;
+
+    /** Bodies that stepped out of figures (agent id -> last tick a player looked their way): kept viewKeepTicks after. */
+    private final java.util.HashMap<Integer, Integer> viewOut = new java.util.HashMap<>();   // core stays free of libraries (tools/horde_sim)
+
+    /** Never folded back in a player's view, nor within viewKeepTicks of leaving it after stepping out of a figure. */
+    private boolean kept(int i) {
+        if (inAnyView(horde.x(i), horde.z(i), 128, false)) return true;
+        int id = horde.id(i);
+        Integer at = viewOut.get(id);
+        return at != null && tick - at < tune.viewKeepTicks;
+    }
+
+    /** Every 20 ticks: the stepped-out bodies still in someone's view keep their time; gone ones leave the table. */
+    private void upkeepViewOut() {
+        if (viewOut.isEmpty()) return;
+        var it = viewOut.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            int i = horde.index(e.getKey());
+            if (i < 0 || tick - e.getValue() > tune.viewKeepTicks * 4) { it.remove(); continue; }
+            if (inAnyView(horde.x(i), horde.z(i), 128, false)) e.setValue(tick);
+        }
+    }
 
     /**
      * Agents removed (folded back into a count) while a player could see them, by path: 0 fold (past foldRadius or no
@@ -701,7 +762,8 @@ public final class HordeDirector {
         horde.tick();
         long t3 = System.nanoTime();
         tickMarches();
-        if (tick % 20 == 0) { fold(); materialize(); if (calm) leash(); }
+        if (tick % 20 == 0) { fold(); materialize(); upkeepViewOut(); if (calm) leash(); }
+        horde.setHuntCap(tune.huntCap * Math.max(1, players));
         nsElites = 0;
         if (tick % 5 == 0) {
             long e0 = System.nanoTime();
@@ -857,7 +919,8 @@ public final class HordeDirector {
             int want = Math.min(Math.min(city.countAt(c), tune.cellBatch), room);
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
             for (int m = 0; m < want; m++) {
-                int h = figureStand(k);
+                // Lead ruling 2026-12-20: the flow tier spends the count where players look (figureView), behind only under figureMin.
+                int h = figureStand(k, tune.figureMin, VIEW);
                 if (h == WAIT || h == NO_STAND && !noStandGiveUp(k)) break;
                 long raw = figRaw;
                 boolean fig = h >= 0;
