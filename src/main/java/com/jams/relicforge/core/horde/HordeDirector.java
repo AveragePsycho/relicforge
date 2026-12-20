@@ -502,11 +502,11 @@ public final class HordeDirector {
         double dd = nearestPlayer(f[0], f[2], null);
         if (dd < minD) return NEAR;
         // VIEW (figurePass): out to figureView where a player looks, else only under minD (NEAR, out of sight).
-        // By cell (figures leave a cell top index first, so a cell hands over whole): its middle within figureView.
+        // By cell (figures leave a cell top index first, so a cell hands over whole): once its nearest edge is within
+        // figureView, no figure in it is drawn nearer than that.
         if (maxD == VIEW) {
-            double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
-            boolean near = nearestPlayer(cx, cz, null) <= tune.figureView;
-            maxD = near && inAnyView(f[0], f[2], tune.figureView + CityField.CELL, true) ? tune.figureView + CityField.CELL : minD;
+            double reach = tune.figureView + CityField.CELL * 1.5;
+            maxD = cellWithin(k, tune.figureView) && inAnyView(f[0], f[2], reach, true) ? reach : minD;
         }
         if (dd > maxD) return WAIT;
         figX = f[0]; figZ = f[2];
@@ -516,6 +516,17 @@ public final class HordeDirector {
     }
 
     public long figureHandoffs, figureEvictions, figureOverCap;
+
+    /** Whether some player stands within r of cell k's nearest edge. */
+    private boolean cellWithin(long k, double r) {
+        double x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
+        for (int p = 0; p < players; p++) {
+            double dx = Math.max(0, Math.max(x0 - px[p], px[p] - (x0 + CityField.CELL)));
+            double dz = Math.max(0, Math.max(z0 - pz[p], pz[p] - (z0 + CityField.CELL)));
+            if (dx * dx + dz * dz <= r * r) return true;
+        }
+        return false;
+    }
     static final double VIEW = -1;
 
     /**
@@ -559,9 +570,11 @@ public final class HordeDirector {
             if (city.countAt(c) == 0) continue;
             long k = city.keyOf(c);
             double cx = CityField.cellX(k) * CityField.CELL + CityField.CELL / 2.0, cz = CityField.cellZ(k) * CityField.CELL + CityField.CELL / 2.0;
-            if (nearestPlayer(cx, cz, null) > Math.max(tune.figureView, tune.figureMin) + 24) continue;
+            if (!cellWithin(k, Math.max(tune.figureView, tune.figureMin) + 8)) continue;
             int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
-            for (int m = 0; m < 4 && city.count(k) > 0; m++) {
+            // A cell handing over in view goes within a second or so (its figures are drawn until they step out).
+            int perPass = nightNow && cellWithin(k, tune.figureView) ? 12 : 4;   // by day each figure brings its sleepers
+            for (int m = 0; m < perPass && city.count(k) > 0; m++) {
                 // By day only a tenth stand outside: hiding one figure takes the indoor bodies that go with it too
                 // (they step out as sleepers indoors, out of sight, as the walking crowd's own would).
                 int count = city.count(k), before = FarFigures.shown(count, nightNow), c2 = count - 1;
