@@ -18,37 +18,17 @@ import com.jams.relicforge.core.horde.WoundRecord;
  * <p>Packing, one pos and one aux int per decal: pos = part (5 bits) | face (3) << 5 | u (8) << 8 | v (8) << 16, u and v
  * the decal's middle along the face's two tangent axes in half pixels + 128 (face = axis * 2 + (positive ? 1 : 0);
  * tangents are the next two axes round). aux = kind (3) | broken (1) << 3 | turn (1) << 4 | variant (3) << 5 |
- * tilt a (4) << 8 | tilt b (4) << 12.
+ * tilt a (4) << 8 | tilt b (4) << 12 | deep (1) << 16.
  */
 public final class WoundDecals {
-    public static final int GASH = 0, PUNCTURE = 1, BULLET = 2, BURN = 3, BORE = 4, SHAFT = 5;
+    public static final int GASH = WoundRecord.GASH, PUNCTURE = WoundRecord.PUNCTURE, BULLET = WoundRecord.BULLET,
+            BURN = WoundRecord.BURN, BORE = WoundRecord.BORE, SHAFT = WoundRecord.SHAFT;
 
-    private static final WoundStyle[] STYLES = WoundStyle.values();
-    private static final WoundFamily[] FAMILIES = WoundFamily.values();
     private float[] rest = new float[16 * 12];
 
-    /** The decal kind a blow leaves, by weapon style, then by wound family. */
+    /** The decal kind a blow leaves (WoundRecord.kind). */
     public static int kind(int arg) {
-        int st = AgentEvents.hitStyle(arg), fa = AgentEvents.hitFamily(arg);
-        WoundStyle[] styles = STYLES;
-        if (st < styles.length) {
-            switch (styles[st]) {
-                case BULLET, PELLETS, RIVET, EXIT -> { return BULLET; }
-                case ARROW, BOLT, LODGED -> { return SHAFT; }
-                case BORE -> { return BORE; }
-                case STAB, PUNCTURE, TRIDENT, SPIKE, BITE -> { return PUNCTURE; }
-                default -> { }
-            }
-        }
-        WoundFamily[] fams = FAMILIES;
-        if (fa < fams.length) {
-            switch (fams[fa]) {
-                case BURN, SHOCK, FREEZE, CORRODE -> { return BURN; }
-                case PIERCE -> { return PUNCTURE; }
-                default -> { }
-            }
-        }
-        return GASH;
+        return WoundRecord.kind(arg);
     }
 
     public static int part(int pos) { return pos & 31; }
@@ -82,18 +62,27 @@ public final class WoundDecals {
             int pos = placeOne(body, meshes, rest, arg);
             if (pos < 0) continue;
             b.decalPos[off + out] = pos;
-            b.decalAux[off + out] = aux(arg, b.id[s] * 31 + k);
+            b.decalAux[off + out] = aux(arg, b.id[s]);
             out++;
         }
         b.decalN[s] = (byte) out;
     }
 
-    static int aux(int arg, int salt) {
-        int h = mix(arg * 0x9E3779B1 + salt);
+    /**
+     * A decal's look, from the blow itself and the body (never from where it sits in the record): a kept blow keeps its
+     * turn, variant and tilt bit for bit while other blows come and go; deepening changes only its size (bit 16).
+     */
+    static int aux(int arg, int id) {
+        int h = mix(WoundRecord.look(arg) * 0x9E3779B1 + id * 0x85EBCA6B);
         int kind = kind(arg);
         return kind | (AgentEvents.hitBroken(arg) ? 8 : 0) | (h & 1) << 4 | (h >> 1 & 7) << 5 | (h >> 4 & 15) << 8
-                | (h >> 8 & 15) << 12;
+                | (h >> 8 & 15) << 12 | ((arg & WoundRecord.DEEP) != 0 ? DEEP_AUX : 0);
     }
+
+    /** aux bit: the blow was deepened by later ones on the same spot (drawn a size up). */
+    public static final int DEEP_AUX = 1 << 16;
+
+    public static boolean deep(int aux) { return (aux & DEEP_AUX) != 0; }
 
     private static int mix(int h) {
         h ^= h >>> 16;

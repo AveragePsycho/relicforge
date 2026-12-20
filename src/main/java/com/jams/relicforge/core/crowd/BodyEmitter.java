@@ -324,7 +324,8 @@ public final class BodyEmitter {
             float plane = (f & 1) != 0 ? bx[3 + a] : bx[a];
             int kind = WoundDecals.kindOf(aux);
             boolean broken = WoundDecals.broken(aux);
-            int si = ((broken ? 6 : 0) + kind) * 2;
+            // (Broken or deepened by later blows on the same spot: a size up; only Broken shows bone.)
+            int si = ((broken || WoundDecals.deep(aux) ? 6 : 0) + kind) * 2;
             float iw = SIZE[si], ih = SIZE[si + 1];
             if (WoundDecals.turned(aux)) { float t = iw; iw = ih; ih = t; }
             float rw = iw + 1, rh = ih + 1;
