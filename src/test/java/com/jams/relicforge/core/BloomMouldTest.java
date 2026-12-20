@@ -78,4 +78,45 @@ class BloomMouldTest {
         assertEquals(0, lod, "far takes the mould into its colours, not as patches");
         assertTrue(b.vertsFull <= 6000, "full mesh budget " + b.vertsFull);
     }
+
+    @Test
+    void faceDecalsAreFlaggedApartAndNeverAtMid() throws IOException {
+        // Jams 2026-12-19: gore reads the eyes and mouth apart from the mould (BakedMesh.DECAL, with MOULD).
+        BodyBaker.Mould before = BodyBaker.mould;
+        BloomMould.install();
+        try {
+            BodyPool pool = BakeMeshTest.pool();
+            for (BloomStrain s : new BloomStrain[]{BloomStrain.DWELLER, BloomStrain.BLIND}) {
+                BodyGenome g = BloomBodies.genome(new BloomKind(s, 2, 0).stamp(3));
+                String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+                BakedBody b = BodyBaker.bake(body(g), g, skin, true);
+                int decals = 0, mid = 0;
+                for (BakedMesh m : b.full)
+                    for (int i = 0; i < m.quads; i++)
+                        if ((m.flags[i] & BakedMesh.DECAL) != 0) {
+                            assertTrue((m.flags[i] & BakedMesh.MOULD) != 0, "a decal is coat too");
+                            decals++;
+                        }
+                if (b.mid != b.full) for (BakedMesh m : b.mid) for (int i = 0; i < m.quads; i++) if ((m.flags[i] & BakedMesh.DECAL) != 0) mid++;
+                assertEquals(s == BloomStrain.BLIND ? 1 : 3, decals, s + ": eyes and mouth (a Blind's eyes are under its mould)");
+                assertEquals(0, mid, s + ": no face decals at mid");
+            }
+        } finally {
+            BodyBaker.mould = before;
+        }
+    }
+
+    @Test
+    void liftComesInCloseBy() {
+        // Jams 2026-12-19: at a block the full lift read as a shell standing off the head.
+        assertEquals(1, BodyBaker.liftScale(64), 1e-6);
+        assertEquals(1, BodyBaker.liftScale(48), 1e-6);
+        assertTrue(BodyBaker.MOULD_LIFT * BodyBaker.liftScale(1) <= 0.011f, "about 0.01 px at a block");
+        assertEquals(0, BodyBaker.liftBack(0, 0.1f), 1e-9, "body quads never move");
+        assertEquals(BodyBaker.MOULD_LIFT * 0.9f, BodyBaker.liftBack(BakedMesh.MOULD, 0.1f), 1e-6);
+        assertEquals(BodyBaker.DECAL_LIFT * 0.9f, BodyBaker.liftBack(BakedMesh.MOULD | BakedMesh.DECAL, 0.1f), 1e-6);
+        // Decals stay over the mould at every distance.
+        for (double d : new double[]{0.5, 1, 4, 16, 48, 96})
+            assertTrue(BodyBaker.DECAL_LIFT * BodyBaker.liftScale(d) > BodyBaker.MOULD_LIFT * BodyBaker.liftScale(d));
+    }
 }

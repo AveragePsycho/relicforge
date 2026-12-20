@@ -597,7 +597,10 @@ public final class BodyBaker {
         java.util.List<Rect> mine = new ArrayList<>();
         for (Rect r : coat.rects())
             if (r.bone() == bone && dropped != null && r.cube() < dropped.length && dropped[r.cube()]) mine.add(r);
-        if (mine.isEmpty()) return BakedMesh.EMPTY;
+        java.util.List<Rect> myDecals = new ArrayList<>();
+        for (Rect r : coat.decals())
+            if (r.bone() == bone && dropped != null && r.cube() < dropped.length && dropped[r.cube()]) myDecals.add(r);
+        if (mine.isEmpty() && myDecals.isEmpty()) return BakedMesh.EMPTY;
         BodyAssembly.Placed p = b.source.bones().get(bone);
         List<Entry> es = new ArrayList<>(p.cubes().size());
         double[] id = M.identity();
@@ -606,7 +609,7 @@ public final class BodyBaker {
         java.util.Arrays.fill(partOf, -1);
         partOf[bone] = 0;
         BakedMesh[] one = meshes(List.of(es), null, b.seed, b.tint, b.skinMaterial, dyes, BONED);
-        BakedMesh whole = overlay(List.of(es), partOf, one, new Coat(mine, List.of()), null)[0];
+        BakedMesh whole = overlay(List.of(es), partOf, one, new Coat(mine, List.of(), myDecals), null)[0];
         BakedMesh.Builder out = new BakedMesh.Builder();
         for (int i = 0; i < whole.quads; i++) if ((whole.flags[i] & BakedMesh.MOULD) != 0) out.copy(whole, i);
         return out.build();
