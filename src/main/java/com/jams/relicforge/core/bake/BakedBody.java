@@ -149,7 +149,7 @@ public final class BakedBody {
         Stride.Measure m = stride != null ? stride : Stride.measure(this);
         this.loopBlocks = m.loopBlocks();
         this.strideWarp = m.warp();
-        this.pileFit = PileRoom.fit(this);
+        this.pileFit = standIn ? null : PileRoom.fit(this);   // a stand-in is drawn briefly, never fitted (it must stay cheap)
     }
 
     /** The same body with its full meshes. */

@@ -32,8 +32,8 @@ public final class PileRoom {
         float[] lo = new float[b.parts * 3], hi = new float[b.parts * 3];
         if (!bounds(b, lo, hi)) return null;
         float[] pose = new float[b.parts * 12], box = new float[7], out = new float[FIT_LEN];
-        for (int f = 0; f <= 32; f++) {
-            float t = f / 32f;
+        for (int f = 0; f < 16; f++) {
+            float t = f / 16f;   // loops: the 16 keyframes
             box(b, ClipSet.PILE_BRACE, t, 0, 0, lo, hi, pose, box);
             out[0] = Math.max(out[0], -box[2] - BRACE_REACH);
             box(b, ClipSet.PILE_CLIMB, t, 0, 0, lo, hi, pose, box);
