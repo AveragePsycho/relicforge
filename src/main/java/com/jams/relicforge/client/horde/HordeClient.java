@@ -77,7 +77,8 @@ public final class HordeClient {
             // While hunting the act bits carry the heap role + 1 (R7 B1 part 2, Horde.wireAct), not an idle activity.
             boolean hunting = s.state[k] == com.jams.relicforge.core.horde.Horde.CHASE;
             b.act[slot] = hunting ? 0 : s.act[k];
-            b.pile[slot] = hunting ? (byte) (s.act[k] - 1) : -1;
+            // In step with the path: a role starts when playback reaches the sample it came in (CrowdBodies.pileSample).
+            b.pileSample(slot, s.tick, hunting ? s.act[k] - 1 : -1);
             b.seenAt[slot] = now;
             b.broken[slot] = s.broken[k];
             if (s.hits[k] != null) b.setHits(slot, s.hits[k]);   // a first sight of a wounded body: its kept blows

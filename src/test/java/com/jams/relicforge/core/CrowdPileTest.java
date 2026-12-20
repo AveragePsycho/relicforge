@@ -125,4 +125,23 @@ class CrowdPileTest {
         }
         assertEquals(0, bytes, "piled bodies allocated");
     }
+
+    @Test
+    void aRoleStartsWhenPlaybackReachesItsSample() {
+        CrowdBodies b = new CrowdBodies();
+        b.add(1, 5);
+        b.clock(100, 0);
+        b.sample(0, 96, 0, 0, 0, 0);
+        b.sample(0, 100, 0, 0, 0.5f, 0);
+        b.pileSample(0, 100, 2);
+        b.play(0, 4);   // playback at tick 99
+        assertEquals(-1, b.pile[0], "the crest started before its path did");
+        b.play(0, 5.5f);   // playback at 100.5
+        assertEquals(2, b.pile[0]);
+        b.pileSample(0, 104, -1);
+        b.play(0, 6);
+        assertEquals(2, b.pile[0]);
+        b.play(0, 9.5f);
+        assertEquals(-1, b.pile[0]);
+    }
 }

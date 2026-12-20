@@ -63,6 +63,9 @@ public final class CrowdBodies {
      * the clip, body phase, leg phase and root sway it began from.
      */
     public byte[] pile, pileFrom, pileRole;
+    /** The newest role from the sim and the server tick of its sample: it takes effect when playback reaches that tick. */
+    public byte[] pileNext;
+    public int[] pileTick;
     public float[] pileAt, pileFromPh, pileFromLeg, pileFromSway;
     /** ClipPick: the stride's last leading clip, its body and leg phases and sway (what a pile fades in from). */
     public byte[] strideClip;
@@ -158,7 +161,7 @@ public final class CrowdBodies {
         huntW = grow(huntW, c); lastState = grow(lastState, c);
         sGoal = grow(sGoal, c); sDiv = grow(sDiv, c); sOver = grow(sOver, c); sOverAt = grow(sOverAt, c);
         lookW = grow(lookW, c); lookT = grow(lookT, c);
-        pile = grow(pile, c); pileFrom = grow(pileFrom, c); pileRole = grow(pileRole, c); pileAt = grow(pileAt, c); pileFromPh = grow(pileFromPh, c);
+        pile = grow(pile, c); pileNext = grow(pileNext, c); pileTick = grow(pileTick, c); pileFrom = grow(pileFrom, c); pileRole = grow(pileRole, c); pileAt = grow(pileAt, c); pileFromPh = grow(pileFromPh, c);
         pileFromLeg = grow(pileFromLeg, c); pileFromSway = grow(pileFromSway, c);
         strideClip = grow(strideClip, c); stridePh = grow(stridePh, c); strideLeg = grow(strideLeg, c); strideSway = grow(strideSway, c);
         climbV = grow(climbV, c); lastY = grow(lastY, c); runClip = grow(runClip, c);
@@ -232,7 +235,8 @@ public final class CrowdBodies {
         huntW[s] = 0;
         sGoal[s] = sOver[s] = lookW[s] = 0;
         sDiv[s] = sOverAt[s] = lookT[s] = Float.NaN;
-        pile[s] = pileFrom[s] = pileRole[s] = -1;
+        pile[s] = pileNext[s] = pileFrom[s] = pileRole[s] = -1;
+        pileTick[s] = 0;
         pileAt[s] = Float.NaN;
         pileFromPh[s] = pileFromLeg[s] = 0;
         pileFromSway[s] = strideSway[s] = 1;
@@ -310,7 +314,7 @@ public final class CrowdBodies {
         sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; strideAmp[b] = strideAmp[a]; moveOn[b] = moveOn[a];
         huntW[b] = huntW[a]; lastState[b] = lastState[a];
         sGoal[b] = sGoal[a]; sDiv[b] = sDiv[a]; sOver[b] = sOver[a]; sOverAt[b] = sOverAt[a]; lookW[b] = lookW[a]; lookT[b] = lookT[a];
-        pile[b] = pile[a]; pileFrom[b] = pileFrom[a]; pileRole[b] = pileRole[a]; pileAt[b] = pileAt[a]; pileFromPh[b] = pileFromPh[a];
+        pile[b] = pile[a]; pileNext[b] = pileNext[a]; pileTick[b] = pileTick[a]; pileFrom[b] = pileFrom[a]; pileRole[b] = pileRole[a]; pileAt[b] = pileAt[a]; pileFromPh[b] = pileFromPh[a];
         pileFromLeg[b] = pileFromLeg[a]; pileFromSway[b] = pileFromSway[a];
         strideClip[b] = strideClip[a]; stridePh[b] = stridePh[a]; strideLeg[b] = strideLeg[a]; strideSway[b] = strideSway[a];
         climbV[b] = climbV[a]; lastY[b] = lastY[a]; runClip[b] = runClip[a];
@@ -380,6 +384,16 @@ public final class CrowdBodies {
      * Where body {@code s} is drawn at client time t, into px/py/pz, pyaw (atan2(z, x)), pstride (distance walked),
      * pmoving (0..1) and pspeed (blocks a tick along its path).
      */
+    /**
+     * A heap role (-1 none) with the server tick of the sample it came in: applied by {@link #play} once the body's
+     * playback reaches that tick, so the crest and drop one-shots run in step with the path the sim scripted for them.
+     */
+    public void pileSample(int s, int st, int role) {
+        if (role == pileNext[s]) return;
+        pileNext[s] = (byte) role;
+        pileTick[s] = st;
+    }
+
     public void play(int s, float t) {
         int o = s * HIST;
         int n = hn[s];
@@ -387,6 +401,7 @@ public final class CrowdBodies {
         if (delay[s] < delayWant[s]) delay[s] = Math.min(delayWant[s], delay[s] + 0.05f);
         else if (delay[s] > delayWant[s]) delay[s] = Math.max(delayWant[s], delay[s] - 0.05f);
         double r = t + (Double.isNaN(clockOff) ? 0 : clockOff) - delay[s];
+        if (pile[s] != pileNext[s] && r >= pileTick[s]) pile[s] = pileNext[s];
         int k = n - 1;
         while (k > 0 && ht[o + k] > r) k--;
         if (k >= n - 1 || n == 1) {
