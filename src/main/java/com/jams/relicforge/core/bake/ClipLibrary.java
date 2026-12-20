@@ -161,7 +161,8 @@ public final class ClipLibrary {
 
     /** One-shots: played once, phase clamped. */
     static boolean oneShot(int clip) {
-        return clip == ClipSet.LUNGE || clip == ClipSet.GRAB || clip == ClipSet.HIT || clip == ClipSet.FALL;
+        return clip == ClipSet.LUNGE || clip == ClipSet.GRAB || clip == ClipSet.HIT || clip == ClipSet.FALL
+                || clip == ClipSet.STUMBLE || clip == ClipSet.ALERT_SNAP;
     }
 
     /** Time 0..1 through a clip at keyframe {@code frame}: a loop's last keyframe stops one short of its first again. */

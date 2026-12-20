@@ -6,15 +6,19 @@ package com.jams.relicforge.core.bake;
  */
 public final class ClipSet {
     public static final int WALK = 0, LIMP = 1, SPRINT = 2, CRAWL = 3, IDLE_STAND = 4, IDLE_SWAY = 5, IDLE_SLUMP = 6,
-            IDLE_LEAN = 7, LUNGE = 8, GRAB = 9, CLIMB = 10, HIT = 11, FALL = 12, TWITCH_HEAD = 13, TWITCH_ARM = 14, COUNT = 15;
+            IDLE_LEAN = 7, LUNGE = 8, GRAB = 9, CLIMB = 10, HIT = 11, FALL = 12, TWITCH_HEAD = 13, TWITCH_ARM = 14,
+            HUNT = 15, HUNT_DRAG = 16, SCRAMBLE = 17, SCRAMBLE_LOW = 18, CLAMBER = 19, CLAW_CRAWL = 20, STUMBLE = 21,
+            ALERT_SNAP = 22, COUNT = 23;
     public static final String[] NAMES = {"walk", "limp", "sprint", "crawl", "idle_stand", "idle_sway", "idle_slump",
-            "idle_lean", "lunge", "grab", "climb", "hit", "fall", "twitch_head", "twitch_arm"};
+            "idle_lean", "lunge", "grab", "climb", "hit", "fall", "twitch_head", "twitch_arm", "hunt", "hunt_drag", "scramble",
+            "scramble_low", "clamber", "claw_crawl", "stumble", "alert_snap"};
     /**
      * Clips that use the arms as authored (crawl on them, lunge and grab with them, climb, fall onto them): a body's arm
      * carriage ({@link BakedBody#carry}) is taken back while they play.
      */
     public static boolean usesArms(int clip) {
-        return clip == CRAWL || clip == LUNGE || clip == GRAB || clip == CLIMB || clip == FALL;
+        return clip == CRAWL || clip == LUNGE || clip == GRAB || clip == CLIMB || clip == FALL || clip == HUNT || clip == HUNT_DRAG
+                || clip == SCRAMBLE || clip == SCRAMBLE_LOW || clip == CLAMBER || clip == CLAW_CRAWL;
     }
 
     /** Keyframes in every clip. */
@@ -42,7 +46,7 @@ public final class ClipSet {
         this.loops = loops;
     }
 
-    /** Whether a clip loops (phase wraps) or plays once (LUNGE, GRAB, HIT, FALL: phase clamps). */
+    /** Whether a clip loops (phase wraps) or plays once (LUNGE, GRAB, HIT, FALL, STUMBLE, ALERT_SNAP: phase clamps). */
     public boolean loops(int clip) {
         return loops[clip];
     }

@@ -17,7 +17,7 @@ final class ClipAuthoring {
         return switch (clip) {
             case ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_SLUMP, ClipSet.IDLE_LEAN, ClipSet.CLIMB, ClipSet.HIT,
                  ClipSet.FALL, ClipSet.TWITCH_HEAD, ClipSet.TWITCH_ARM -> true;
-            default -> false;
+            default -> HuntClips.authored(clip);
         };
     }
 
@@ -36,6 +36,10 @@ final class ClipAuthoring {
     }
 
     private static void body(int clip, byte role, double t, double[] o) {
+        if (HuntClips.authored(clip)) {
+            HuntClips.part(clip, role, t, o);
+            return;
+        }
         double s = Math.sin(t * TAU), c = Math.cos(t * TAU);
         int side = BakedBody.side(role);
         boolean upperArm = role == BakedBody.ARM_UPPER_L || role == BakedBody.ARM_UPPER_R;
@@ -132,6 +136,10 @@ final class ClipAuthoring {
 
     /** The clip's root channel at {@code t}: y shift (pixels), pitch, roll, yaw (degrees), into {@code r}. */
     static void root(int clip, double t, double[] r) {
+        if (HuntClips.authored(clip)) {
+            HuntClips.root(clip, t, r);
+            return;
+        }
         double s = Math.sin(t * TAU);
         switch (clip) {
             case ClipSet.IDLE_STAND -> r[2] += Math.sin(t * TAU + 1.1) * 1.5;
