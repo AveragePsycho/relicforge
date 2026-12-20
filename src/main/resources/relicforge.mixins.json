@@ -14,6 +14,7 @@
   },
   "client": [
     "client.HurtTintMixin",
+    "client.FlywheelPoolTimeMixin",
     "client.GoreAnimMixin",
     "client.GoreNoPoofMixin",
     "client.GoreBloodItemMixin",

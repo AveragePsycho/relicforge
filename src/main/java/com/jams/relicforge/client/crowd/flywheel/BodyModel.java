@@ -15,6 +15,8 @@ import dev.engine_room.flywheel.api.material.CutoutShader;
 import dev.engine_room.flywheel.lib.material.SimpleCutoutShader;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import dev.engine_room.flywheel.lib.model.QuadIndexSequence;
+import dev.engine_room.flywheel.lib.vertex.FullVertexView;
+import dev.engine_room.flywheel.lib.vertex.VertexView;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
@@ -86,8 +88,33 @@ public final class BodyModel implements Model {
             return vertices;
         }
 
+        /**
+         * The mesh packed once in Flywheel's vertex layout (round 7): Flywheel rewrites its whole mesh pool whenever any
+         * mesh comes or goes, calling write() on every mesh, so later writes are one copy instead of a vertex at a time.
+         * A direct buffer, freed with the model.
+         */
+        private java.nio.ByteBuffer packed;
+
         @Override
         public void write(MutableVertexList out) {
+            if (out.getClass() == FullVertexView.class) {
+                VertexView view = (VertexView) out;
+                long bytes = (long) vertices * view.stride();
+                if (packed == null) {
+                    java.nio.ByteBuffer b = java.nio.ByteBuffer.allocateDirect((int) bytes).order(java.nio.ByteOrder.nativeOrder());
+                    FullVertexView mine = new FullVertexView();
+                    mine.ptr(org.lwjgl.system.MemoryUtil.memAddress(b));
+                    mine.vertexCount(vertices);
+                    writeEach(mine);
+                    packed = b;
+                }
+                org.lwjgl.system.MemoryUtil.memCopy(org.lwjgl.system.MemoryUtil.memAddress(packed), view.ptr(), bytes);
+                return;
+            }
+            writeEach(out);
+        }
+
+        private void writeEach(MutableVertexList out) {
             GpuMesh.write(body, tier, (i, x, y, z, rgb, u, v, part, glow, nx, ny, nz) -> {
                 out.x(i, x);
                 out.y(i, y);

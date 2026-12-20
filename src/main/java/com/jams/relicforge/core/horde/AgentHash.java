@@ -8,7 +8,7 @@ import java.util.function.IntConsumer;
  * Serves personal space, shots and area powers: a query only looks at the cells it covers.
  */
 final class AgentHash {
-    private int[] start = new int[1024], order = new int[256], cellOf = new int[256];
+    private int[] start = new int[1024], order = new int[256], cellOf = new int[256], cx = new int[256], cz = new int[256];
     private int mask = 1023;
 
     static long cellKey(int bx, int bz) {
@@ -24,10 +24,13 @@ final class AgentHash {
         int n = a.size;
         int want = Integer.highestOneBit(Math.max(1024, n * 2) - 1) << 1;
         if (want != start.length - 1 && want > start.length - 1) { start = new int[want + 1]; mask = want - 1; }
-        if (order.length < n) { order = new int[n * 2]; cellOf = new int[n * 2]; }
+        if (order.length < n) { order = new int[n * 2]; cellOf = new int[n * 2]; cx = new int[n * 2]; cz = new int[n * 2]; }
         Arrays.fill(start, 0);
         for (int i = 0; i < n; i++) {
-            int s = slot((int) Math.floor(a.x[i]), (int) Math.floor(a.z[i]));
+            int bx = (int) Math.floor(a.x[i]), bz = (int) Math.floor(a.z[i]);
+            cx[i] = bx;
+            cz[i] = bz;
+            int s = slot(bx, bz);
             cellOf[i] = s;
             start[s + 1]++;
         }
@@ -81,6 +84,32 @@ final class AgentHash {
                 }
             }
         return n;
+    }
+
+    /**
+     * As {@link #collect}, but by the column each agent stood in when the hash was built, not where it is now: an agent
+     * moved since (the spacing passes) is still found, near where it was. For the hard spacing (R7 B1), many a tick.
+     */
+    int near(double px, double pz, double r, int[] out) {
+        int x0 = floor(px - r), x1 = floor(px + r);
+        int z0 = floor(pz - r), z1 = floor(pz + r);
+        int n = 0;
+        for (int bx = x0; bx <= x1; bx++)
+            for (int bz = z0; bz <= z1; bz++) {
+                int s = slot(bx, bz);
+                for (int k = start[s], e = start[s + 1]; k < e; k++) {
+                    int i = order[k];
+                    if (cx[i] != bx || cz[i] != bz) continue;
+                    if (n == out.length) return n;
+                    out[n++] = i;
+                }
+            }
+        return n;
+    }
+
+    private static int floor(double v) {
+        int i = (int) v;
+        return v < i ? i - 1 : i;
     }
 
     /** Agents in the 3x3 cells round agent i, not i itself. */

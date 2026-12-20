@@ -170,6 +170,11 @@ public final class CrowdFrame implements AgentEvents.Sink {
 
     /** The agent whose body is being drawn (valid inside {@link Draw#body}; the GPU backend keys its instances by it). */
     public int drawingId;
+    /**
+     * The drawn body's own bake (valid inside {@link Draw#body}): a body handed in that isn't this one is a hero's
+     * carved copy, which changes with every hit (the GPU path draws those on the CPU rather than make a model a hit).
+     */
+    public BakedBody drawingBase;
     /** Places crowd bodies' kept blows as decals (crowd wounds). */
     private final WoundDecals decals = new WoundDecals();
     /** Hangs crowd bodies' Broken arms after Pose (crowd wounds). */
@@ -487,6 +492,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             long p1 = System.nanoTime();
             if (timing) poseSum += p1 - p0;
             drawingId = b.id[i];
+            drawingBase = b.body[i];
             double x = b.px[i] - cx, y = b.py[i] - cy, z = b.pz[i] - cz;
             float yaw = b.pyaw[i];
             if (showNew) {
@@ -523,6 +529,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         for (int q = nFaint - 1; q >= 0; q--) {
             int i = fSlot[q];
             drawingId = b.id[i];
+            drawingBase = b.body[i];
             System.arraycopy(fWorld, q * fStride, world, 0, fBody[q].parts * 12);
             wounds(draw, i, fTier[q], fBody[q]);
             draw.body(fBody[q], fTier[q], world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], fLight[q],
@@ -558,6 +565,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), world);
             pick.shiftPile(body, world);
             drawingId = b.id[i];
+            drawingBase = b.body[i];
             draw.wounds(null, null, 0, 0);
             draw.body(body, Governor.FAR, world, b.px[i] - cx, b.py[i] - cy, b.pz[i] - cz, b.pyaw[i], light(i, body, light),
                     noOverlay, 1, 1, 0);

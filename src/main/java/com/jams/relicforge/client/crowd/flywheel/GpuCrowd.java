@@ -2,6 +2,7 @@ package com.jams.relicforge.client.crowd.flywheel;
 
 import com.jams.relicforge.client.crowd.BatchedBackend;
 import com.jams.relicforge.client.crowd.CrowdRenderer;
+import com.jams.relicforge.core.crowd.gpu.ModelLedger;
 import com.jams.relicforge.core.perf.BenchSections;
 import com.jams.relicforge.core.perf.PerfProbe;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -36,6 +37,17 @@ final class GpuCrowd {
     /** Instancers made this frame, and the time it took (R4: the suspect in the first-frame spike). */
     static final int COUNT_CREATED = PerfProbe.counter("count.crowd.gpu.created");
     static final int CREATE = PerfProbe.section("horde.render.gpu.create");
+    /**
+     * Round 7, Flywheel's mesh pool: our vertices in it, frames that changed it (each makes Flywheel rewrite and
+     * re-upload the whole pool), the vertices such a frame rewrites, and bodies drawn on the CPU waiting for a model.
+     */
+    static final int COUNT_POOL = PerfProbe.counter("count.crowd.gpu.pool");
+    static final int COUNT_STEPS = PerfProbe.counter("count.crowd.gpu.poolsteps");
+    static final int COUNT_REWRITE = PerfProbe.counter("count.crowd.gpu.rewritten");
+    static final int COUNT_WAITING = PerfProbe.counter("count.crowd.gpu.waiting");
+    /** Round 7b: models evicted for room; Flywheel's own flush time and bytes registered with ours (before a bench). */
+    static final int COUNT_EVICTED = PerfProbe.counter("count.crowd.gpu.evicted");
+    static final int FLUSH = PoolFlushTime.FLUSH;
 
     private static CrowdEffect effect;
     /** The manager the effect was added to (Flywheel makes a new one on a backend change or a renderer reload). */
@@ -94,6 +106,12 @@ final class GpuCrowd {
                 probe.add(COUNT_DEFERRED, BACKEND.deferredCount);
                 probe.add(COUNT_CREATED, BACKEND.created);
                 probe.add(CREATE, BACKEND.createNs);
+                ModelLedger l = BACKEND.ledger;
+                probe.add(COUNT_POOL, l.poolVerts);
+                probe.add(COUNT_STEPS, l.made > 0 || l.dropped > 0 ? 1 : 0);
+                probe.add(COUNT_REWRITE, l.made > 0 || l.dropped > 0 ? l.rewritten : 0);
+                probe.add(COUNT_WAITING, l.waiting());
+                probe.add(COUNT_EVICTED, l.evicted);
             }
         } finally {
             probe.end(GPU);

@@ -266,20 +266,20 @@ public final class SkyScreens {
                     dx = px / n;
                     dz = pz / n;
                     se = h / n;
-                    base = p.at((float) Math.asin(se));
+                    base = p.at(HALF_PI - acosFast(se));
                 }
                 float cr = base[0], cg = base[1], cb = base[2];
                 float dot = dx * sx + se * sy + dz * sz;
                 boolean onMoon = false;
                 if (sunUp > 0 && dot > sunFar) {
-                    float ang = (float) Math.acos(Math.min(1, dot));
+                    float ang = acosFast(Math.min(1, dot));
                     float g = (float) Math.exp(-ang / glowW) * glowK * sunUp;
                     cr += glowC[0] * g; cg += glowC[1] * g; cb += glowC[2] * g;
                     if (ang < sunR) { cr = sunC[0]; cg = sunC[1]; cb = sunC[2]; }
                 }
                 // the moon: a flat disc, no phase shading
                 if (moonUp > 0 && -dot > moonFar) {
-                    float ma = (float) Math.acos(Math.min(1, -dot));
+                    float ma = acosFast(Math.min(1, -dot));
                     float g = (float) Math.exp(-ma / moonGlowW) * 0.4f * moonUp;
                     cr += 0.23f * g; cg += 0.29f * g; cb += 0.47f * g;
                     if (ma < moonR) { cr = 0.9f; cg = 0.91f; cb = 0.94f; onMoon = true; }
@@ -298,6 +298,19 @@ public final class SkyScreens {
                 img.setPixelRGBA(x, y, abgr(cr, cg, cb, 1));
             }
         }
+    }
+
+    private static final float HALF_PI = (float) (Math.PI / 2);
+
+    /**
+     * acos to within 0.00007 rad (Abramowitz and Stegun 4.4.45): the repaint asks once or twice a texel, and the exact
+     * StrictMath calls were 5% of the render thread while it ran. The sun's disc is 0.045 rad across.
+     */
+    static float acosFast(float x) {
+        float a = Math.abs(x);
+        if (a >= 1) return x > 0 ? 0 : (float) Math.PI;
+        float r = (float) Math.sqrt(1 - a) * (1.5707288f + a * (-0.2121144f + a * (0.0742610f - 0.0187293f * a)));
+        return x >= 0 ? r : (float) Math.PI - r;
     }
 
     /** Advances the repaint, starting one when the hour has moved enough to show. */
