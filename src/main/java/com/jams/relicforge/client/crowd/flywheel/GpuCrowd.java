@@ -48,6 +48,9 @@ final class GpuCrowd {
     /** Round 7b: models evicted for room; Flywheel's own flush time and bytes registered with ours (before a bench). */
     static final int COUNT_EVICTED = PerfProbe.counter("count.crowd.gpu.evicted");
     static final int FLUSH = PoolFlushTime.FLUSH;
+    /** Round 7 fix: instances deleted for a Flywheel origin move, and instances showing unwritten (must stay 0). */
+    static final int COUNT_ORPHANS = PerfProbe.counter("count.crowd.gpu.orphans");
+    static final int COUNT_STALE = PerfProbe.counter("count.crowd.gpu.stale");
 
     private static CrowdEffect effect;
     /** The manager the effect was added to (Flywheel makes a new one on a backend change or a renderer reload). */
@@ -112,6 +115,8 @@ final class GpuCrowd {
                 probe.add(COUNT_REWRITE, l.made > 0 || l.dropped > 0 ? l.rewritten : 0);
                 probe.add(COUNT_WAITING, l.waiting());
                 probe.add(COUNT_EVICTED, l.evicted);
+                probe.add(COUNT_ORPHANS, BACKEND.orphans);
+                probe.add(COUNT_STALE, BACKEND.stale);
             }
         } finally {
             probe.end(GPU);

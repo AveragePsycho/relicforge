@@ -8,6 +8,7 @@ import com.jams.relicforge.core.horde.WoundRecord;
 import com.jams.relicforge.core.crowd.Governor;
 import com.jams.relicforge.core.crowd.gpu.GpuMesh;
 import com.jams.relicforge.core.crowd.gpu.ModelLedger;
+import com.jams.relicforge.core.crowd.gpu.OriginGuard;
 import com.jams.relicforge.core.crowd.gpu.Palette;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import net.minecraft.core.Vec3i;
@@ -32,6 +33,8 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 final class InstancedBackend implements CrowdFrame.Draw {
     private final CrowdFrame frame;
     final ModelLedger ledger = new ModelLedger();
+    /** Round 7 fix: our instances must not outlive a render-origin move (see {@link OriginGuard}). */
+    final OriginGuard origin = new OriginGuard();
     private VisualizationContext ctx;
     private int generation = Integer.MIN_VALUE;
     private double ox, oy, oz, cx, cy, cz;
@@ -43,6 +46,9 @@ final class InstancedBackend implements CrowdFrame.Draw {
 
     // Last frame's counts.
     int instancesShown, uploadedVertices, deferredCount, created, deleted, gpuVertices;
+    /** Instances deleted because Flywheel moved its origin under them (or was about to), and the held instances left
+     *  showing that weren't written this frame (must be 0: bench counter count.crowd.gpu.stale). */
+    int orphans, stale;
     /** Time spent making models and instances this frame (ns). */
     long createNs;
 
@@ -95,15 +101,29 @@ final class InstancedBackend implements CrowdFrame.Draw {
      * and then every old instance is gone), and the camera.
      */
     void begin(VisualizationContext context, int gen, double camX, double camY, double camZ) {
-        if (context != ctx || gen != generation) {
+        orphans = 0;
+        if (context != ctx) {
+            // Another engine: the old one went with its instancers.
             forget();
             ctx = context;
             generation = gen;
+            origin.moved();
+        } else if (gen != generation) {
+            // Same engine, visuals recreated: Flywheel moved its render origin and cleared its instancers. The indirect
+            // backend's clear neither counts our instances out nor rewrites the GPU's page table, so unless we delete
+            // them they draw on from old-origin data, displaced, for good (OriginGuard). Delete them all.
+            orphans += deleteAll();
+            origin.late += orphans;
+            generation = gen;
+            origin.moved();
         }
         Vec3i o = context.renderOrigin();
         ox = o.getX();
         oy = o.getY();
         oz = o.getZ();
+        // The move coming next frame: let go of everything now, so the move finds nothing of ours (bodies draw on the
+        // processor until their models are back, at most a quarter second).
+        if (ledger.top() > 0 && origin.moveComing(ox, oy, oz, camX, camY, camZ)) orphans += deleteAll();
         cx = camX;
         cy = camY;
         cz = camZ;
@@ -207,6 +227,14 @@ final class InstancedBackend implements CrowdFrame.Draw {
         int k = ledger.end();
         for (int i = 0; i < k; i++) drop((Held) ledger.payload(ledger.doomed(i)));
         ledger.release();
+        // Every instance still showing must have been written this frame.
+        stale = 0;
+        for (int h = 0, n = ledger.top(); h < n; h++) {
+            if (!ledger.exists(h)) continue;
+            Held m = (Held) ledger.payload(h);
+            if (m == null) continue;
+            for (int t = 0; t < 3; t++) if (m.inst[t] != null && m.visible[t] && m.used[t] != frameNo) stale++;
+        }
     }
 
     private void drop(Held m) {
@@ -222,9 +250,16 @@ final class InstancedBackend implements CrowdFrame.Draw {
 
     /** Deletes every instance (the crowd went back to the batched path while Flywheel is still on). */
     void release() {
+        deleteAll();
+        nDeferred = 0;
+    }
+
+    /** Deletes every instance we hold and forgets the models; returns how many instances. */
+    private int deleteAll() {
+        int before = deleted;
         for (int h = 0, n = ledger.top(); h < n; h++) if (ledger.exists(h)) drop((Held) ledger.payload(h));
         ledger.clear();
-        nDeferred = 0;
+        return deleted - before;
     }
 
     /** Drops every instance without touching it: Flywheel already took them down with the old context. */
