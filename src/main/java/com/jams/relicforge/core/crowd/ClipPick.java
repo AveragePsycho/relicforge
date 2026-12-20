@@ -2,6 +2,7 @@ package com.jams.relicforge.core.crowd;
 
 import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.ClipSet;
+import com.jams.relicforge.core.bake.PileRoom;
 import com.jams.relicforge.core.bake.Stride;
 import com.jams.relicforge.core.horde.Horde;
 import com.jams.relicforge.core.horde.IdleLife;
@@ -218,6 +219,11 @@ public final class ClipPick {
      * {@code scale}: the body's scale (stride length).
      */
     public void pick(CrowdBodies s, int i, float t, float scale) {
+        pickClips(s, i, t, scale);
+        if (s.pile != null && Float.isNaN(s.dieAt[i]) && !(b >= ClipSet.PILE_BRACE && b <= ClipSet.PILE_DROP)) afterStride(s, i, t);
+    }
+
+    private void pickClips(CrowdBodies s, int i, float t, float scale) {
         long seed = s.seed[i];
         sway = 1;
         legPa = legPb = Float.NaN;
@@ -230,7 +236,7 @@ public final class ClipPick {
             pc = wc = 0;
             return;
         }
-        if (s.pile != null && (s.pile[i] >= 0 || s.pileFrom[i] >= 0)) {
+        if (s.pile != null && (s.pile[i] >= 0 || s.pileRole[i] >= 0)) {
             if (pile(s, i, t, seed)) return;
         }
         float last = s.lastT[i];
@@ -419,44 +425,54 @@ public final class ClipPick {
         return moving(clip) ? s.movePhase[i] : idlePhase(clip, seed, t);
     }
 
-    /** PREVIEW (round 7 B1): pile roles' fade, ticks; a brace's and a crest's loop, ticks; the drop's length, ticks. */
-    static final float PILE_FADE = 6, BRACE_TICKS = 26, CREST_TICKS = 16, DROP_TICKS = 18;
-    /** For tools/anim_preview. */
-    public static final float DROP_TICKS_ = DROP_TICKS;
+    /** Pile roles' fade, ticks; a brace's loop, ticks; the crest's and the drop's length, ticks (the sim times its moves
+     * of a cresting or dropping body by these). */
+    public static final float PILE_FADE = 6, BRACE_TICKS = 26, CREST_TICKS = 30, DROP_TICKS = 18;
 
     /**
-     * A body in a pile (PREVIEW): its role's clip, faded in over PILE_FADE from whatever it was playing. Returns false
+     * A body in a pile: its role's clip, faded in over PILE_FADE from whatever it was playing. Returns false
      * once it has left the pile (the usual pick takes over from a standing start).
      */
     private boolean pile(CrowdBodies s, int i, float t, long seed) {
         int role = s.pile[i];
+        float off = (IdleLife.mix(seed ^ 0x9113L) >>> 40 & 1023) / 1023f;
         if (role < 0) {
-            // Out of the pile: the stride starts again from standing.
-            s.pileFrom[i] = -1;
-            s.pileRole(i, -1);
-            s.moveW[i] = 0;
+            // Out of the pile: fade from the pile clip where it is back into the stride (afterStride), which starts
+            // again at once at the body's pace (no stride across the time in the pile).
+            int was = ClipSet.PILE_BRACE + s.pileRole[i];
+            s.pileFromPh[i] = s.pileFromLeg[i] = phaseOf(s, i, was, t, off, 0);
+            s.pileFrom[i] = (byte) was;
+            s.pileFromSway[i] = 1;
+            s.pileAt[i] = t;
+            s.pileRole[i] = -1;
             s.lastT[i] = Float.NaN;
             return false;
         }
         int clip = ClipSet.PILE_BRACE + role;
-        float off = (IdleLife.mix(seed ^ 0x9113L) >>> 40 & 1023) / 1023f;
         float last = s.lastT[i];
         double walked = s.pstride[i];
         double dd = Float.isNaN(last) ? 0 : walked - s.lastWalked[i];
         if (dd < 0 || dd > 8) dd = 0;
         s.lastWalked[i] = walked;
         s.lastT[i] = t;
-        if (s.pileFrom[i] < 0) {
-            // Coming into the pile: from the stride it was on.
-            s.pileFrom[i] = (byte) (s.moveW[i] > 1 ? s.runClip[i] : s.main[i] >= 0 && s.moveW[i] <= 0 ? s.main[i] : ClipSet.WALK);
-            s.pileFromPh[i] = s.movePhase[i];
+        if (s.pileRole[i] < 0 && s.pileFrom[i] < 0) {
+            // Into the pile: from the stride's own clip where it was (or standing, if it never strode).
+            boolean strode = s.strideClip[i] >= 0;
+            s.pileFrom[i] = (byte) (strode ? s.strideClip[i] : ClipSet.IDLE_STAND);
+            s.pileFromPh[i] = strode ? s.stridePh[i] : 0;
+            s.pileFromLeg[i] = strode ? s.strideLeg[i] : 0;
+            s.pileFromSway[i] = strode ? s.strideSway[i] : 1;
             s.pileAt[i] = t;
-            s.pileRole(i, role);
-        } else if (s.pileRoleOf(i) != role) {
-            s.pileFrom[i] = (byte) (ClipSet.PILE_BRACE + s.pileRoleOf(i));
-            s.pileFromPh[i] = phaseOf(s, i, ClipSet.PILE_BRACE + s.pileRoleOf(i), t, off, 0);
+            s.pileRole[i] = (byte) role;
+        } else if (s.pileRole[i] != role) {
+            // Another role (or back into the pile while fading out of it): from wherever the pose is now.
+            int was = s.pileRole[i] >= 0 ? ClipSet.PILE_BRACE + s.pileRole[i] : s.pileFrom[i];
+            float ph = s.pileRole[i] >= 0 ? phaseOf(s, i, was, t, off, 0) : s.pileFromPh[i];
+            s.pileFrom[i] = (byte) was;
+            s.pileFromPh[i] = s.pileFromLeg[i] = ph;
+            s.pileFromSway[i] = 1;
             s.pileAt[i] = t;
-            s.pileRole(i, role);
+            s.pileRole[i] = (byte) role;
         }
         if (clip == ClipSet.PILE_CLIMB && dd > 0) {
             float loop = loopOf(s.body == null ? null : s.body[i], clip, 1, s.pspeed[i]);
@@ -471,15 +487,83 @@ public final class ClipPick {
         blend = u * u * (3 - 2 * u);
         c = -1;
         pc = wc = 0;
-        legPa = pa;
+        legPa = s.pileFromLeg[i];
         legPb = pb;
+        sway = s.pileFromSway[i] + (1 - s.pileFromSway[i]) * blend;
         return true;
+    }
+
+    /**
+     * After a stride pick (not in a pile): remembers its leading clip for a pile to fade in from, and while a body is
+     * fading out of a pile, fades from the pile clip into that leading clip.
+     */
+    private void afterStride(CrowdBodies s, int i, float t) {
+        boolean second = blend >= 0.5f;
+        int lead = second ? b : a;
+        float ph = second ? pb : pa, leg = second ? legB() : legA(), own = sway;
+        if (s.pileFrom[i] >= 0 && s.pileRole[i] < 0) {
+            float u = (t - s.pileAt[i]) / PILE_FADE;
+            if (u >= 1 || u < 0) {
+                s.pileFrom[i] = -1;
+            } else {
+                float w = u * u * (3 - 2 * u);
+                a = s.pileFrom[i];
+                pa = legPa = s.pileFromPh[i];
+                b = lead;
+                pb = ph;
+                legPb = leg;
+                blend = w;
+                sway = 1 + (sway - 1) * w;
+            }
+        }
+        s.strideClip[i] = (byte) lead;
+        s.stridePh[i] = ph;
+        s.strideLeg[i] = leg;
+        s.strideSway[i] = own;
+    }
+
+    /**
+     * Where to draw a piled body, after {@link #pick} put it in a pile clip: out[0] blocks back along its facing
+     * (negative: forward), out[1] up, so its own pose stays out of the wall the sim piled it on ({@link PileRoom}),
+     * blended like the clips are. Zero outside a pile.
+     */
+    public void pileOffset(BakedBody body, float[] out) {
+        float bx = 0, by = 0;
+        if (b >= ClipSet.PILE_BRACE && b <= ClipSet.PILE_DROP) {
+            PileRoom.offset(body, b, pb, out);
+            bx = out[0] * blend;
+            by = out[1] * blend;
+        }
+        if (a >= ClipSet.PILE_BRACE && a <= ClipSet.PILE_DROP && blend < 1) {
+            PileRoom.offset(body, a, pa, out);
+            bx += out[0] * (1 - blend);
+            by += out[1] * (1 - blend);
+        }
+        out[0] = bx;
+        out[1] = by;
+    }
+
+    private final float[] pileOff = new float[2];
+
+    /**
+     * Moves a pose {@link #pick} put in a pile clip by {@link #pileOffset} (body px, before the drawer's yaw and scale):
+     * every draw of a piled body stays out of its wall. Nothing for a body not in a pile.
+     */
+    public void shiftPile(BakedBody body, float[] world) {
+        if (!(b >= ClipSet.PILE_BRACE && b <= ClipSet.PILE_DROP) && !(a >= ClipSet.PILE_BRACE && a <= ClipSet.PILE_DROP && blend < 1)) return;
+        pileOffset(body, pileOff);
+        float k = 16f / body.scale, dy = pileOff[1] * k, dz = pileOff[0] * k;   // back along the facing is +Z in model space
+        if (dy == 0 && dz == 0) return;
+        for (int p = 0; p < body.parts; p++) {
+            world[p * 12 + 7] += dy;
+            world[p * 12 + 11] += dz;
+        }
     }
 
     private static float phaseOf(CrowdBodies s, int i, int clip, float t, float off, int unused) {
         return switch (clip) {
             case ClipSet.PILE_BRACE -> frac((t + off * BRACE_TICKS) / BRACE_TICKS);
-            case ClipSet.PILE_CREST -> frac((t + off * CREST_TICKS) / CREST_TICKS);
+            case ClipSet.PILE_CREST -> Math.min(1, (t - s.pileAt[i]) / CREST_TICKS);
             case ClipSet.PILE_DROP -> Math.min(1, (t - s.pileAt[i]) / DROP_TICKS);
             default -> s.movePhase[i];
         };

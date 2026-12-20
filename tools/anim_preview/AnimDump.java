@@ -1,4 +1,5 @@
 import com.jams.relicforge.core.bake.*;
+import com.jams.relicforge.core.crowd.ClipPick;
 import com.jams.relicforge.core.data.PoolLoader;
 import com.jams.relicforge.core.facsimile.*;
 import com.jams.relicforge.core.infected.*;
@@ -236,7 +237,7 @@ public class AnimDump {
         int braces = lanes.length * slotOrder.length;
         float[] x = new float[n], y = new float[n], z = new float[n], tx = new float[n], yaw = new float[n], start = new float[n];
         int[] slotLane = new int[n], slotLayer = new int[n], slotRow = new int[n], phase = new int[n];
-        float[] phaseAt = new float[n];
+        float[] phaseAt = new float[n], crestY = new float[n], glideFrom = new float[n];
         double[] walked = new double[n];
         int[][] filled = new int[lanes.length][3];   // layers filled per lane and row
         for (int i = 0; i < n; i++) {
@@ -267,9 +268,11 @@ public class AnimDump {
         }
         out.append("],\"frames\":[");
         float t = 100;
+        StringBuilder meta = new StringBuilder("],\"meta\":[");
         for (int f = 0; f < frames; f++) {
-            if (f > 0) out.append(',');
+            if (f > 0) { out.append(','); meta.append(','); }
             out.append('[');
+            meta.append('[');
             boolean firstBody = true;
             for (int sub = 0; sub < 4; sub++) {
                 t += 0.25f;
@@ -283,46 +286,59 @@ public class AnimDump {
                     float top = z[i] > FOOT ? 0 : filled[lane][row] * LAYER;
                     switch (phase[i]) {
                         case 0 -> {   // running in
-                            float stopZ = slotLayer[i] == 0 ? 0.4f + slotRow[i] * ROW : FOOT;
-                            speed = SPEED;
-                            z[i] -= speed * 0.25f;
+                            float stopZ = slotLayer[i] == 0 ? PileRoom.BRACE_REACH + slotRow[i] * ROW : FOOT;
+                            // Into the pile a little before the spot, gliding the last of the way while the clip fades in.
+                            speed = Math.max(0.03f, Math.min(SPEED, (z[i] - stopZ) * 0.25f + 0.03f));
+                            z[i] = Math.max(stopZ, z[i] - speed * 0.25f);
                             x[i] += (tx[i] - x[i]) * 0.02f;
-                            if (z[i] <= stopZ) {
-                                z[i] = stopZ;
+                            if (z[i] <= stopZ + 1.2f) {
+                                glideFrom[i] = z[i];
                                 if (slotLayer[i] == 0) { phase[i] = 2; filled[lane][slotRow[i]]++; }
                                 else phase[i] = 1;
                                 phaseAt[i] = tick;
                             }
                         }
                         case 1 -> {   // climbing the heap
-                            float goalZ = slotLayer[i] > 0 ? 0.4f + slotRow[i] * ROW : 0.4f;
+                            // Climbing keeps the climb's room; a brace spot nearer the wall is glided into as the brace fades in.
+                            float goalZ = Math.max(PileRoom.CLIMB_REACH, slotLayer[i] > 0 ? PileRoom.BRACE_REACH + slotRow[i] * ROW : 0);
                             speed = 0.07f;
-                            z[i] -= speed * 0.25f;
+                            z[i] = Math.max(goalZ, z[i] - speed * 0.25f);
                             x[i] += (tx[i] - x[i]) * 0.05f;
                             float ny = y[i] + Math.max(-0.12f, Math.min(0.12f, top - y[i])) * 0.25f;
                             rise = ny - y[i];
                             y[i] = ny;
-                            if (z[i] <= goalZ && Math.abs(y[i] - top) < 0.05f) {
-                                z[i] = goalZ;
-                                if (slotLayer[i] > 0) { phase[i] = 2; filled[lane][slotRow[i]]++; }
-                                else phase[i] = 3;
+                            if (z[i] <= goalZ + 0.02f && Math.abs(y[i] - top) < 0.05f) {
+                                if (slotLayer[i] > 0) { phase[i] = 2; filled[lane][slotRow[i]]++; glideFrom[i] = z[i]; }
+                                else { phase[i] = 3; crestY[i] = y[i]; }
                                 phaseAt[i] = tick;
-                            } else if (z[i] < goalZ) z[i] = goalZ;
+                            }
                         }
-                        case 2 -> { }   // bracing
-                        case 3 -> {   // cresting the wall top
-                            float u = Math.min(1, (tick - phaseAt[i]) / 26f);
-                            float y0 = filled[lane][0] * LAYER;
-                            z[i] = 0.35f - 0.8f * u;
-                            y[i] = y0 + (WALL_TOP - 0.55f - y0) * (float) Math.sin(Math.PI / 2 * Math.min(1, u * 1.6));
+                        case 2 -> {   // bracing: settles into its spot
+                            float stopZ = PileRoom.BRACE_REACH + slotRow[i] * ROW;
+                            // Behind the clip's fade (6 ticks), so the old pose's reach never meets the wall.
+                            z[i] = glideFrom[i] + (stopZ - glideFrom[i]) * smooth((tick - phaseAt[i]) / 9f);
+                        }
+                        case 3 -> {   // cresting, by PileRoom's rules: haul up the face, swing over, drape
+                            float u = Math.min(1, (tick - phaseAt[i]) / ClipPick.CREST_TICKS);
+                            float lifted = WALL_TOP + PileRoom.CREST_LIFT;
+                            float in = smooth(u / 0.2f);
+                            z[i] = PileRoom.CLIMB_REACH + (PileRoom.HAUL_REACH - PileRoom.CLIMB_REACH) * in;
+                            y[i] = crestY[i] + (lifted - crestY[i]) * smooth(u / PileRoom.HAUL_END);
+                            if (u >= PileRoom.HAUL_END) z[i] = PileRoom.HAUL_REACH * (1 - smooth((u - PileRoom.HAUL_END) / (PileRoom.SWING_END - PileRoom.HAUL_END)));
                             speed = 0.03f;
                             if (u >= 1) { phase[i] = 4; phaseAt[i] = tick; }
                         }
-                        case 4 -> {   // dropping down the far side
-                            float u = Math.min(1, (tick - phaseAt[i]) / com.jams.relicforge.core.crowd.ClipPick.DROP_TICKS_);
-                            float fall = Math.min(1, u / 0.55f);
-                            z[i] = -0.45f - 1.2f * Math.min(1, u * 1.3f);
-                            y[i] = (WALL_TOP - 0.55f) * (1 - fall * fall);
+                        case 4 -> {   // over the far edge and down
+                            float u = Math.min(1, (tick - phaseAt[i]) / ClipPick.DROP_TICKS);
+                            float lifted = WALL_TOP + PileRoom.CREST_LIFT, past = -(1 + PileRoom.DROP_BACK);
+                            if (u < PileRoom.DROP_SLIDE) {
+                                z[i] = past * smooth(u / PileRoom.DROP_SLIDE);
+                                y[i] = lifted;
+                            } else {
+                                float v = (u - PileRoom.DROP_SLIDE) / (1 - PileRoom.DROP_SLIDE), fall = Math.min(1, v / 0.6f);
+                                z[i] = past - 0.5f * v;
+                                y[i] = lifted * (1 - fall * fall);
+                            }
                             if (u >= 1) { phase[i] = 5; phaseAt[i] = tick; y[i] = 0; }
                         }
                         default -> {   // away after the prey
@@ -350,13 +366,15 @@ public class AnimDump {
             for (int i = 0; i < n; i++) {
                 if (t - 100 < start[i] || z[i] < -7) continue;
                 BakedBody b = bodies[i];
-                pose(b, pick(cb, i, t, pick), w);
-                // Into the world: turned by its yaw about Y, then moved to its place (pixels).
+                ClipPick drawn = pick(cb, i, t, pick);
+                pose(b, drawn, w);
+                drawn.shiftPile(b, w);   // as CrowdFrame: the body's own move out of the wall (PileRoom)
+                // Into the world: scaled, turned by its yaw about Y, then moved to its place (pixels).
                 float cy = (float) Math.cos(yaw[i]), sy = (float) Math.sin(yaw[i]);
                 for (int p = 0; p < b.parts; p++) {
                     int o = p * 12;
                     for (int c = 0; c < 4; c++) {
-                        float r0 = w[o + c], r1 = w[o + 4 + c], r2 = w[o + 8 + c];
+                        float r0 = w[o + c] * b.scale, r1 = w[o + 4 + c] * b.scale, r2 = w[o + 8 + c] * b.scale;
                         ww[o + c] = cy * r0 + sy * r2;
                         ww[o + 4 + c] = r1;
                         ww[o + 8 + c] = -sy * r0 + cy * r2;
@@ -365,19 +383,26 @@ public class AnimDump {
                     ww[o + 7] += y[i] * 16;
                     ww[o + 11] += z[i] * 16;
                 }
-                if (!firstBody) out.append(',');
+                if (!firstBody) { out.append(','); meta.append(','); }
                 firstBody = false;
+                meta.append('[').append(i).append(',').append(phase[i]).append(',').append(x[i]).append(',').append(y[i]).append(',').append(z[i]).append(']');
                 out.append('[').append(i);
                 for (int k = 0; k < b.parts * 12; k++) out.append(',').append(Math.round(ww[k] * 1000) / 1000f);
                 out.append(']');
             }
             out.append(']');
+            meta.append(']');
         }
-        Files.writeString(Paths.get(a[0]), out.append("]}").toString());
+        Files.writeString(Paths.get(a[0]), out.append(meta).append("]}").toString());
+    }
+
+    private static float smooth(float e) {
+        e = Math.max(0, Math.min(1, e));
+        return e * e * (3 - 2 * e);
     }
 
     /** Pick again for drawing (the state was advanced in the sub-steps; this frame's pick is the last one's). */
-    private static com.jams.relicforge.core.crowd.ClipPick pick(com.jams.relicforge.core.crowd.CrowdBodies cb, int i, float t,
+    private static ClipPick pick(com.jams.relicforge.core.crowd.CrowdBodies cb, int i, float t,
                                                                  com.jams.relicforge.core.crowd.ClipPick scratch) {
         com.jams.relicforge.core.crowd.ClipPick p = new com.jams.relicforge.core.crowd.ClipPick();
         p.pick(cb, i, t, cb.body[i].scale);

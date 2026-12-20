@@ -58,22 +58,15 @@ public final class CrowdBodies {
      */
     public float[] sGoal, sDiv, sOver, sOverAt, lookW, lookT;
     /**
-     * PREVIEW (round 7 B1, not sent by the sim yet): pile role (-1 none, else 0 brace, 1 climb, 2 crest, 3 drop), when
-     * it last changed, and the clip and phase it changed from (the fade's other side).
+     * Round 7 B1 pile-ups: pile role from the sim (-1 none, else 0 brace, 1 climb, 2 crest, 3 drop); ClipPick's fade
+     * state: the role it is fading to ({@code pileRole}, -1 while fading back out to the stride), when that began, and
+     * the clip, body phase, leg phase and root sway it began from.
      */
-    public byte[] pile, pileFrom;
-    public float[] pileAt, pileFromPh;
-    /** The role the pile fade is going to (bits of {@link #pileAt}'s twin: kept in its own array). */
-    private byte[] pileRole;
-
-    void pileRole(int s, int role) {
-        if (pileRole == null || pileRole.length < pile.length) pileRole = java.util.Arrays.copyOf(pileRole == null ? new byte[0] : pileRole, pile.length);
-        pileRole[s] = (byte) role;
-    }
-
-    int pileRoleOf(int s) {
-        return pileRole == null || s >= pileRole.length ? -1 : pileRole[s];
-    }
+    public byte[] pile, pileFrom, pileRole;
+    public float[] pileAt, pileFromPh, pileFromLeg, pileFromSway;
+    /** ClipPick: the stride's last leading clip, its body and leg phases and sway (what a pile fades in from). */
+    public byte[] strideClip;
+    public float[] stridePh, strideLeg, strideSway;
     /** ClipPick: the sim state seen last frame (an alert snap plays when it turns to ALERT or CHASE); -1 none yet. */
     public byte[] lastState;
     /** ClipPick: eased rise (blocks a tick, + up) from the playback height, and the y it was read from (NaN none). */
@@ -165,7 +158,9 @@ public final class CrowdBodies {
         huntW = grow(huntW, c); lastState = grow(lastState, c);
         sGoal = grow(sGoal, c); sDiv = grow(sDiv, c); sOver = grow(sOver, c); sOverAt = grow(sOverAt, c);
         lookW = grow(lookW, c); lookT = grow(lookT, c);
-        pile = grow(pile, c); pileFrom = grow(pileFrom, c); pileAt = grow(pileAt, c); pileFromPh = grow(pileFromPh, c);
+        pile = grow(pile, c); pileFrom = grow(pileFrom, c); pileRole = grow(pileRole, c); pileAt = grow(pileAt, c); pileFromPh = grow(pileFromPh, c);
+        pileFromLeg = grow(pileFromLeg, c); pileFromSway = grow(pileFromSway, c);
+        strideClip = grow(strideClip, c); stridePh = grow(stridePh, c); strideLeg = grow(strideLeg, c); strideSway = grow(strideSway, c);
         climbV = grow(climbV, c); lastY = grow(lastY, c); runClip = grow(runClip, c);
         moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
@@ -237,9 +232,12 @@ public final class CrowdBodies {
         huntW[s] = 0;
         sGoal[s] = sOver[s] = lookW[s] = 0;
         sDiv[s] = sOverAt[s] = lookT[s] = Float.NaN;
-        pile[s] = pileFrom[s] = -1;
+        pile[s] = pileFrom[s] = pileRole[s] = -1;
         pileAt[s] = Float.NaN;
-        pileFromPh[s] = 0;
+        pileFromPh[s] = pileFromLeg[s] = 0;
+        pileFromSway[s] = strideSway[s] = 1;
+        strideClip[s] = -1;
+        stridePh[s] = strideLeg[s] = 0;
         lastState[s] = -1;
         climbV[s] = 0;
         lastY[s] = Float.NaN;
@@ -312,7 +310,9 @@ public final class CrowdBodies {
         sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; strideAmp[b] = strideAmp[a]; moveOn[b] = moveOn[a];
         huntW[b] = huntW[a]; lastState[b] = lastState[a];
         sGoal[b] = sGoal[a]; sDiv[b] = sDiv[a]; sOver[b] = sOver[a]; sOverAt[b] = sOverAt[a]; lookW[b] = lookW[a]; lookT[b] = lookT[a];
-        pile[b] = pile[a]; pileFrom[b] = pileFrom[a]; pileAt[b] = pileAt[a]; pileFromPh[b] = pileFromPh[a];
+        pile[b] = pile[a]; pileFrom[b] = pileFrom[a]; pileRole[b] = pileRole[a]; pileAt[b] = pileAt[a]; pileFromPh[b] = pileFromPh[a];
+        pileFromLeg[b] = pileFromLeg[a]; pileFromSway[b] = pileFromSway[a];
+        strideClip[b] = strideClip[a]; stridePh[b] = stridePh[a]; strideLeg[b] = strideLeg[a]; strideSway[b] = strideSway[a];
         climbV[b] = climbV[a]; lastY[b] = lastY[a]; runClip[b] = runClip[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
         broken[b] = broken[a]; nHits[b] = nHits[a]; decalN[b] = decalN[a]; decalFor[b] = decalFor[a]; fit[b] = fit[a];
