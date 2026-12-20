@@ -70,6 +70,14 @@ public final class BakedBody {
     public final int headPart;
     /** Per part, in that part's space (stretch already applied), pixels. {@code full} is null until baked (needFull). */
     public final BakedMesh[] full, mid;
+    /**
+     * Per clip ({@link ClipSet#COUNT}): blocks the ground moves under the planted foot (hand, crawling) in one loop of
+     * the moving clips (WALK, LIMP, SPRINT, CRAWL), measured from this body's own pose; 0 for the rest. The crowd's
+     * phase runs by distance over this, so the feet stay put (horde rework A1).
+     */
+    public final float[] loopBlocks;
+    /** Per clip, null for the still ones: the phase at each 1/32 of a loop's distance ({@link Stride#phase}). */
+    public final float[][] strideWarp;
     /** Per part: at most {@link BodyBaker#FAR_BOXES} flat boxes made from the full body (a stand-in: BloomLod's boxes). */
     public final BakedMesh[] far;
     public final List<Fixture> fixtures;
@@ -93,6 +101,15 @@ public final class BakedBody {
               int headPart, BakedMesh[] full, BakedMesh[] mid, BakedMesh[] far, List<Fixture> fixtures, List<Special> specials,
               float scale, float height, float width, int rig, ClipSet clips, boolean standIn, BodyAssembly.Assembled source,
               String skinMaterial) {
+        this(seed, parent, pivot, restRot, carry, base, bone, partOf, role, headPart, full, mid, far, fixtures, specials, scale,
+                height, width, rig, clips, standIn, source, skinMaterial, null);
+    }
+
+    /** {@code stride} null: measured here ({@link Stride#measure}). */
+    BakedBody(long seed, int[] parent, float[] pivot, float[] restRot, float[] carry, float[] base, int[] bone, int[] partOf, byte[] role,
+              int headPart, BakedMesh[] full, BakedMesh[] mid, BakedMesh[] far, List<Fixture> fixtures, List<Special> specials,
+              float scale, float height, float width, int rig, ClipSet clips, boolean standIn, BodyAssembly.Assembled source,
+              String skinMaterial, Stride.Measure stride) {
         this.seed = seed;
         this.parts = parent.length;
         this.parent = parent;
@@ -121,12 +138,15 @@ public final class BakedBody {
         this.vertsFull = verts(full);
         this.vertsMid = verts(mid);
         this.vertsFar = verts(far);
+        Stride.Measure m = stride != null ? stride : Stride.measure(this);
+        this.loopBlocks = m.loopBlocks();
+        this.strideWarp = m.warp();
     }
 
     /** The same body with its full meshes. */
     BakedBody withFull(BakedMesh[] full) {
         return new BakedBody(seed, parent, pivot, restRot, carry, base, bone, partOf, role, headPart, full, mid, far, fixtures, specials,
-                scale, height, width, rig, clips, standIn, source, skinMaterial);
+                scale, height, width, rig, clips, standIn, source, skinMaterial, new Stride.Measure(loopBlocks, strideWarp));
     }
 
     /**
