@@ -165,12 +165,15 @@ public final class Posture {
      * total must stay under 45 (a Fruiting Blind's plan alone leans 42).
      */
     public static final float TRUNK_MAX = 36;
+    /** The most a posture bends the chest over the hips, degrees; and the hips' share of a hunch. */
+    public static final float BEND_MAX = 30, HUNCH_HIPS = 0.4f;
 
     /**
      * The turns of a posture per part (degrees, X/Y/Z, added to the rest rotation), for a body's roles and rest turns.
-     * The trunk turn goes on the chest (or the torso when there is none, the legs then turned back to stand). Trunk
-     * amplitudes are totals from upright: a hunch leans 25-30 degrees (more on bodies already leaning more), an upright
-     * body 0-5; the arm carriage is aimed in the world, so it holds whatever the trunk does.
+     * The trunk is set by targets in the world for the hips (torso) and the chest, the legs turned back under the hips:
+     * an upright body straightens at the hips (0-5 degrees, chest in line), a hunch leans 25-36 at the chest with 40% of
+     * it at the hips so the back curves; the chest never bends more than BEND_MAX over the hips. The head is turned from
+     * level and the arm carriage aimed in the world, so both hold whatever the trunk does.
      */
     public static float[] offsets(Pick p, byte[] role, float[] rest) {
         int parts = role.length;
@@ -178,35 +181,50 @@ public final class Posture {
         boolean hasChest = false;
         for (byte r : role) hasChest |= r == BakedBody.CHEST;
         byte trunk = hasChest ? BakedBody.CHEST : BakedBody.TORSO;
-        // The plan's lean: the trunk parts' rest x (- leans forward).
-        float lean = 0;
-        for (int i = 0; i < parts; i++) if (role[i] == BakedBody.TORSO || role[i] == BakedBody.CHEST) lean -= rest[i * 3];
+        // The plan's lean (degrees forward of upright): at the hips (torso rest x) and the chest on top (chest rest x).
+        float pt = 0, pc = 0;
+        for (int i = 0; i < parts; i++) {
+            if (role[i] == BakedBody.TORSO) pt -= rest[i * 3];
+            else if (role[i] == BakedBody.CHEST) pc -= rest[i * 3];
+        }
+        float lean = pt + pc;
         float a = p.amount(), s = p.side(), t = (a - 0.85f) / 0.3f;
-        // Trunk x (- leans forward), head x (- looks down, from level), trunk/head z (+ tips the top to the left).
-        float tx = 0, tz = 0, hx = 0, hz = 0, dropX = 0, dropZ = 0;
+        // Targets in the world (Jams's playtest 2026-12-20: an upright chest turned back on hips still leaning stuck the
+        // tailbone out, and a hunch all at the waist folded the body like a hinge): the hips' lean lt and the chest's lc,
+        // both from upright; the head's turn from level hxW (- looks down); trunk/head z (+ tips the top to the left).
+        float lt = pt, lc = lean, tz = 0, hxW = 0, hz = 0, dropX = 0, dropZ = 0;
         switch (p.kind()) {
-            case UPRIGHT -> { tx = Math.max(0, lean - 5 * t); hx = 4; }
-            case HUNCH -> tx = -(Math.max(HUNCH_LEAN + 5 * t, lean + HUNCH_PAST) - lean);
+            case UPRIGHT -> { lc = lt = 5 * t; hxW = 4; }
+            case HUNCH -> {
+                // A curved back: about 40% of it at the hips (the legs turned back under them), the rest at the chest.
+                lc = Math.min(TRUNK_MAX, Math.max(HUNCH_LEAN + 5 * t, lean + HUNCH_PAST));
+                lt = HUNCH_HIPS * lc;
+                hxW = -0.4f * Math.max(0, lc - lean);
+            }
             case LIST -> { tz = (10 + 2 * t) * s; hz = -6 * s; }
-            case HEAD_BACK -> { tx = 4; hx = 30 * a; }
-            case HEAD_HANG -> { tx = -6; hx = -(30 + 5 * t); }
+            case HEAD_BACK -> { lc = lean - 4; hxW = 30 * a; }
+            case HEAD_HANG -> { lc = lean + 6; hxW = -(30 + 5 * t); }
             case DROP_SHOULDER -> { tz = 9 * s; hz = -7 * s; dropX = -14; dropZ = 4; }
-            case WIDE -> tx = Math.max(0, Math.min(6, lean));
+            case WIDE -> lc = lean - Math.min(6, lean);
             default -> { }
         }
-        // No posture leaves the trunk past TRUNK_MAX (straightening the plan's own lean if that is past it).
-        if (lean - tx > TRUNK_MAX) tx = lean - TRUNK_MAX;
-        // Head turns are from level in the world: take the trunk's turn back out (a hunch lets the head sag 0.4 of it).
-        if (p.kind() == HUNCH) hx = 0.4f * tx;
-        hx -= tx;
-        float trunkX = -lean + tx;   // the trunk's world turn the arms hang from
+        // No posture leans the chest past TRUNK_MAX, the hips past the chest, or bends the waist past BEND_MAX.
+        lc = Math.min(lc, TRUNK_MAX);
+        lt = Math.min(lt, lc);
+        if (lc - lt > BEND_MAX) lt = lc - BEND_MAX;
+        if (!hasChest) lt = lc;   // one trunk part: it all goes there
+        float dt = pt - lt;                    // torso turn (+ back): the hips' lean taken to lt
+        float dc = pc - (lc - lt);             // chest turn: the bend over the hips taken to lc - lt
+        float hx = hxW + (lc - lean);          // head: from level in the world, the trunk's change taken back out
+        float trunkX = -lc;                    // the chest's world turn the arms hang from
         float[] c = CARRIAGE[p.arms()];
         for (int i = 0; i < parts; i++) {
             byte r = role[i];
             int k = i * 3;
+            if (r == BakedBody.TORSO) o[k] = dt;
+            if (r == BakedBody.CHEST) o[k] = dc;
             if (r == trunk) {
-                o[k] = tx;
-                o[k + 2] = tz;
+                o[k + 2] = tz;   // the list and dropped shoulder tip the trunk's top part
             } else if (r == BakedBody.HEAD) {
                 o[k] = hx;
                 o[k + 2] = hz;
@@ -224,12 +242,10 @@ public final class Posture {
                 }
             } else if (r == BakedBody.ARM_LOWER_L || r == BakedBody.ARM_LOWER_R) {
                 o[k] = c[2];
-            } else if (r == BakedBody.LEG_UPPER_L) {
-                o[k + 2] = -p.stride();
-                if (!hasChest) o[k] = -tx;
-            } else if (r == BakedBody.LEG_UPPER_R) {
-                o[k + 2] = p.stride();
-                if (!hasChest) o[k] = -tx;
+            } else if (r == BakedBody.LEG_UPPER_L || r == BakedBody.LEG_UPPER_R) {
+                // The legs turned back by the hips' turn, so the feet stay under them.
+                o[k] = -dt;
+                o[k + 2] = r == BakedBody.LEG_UPPER_L ? -p.stride() : p.stride();
             }
         }
         return o;

@@ -76,7 +76,12 @@ public final class BakedBody {
      * phase runs by distance over this, so the feet stay put (horde rework A1).
      */
     public final float[] loopBlocks;
-    /** Per clip, null for the still ones: the phase at each 1/32 of a loop's distance ({@link Stride#phase}). */
+    /**
+     * Per clip (null when every clip fits whole): the share of its chest and hips turns this body takes, so the clip on
+     * top of its posture never folds it at the waist ({@link TrunkRoom}).
+     */
+    public final float[] trunkScale;
+    /** Per clip, null for the still ones: the phase at each 1/64 of a loop's distance ({@link Stride#phase}). */
     public final float[][] strideWarp;
     /** Per part: at most {@link BodyBaker#FAR_BOXES} flat boxes made from the full body (a stand-in: BloomLod's boxes). */
     public final BakedMesh[] far;
@@ -138,6 +143,7 @@ public final class BakedBody {
         this.vertsFull = verts(full);
         this.vertsMid = verts(mid);
         this.vertsFar = verts(far);
+        this.trunkScale = TrunkRoom.of(this);
         Stride.Measure m = stride != null ? stride : Stride.measure(this);
         this.loopBlocks = m.loopBlocks();
         this.strideWarp = m.warp();
