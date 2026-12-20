@@ -46,6 +46,8 @@ public final class CrowdBodies {
     public float[] sYaw, sSpeed, sT;
     /** ClipPick: how far into moving (0 standing .. 1 moving), and whether it counts as moving (with a margin). */
     public float[] moveW;
+    /** The stride's amplitude, eased (ClipPick.amplitude, horde rework A1): short steps for a slow walker. */
+    public float[] strideAmp;
     public boolean[] moveOn;
     /** Squared distance to the camera, set each frame. */
     public float[] d2;
@@ -124,7 +126,7 @@ public final class CrowdBodies {
         goneAt = grow(goneAt, c); dieAt = grow(dieAt, c);
         px = grow(px, c); py = grow(py, c); pz = grow(pz, c); pstride = grow(pstride, c);
         pyaw = grow(pyaw, c); pmoving = grow(pmoving, c); pspeed = grow(pspeed, c); d2 = grow(d2, c);
-        sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c);
+        sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c); strideAmp = grow(strideAmp, c);
         moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
         tier = grow(tier, c); gait = grow(gait, c);
@@ -189,6 +191,7 @@ public final class CrowdBodies {
         lastWalked[s] = 0;
         sT[s] = NEVER;
         sYaw[s] = sSpeed[s] = moveW[s] = 0;
+        strideAmp[s] = 1;
         moveOn[s] = false;
         shot[s] = -1;
         shotT[s] = 0;
@@ -252,7 +255,7 @@ public final class CrowdBodies {
         goneAt[b] = goneAt[a]; dieAt[b] = dieAt[a];
         px[b] = px[a]; py[b] = py[a]; pz[b] = pz[a]; pstride[b] = pstride[a];
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
-        sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; moveOn[b] = moveOn[a];
+        sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; strideAmp[b] = strideAmp[a]; moveOn[b] = moveOn[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
         broken[b] = broken[a]; nHits[b] = nHits[a]; decalN[b] = decalN[a]; decalFor[b] = decalFor[a]; fit[b] = fit[a];
         fitPitch[b] = fitPitch[a]; fitRoll[b] = fitRoll[a]; fitDrop[b] = fitDrop[a];
