@@ -269,6 +269,13 @@ public final class CrowdBodies {
         prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a];
     }
 
+    /** Blocks a tick past which two samples are a jump, not a walk: 3x the crowd's sprint (HordeTuning.runSpeed 0.17). */
+    public static final double JUMP_SPEED = 0.51;
+    /** Jumps cut since last taken (count.crowd.jumps). */
+    public static int jumps;
+
+    public static int takeJumps() { int j = jumps; jumps = 0; return j; }
+
     /** Folds a snapshot's server tick into the clock offset ({@code now} = client game time plus partial tick). */
     public void clock(int serverTick, double now) {
         double off = serverTick - now;
@@ -288,7 +295,14 @@ public final class CrowdBodies {
         if (k > 0) {
             double gap = st - ht[o + k - 1];
             if (gap > 0 && gap < 40) delayWant[s] = (float) Math.min(12, gap + 1.5);
-            if (Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]) > 8) k = hn[s] = 0;   // a jump (a fold and back): no slide across
+            double step = Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]);
+            // A jump: more than 8 blocks (a fold and back), faster than any body goes (3x a sprint: a body moved
+            // server-side, or a sample from a different body), or a catch-up after a long unsent gap. Never slid across
+            // (Jams 2026-12-20: "infected moving at blazing speeds between buildings"): the path starts again there.
+            if (step > 8 || gap > 0 && step / gap > JUMP_SPEED || gap > 24 && step > 2) {
+                k = hn[s] = 0;
+                jumps++;
+            }
         }
         if (k == HIST) {
             System.arraycopy(ht, o + 1, ht, o, HIST - 1); System.arraycopy(hx, o + 1, hx, o, HIST - 1);

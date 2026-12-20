@@ -1205,6 +1205,8 @@ public final class HordeService {
             }
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
+            out.add(String.format("Bodies removed while in a player's sight: %d folded, %d evicted for a figure",
+                    director.removedInSight[0], director.removedInSight[1]));
             out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, of them unseen within reach: %d, past a full crowd: %d); "
                     + "spot had no stand, kept for later: %d (nav built under one: %d); undrawn top figure out of sight: %d", director.figureHandoffs,
                     director.figureEvictions, director.figureEvictionsNear, director.figureOverCap, director.figureNoStand, director.figureNavBuilds, director.figureNearOut));

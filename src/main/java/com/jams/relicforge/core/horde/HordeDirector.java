@@ -621,6 +621,7 @@ public final class HordeDirector {
             if (best < 0) return false;
             figureEvictionsNear++;
         }
+        inSight(best, 1);
         city.add(CityField.keyAt(horde.x(best), horde.z(best)), 1);
         horde.remove(horde.id(best));
         figureEvictions++;
@@ -628,6 +629,17 @@ public final class HordeDirector {
     }
 
     public long figureEvictionsNear;
+
+    /**
+     * Agents removed (folded back into a count) while a player could see them, by path: 0 fold (past foldRadius or no
+     * nav under it), 1 figurePass eviction. A body in view is never removed by design; this says if one is.
+     */
+    public final long[] removedInSight = new long[2];
+
+    private void inSight(int i, int path) {
+        if (nearestPlayer(horde.x(i), horde.z(i), null) > 128) return;
+        if (!host.unseen((int) Math.floor(horde.x(i)), (int) Math.floor(horde.y(i)), (int) Math.floor(horde.z(i)))) removedInSight[path]++;
+    }
 
     /** Last figure place {@link #figureStand} looked at. */
     private double figX, figZ;
@@ -808,6 +820,7 @@ public final class HordeDirector {
             // Past the fold radius, or standing where the nav has gone (its chunk unloaded or left the city's reach):
             // a body with no ground under it can't move, so it goes back into the count rather than hang there.
             if (nearestPlayer(horde.x(i), horde.z(i), null) > tune.foldRadius || !horde.valid(i)) {
+                inSight(i, 0);
                 city.add(CityField.keyAt(horde.x(i), horde.z(i)), 1);
                 horde.remove(horde.id(i));
                 foldedTotal++;
