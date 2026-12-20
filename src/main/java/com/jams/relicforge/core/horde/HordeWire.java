@@ -66,7 +66,7 @@ public final class HordeWire {
             boolean sendSeed = !known.test(ids[k]);
             int broken = h.brokenParts(i), kept = sendSeed ? h.keptHits(i) : 0;
             int wounds = h.lostParts(i) & 0x3F | (broken != 0 ? WOUND_BROKEN : 0) | (kept > 0 ? WOUND_HITS : 0);
-            put(h.state(i) & 7 | (h.act(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0) | (wounds != 0 ? FLAG_LOST : 0));
+            put(h.state(i) & 7 | (h.wireAct(i) & 7) << 3 | (sendSeed ? FLAG_SEED : 0) | (wounds != 0 ? FLAG_LOST : 0));
             if (sendSeed) {
                 long s = h.seed(i);
                 for (int b = 7; b >= 0; b--) put((int) (s >>> (b * 8)));

@@ -20,9 +20,11 @@ public class HordeBench {
             if (a[i].equals("--check")) limitsFile = a[++i];
             else if (a[i].equals("--melee") || a[i].equals("melee")) melee = true;
             else if (a[i].equals("one")) one = true;
+            else if (a[i].equals("wall")) { }
             else ticks = Integer.parseInt(a[i]);
         }
         int W = 512;
+        for (String x : a) if (x.equals("wall")) { runWall(ticks); return; }
         if (melee) {
             Melee.run(ticks, W);
             return;
@@ -310,6 +312,80 @@ public class HordeBench {
         System.out.printf("split means: nav %.3f, field %.3f, crowd %.3f, tiers %.3f ms%n", sNav / 1e6 / ticks, sField / 1e6 / ticks,
                 sCrowd / 1e6 / ticks, sTiers / 1e6 / ticks);
         System.out.printf("wire %.1f kB/s%n", wireBytes / (ticks / 20.0) / 1000);
+    }
+
+    /**
+     * R7 B1 part 2: the heap scene. 450 hunters at a 3-high wall one block thick with the player 12 blocks past it,
+     * heaping, cresting and dropping the whole run; -Dheaps=false for the height-only piles of before. Tick times,
+     * the most roles at once and the wire for every body within 96 (role bits ride in the state byte).
+     */
+    static void runWall(int ticks) {
+        VoxelTerrain t = new VoxelTerrain(0, 60, 0, 112, 20, 96);
+        t.fill(0, 60, 0, 111, 63, 95, true);
+        t.fill(56, 64, 0, 56, 66, 95, true);
+        HordeTuning tune = new HordeTuning();
+        HordeDirector d = new HordeDirector(t, tune, new HordeDirector.Host() {
+            public boolean elite(float x, float y, float z, long seed, float hp, int player, boolean awake, float face, int agentId) { return false; }
+            public int elitesNear(int player) { return 0; }
+            public int elites() { return 0; }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx < 7 && cz < 6; }
+        }, 7);
+        d.horde.heapRoles = !"false".equals(System.getProperty("heaps"));
+        double[] p = {68.5, 64, 48.5};
+        d.setPlayers(p, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        Random r = new Random(3);
+        for (int made = 0; made < 450; ) {
+            int x = 2 + r.nextInt(50), z = 2 + r.nextInt(92);
+            if (d.horde.add(x + r.nextFloat(), 64, z + r.nextFloat(), r.nextLong(), 20) >= 0) made++;
+        }
+        HordeWire wire = new HordeWire();
+        Set<Integer> known = new HashSet<>();
+        long[] total = new long[ticks];
+        long wireBytes = 0, sCrowd = 0;
+        int maxRoles = 0, maxBrace = 0, over = 0;
+        for (int tk = 0; tk < ticks; tk++) {
+            // Bodies that got over go back to the near side, so the heap keeps working the whole run.
+            for (int i = 0; i < d.horde.size(); i++)
+                if (d.horde.x(i) > 64 && d.horde.pileRole(i) < 0) { d.horde.remove(d.horde.id(i)); i--; over++; }
+            while (d.horde.size() < 450) {
+                int x = 2 + r.nextInt(20), z = 2 + r.nextInt(92);
+                d.horde.add(x + r.nextFloat(), 64, z + r.nextFloat(), r.nextLong(), 20);
+            }
+            long t0 = System.nanoTime();
+            d.tick(1);
+            total[tk] = System.nanoTime() - t0;
+            sCrowd += d.nsHorde;
+            int roles = 0, brace = 0;
+            for (int i = 0; i < d.horde.size(); i++) {
+                int ro = d.horde.pileRole(i);
+                if (ro >= 0) roles++;
+                if (ro == 0) brace++;
+            }
+            maxRoles = Math.max(maxRoles, roles);
+            maxBrace = Math.max(maxBrace, brace);
+            boolean nearTick = tk % HordeWire.NEAR_EVERY == 0, farTick = tk % HordeWire.FAR_EVERY == 0;
+            if (!nearTick && !farTick) continue;
+            int[] ids = new int[d.horde.size()];
+            int n = 0;
+            for (int i = 0; i < d.horde.size(); i++) {
+                double dd = Math.hypot(d.horde.x(i) - p[0], d.horde.z(i) - p[2]);
+                if (dd > 96) continue;
+                if (dd < HordeWire.NEAR ? nearTick : farTick) ids[n++] = d.horde.id(i);
+            }
+            Arrays.sort(ids, 0, n);
+            wire.reset();
+            wire.write((int) p[0], (int) p[2], tk, d.horde, ids, n, known::contains);
+            for (int k = 0; k < n; k++) known.add(ids[k]);
+            wireBytes += wire.length() + 8;
+        }
+        long[] sorted = total.clone();
+        Arrays.sort(sorted);
+        System.out.printf("wall scene, heap roles %s, %d ticks: horde tick mean %.3f ms, p50 %.3f, p95 %.3f, p99 %.3f, max %.3f; crowd %.3f%n",
+                d.horde.heapRoles ? "on" : "off", ticks, Arrays.stream(total).average().orElse(0) / 1e6, sorted[ticks / 2] / 1e6,
+                sorted[ticks * 95 / 100] / 1e6, sorted[ticks * 99 / 100] / 1e6, sorted[ticks - 1] / 1e6, sCrowd / 1e6 / ticks);
+        System.out.printf("over the wall %d, most roles at once %d (braces %d), wire %.1f kB/s%n", over, maxRoles, maxBrace,
+                wireBytes / (ticks / 20.0) / 1000);
     }
 
     static void walk(double[] p, int tk) {

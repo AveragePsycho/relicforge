@@ -67,6 +67,12 @@ final class LongIntMap {
 
     int size() { return size; }
 
+    void clear() {
+        if (size == 0) return;
+        Arrays.fill(keys, EMPTY);
+        size = 0;
+    }
+
     /** Calls back every entry; the map must not change meanwhile. */
     void forEach(java.util.function.LongConsumer k) {
         for (long kk : keys) if (kk != EMPTY) k.accept(kk);

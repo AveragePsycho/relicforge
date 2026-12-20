@@ -563,6 +563,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             if (world.length < body.parts * 12) world = new float[body.parts * 24];
             pick.pick(b, i, t, body.scale);
             Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), world);
+            pick.shiftPile(body, world);
             drawingId = b.id[i];
             drawingBase = b.body[i];
             draw.wounds(null, null, 0, 0);
@@ -599,6 +600,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         if (body == null || out.length < body.parts * 12 || b.hn[s] == 0) return false;
         pick.pick(b, s, now, body.scale);
         Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), out);
+        pick.shiftPile(body, out);
         if (b.broken[s] != 0) hanging.apply(body, out, b.broken[s] & ~b.lost[s], b.pstride[s], b.pspeed[s], now, b.seed[s]);
         return true;
     }
@@ -639,6 +641,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         }
         Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
                 headYaw, headPitch, pick.sway, pick.legA(), pick.legB(), world);
+        pick.shiftPile(body, world);
         if (b.broken[i] != 0 && Float.isNaN(b.dieAt[i])) {
             hanging.apply(body, world, b.broken[i] & ~b.lost[i], b.pstride[i], b.pspeed[i], t, b.seed[i]);
         }

@@ -81,6 +81,8 @@ public final class BakedBody {
      * top of its posture never folds it at the waist ({@link TrunkRoom}).
      */
     public final float[] trunkScale;
+    /** How far this body's own pile poses overrun the sim's room, per pile clip and phase ({@link PileRoom}). */
+    public final float[] pileFit;
     /** Per clip, null for the still ones: the phase at each 1/64 of a loop's distance ({@link Stride#phase}). */
     public final float[][] strideWarp;
     /** Per part: at most {@link BodyBaker#FAR_BOXES} flat boxes made from the full body (a stand-in: BloomLod's boxes). */
@@ -147,6 +149,7 @@ public final class BakedBody {
         Stride.Measure m = stride != null ? stride : Stride.measure(this);
         this.loopBlocks = m.loopBlocks();
         this.strideWarp = m.warp();
+        this.pileFit = standIn ? null : PileRoom.fit(this);   // a stand-in is drawn briefly, never fitted (it must stay cheap)
     }
 
     /** The same body with its full meshes. */

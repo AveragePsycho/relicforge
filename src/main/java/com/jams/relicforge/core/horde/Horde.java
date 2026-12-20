@@ -83,8 +83,12 @@ public final class Horde {
     // Nodes whose count was set this tick, and nodes with a pile (to update/decay).
     private int[] touched = new int[256];
     private int touchedN;
-    private int[] piled = new int[256];
-    private int piledN;
+    int[] piled = new int[256];
+    int piledN;
+    /** R7 B1 part 2: heaps against walls as bodies with roles (brace, climb, crest, drop). */
+    final HordeHeaps heaps = new HordeHeaps(this);
+    /** Heap roles on (tests compare with the old height-only piles). */
+    public boolean heapRoles = true;
     private final LongIntMap piledSet = new LongIntMap(256);
 
     /** Blocked pushes into walls this tick, by block position (x,y,z packed) -> agent count. */
@@ -440,6 +444,7 @@ public final class Horde {
         if (h < 0) return -1;
         if (size == x.length) grow();
         int i = size++;
+        heaps.reset(i);
         x[i] = px; y[i] = Math.max(py, nav.footY(h)); z[i] = pz;
         vx[i] = vz[i] = vy[i] = 0;
         hp[i] = health;
@@ -526,6 +531,7 @@ public final class Horde {
             atkUntil[i] = atkUntil[last]; stillUntil[i] = stillUntil[last]; cTick[i] = cTick[last]; lineT[i] = lineT[last];
             linePrey[i] = linePrey[last]; lineOk[i] = lineOk[last];
             proxied[i] = proxied[last]; slow[i] = slow[last]; stunUntil[i] = stunUntil[last];
+            heaps.moveFrom(last, i);
             byId.put(id[i], i);
         }
     }
@@ -541,6 +547,15 @@ public final class Horde {
     public byte state(int i) { return state[i]; }
     /** The idle activity it is at (IdleLife), for drawing. */
     public byte act(int i) { return act[i]; }
+    /** The act bits on the wire: the idle activity, or while hunting the heap role + 1 (0 none; HordeHeaps). */
+    public byte wireAct(int i) { return state[i] == CHASE ? (byte) (heaps.role[i] + 1) : act[i]; }
+    /** Heap role (HordeHeaps.NONE -1, BRACE 0, CLIMB 1, CREST 2, DROP 3). */
+    public byte pileRole(int i) { return heaps.role[i]; }
+    /** A brace's slot (layer x 3 + row) and its heap's wall cell (node), or -1. */
+    public int pileSlot(int i) { return heaps.role[i] == HordeHeaps.BRACE ? heaps.slotL[i] * HordeHeaps.ROWS + heaps.slotR[i] : -1; }
+    public int pileHeap(int i) { return heaps.role[i] < 0 ? -1 : heaps.heapW[i]; }
+    /** Whether body i stands in a heap's cells this tick (the wall cell or the one behind), and was not just let go. */
+    public boolean inHeap(int i) { return node[i] >= 0 && heaps.heapAt(node[i]) && heaps.since[i] <= tick; }
     /** The way it faces (radians, turned at a capped rate). */
     public float face(int i) { return face[i]; }
 
@@ -666,6 +681,7 @@ public final class Horde {
 
     private void grow() {
         int n = x.length * 2;
+        heaps.grow(n);
         x = Arrays.copyOf(x, n); y = Arrays.copyOf(y, n); z = Arrays.copyOf(z, n);
         vx = Arrays.copyOf(vx, n); vz = Arrays.copyOf(vz, n); vy = Arrays.copyOf(vy, n);
         hp = Arrays.copyOf(hp, n); speed = Arrays.copyOf(speed, n); heading = Arrays.copyOf(heading, n);
@@ -1094,13 +1110,19 @@ public final class Horde {
             narrowB[i] = tune.bodyR > 0 && node[i] >= 0 && narrow(node[i]);
             nearP[i] = spaced(x[i], z[i]);
         }
-        for (int i = 0; i < size; i++) steer(i);
-        for (int i = 0; i < size; i++) move(i);
+        for (int i = 0; i < size; i++) {
+            steer(i);
+            // Braced or cresting: the heap places it (it still senses, hunts, turns its role over).
+            if (heaps.owned(i)) { vx[i] = vz[i] = 0; }
+        }
+        for (int i = 0; i < size; i++) if (!heaps.owned(i)) move(i);
         if (tune.bodyR > 0) {
             // The passes find neighbours by the columns they stood in after the move (AgentHash.near): one build.
             hash.build(this);
             for (int p = 0; p < tune.hardPasses; p++) if (!space(p == 0)) break;
         }
+        // Heap roles last: slots and scripts place their bodies over whatever the walk and the shoves did.
+        if (heapRoles) heaps.tick();
         hash.build(this);
         hashStale = false;
         if (tune.simCombat) combat.tick();
@@ -1436,15 +1458,18 @@ public final class Horde {
         int tx = (int) Math.floor(nx), tz = (int) Math.floor(nz);
         int h = node[i];
         if (tx != cx || tz != cz) {
-            int to = step(i, h, tx - cx, tz - cz);
+            int to = climb(i, h, tx - cx, tz - cz);
+            if (to == CRESTING) return;
             if (to >= 0 && taken(i, to)) {
                 nx = x[i]; nz = z[i]; vx[i] *= 0.3f; vz[i] *= 0.3f;
             } else if (to >= 0) {
                 h = to;
             } else {
                 // Slide: keep whichever axis can still move.
-                int toX = tx != cx ? step(i, h, tx - cx, 0) : -2;
-                int toZ = tz != cz ? step(i, h, 0, tz - cz) : -2;
+                int toX = tx != cx ? climb(i, h, tx - cx, 0) : -2;
+                if (toX == CRESTING) return;
+                int toZ = tz != cz ? climb(i, h, 0, tz - cz) : -2;
+                if (toZ == CRESTING) return;
                 if (toX >= 0) { nz = z[i]; vz[i] *= 0.3f; h = toX; }
                 else if (toZ >= 0) { nx = x[i]; vx[i] *= 0.3f; h = toZ; }
                 else {
@@ -1514,7 +1539,9 @@ public final class Horde {
                     uz = dz / d;
                     over = min - d;
                 }
-                double wi = stillUntil[i] > tick ? tune.heldShare : 0.5, wj = stillUntil[j] > tick ? tune.heldShare : 0.5;
+                boolean oi = heaps.owned(i), oj = heaps.owned(j);
+                if (oi && oj) continue;   // slotted and scripted bodies are placed by the heap
+                double wi = oi ? 0 : stillUntil[i] > tick ? tune.heldShare : 0.5, wj = oj ? 0 : stillUntil[j] > tick ? tune.heldShare : 0.5;
                 // What i can't take (a wall, a held node by a player) j takes, and the other way round.
                 float bx = x[i], bz = z[i];
                 shift(i, ux * over * wi, uz * over * wi);
@@ -1556,23 +1583,31 @@ public final class Horde {
         return to >= 0 && taken(i, to) ? -1 : to;
     }
 
+    /** step() for a shove: never up a climb (2+ blocks: a shove pushed bodies up through the wall's blocks). */
+    private int shove(int i, int h, int dx, int dz) {
+        int m = step(i, h, dx, dz);
+        if (m < 0) return m;
+        NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
+        return c.linkDy[(h & NavWorld.IDX_MASK) * 8 + dir(dx, dz)] >= 2 ? -1 : m;
+    }
+
     /** Moves body i by (ax, az) along its nav links only: into a column it may step to, else sliding, else within its own. */
-    private void shift(int i, double ax, double az) {
+    void shift(int i, double ax, double az) {
         float nx = (float) (x[i] + ax), nz = (float) (z[i] + az);
         int cx = (int) Math.floor(x[i]), cz = (int) Math.floor(z[i]);
         int tx = (int) Math.floor(nx), tz = (int) Math.floor(nz);
         if (tx == cx && tz == cz) { x[i] = nx; z[i] = nz; return; }
         int h = node[i];
-        int to = room(i, step(i, h, tx - cx, tz - cz));
+        int to = room(i, shove(i, h, tx - cx, tz - cz));
         if (to >= 0) { x[i] = nx; z[i] = nz; node[i] = to; return; }
-        int toX = tx != cx ? room(i, step(i, h, tx - cx, 0)) : -2;
+        int toX = tx != cx ? room(i, shove(i, h, tx - cx, 0)) : -2;
         if (toX >= 0) {
             x[i] = nx;
             z[i] = inside(nz, cz);
             node[i] = toX;
             return;
         }
-        int toZ = tz != cz ? room(i, step(i, h, 0, tz - cz)) : -2;
+        int toZ = tz != cz ? room(i, shove(i, h, 0, tz - cz)) : -2;
         if (toZ >= 0) {
             z[i] = nz;
             x[i] = inside(nx, cx);
@@ -1589,8 +1624,26 @@ public final class Horde {
         return Math.max(c + 0.02f, Math.min(c + 0.98f, v));
     }
 
+    private static final int CRESTING = -3;
+
+    /**
+     * step(), but a hunting body taking an open climb (2+ blocks) crests the wall instead (HordeHeaps.crest: scripted
+     * up and over, never through the top block): CRESTING then, and the body doesn't move this tick. A diagonal climb
+     * reads as shut (the slide tries the straight ones).
+     */
+    private int climb(int i, int h, int dx, int dz) {
+        int m = step(i, h, dx, dz);
+        if (m < 0 || !heapRoles) return m;
+        int d = dir(dx, dz);
+        NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
+        if (c.linkDy[(h & NavWorld.IDX_MASK) * 8 + d] < 2) return m;
+        // Only hunters go over walls (an idle body used to rise up through the wall's blocks here).
+        if (state[i] != CHASE) return -1;
+        return heaps.crest(i, h, d, m) ? CRESTING : -1;
+    }
+
     /** The node reached stepping (dx,dz) columns from node h, or -1 when that link is shut for this agent. */
-    private int step(int i, int h, int dx, int dz) {
+    int step(int i, int h, int dx, int dz) {
         int d = dir(dx, dz);
         if (d < 0) return -1;
         NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
