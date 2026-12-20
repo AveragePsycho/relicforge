@@ -79,6 +79,11 @@ public final class Governor {
     public boolean[] held = new boolean[0];
     /** Outside the view this frame (still planned for, not counted as drawn). */
     public boolean[] culled = new boolean[0];
+    /**
+     * In view now but not drawn last frame (turned into view, round a corner): its tier can change unseen, so when the
+     * drawn total is over the budget such bodies step down at once, before any body on screen gives anything up.
+     */
+    public boolean[] fresh = new boolean[0];
     /** How far off the view's centre (0 centre .. 1 edge or out of view): pressure takes the off-centre ones first. */
     public float[] off = new float[0];
     /** The most detail the body may have (FULL: no ceiling). Crowd corpses (R5) get one by their rank. */
@@ -121,6 +126,7 @@ public final class Governor {
         prev = java.util.Arrays.copyOf(prev, c);
         held = java.util.Arrays.copyOf(held, c);
         culled = java.util.Arrays.copyOf(culled, c);
+        fresh = java.util.Arrays.copyOf(fresh, c);
         ceiling = java.util.Arrays.copyOf(ceiling, c);
         off = java.util.Arrays.copyOf(off, c);
         key = java.util.Arrays.copyOf(key, c);
@@ -250,6 +256,28 @@ public final class Governor {
             if (prev[k] != NONE) continue;
             u += verts(k, tier[k]);
             if (!culled[k]) uDrawn += verts(k, tier[k]);
+        }
+
+        // 2b. Bodies just come into view (not drawn last frame) change unseen: past the budget (its dead band on the
+        //     batched path), they step down at once to it,
+        //     by the same passes as pressure (never the nearest MIN_FULL FULL), with no wait and no move limit.
+        float freshCap = b * (deadBand ? BAND_OVER : 1);
+        if (uDrawn > freshCap) {
+            for (int pass = 0; pass < 5 && uDrawn > freshCap; pass++) {
+                byte from = PASS_FROM[pass];
+                int keep = keepFrom(pass, n, false);
+                for (int i = n - 1; i >= keep && uDrawn > freshCap; i--) {
+                    int k = order[i];
+                    if (!fresh[k] || prev[k] == NONE || culled[k] || tier[k] != from) continue;
+                    if (pass == 0 && dist[k] < fullFloor) continue;
+                    byte to = (byte) (from + 1);
+                    int d = verts(k, to) - verts(k, from);
+                    tier[k] = to;
+                    uDrawn += d;
+                    u += d;
+                    demoted++;
+                }
+            }
         }
 
         // 3. Pressure: drawn bodies over the budget for a while step down, farthest first, a few a frame.

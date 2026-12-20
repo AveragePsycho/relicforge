@@ -29,6 +29,36 @@ public final class InstancedCrowd {
     private static final boolean FLYWHEEL = ModList.get() != null && ModList.get().isLoaded("flywheel");
     private static boolean ran;
 
+    /**
+     * Which path drew each frame, and why the GPU one didn't (round 3: Jams's bench couldn't tell). {@link #GPU} is the
+     * GPU path; the rest are the reasons the batched path drew instead. Counted every frame, logged once each.
+     */
+    public static final int GPU = 0, SETTING_BATCHED = 1, NO_FLYWHEEL = 2, FLYWHEEL_OFF = 3, SHADER_PACK = 4,
+            NO_MANAGER = 5, NOT_VISUALIZED = 6;
+    public static final String[] PATH_NAMES = {"gpu", "batched_setting", "batched_no_flywheel", "batched_flywheel_off",
+            "batched_shader_pack", "batched_no_manager", "batched_not_visualized"};
+    private static final String[] WHY = {"", "the Crowd drawing setting is Batched", "Flywheel isn't installed",
+            "Flywheel's backend is off for this level (no backend, or a shader pack without Colorwheel)",
+            "a shader pack is on and Crowd drawing is Auto", "Flywheel has no visualization manager for this level",
+            "Flywheel hasn't visualized the crowd's effect yet"};
+    private static final long[] PATH_FRAMES = new long[PATH_NAMES.length];
+    private static final boolean[] LOGGED = new boolean[PATH_NAMES.length];
+    /** Frames in a row the effect has waited to be visualized (one or two are normal after a level loads). */
+    private static int waiting;
+
+    /** Frames drawn by each path since the game started (the bench takes differences). */
+    public static long pathFrames(int path) {
+        return PATH_FRAMES[path];
+    }
+
+    private static void path(int p) {
+        PATH_FRAMES[p]++;
+        waiting = p == NOT_VISUALIZED ? waiting + 1 : 0;
+        if (p == GPU || LOGGED[p] || p == NOT_VISUALIZED && waiting < 40) return;
+        LOGGED[p] = true;
+        RelicForge.LOGGER.info("Bloom crowd drawn the batched way (on the processor): {}", WHY[p]);
+    }
+
     /** Whether this frame's crowd went through the GPU path (CrowdRenderer then draws only what it left over). */
     public static boolean ranThisFrame() {
         return ran;
@@ -38,15 +68,21 @@ public final class InstancedCrowd {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void camera(ViewportEvent.ComputeCameraAngles e) {
         ran = false;
-        if (!FLYWHEEL) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
+        if (!FLYWHEEL) {
+            path(NO_FLYWHEEL);
+            return;
+        }
         CrowdBackendSetting setting = ClientConfig.crowdBackend();
         if (setting == CrowdBackendSetting.BATCHED) {
             GpuCrowd.release();
+            path(SETTING_BATCHED);
             return;
         }
-        ran = GpuCrowd.frame(e, level, setting == CrowdBackendSetting.INSTANCED);
+        int p = GpuCrowd.frame(e, level, setting == CrowdBackendSetting.INSTANCED);
+        ran = p == GPU;
+        path(p);
     }
 
     /** Main pass, AFTER_ENTITIES: the bodies the GPU path left to the batched one this frame. */

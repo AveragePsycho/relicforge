@@ -20,7 +20,8 @@ import org.joml.Matrix4f;
  */
 public final class BatchedBackend implements CrowdBackend, BodyEmitter.VertexSink {
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(FacsimileRenderer.TEXTURE);
-    private static final RenderType FAINT = RenderType.entityTranslucent(FacsimileRenderer.TEXTURE);
+    /** entityTranslucent without sorting on upload (sorting allocates a vector a quad every frame). */
+    private static final RenderType FAINT = com.jams.relicforge.client.vfx.RelicRenderTypes.crowdFaint(FacsimileRenderer.TEXTURE);
     /** Nearer than this (squared blocks) both sides of every quad are drawn: 1-px strips show their backs. */
     private static final double CULL_FROM2 = 6 * 6;
 
