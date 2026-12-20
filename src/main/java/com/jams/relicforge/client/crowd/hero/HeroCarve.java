@@ -388,16 +388,23 @@ public final class HeroCarve {
             byte[] flags = new byte[m.quads + extra];
             int[] srcs = new int[m.quads + extra];
             int n = 0;
+            // Coat quads (mould, and the plain head's eyes and mouth) on carved cubes: put back below where the carved
+            // surface still runs under them (CoatCover), so a wound takes only the coat it opened.
+            java.util.List<Integer> coatOnCut = new ArrayList<>();
             for (int i = 0; i < m.quads; i++) {
                 int s = m.src[i];
                 int bone = s >>> 16, cube = s >> 3 & 0x1FFF;
                 FacsCarve.Carved c = carved.get(bone);
-                if (c != null && cube < c.replaced().length && c.replaced()[cube]) continue;
+                if (c != null && cube < c.replaced().length && c.replaced()[cube]) {
+                    if ((m.flags[i] & BakedMesh.MOULD) != 0) coatOnCut.add(i);
+                    continue;
+                }
                 System.arraycopy(m.q, i * BakedMesh.STRIDE, q, n * BakedMesh.STRIDE, BakedMesh.STRIDE);
                 flags[n] = m.flags[i];
                 srcs[n] = s;
                 n++;
             }
+            int firstCut = n;
             for (Map.Entry<Integer, FacsCarve.Carved> e : carved.entrySet()) {
                 int bone = e.getKey();
                 if (base.partOf[bone] != part) continue;
@@ -435,6 +442,25 @@ public final class HeroCarve {
                     flags[n] = (byte) (bakeFace | (mat.equals("glow") ? BakedMesh.GLOW : 0));
                     srcs[n] = bone << 16 | CARVED_CUBE << 3 | bakeFace;
                     n++;
+                }
+            }
+            if (!coatOnCut.isEmpty() && n > firstCut) {
+                int cn = n - firstCut;
+                BakedMesh cut = BakedMesh.of(java.util.Arrays.copyOfRange(q, firstCut * BakedMesh.STRIDE, n * BakedMesh.STRIDE),
+                        java.util.Arrays.copyOfRange(flags, firstCut, n), java.util.Arrays.copyOfRange(srcs, firstCut, n), cn);
+                int[] keep = new int[coatOnCut.size()];
+                int nk = 0;
+                for (int i : coatOnCut) if (com.jams.relicforge.core.bake.CoatCover.covered(m, i, cut)) keep[nk++] = i;
+                if (nk > 0) {
+                    q = java.util.Arrays.copyOf(q, (n + nk) * BakedMesh.STRIDE);
+                    flags = java.util.Arrays.copyOf(flags, n + nk);
+                    srcs = java.util.Arrays.copyOf(srcs, n + nk);
+                    for (int k = 0; k < nk; k++) {
+                        System.arraycopy(m.q, keep[k] * BakedMesh.STRIDE, q, n * BakedMesh.STRIDE, BakedMesh.STRIDE);
+                        flags[n] = m.flags[keep[k]];
+                        srcs[n] = m.src[keep[k]];
+                        n++;
+                    }
                 }
             }
             full[part] = BakedMesh.of(n == q.length / BakedMesh.STRIDE ? q : java.util.Arrays.copyOf(q, n * BakedMesh.STRIDE),
