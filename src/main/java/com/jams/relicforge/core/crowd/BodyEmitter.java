@@ -387,7 +387,8 @@ public final class BodyEmitter {
         int ua = (a + 1) % 3, va = (a + 2) % 3;
         float[] c = tmp3a, d = tmp3b, e = tmp3c;
         set3(c, a, ua, va, at, cu, cv);
-        set3(d, a, ua, va, 0, hu, 0);
+        // d x e is +a: on a face toward -a flip d, so the quad winds and lights outward (else lit as the far side).
+        set3(d, a, ua, va, 0, sg < 0 ? -hu : hu, 0);
         set3(e, a, ua, va, 0, 0, hv);
         return quad(sink, c, d, e, mat, var, r, g, b, alpha, light, overlay, pull);
     }

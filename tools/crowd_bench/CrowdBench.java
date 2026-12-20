@@ -4,6 +4,7 @@ import com.jams.relicforge.core.bake.BakedMesh;
 import com.jams.relicforge.core.bake.ClipSet;
 import com.jams.relicforge.core.bake.Pose;
 import com.jams.relicforge.core.crowd.BodyEmitter;
+import com.jams.relicforge.core.crowd.CrowdBodies;
 import com.jams.relicforge.core.crowd.CrowdFrame;
 import com.jams.relicforge.core.crowd.Governor;
 import com.jams.relicforge.core.facsimile.BodyPool;
@@ -78,6 +79,7 @@ public final class CrowdBench {
     public static void main(String[] args) throws Exception {
         String mode = args.length > 0 ? args[0] : "bench";
         if (mode.equals("preview")) { preview(args[1]); return; }
+        if (mode.equals("wounds")) { woundSheet(args[1]); return; }
         int n = args.length > 1 ? Integer.parseInt(args[1]) : 600;
         int frames = args.length > 2 ? Integer.parseInt(args[2]) : 3000;
         boolean pack = args.length > 3 && args[3].equals("pack");
@@ -394,6 +396,86 @@ public final class CrowdBench {
     }
 
     /** Three kinds at the governor's three tiers (as drawn at 6, 18 and 40 blocks), mid-stride, plus a lost arm. */
+    /**
+     * Crowd wound continuity, before and after (Jams 2026-12-20): one body takes a fast weapon's run of cuts (most on two
+     * spots of the chest, some elsewhere) and an arrow; panels after 6, 7 and 24 blows under the old record (4 kept,
+     * looks rolled by slot) and the new one (8 kept, nearby cuts merge and deepen, looks fixed per blow).
+     */
+    static void woundSheet(String path) throws Exception {
+        BodyPool pool = pool();
+        float[] view = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}, normal = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        BodyEmitter e = new BodyEmitter();
+        e.view(view, normal);
+        BakedBody b = BakeCache.bake(pool, KINDS[0].stamp(7), true);
+        float[] w = new float[b.parts * 12];
+        Pose.compute(b, b.clips, ClipSet.IDLE_STAND, 0, w);
+        int slash = com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), arrow = com.jams.relicforge.core.gore.WoundStyle.ARROW.ordinal();
+        java.util.Random r = new java.util.Random(4);
+        int[] blows = new int[24];
+        for (int i = 0; i < 24; i++) {
+            int spot = i < 6 ? i : r.nextInt(5) < 4 ? r.nextInt(2) : 2 + r.nextInt(4);
+            int[][] at = {{-3, 20, 3}, {3, 15, 3}, {-1, 10, 3}, {5, 22, 3}, {-5, 13, 3}, {1, 24, 3}};
+            int[] q = at[spot];
+            boolean isArrow = i == 3;
+            blows[i] = AgentEvents.hit(0, q[0] + r.nextInt(2), q[1] + r.nextInt(2), q[2], isArrow ? arrow : slash, 1, false);
+        }
+        StringBuilder out = new StringBuilder("[");
+        int[] after = {6, 7, 24};
+        int panel = 0;
+        for (int rule = 0; rule < 2; rule++) {
+            for (int upto : after) {
+                CrowdBodies cb = new CrowdBodies();
+                int s = cb.add(77, 0);
+                int[] rec = new int[8];
+                int n = 0;
+                for (int i = 0; i < upto; i++) {
+                    if (rule == 0) n = oldPush(rec, n, blows[i]);
+                    else cb.hit(s, blows[i]);
+                }
+                if (rule == 0) cb.setHits(s, java.util.Arrays.copyOf(rec, n));
+                new com.jams.relicforge.core.crowd.WoundDecals().place(cb, s, b);
+                if (rule == 0) {
+                    // The old look: rolled from the blow and its slot (k), so a shift re-rolled every one.
+                    for (int k = 0; k < cb.decalN[s]; k++) {
+                        int arg = cb.hits[k], h = mix(arg * 0x9E3779B1 + 77 * 31 + k);
+                        cb.decalAux[k] = com.jams.relicforge.core.horde.WoundRecord.kind(arg) | (h & 1) << 4 | (h >> 1 & 7) << 5
+                                | (h >> 4 & 15) << 8 | (h >> 8 & 15) << 12;
+                    }
+                }
+                QuadSink q = new QuadSink(out);
+                if (panel++ > 0) out.append(',');
+                out.append("{\"title\":\"").append(rule == 0 ? "old" : "new").append(", hit ").append(upto)
+                        .append(": ").append(cb.decalN[s]).append(" kept\",\"quads\":[");
+                e.decals(cb.decalPos, cb.decalAux, 0, cb.decalN[s]);
+                e.body(q, b, Governor.FULL, w, 0, 0, 0, (float) (Math.PI / 2), 0xF000F0, 0, 1, 0, false, true);
+                out.append("]}");
+            }
+        }
+        out.append("]");
+        Files.writeString(Path.of(path), out);
+    }
+
+    /** The record before the continuity fix: 4 kept, full = the lightest (oldest of equals) goes. */
+    static int oldPush(int[] a, int n, int arg) {
+        if (n < 4) { a[n] = arg; return n + 1; }
+        int drop = -1, dw = Integer.MAX_VALUE;
+        for (int k = 0; k < 4; k++) {
+            int wt = (AgentEvents.hitBroken(a[k]) ? 4 : 0) + (com.jams.relicforge.core.horde.WoundRecord.kind(a[k]) == 5 ? 2 : 0);
+            if (wt < dw) { dw = wt; drop = k; }
+        }
+        System.arraycopy(a, drop + 1, a, drop, 3 - drop);
+        a[3] = arg;
+        return n;
+    }
+
+    static int mix(int h) {
+        h ^= h >>> 16;
+        h *= 0x85EBCA6B;
+        h ^= h >>> 13;
+        h *= 0xC2B2AE35;
+        return h ^ h >>> 16;
+    }
+
     static void preview(String path) throws Exception {
         BodyPool pool = pool();
         float[] view = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}, normal = {1, 0, 0, 0, 1, 0, 0, 0, 1};

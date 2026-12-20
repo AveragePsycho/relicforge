@@ -108,19 +108,62 @@ public final class WoundDecals {
         float qy = world[w + 1] * dx + world[w + 5] * dy + world[w + 9] * dz;
         float qz = world[w + 2] * dx + world[w + 6] * dy + world[w + 10] * dz;
         float[] bx = meshes[best].box;
-        int axis = 1;
-        float most = -1;
+        // The face it lies farthest out toward (in half-sizes; tops and bottoms count a little less: a blow near a
+        // shoulder or the waist is on the front or side, not on a face a neighbour part covers). A face another part
+        // covers where the decal would sit is passed over for the next.
+        int axis = -1;
         boolean positive = true;
-        for (int a = 0; a < 3; a++) {
-            float half = (bx[3 + a] - bx[a]) * 0.5f;
-            if (half <= 0.01f) continue;
-            float o = (at(a, qx, qy, qz) - (bx[a] + bx[3 + a]) * 0.5f) / half;
-            if (Math.abs(o) > most) { most = Math.abs(o); axis = a; positive = o >= 0; }
+        float u = 0, v = 0;
+        int tried = 0, skip = 0;
+        while (tried++ < 6) {
+            int ba = -1;
+            float most = -Float.MAX_VALUE;
+            boolean bp = true;
+            for (int a = 0; a < 3; a++) {
+                float half = (bx[3 + a] - bx[a]) * 0.5f;
+                if (half <= 0.01f) continue;
+                float o = (at(a, qx, qy, qz) - (bx[a] + bx[3 + a]) * 0.5f) / half * (a == 1 ? 0.8f : 1f);
+                for (int sg = 0; sg < 2; sg++) {
+                    float sv = sg == 1 ? o : -o;
+                    int bit = 1 << (a * 2 + sg);
+                    if ((skip & bit) != 0) continue;
+                    if (sv > most) { most = sv; ba = a; bp = sg == 1; }
+                }
+            }
+            if (ba < 0) break;
+            int ua = (ba + 1) % 3, va = (ba + 2) % 3;
+            u = clamp(at(ua, qx, qy, qz), bx[ua], bx[3 + ua]);
+            v = clamp(at(va, qx, qy, qz), bx[va], bx[3 + va]);
+            axis = ba;
+            positive = bp;
+            // Half a pixel out from the face there, in body space: inside another part's box = covered.
+            float f = (bp ? bx[3 + ba] : bx[ba]) + (bp ? 0.5f : -0.5f);
+            float lx = ba == 0 ? f : ua == 0 ? u : v, ly = ba == 1 ? f : ua == 1 ? u : v, lz = ba == 2 ? f : ua == 2 ? u : v;
+            if (!covered(body, meshes, world, best, lx, ly, lz)) break;
+            skip |= 1 << (ba * 2 + (bp ? 1 : 0));
         }
-        int ua = (axis + 1) % 3, va = (axis + 2) % 3;
-        float u = clamp(at(ua, qx, qy, qz), bx[ua], bx[3 + ua]), v = clamp(at(va, qx, qy, qz), bx[va], bx[3 + va]);
+        if (axis < 0) return -1;
         int iu = Math.max(0, Math.min(255, Math.round(u * 2) + 128)), iv = Math.max(0, Math.min(255, Math.round(v * 2) + 128));
         return best | (axis * 2 + (positive ? 1 : 0)) << 5 | iu << 8 | iv << 16;
+    }
+
+    /** Whether part-space point (x, y, z) of part p lies inside another part's box (at the same pose). */
+    private static boolean covered(BakedBody body, BakedMesh[] meshes, float[] world, int p, float x, float y, float z) {
+        int w = p * 12;
+        float bx = world[w] * x + world[w + 1] * y + world[w + 2] * z + world[w + 3];
+        float by = world[w + 4] * x + world[w + 5] * y + world[w + 6] * z + world[w + 7];
+        float bz = world[w + 8] * x + world[w + 9] * y + world[w + 10] * z + world[w + 11];
+        for (int o = 0; o < body.parts && o < 32; o++) {
+            if (o == p || meshes[o].quads == 0) continue;
+            int k = o * 12;
+            float dx = bx - world[k + 3], dy = by - world[k + 7], dz = bz - world[k + 11];
+            float qx = world[k] * dx + world[k + 4] * dy + world[k + 8] * dz;
+            float qy = world[k + 1] * dx + world[k + 5] * dy + world[k + 9] * dz;
+            float qz = world[k + 2] * dx + world[k + 6] * dy + world[k + 10] * dz;
+            float[] b = meshes[o].box;
+            if (qx > b[0] && qx < b[3] && qy > b[1] && qy < b[4] && qz > b[2] && qz < b[5]) return true;
+        }
+        return false;
     }
 
     private static float at(int a, float x, float y, float z) {
