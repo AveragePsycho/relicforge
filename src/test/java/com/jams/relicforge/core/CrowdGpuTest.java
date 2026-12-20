@@ -1,6 +1,7 @@
 package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.bake.BakedBody;
+import com.jams.relicforge.core.bake.BodyBaker;
 import com.jams.relicforge.core.bake.ClipSet;
 import com.jams.relicforge.core.bake.Pose;
 import com.jams.relicforge.core.crowd.BodyEmitter;
@@ -43,8 +44,17 @@ class CrowdGpuTest {
 
     /** What the vertex shader does: palette, masks, glow; vertices it collapses are left out. */
     static Rec gpu(BakedBody body, int tier, float[] rows, int hidden, int stumps) {
+        return gpu(body, tier, rows, hidden, stumps, 1);
+    }
+
+    /** @param liftScale the instance's mould lift scale (BodyBaker.liftScale of its distance) */
+    static Rec gpu(BakedBody body, int tier, float[] rows, int hidden, int stumps, float liftScale) {
         Rec out = new Rec();
-        GpuMesh.write(body, tier, (i, x, y, z, rgb, u, v, part, glow, nx, ny, nz) -> {
+        GpuMesh.write(body, tier, (i, x0, y0, z0, rgb, u, v, part, glow, nx, ny, nz) -> {
+            // The shader brings mould and decals in toward their face (BodyBaker.liftBack).
+            float back = (part & GpuMesh.MOULD) == 0 ? 0
+                    : ((part & GpuMesh.DECAL) != 0 ? BodyBaker.DECAL_LIFT : BodyBaker.MOULD_LIFT) * (1 - liftScale);
+            float x = x0 - nx * back, y = y0 - ny * back, z = z0 - nz * back;
             int p = part & GpuMesh.PART_MASK;
             boolean stump = (part & GpuMesh.STUMP) != 0;
             boolean show = stump ? (stumps >>> p & 1) != 0 : (hidden >>> p & 1) == 0;
@@ -87,7 +97,8 @@ class CrowdGpuTest {
                     e.body(want, b, tier, world, x, y, z, yaw, LIGHT, 0, 1, lost, false, false);
                     Palette.compute(b, world, x, y, z, yaw, rows);
                     int hidden = Palette.hiddenMask(b, lost), stumps = Palette.stumpMask(b, hidden);
-                    Rec got = gpu(b, tier, rows, hidden, 0);
+                    double my = y + b.height * 0.5;
+                    Rec got = gpu(b, tier, rows, hidden, 0, BodyBaker.liftScale(Math.sqrt(x * x + my * my + z * z)));
                     assertEquals(4 * Integer.bitCount(stumps), e.extras(new Rec(), b, tier, world, x, y, z, yaw, LIGHT, 0, 1, lost));
                     String at = r.kind().key() + " tier " + tier + " lost " + lost;
                     assertEquals(want.n, got.n, at + ": vertex count");

@@ -33,7 +33,7 @@ public final class CoatCover {
         float[] q = coat.q;
         int o = i * BakedMesh.STRIDE;
         float nx = q[o], ny = q[o + 1], nz = q[o + 2];
-        float lift = (float) BodyBaker.MOULD_LIFT;
+        float lift = (coat.flags[i] & BakedMesh.DECAL) != 0 ? BodyBaker.DECAL_LIFT : BodyBaker.MOULD_LIFT;
         float c0x = q[o + 3] - nx * lift, c0y = q[o + 4] - ny * lift, c0z = q[o + 5] - nz * lift;
         float c1x = q[o + 8] - nx * lift, c1y = q[o + 9] - ny * lift, c1z = q[o + 10] - nz * lift;
         float c3x = q[o + 18] - nx * lift, c3y = q[o + 19] - ny * lift, c3z = q[o + 20] - nz * lift;

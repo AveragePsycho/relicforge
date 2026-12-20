@@ -17,6 +17,11 @@ import com.jams.relicforge.core.crowd.BodyEmitter;
 public final class GpuMesh {
     /** The part tag: part index in the low 5 bits, STUMP set on stump vertices. */
     public static final int PART_MASK = 31, STUMP = 32;
+    /**
+     * Tag bits on a mould quad's vertices, and on a face decal's (with MOULD): the shader brings them in toward their
+     * face by the instance's lift scale (BodyBaker.liftBack), as the CPU drawers do.
+     */
+    public static final int MOULD = 64, DECAL = 128;
     /** Vertices of one stump box (6 faces). */
     public static final int STUMP_VERTICES = 24;
 
@@ -55,10 +60,12 @@ public final class GpuMesh {
             for (int i = 0, o = 0; i < mesh.quads; i++, o += BakedMesh.STRIDE) {
                 float nx = q[o], ny = q[o + 1], nz = q[o + 2];
                 int rgb = Float.floatToRawIntBits(q[o + BakedMesh.COLOUR]) & 0xFFFFFF;
-                boolean glow = (mesh.flags[i] & BakedMesh.GLOW) != 0;
+                int fl = mesh.flags[i];
+                boolean glow = (fl & BakedMesh.GLOW) != 0;
+                int tag = p | ((fl & BakedMesh.MOULD) != 0 ? MOULD : 0) | ((fl & BakedMesh.DECAL) != 0 ? DECAL : 0);
                 for (int k = 0; k < 4; k++) {
                     int cc = o + 3 + k * 5;
-                    out.vertex(n++, q[cc], q[cc + 1], q[cc + 2], rgb, q[cc + 3], q[cc + 4], p, glow, nx, ny, nz);
+                    out.vertex(n++, q[cc], q[cc + 1], q[cc + 2], rgb, q[cc + 3], q[cc + 4], tag, glow, nx, ny, nz);
                 }
             }
             if (losable(body, p)) {

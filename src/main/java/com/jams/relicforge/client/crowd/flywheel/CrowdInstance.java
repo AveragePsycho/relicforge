@@ -20,6 +20,8 @@ public final class CrowdInstance extends AbstractInstance {
     public int hidden, stumps;
     /** Bounding sphere relative to the drawing origin (blocks). */
     public float sx, sy, sz, sr;
+    /** The share of the mesh's mould and decal lift kept at this body's distance (BodyBaker.liftScale). */
+    public float lift = 1;
 
     public CrowdInstance(InstanceType<?> type, InstanceHandle handle) {
         super(type, handle);
