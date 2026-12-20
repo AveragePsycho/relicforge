@@ -12,6 +12,18 @@ public final class HordeTuning {
     public double pressure = 0.03, pressureMax = 0.22;
     /** Body separation (personal space radius and push). */
     public double radius = 0.42, separation = 0.06;
+    /**
+     * R7 B1, no merging: after the move, bodies on one layer (heights within layerGap) closer than 2 x bodyR are put
+     * apart, each half the overlap (a held body, stillUntil, a quarter), hardPasses times, never off their nav links.
+     * The soft push above stays as the comfort zone outside that. bodyR 0 turns the pass off.
+     */
+    public double bodyR = 0.28, layerGap = 0.6, heldShare = 0.25;
+    public int hardPasses = 3;
+    /**
+     * Steering: a body doesn't close on one in touch (within 2 x bodyR + touchMargin, its layer) faster than that one
+     * walks away. In a doorway or a one-wide alley (shut both sides) bodies squeeze to 2 x squeeze apart.
+     */
+    public double touchMargin = 0.08, squeeze = 0.15;
     /** Within spaceRange of a player a hunter won't step onto open ground another body stands on (one body a block). */
     public double spaceRange = 10;
     /** Agents a 1x1 cell holds standing before they start to heap up, and pile height per agent past that. */
