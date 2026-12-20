@@ -44,6 +44,10 @@ public class AnimDump {
         BodyPool pool = BodyPool.load(files).pool();
         String spec = a[1];
         int frames = Integer.parseInt(a[2]);
+        if (spec.equals("scene")) {
+            scene(pool, a, frames);
+            return;
+        }
         String shotName = null;
         if (spec.contains("/")) { shotName = spec.substring(spec.indexOf('/') + 1); spec = spec.substring(0, spec.indexOf('/')); }
         float w = 0;
@@ -129,6 +133,59 @@ public class AnimDump {
                     for (int p = 0; p < b.parts; p++) if (leg(b.role[p])) level[p] = BakedMesh.EMPTY;
                 }
                 BakeDump.baked(out, a[k].split(":")[0] + (noLegs ? " (legless)" : ""), b, level, world[f]);
+                out.append('}');
+            }
+        }
+        Files.writeString(Paths.get(a[0]), out.append("]").toString());
+    }
+
+    /**
+     * The built game logic (core.crowd.ClipPick) driving each body through one scene: wandering, noticing prey (the
+     * alert snap), hunting, then running it down (the scramble), with a stumble wherever the seed puts one. The ground
+     * scrolls by the distance really covered, so a foot that slides shows it. A frame every 2 ticks (10 fps).
+     */
+    static void scene(BodyPool pool, String[] a, int frames) throws Exception {
+        StringBuilder out = new StringBuilder("[");
+        for (int k = 3; k < a.length; k++) {
+            String[] sp = a[k].split(":");
+            long seed = new BloomKind(BloomStrain.valueOf(sp[0].toUpperCase()), Integer.parseInt(sp[1]), Integer.parseInt(sp[2]))
+                    .stamp(sp.length > 3 ? Long.parseLong(sp[3]) : 7);
+            BodyGenome g = BloomBodies.genome(seed);
+            BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+            String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+            BakedBody b = BodyBaker.bake(body, g, skin, true);
+            com.jams.relicforge.core.crowd.CrowdBodies cb = new com.jams.relicforge.core.crowd.CrowdBodies();
+            cb.add(1, 5);
+            cb.seed[0] = seed;
+            cb.body[0] = b;
+            cb.state[0] = com.jams.relicforge.core.horde.Horde.WANDER;
+            com.jams.relicforge.core.crowd.ClipPick pick = new com.jams.relicforge.core.crowd.ClipPick();
+            float[] world = new float[b.parts * 12];
+            double walked = 0;
+            float t = 0;
+            for (int f = 0; f < frames; f++) {
+                for (int sub = 0; sub < 8; sub++) {
+                    t += 0.25f;
+                    float speed;
+                    if (t < 30) speed = 0.035f;
+                    else if (t < 42) { speed = 0.01f; cb.state[0] = com.jams.relicforge.core.horde.Horde.ALERT; }
+                    else {
+                        cb.state[0] = com.jams.relicforge.core.horde.Horde.CHASE;
+                        speed = t < 110 ? Math.min(0.1f, 0.01f + (t - 42) * 0.006f) : Math.min(0.16f, 0.1f + (t - 110) * 0.004f);
+                    }
+                    walked += speed * 0.25;
+                    cb.pspeed[0] = speed;
+                    cb.pmoving[0] = Math.min(1, speed * 12);
+                    cb.pstride[0] = (float) walked;
+                    pick.pick(cb, 0, t, b.scale);
+                }
+                Pose.compute(b, b.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+                String what = ClipSet.NAMES[pick.blend > 0.5f ? pick.b : pick.a].toLowerCase()
+                        + (pick.c >= 0 && pick.wc > 0.1f && (pick.c == ClipSet.STUMBLE || pick.c == ClipSet.ALERT_SNAP) ? " + " + ClipSet.NAMES[pick.c].toLowerCase() : "");
+                if (k > 3 || f > 0) out.append(',');
+                out.append("{\"body\":").append(k - 3).append(",\"frame\":").append(f).append(",\"shift\":").append(walked * 16)
+                        .append(",\"loop\":0,\"low\":0,\"b\":");
+                BakeDump.baked(out, sp[0] + "  " + what, b, b.full, world);
                 out.append('}');
             }
         }
