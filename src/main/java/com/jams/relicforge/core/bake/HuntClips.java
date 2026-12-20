@@ -36,6 +36,47 @@ public final class HuntClips {
         };
     }
 
+    // The ground clips constants below are fitted by tools/anim_preview/GroundFit (not final so it can set them).
+    /** Clamber arm angles: planted ahead and pulled back to; elbow bend under the shoulder. */
+    static double CLAMBER_FRONT = 69.7, CLAMBER_BACK = -30.4, CU = 71;
+    /** Clamber: how far the body is tipped onto its hands, and how high it rides (pixels). */
+    static double CLAMBER_PITCH = 60.4, CLAMBER_RISE = 2, CH = 58;
+    /** Claw crawl: arm angles planted ahead and hauled back to, the lift of the snatch forward, elbow bends, lie and rise. */
+    static double WF = 62, WB = -38, WS = 45, WU = 130, WL = 120, WP = 45, WY = -6, WH = 62;
+    /** Shares of a body's extra lean taken back by the clamber and the claw crawl (fitted over stages 1-3 and the Blind). */
+    static double CLAMBER_LEAN = 0.4, CRAWL_LEAN = 0.5;
+    /** The body lean (BodyAssembly pitch, degrees) the ground clips are fitted to: a Dweller of stage 2. */
+    public static final double REF_LEAN = 18;
+
+    /**
+     * How much more a body leans than the one the ground clips were fitted to. CLAMBER and CLAW_CRAWL tip the root back
+     * by it (and swing the legs forward by it), so a deeply hunched body's hands still land on the ground, not under it.
+     */
+    public static double lean(double pitch) {
+        return pitch - REF_LEAN;
+    }
+
+    /** Share of a limb's cycle spent planted. */
+    private static final double STANCE = 0.62;
+    /** For tools/anim_preview/GroundFit. */
+    static final double STANCE_ = STANCE;
+
+    /** A planted-then-snatched limb's reach, 1 fully ahead, 0 fully back: falls steadily while planted, then swings forward. */
+    private static double reach(double t) {
+        return t < STANCE ? 1 - t / STANCE : smooth((t - STANCE) / (1 - STANCE));
+    }
+
+    /** 0..1 through the snatch forward (0 while planted). */
+    private static double lift(double t) {
+        return t < STANCE ? 0 : (t - STANCE) / (1 - STANCE);
+    }
+
+    /** Elbow bend (never past straight): {@code under} as the shoulder passes over the planted hand, {@code fold} to lift it. */
+    private static double flex(double t, double under, double fold) {
+        double p = t / STANCE;
+        return t < STANCE ? under * p * p : under * (1 - lift(t)) + fold * Math.sin(Math.PI * lift(t));
+    }
+
     /** One step quick, the next heavy: time through the stride bent so the left leg's swing is rushed. */
     private static double lurch(double t, double k) {
         return t + k * Math.sin(t * TAU) / TAU;
@@ -58,7 +99,7 @@ public final class HuntClips {
     }
 
     /** Adds the clip's turns for a part of {@code role} at {@code t} to {@code o}. */
-    public static void part(int clip, byte role, double t, double[] o) {
+    public static void part(int clip, byte role, double t, double[] o, double lean) {
         int side = BakedBody.side(role);
         boolean upperArm = role == BakedBody.ARM_UPPER_L || role == BakedBody.ARM_UPPER_R;
         boolean lowerArm = role == BakedBody.ARM_LOWER_L || role == BakedBody.ARM_LOWER_R;
@@ -127,38 +168,43 @@ public final class HuntClips {
                 if (lowerLeg) o[0] -= (low ? 35 : 22) + 80 * pos(Math.sin(phi));
             }
             case ClipSet.CLAMBER -> {
-                // Diagonal pairs, as an animal climbs: left hand with right foot.
-                double phi = t * TAU + (side < 0 ? 0 : Math.PI);
-                double arm = t * TAU + (side < 0 ? Math.PI : 0);
+                // Diagonal pairs, as an animal climbs: left hand with right foot. Each hand is planted ahead and hauls the
+                // body up to it (the elbow bending as the shoulder passes over it), then is snatched forward again.
+                double ta = t + (side < 0 ? 0.5 : 0);
+                ta -= Math.floor(ta);
+                double tl = t + (side < 0 ? 0 : 0.5);
+                tl -= Math.floor(tl);
                 if (chest) o[0] -= 8 + 4 * Math.sin(t * TAU * 2);
                 if (head) {
-                    o[0] += 58 + 5 * Math.sin(t * TAU * 2 + 1);
+                    o[0] += CH + 5 * Math.sin(t * TAU * 2 + 1);
                     o[1] += 6 * Math.sin(t * TAU);
                 }
                 if (upperArm) {
-                    o[0] += 118 + 38 * Math.cos(arm);
-                    o[2] += side * 12;
+                    o[0] += CLAMBER_BACK + (CLAMBER_FRONT - CLAMBER_BACK) * reach(ta);
+                    o[2] += side * 10;
                 }
-                if (lowerArm) o[0] += -15 + 45 * pos(-Math.sin(arm));
-                if (upperLeg) o[0] += 50 + 30 * Math.cos(phi);
-                if (lowerLeg) o[0] -= 55 + 35 * pos(Math.sin(phi));
+                if (lowerArm) o[0] += flex(ta, CU, 70);
+                if (upperLeg) o[0] += CLAMBER_LEAN * lean + 30 + 34 * (reach(tl) - 0.5) * 2;
+                if (lowerLeg) o[0] -= 120 + 40 * Math.sin(Math.PI * lift(tl));
             }
             case ClipSet.CLAW_CRAWL -> {
-                double arm = t * TAU + (side < 0 ? 0 : Math.PI);
-                double pull = Math.sin(arm);
+                // Hand over hand: each hand planted far ahead and hauled back under the shoulder (the elbow bending to
+                // keep it on the ground), then snatched forward again while the other pulls. The trunk heaves with each haul.
+                double ta = t + (side < 0 ? 0 : 0.5);
+                ta -= Math.floor(ta);
                 if (chest) {
-                    o[0] += 10 * Math.abs(Math.sin(t * TAU));   // arching up with each haul
-                    o[1] += 12 * Math.sin(t * TAU);
+                    o[0] += 3 * Math.abs(Math.sin(t * TAU));
                 }
                 if (head) {
-                    o[0] += 62 + 6 * Math.abs(Math.sin(t * TAU));
+                    o[0] += WH + 6 * Math.abs(Math.sin(t * TAU));
                     o[1] -= 8 * Math.sin(t * TAU);
                 }
                 if (upperArm) {
-                    o[0] += 160 + 38 * Math.cos(arm);
-                    o[2] += side * (8 + 10 * pos(pull));
+                    o[0] += WB + (WF - WB) * reach(ta) + WS * Math.sin(Math.PI * lift(ta));
+                    o[2] += side * 12;
                 }
-                if (lowerArm) o[0] += 5 + 40 * pos(-pull);
+                if (lowerArm) o[0] += ta < STANCE ? WU * Math.sin(Math.PI * (ta / STANCE) * (ta / STANCE))
+                        : WL * Math.sin(Math.PI * Math.pow(lift(ta), 0.6));
                 if (upperLeg) o[0] -= 8 + 10 * Math.sin(t * TAU + (side < 0 ? 0 : Math.PI));
                 if (lowerLeg) o[0] -= 10;
             }
@@ -173,7 +219,7 @@ public final class HuntClips {
                     o[0] += 35 * e;
                     o[2] += side * 28 * e;
                 }
-                if (lowerArm) o[0] -= 10 * e;
+                if (lowerArm) o[0] += 12 * e;
             }
             case ClipSet.ALERT_SNAP -> {
                 // Rearing up, head thrown back then snapping down onto you, arms jerking up and out.
@@ -194,7 +240,7 @@ public final class HuntClips {
                 double wide = smooth(t / 0.3) * (1 - smooth((t - 0.3) / 0.25));
                 double launch = smooth((t - 0.25) / 0.3) * (1 - smooth((t - 0.75) / 0.25));
                 double clamp = smooth((t - 0.45) / 0.2) * (1 - smooth((t - 0.8) / 0.2));
-                if (chest) o[0] += 10 * wide - 34 * launch;
+                if (chest) o[0] += 10 * wide - 28 * launch;
                 if (head) o[0] += 10 * wide + 30 * launch;
                 if (upperArm) {
                     o[0] += 55 * wide + 105 * launch;
@@ -212,7 +258,7 @@ public final class HuntClips {
     }
 
     /** The clip's root channel at {@code t} into {@code r}: y (pixels), pitch, roll, yaw. */
-    public static void root(int clip, double t, double[] r) {
+    public static void root(int clip, double t, double[] r, double lean) {
         switch (clip) {
             case ClipSet.HUNT, ClipSet.HUNT_DRAG -> {
                 boolean drag = clip == ClipSet.HUNT_DRAG;
@@ -231,14 +277,14 @@ public final class HuntClips {
                 r[3] += 7 * Math.sin(u * TAU);
             }
             case ClipSet.CLAMBER -> {
-                r[0] += 5 + Math.abs(Math.sin(t * TAU)) * 1.5;
-                r[1] -= 55;
+                r[0] += CLAMBER_RISE + Math.abs(Math.sin(t * TAU)) * 1.5;
+                r[1] -= CLAMBER_PITCH - CLAMBER_LEAN * lean;
                 r[2] += 6 * Math.sin(t * TAU);
             }
             case ClipSet.CLAW_CRAWL -> {
-                r[0] += 0.8 * Math.abs(Math.sin(t * TAU));
-                r[1] -= 72 - 5 * Math.abs(Math.sin(t * TAU));
-                r[2] += 6 * Math.sin(t * TAU);
+                r[0] += WY + 0.4 * Math.abs(Math.sin(t * TAU));
+                r[1] -= WP - CRAWL_LEAN * lean;
+                r[2] += 2.5 * Math.sin(t * TAU);
                 r[3] += 8 * Math.sin(t * TAU);
             }
             case ClipSet.STUMBLE -> {
@@ -255,7 +301,7 @@ public final class HuntClips {
                 double wide = smooth(t / 0.3) * (1 - smooth((t - 0.3) / 0.25));
                 double launch = smooth((t - 0.25) / 0.3) * (1 - smooth((t - 0.75) / 0.25));
                 r[0] += 1.5 * launch - 1 * wide;
-                r[1] += 4 * wide - 22 * launch;
+                r[1] += 4 * wide - 15 * launch;
             }
             default -> { }
         }

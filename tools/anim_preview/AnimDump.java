@@ -20,6 +20,20 @@ public class AnimDump {
         return r >= BakedBody.LEG_UPPER_L && r <= BakedBody.LEG_LOWER_R;
     }
 
+    static double low(BakedBody b, float[] w, byte role) {
+        double lo = 1e9;
+        for (int p = 0; p < b.parts; p++) {
+            if (b.role[p] != role) continue;
+            BakedMesh m = b.full[p];
+            int o = p * 12;
+            for (int q = 0; q < m.quads; q++) for (int c4 = 0; c4 < 4; c4++) {
+                int c = q * BakedMesh.STRIDE + 3 + c4 * 5;
+                lo = Math.min(lo, w[o + 4] * m.q[c] + w[o + 5] * m.q[c + 1] + w[o + 6] * m.q[c + 2] + w[o + 7]);
+            }
+        }
+        return lo;
+    }
+
     public static void main(String[] a) throws Exception {
         Path data = Paths.get("src/main/resources/data/relicforge/relicforge");
         List<PoolLoader.RawFile> files = new ArrayList<>();
@@ -62,6 +76,7 @@ public class AnimDump {
                 Pose.compute(b, b.clips, clip, ph, clipB, ph, w, shot, sp2, sw, 0, 0, world[f]);
             }
             // Ground travel: the lowest vertex each frame; while the same part stays lowest, the ground moves with it.
+            boolean byHands = clip == ClipSet.CLAMBER || clip == ClipSet.CLAW_CRAWL;
             double[] lowZ = new double[frames], lowY = new double[frames];
             int[] lowP = new int[frames];
             for (int f = 0; f < frames; f++) {
@@ -69,6 +84,7 @@ public class AnimDump {
                 for (int p = 0; p < b.parts; p++) {
                     BakedMesh m = b.full[p];
                     if (noLegs && leg(b.role[p])) continue;
+                    if (byHands && b.role[p] != BakedBody.ARM_LOWER_L && b.role[p] != BakedBody.ARM_LOWER_R) continue;
                     int o = p * 12;
                     for (int q = 0; q < m.quads; q++) {
                         int at = q * BakedMesh.STRIDE;
@@ -91,6 +107,16 @@ public class AnimDump {
                 total += step;
             }
             double minY = Arrays.stream(lowY).min().orElse(0);
+            if (System.getenv("HANDS") != null && k == 3) {
+                StringBuilder hs = new StringBuilder("  hands y (L,R) / lowest:");
+                double headLow = 1e9, legLow = 1e9;
+                for (int f = 0; f < frames; f++) {
+                    hs.append(String.format(" z%.1f", lowZ[f])).append(String.format(" [%.1f,%.1f/%.1f]", low(b, world[f], BakedBody.ARM_LOWER_L), low(b, world[f], BakedBody.ARM_LOWER_R), lowY[f]));
+                    headLow = Math.min(headLow, low(b, world[f], BakedBody.HEAD));
+                    legLow = Math.min(legLow, Math.min(low(b, world[f], BakedBody.LEG_LOWER_L), low(b, world[f], BakedBody.LEG_LOWER_R)));
+                }
+                System.err.println(hs.append(String.format(" HEAD %.1f LEGS %.1f", headLow, legLow)));
+            }
             System.err.printf("%s %s: loop %.2f blocks (%.1f px), lowest %.1f px%n", a[k], a[1], total / 16, total, minY);
             if (!loops || shot >= 0) Arrays.fill(shift, 0);
             for (int f = 0; f < frames; f++) {
