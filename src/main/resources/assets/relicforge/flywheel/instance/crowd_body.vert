@@ -11,6 +11,12 @@ void flw_instanceVertex(in FlwInstance i) {
     vec4 r1 = i.rows[part * 3 + 1];
     vec4 r2 = i.rows[part * 3 + 2];
     vec4 p = vec4(flw_vertexPos.xyz, 1.0);
+    // Mould (tag 64) and face decals (tag 64 + 128) sit lifted off their face in the mesh, enough for the far range;
+    // close by they come back in toward it by the instance's lift scale (core.bake.BodyBaker.liftBack).
+    if ((tag & 64) != 0) {
+        float lift = (tag & 128) != 0 ? 0.25 : 0.15;
+        p.xyz -= flw_vertexNormal * (lift * (1.0 - i.lift));
+    }
     // A part that isn't drawn folds into one point: its triangles have no area.
     flw_vertexPos = show ? vec4(dot(r0, p), dot(r1, p), dot(r2, p), 1.0) : vec4(i.sphere.xyz, 1.0);
     vec3 n = flw_vertexNormal;

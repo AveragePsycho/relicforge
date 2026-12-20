@@ -30,6 +30,11 @@ public final class BakedMesh {
      * mid and far colours count it as covering that much of the face under it.
      */
     public static final int MOULD = 64;
+    /**
+     * {@link #flags}, with {@link #MOULD}: a face decal (a plain head's eyes and mouth, BodyBaker.Coat#decals), lifted
+     * over the mould. Gore reads it apart from the mould (a decal goes with the face it is on).
+     */
+    public static final int DECAL = 128;
 
     public static final BakedMesh EMPTY = new BakedMesh(new float[0], new byte[0], new int[0], 0);
 

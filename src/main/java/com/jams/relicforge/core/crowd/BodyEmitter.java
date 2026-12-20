@@ -107,6 +107,9 @@ public final class BodyEmitter {
         boolean anyLost = lost != 0;
         if (anyLost) markHidden(body, lost);
         int written = 0;
+        // Mould and decals come in toward their face close by (BodyBaker.liftBack): x, y, z are camera-relative.
+        double my = y + body.height * 0.5;
+        float liftScale = BodyBaker.liftScale(Math.sqrt(x * x + my * my + z * z));
         for (int p = 0; p < parts; p++) {
             if (anyLost && hidden[p]) {
                 if (stumps && (body.parent[p] < 0 || !hidden[body.parent[p]])
@@ -156,7 +159,9 @@ public final class BodyEmitter {
             byte[] flags = mesh.flags;
             for (int i = 0, o = 0; i < quads; i++, o += BakedMesh.STRIDE) {
                 float nx = q[o], ny = q[o + 1], nz = q[o + 2];
-                float x0 = q[o + 3], y0 = q[o + 4], z0 = q[o + 5];
+                float back = BodyBaker.liftBack(flags[i], liftScale);
+                float bx = nx * back, by = ny * back, bz = nz * back;
+                float x0 = q[o + 3] - bx, y0 = q[o + 4] - by, z0 = q[o + 5] - bz;
                 if (partCull && nx * (x0 - ex) + ny * (y0 - ey) + nz * (z0 - ez) >= 0) continue;
                 float ax = m00 * x0 + m01 * y0 + m02 * z0 + m03;
                 float ay = m10 * x0 + m11 * y0 + m12 * z0 + m13;
@@ -168,7 +173,7 @@ public final class BodyEmitter {
                 sink.vertex(ax, ay, az, r, g, bl, alpha, q[o + 6], q[o + 7], overlay, lt, tnx, tny, tnz);
                 for (int k = 1; k < 4; k++) {
                     int cc = o + 3 + k * 5;
-                    float px = q[cc], py = q[cc + 1], pz = q[cc + 2];
+                    float px = q[cc] - bx, py = q[cc + 1] - by, pz = q[cc + 2] - bz;
                     sink.vertex(m00 * px + m01 * py + m02 * pz + m03, m10 * px + m11 * py + m12 * pz + m13,
                             m20 * px + m21 * py + m22 * pz + m23, r, g, bl, alpha, q[cc + 3], q[cc + 4], overlay, lt, tnx, tny, tnz);
                 }

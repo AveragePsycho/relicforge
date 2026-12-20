@@ -26,11 +26,13 @@ public final class CrowdInstanceType {
             .scalar("hidden", UnsignedIntegerRepr.UNSIGNED_INT)
             .scalar("stumps", UnsignedIntegerRepr.UNSIGNED_INT)
             .vector("sphere", FloatRepr.FLOAT, 4)
+            .scalar("lift", FloatRepr.FLOAT)
             .vectorArray("rows", FloatRepr.FLOAT, 4, Palette.MAX_PARTS * 3)
             .build();
 
     private static final long COLOR = offset("color"), OVERLAY = offset("overlay"), LIGHT = offset("light"),
-            HIDDEN = offset("hidden"), STUMPS = offset("stumps"), SPHERE = offset("sphere"), ROWS = offset("rows");
+            HIDDEN = offset("hidden"), STUMPS = offset("stumps"), SPHERE = offset("sphere"), LIFT = offset("lift"),
+            ROWS = offset("rows");
 
     private static long offset(String name) {
         return LAYOUT.asMap().get(name).byteOffset();
@@ -54,6 +56,7 @@ public final class CrowdInstanceType {
                 MemoryUtil.memPutFloat(ptr + SPHERE + 4, in.sy);
                 MemoryUtil.memPutFloat(ptr + SPHERE + 8, in.sz);
                 MemoryUtil.memPutFloat(ptr + SPHERE + 12, in.sr);
+                MemoryUtil.memPutFloat(ptr + LIFT, in.lift);
                 float[] r = in.rows;
                 long p = ptr + ROWS;
                 // Only the body's own parts: the shader never reads past them (a part index comes from the mesh).
