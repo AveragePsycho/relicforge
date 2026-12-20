@@ -61,6 +61,12 @@ public final class HordeDirector {
         }
 
         /** Street height at (x, z) as the far crowd reads it (FarFigures.street within the nav band), or UNLOADED / NO_STAND. */
+        /** As {@link #groundAt(int, int)}, the scan starting no higher than {@code top} (the street under a roof). */
+        default int groundAt(int x, int z, int top) {
+            int y = groundAt(x, z);
+            return y > top && y != FarFigures.UNLOADED && y != FarFigures.NO_STAND ? FarFigures.NO_STAND : y;
+        }
+
         default int groundAt(int x, int z) {
             return FarFigures.UNLOADED;
         }
@@ -476,6 +482,34 @@ public final class HordeDirector {
     public long figureHandoffs, figureEvictions, figureOverCap;
 
     /**
+     * Why cell k's next far figure is or isn't stepping out now (for /relicforge horde probe): what figurePass would
+     * find for it. Reads only (figureStand's bookkeeping aside).
+     */
+    public String figureWhy(long k) {
+        int count = city.count(k);
+        if (count <= 0) return "cell empty";
+        int before = FarFigures.shown(count, nightNow), c2 = count - 1;
+        while (c2 > 0 && FarFigures.shown(c2, nightNow) >= before) c2--;
+        double[] f = FarFigures.place(k, before - 1, spotsOf(k), nightNow, clock());
+        if (f == null) return "no spots read";
+        int[] who = {0};
+        double dd = nearestPlayer(f[0], f[2], who);
+        int h = figureStand(k, tune.figureMin, tune.figureReach, c2 + 1);
+        String what = h >= 0 ? "stand at " + nav.x(h) + " " + nav.y(h) + " " + nav.z(h)
+                : h == NO_STAND ? "NO STAND near its spot (waits)" : h == NEAR ? "nearer than figureMin (steps out unseen)"
+                : h == WAIT ? "past figureReach (waits)" : "no figure goes";
+        int local = 0;
+        for (int i = 0; i < horde.size(); i++) {
+            int[] w = {0};
+            if (nearestPlayer(horde.x(i), horde.z(i), w) <= tune.flowRadius && w[0] == who[0]) local++;
+        }
+        return String.format("next out: figure %d at %.1f %.0f %.1f, %.0f blocks from a player: %s; that player's crowd %d of "
+                        + "cap %d (+%d over), %d agents in all of %d; passes every 5 ticks: %d out, %d kept for no stand, %d over cap",
+                before - 1, f[0], f[1], f[2], dd, what, local, tune.localCap, tune.figureExtra, horde.size(), tune.globalCap,
+                figureHandoffs, figureNoStand, figureOverCap);
+    }
+
+    /**
      * Far figures a player is walking up to (within figureReach) always become walking bodies before they are lost
      * from view (clients draw them down to 24 blocks): every 5 ticks, on their own spots, the local cap notwithstanding
      * (the furthest idle body of that player's crowd folds back into the count to make room).
@@ -528,7 +562,7 @@ public final class HordeDirector {
                 boolean room = true;
                 // Room for the figure's own body (the indoor sleepers with it may run past the local cap: they lie still).
                 while (room && (local[who[0]] + 1 > tune.localCap || horde.size() + 1 > tune.globalCap)) {
-                    room = evict(who[0]);
+                    room = evict(who[0], k);
                     if (room) local[who[0]]--;
                 }
                 // R1: a crowd all within reach has nothing to fold back; the figure still steps out, up to figureExtra past.
@@ -554,23 +588,46 @@ public final class HordeDirector {
     }
 
     /** Folds player p's furthest crowd body past figureReach + 16 (an idle one first) back into the count; false if none. */
-    private boolean evict(int p) {
+    private boolean evict(int p, long from) {
         int best = -1;
         double bd = -1;
         int[] w = {0};
         for (int i = 0; i < horde.size(); i++) {
             byte st = horde.state(i);
             double d = nearestPlayer(horde.x(i), horde.z(i), w);
-            if (w[0] != p || d <= tune.figureReach + 16) continue;
+            if (w[0] != p || d <= tune.figureReach + 16 || CityField.keyAt(horde.x(i), horde.z(i)) == from) continue;
             double score = d + (st == Horde.CHASE || st == Horde.ALERT ? 0 : 1000);
             if (score > bd) { bd = score; best = i; }
         }
-        if (best < 0) return false;
+        if (best < 0) {
+            // A crowd all within reach (a dense city street, Jams's playtest 2026-12-19): the figure ran out of
+            // figureExtra and stayed a statue. Fold back the furthest idle body 48+ blocks off that nobody can see.
+            // Furthest first; at most 8 sight checks (each a ray) a call.
+            long[] cand = new long[horde.size()];
+            int nc = 0;
+            for (int i = 0; i < horde.size(); i++) {
+                byte st = horde.state(i);
+                if (st == Horde.CHASE || st == Horde.ALERT) continue;
+                double d = nearestPlayer(horde.x(i), horde.z(i), w);
+                // Never into the cell the figure leaves: its count would not drop, and another figure would go.
+                if (w[0] != p || d < 48 || CityField.keyAt(horde.x(i), horde.z(i)) == from) continue;
+                cand[nc++] = (long) (d * 16) << 32 | i;
+            }
+            java.util.Arrays.sort(cand, 0, nc);
+            for (int c = nc - 1; c >= Math.max(0, nc - 8) && best < 0; c--) {
+                int i = (int) cand[c];
+                if (host.unseen((int) Math.floor(horde.x(i)), (int) Math.floor(horde.y(i)), (int) Math.floor(horde.z(i)))) best = i;
+            }
+            if (best < 0) return false;
+            figureEvictionsNear++;
+        }
         city.add(CityField.keyAt(horde.x(best), horde.z(best)), 1);
         horde.remove(horde.id(best));
         figureEvictions++;
         return true;
     }
+
+    public long figureEvictionsNear;
 
     /** Last figure place {@link #figureStand} looked at. */
     private double figX, figZ;

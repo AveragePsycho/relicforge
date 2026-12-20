@@ -115,6 +115,20 @@ public final class HordeGroundGameTests {
      */
     @GameTest(template = "testbench_empty", timeoutTicks = 2400, batch = "horde_ground_figures")
     public static void figuresYouWalkUpToBecomeBodies(GameTestHelper t) {
+        walkUp(t, false);
+    }
+
+    /**
+     * As above with a deck 6 blocks over half the counted cell (Jams's playtest 2026-12-19: figures under a canopy never
+     * became bodies; read alone, a column under it gave the deck's top as its street). Every spot is on the street, some
+     * under the deck, server and client agree, and every figure steps out on its spot.
+     */
+    @GameTest(template = "testbench_empty", timeoutTicks = 2400, batch = "horde_ground_roof")
+    public static void figuresUnderARoofBecomeBodies(GameTestHelper t) {
+        walkUp(t, true);
+    }
+
+    private static void walkUp(GameTestHelper t, boolean roof) {
         ServerLevel level = t.getLevel();
         // Built in the air over the plot, out of every other test's way: a floor 160 x 32 blocks.
         BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 48, -16);
@@ -127,6 +141,9 @@ public final class HordeGroundGameTests {
             }
         for (int x = x0; x < x0 + 176; x++)
             for (int z = z0 - 8; z < z0 + 40; z++) level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+        if (roof)
+            for (int x = x0 + 128; x < x0 + 160; x++)
+                for (int z = z0; z < z0 + 16; z++) level.setBlock(new BlockPos(x, o.getY() + 5, z), Blocks.STONE.defaultBlockState(), 2);
         ServerPlayer p = MockPlayers.inLevel(t);
         double[] px = {x0 + 2.5};
         double pz = z0 + 16.5;
@@ -153,7 +170,7 @@ public final class HordeGroundGameTests {
             int[] spots = in.director.figureSpots(cell);
             // The client's own read of the spots (StreetHeight within the band the far packet carries).
             boolean[] whole = {true};
-            int[] client = FarFigures.spots(cell, (x, z) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY()), whole);
+            int[] client = FarFigures.spots(cell, (x, z, top) -> StreetHeight.at(level, x, z, in.terrainMinY(), in.terrainMaxY(), top), whole);
             boolean same = whole[0] && spots.length > 0 && java.util.Arrays.equals(spots, client);
             if (lastShown[0] < 0) {
                 // The forced chunks finish loading first; until then the player waits (a part-read cell is read again
@@ -164,6 +181,15 @@ public final class HordeGroundGameTests {
                         + ", client " + client.length / 3 + ", client whole " + whole[0] + "; at the cell: " + column(level, x0 + 140, z0 + 10, o.getY() - 1)
                         + ", band " + in.terrainMinY() + ".." + in.terrainMaxY() + ", street " + StreetHeight.at(level, x0 + 140, z0 + 10,
                         in.terrainMinY(), in.terrainMaxY()) + ")");
+                if (roof) {
+                    int under = 0;
+                    for (int i = 0; i < spots.length; i += 3) {
+                        if (spots[i + 1] != o.getY()) throw fail("a figure spot at " + spots[i] + "," + spots[i + 2]
+                                + " stands at " + spots[i + 1] + ", not on the street at " + o.getY());
+                        if (spots[i + 2] < z0 + 16) under++;
+                    }
+                    if (under == 0) throw fail("no figure spot under the deck");
+                }
             } else if (whole[0] && !same) throw fail("server and client read different figure spots");
             int shown = FarFigures.shown(in.city().count(cell), night);
             if (lastShown[0] >= 0)

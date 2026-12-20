@@ -17,7 +17,8 @@ public final class FarFigures {
      * {@link #NO_STAND} when nothing there is a stand the walking crowd could take.
      */
     public interface Heights {
-        int at(int x, int z);
+        /** Street height at (x, z) as {@link #street} reads it, its scan starting no higher than {@code top}. */
+        int at(int x, int z, int top);
     }
 
     public static final int UNLOADED = Integer.MIN_VALUE, NO_STAND = Integer.MIN_VALUE + 1;
@@ -40,7 +41,15 @@ public final class FarFigures {
      * (a platform in the sky over the band, open water). Band rows as the nav's: stands in [bandMin + 1, bandMax].
      */
     public static int street(int x, int z, int heightmap, int bandMin, int bandMax, Blocks b) {
-        int from = Math.min(heightmap, bandMax), to = Math.max(bandMin + 1, from - STREET_SCAN);
+        return street(x, z, heightmap, bandMin, bandMax, Integer.MAX_VALUE, b);
+    }
+
+    /**
+     * As above, the scan starting no higher than {@code top}: under a roof, canopy or deck the heightmap's top is the
+     * roof, and the street under it is the highest floor at or below the cell's street with headroom (R1, covered streets).
+     */
+    public static int street(int x, int z, int heightmap, int bandMin, int bandMax, int top, Blocks b) {
+        int from = Math.min(Math.min(heightmap, bandMax), top), to = Math.max(bandMin + 1, from - STREET_SCAN);
         if (from < to) return NO_STAND;
         int above = b.at(x, from + 1, z), here = b.at(x, from, z);
         for (int y = from; y >= to; y--) {
@@ -64,7 +73,7 @@ public final class FarFigures {
         for (int i = 0; i < 64; i++) {
             long r = IdleLife.mix(key * 31 + i);
             int x = x0 + (int) (r & 31), z = z0 + (int) (r >>> 5 & 31);
-            int y = h.at(x, z);
+            int y = h.at(x, z, Integer.MAX_VALUE);
             if (y == UNLOADED) { whole[0] = false; continue; }
             if (y == NO_STAND) continue;
             xs[n] = x; zs[n] = z; hs[n] = y;
@@ -77,7 +86,13 @@ public final class FarFigures {
         int[] out = new int[n * 3];
         int m = 0;
         for (int i = 0; i < n; i++) {
-            if (hs[i] > street) continue;
+            // A roof over the street (a canopy, a deck, an arcade): the street under it, if there is one with headroom.
+            // It used to drop the column, or (read alone, as the probe does) stand on the roof.
+            if (hs[i] > street) {
+                int under = h.at(xs[i], zs[i], street);
+                if (under == UNLOADED || under == NO_STAND || under > street) continue;
+                hs[i] = under;
+            }
             out[m * 3] = xs[i]; out[m * 3 + 1] = hs[i]; out[m * 3 + 2] = zs[i];
             m++;
         }

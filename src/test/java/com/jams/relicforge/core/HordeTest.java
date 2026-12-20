@@ -320,7 +320,7 @@ class HordeTest {
         d.city.add(k, 10);
         d.setPlayers(new double[]{20.5, 64, 32.5}, 1);
         boolean[] whole = {true};
-        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z) -> 64, whole);
+        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z, top) -> 64 <= top ? 64 : com.jams.relicforge.core.horde.FarFigures.NO_STAND, whole);
         java.util.List<double[]> figs = new java.util.ArrayList<>();
         for (int i = 0; i < com.jams.relicforge.core.horde.FarFigures.shown(10, true); i++) figs.add(com.jams.relicforge.core.horde.FarFigures.place(k, i, spots, true, 5000));
         for (int i = 0; i < 20; i++) { d.setTime(5000); d.tick(1); }
@@ -363,10 +363,34 @@ class HordeTest {
 
     /** The street height the server and client read (R1), over a voxel box. */
     static int street(VoxelTerrain t, int x, int z) {
+        return street(t, x, z, Integer.MAX_VALUE);
+    }
+
+    static int street(VoxelTerrain t, int x, int z, int top) {
         if (x < 0 || z < 0 || x >= t.sx || z >= t.sz) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
-        return com.jams.relicforge.core.horde.FarFigures.street(x, z, t.top(x, z) + 1, t.minY(), t.maxY(),
+        return com.jams.relicforge.core.horde.FarFigures.street(x, z, t.top(x, z) + 1, t.minY(), t.maxY(), top,
                 (bx, by, bz) -> t.solid(bx, by, bz) ? com.jams.relicforge.core.horde.FarFigures.Blocks.SOLID
                         : com.jams.relicforge.core.horde.FarFigures.Blocks.AIR);
+    }
+
+    @Test
+    void figuresUnderACanopyStandOnTheStreetUnderIt() {
+        // A cell's street at 64 (ground 60..63); a deck 7 blocks up (y 70) over half of it, as Jams's arcade.
+        VoxelTerrain t = new VoxelTerrain(0, 50, 0, 64, 60, 64);
+        t.fill(0, 50, 0, 63, 63, 63, true);
+        t.fill(0, 70, 0, 15, 70, 31, true);
+        long cell = CityField.key(0, 0);
+        boolean[] whole = {true};
+        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z, top) -> street(t, x, z, top), whole);
+        assertTrue(whole[0]);
+        int under = 0;
+        for (int i = 0; i < spots.length; i += 3) {
+            assertEquals(64, spots[i + 1], "a spot stands on the deck at " + spots[i] + "," + spots[i + 2]);
+            if (spots[i] < 16) under++;
+        }
+        // Every sampled column is a spot: the ones under the deck too (they used to be dropped, or stood on the deck).
+        assertEquals(64 * 3, spots.length);
+        assertTrue(under > 0, "no spot under the deck");
     }
 
     @Test
@@ -419,7 +443,7 @@ class HordeTest {
             if (full) for (int k = 0; k < 20; k++) d.horde.add(18.5f + k % 5, 64, 34.5f + k / 5, k, 20);
             d.city.add(cell, 30);
             boolean[] whole = {true};
-            int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z) -> street(t, x, z), whole);
+            int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z, top) -> street(t, x, z, top), whole);
             int checked = 0;
             for (int i = 0; i < 900 && px < 150; i++) {
                 int before = com.jams.relicforge.core.horde.FarFigures.shown(d.city.count(cell), night);

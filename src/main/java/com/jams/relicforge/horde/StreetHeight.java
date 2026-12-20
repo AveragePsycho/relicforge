@@ -17,11 +17,16 @@ public final class StreetHeight {
 
     /** Street height at (x, z) in a band, or FarFigures.UNLOADED / NO_STAND. */
     public static int at(Level level, int x, int z, int bandMin, int bandMax) {
+        return at(level, x, z, bandMin, bandMax, Integer.MAX_VALUE);
+    }
+
+    /** As above, the scan starting no higher than {@code top} (the street under a roof, FarFigures.spots). */
+    public static int at(Level level, int x, int z, int bandMin, int bandMax, int top) {
         if (!level.hasChunk(x >> 4, z >> 4)) return FarFigures.UNLOADED;
         int hm = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int lo = level.getMinBuildHeight(), hi = level.getMaxBuildHeight();
-        return FarFigures.street(x, z, hm, Math.max(bandMin, lo), Math.min(bandMax, hi - 2), (bx, by, bz) -> {
+        return FarFigures.street(x, z, hm, Math.max(bandMin, lo), Math.min(bandMax, hi - 2), top, (bx, by, bz) -> {
             if (by < lo) return FarFigures.Blocks.SOLID;
             if (by >= hi) return FarFigures.Blocks.AIR;
             return kind(level.getBlockState(p.set(bx, by, bz)));
