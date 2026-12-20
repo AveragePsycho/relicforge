@@ -78,7 +78,7 @@ class CrowdStrideTest {
             walked += s.pspeed[0] * DT;
             s.pstride[0] = walked;
             p.pick(s, 0, t, b.scale);
-            Pose.compute(b, b.clips, p.a, p.pa, p.b, p.pb, p.blend, p.c, p.pc, p.wc, 0, 0, w);
+            Pose.compute(b, b.clips, p.a, p.pa, p.b, p.pb, p.blend, p.c, p.pc, p.wc, 0, 0, p.sway, p.legA(), p.legB(), w);
             // The standing foot: the one sweeping back in the body (pendulum legs barely lift). Forward is -Z: the
             // ground under the body moves back by what it walked, so a standing foot's world z holds.
             float zl = at(w, l, el, 2) * b.scale / 16f, zr = at(w, r, er, 2) * b.scale / 16f;

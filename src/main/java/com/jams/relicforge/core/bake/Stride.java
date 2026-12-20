@@ -28,11 +28,27 @@ public final class Stride {
 
     /** The phase of clip {@code clip} at {@code u} (0..1) of its loop's distance: as warped for b's feet, or u. */
     public static float phase(BakedBody b, int clip, float u) {
+        return phase(b, clip, u, 0);
+    }
+
+    /**
+     * As {@link #phase(BakedBody, int, float)}, the full warp mixed with an even one by {@code even} (0..1). The full
+     * warp plants the feet best but runs the phase up to 20x its mean through the change of feet: fine on a slow loop,
+     * a visible leap at a quick cadence (Jams's playtest 2026-12-20, "stuttering"). ClipPick evens it as the cadence
+     * quickens.
+     */
+    public static float phase(BakedBody b, int clip, float u, float even) {
         float[] w = b == null || b.strideWarp == null ? null : b.strideWarp[clip];
         if (w == null) return u;
         float x = u * SAMPLES;
         int k = Math.max(0, Math.min(SAMPLES - 1, (int) x));
-        float p = w[k] + (w[k + 1] - w[k]) * (x - k);
+        float f = x - k;
+        float p = w[k] + (w[k + 1] - w[k]) * f;
+        if (even > 0 && w.length > 2 * (SAMPLES + 1) - 1) {
+            int o = SAMPLES + 1;
+            float q = w[o + k] + (w[o + k + 1] - w[o + k]) * f;
+            p += (q - p) * even;
+        }
         return p - (float) Math.floor(p);
     }
 
@@ -73,9 +89,46 @@ public final class Stride {
             }
             inv[0] = 0;
             inv[SAMPLES] = 1;
-            warp[clip] = inv;
+            // The full warp, then the evened one (phase(..., even) mixes them).
+            float[] ev = even(inv), both = new float[2 * (SAMPLES + 1)];
+            System.arraycopy(inv, 0, both, 0, SAMPLES + 1);
+            System.arraycopy(ev, 0, both, SAMPLES + 1, SAMPLES + 1);
+            warp[clip] = both;
         }
         return new Measure(out, warp);
+    }
+
+    /**
+     * The fastest and slowest the warped phase may run against an even one, and how many times its speed is blurred.
+     * Unbounded, the warp ran a hunting body's phase 20x through the change of feet (the lurch in the clip and the warp
+     * undoing it): a fifth of the loop in one frame, twice a loop, which read as stutter (Jams's playtest 2026-12-20).
+     */
+    static final float RATE_MAX = 2.2f, RATE_MIN = 0.45f;
+    static final int BLUR = 3;
+
+    /** The warp with its speed held within RATE_MIN..RATE_MAX and blurred round the loop, so the phase never lurches. */
+    static float[] even(float[] inv) {
+        int n = inv.length - 1;
+        float[] v = new float[n], tmp = new float[n];
+        for (int j = 0; j < n; j++) v[j] = (inv[j + 1] - inv[j]) * n;
+        for (int pass = 0; pass < 8; pass++) {
+            for (int b = 0; b < BLUR; b++) {
+                for (int j = 0; j < n; j++) tmp[j] = (v[(j + n - 1) % n] + 2 * v[j] + v[(j + 1) % n]) / 4;
+                System.arraycopy(tmp, 0, v, 0, n);
+            }
+            float sum = 0;
+            for (int j = 0; j < n; j++) {
+                v[j] = Math.max(RATE_MIN, Math.min(RATE_MAX, v[j]));
+                sum += v[j];
+            }
+            for (int j = 0; j < n; j++) v[j] *= n / sum;
+        }
+        float[] out = new float[n + 1];
+        for (int j = 0; j < n; j++) out[j + 1] = out[j] + v[j] / n;
+        float end = out[n];
+        for (int j = 0; j <= n; j++) out[j] /= end;
+        out[n] = 1;
+        return out;
     }
 
     /** A limb part's end: the bottom centre of its mesh's box (part space), null with no mesh. */

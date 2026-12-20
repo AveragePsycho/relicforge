@@ -58,6 +58,11 @@ public final class HuntClips {
         return pitch - REF_LEAN;
     }
 
+    /** How much the hunting root's sway is bent in time (the limbs keep their own, stronger lurch). */
+    static final double ROOT_LURCH = 0.15;
+    /** Where in a stumble it is furthest gone (share of the one-shot). */
+    static final double STUMBLE_PEAK = 0.38;
+
     /** Share of a limb's cycle spent planted. */
     private static final double STANCE = 0.62;
     /** For tools/anim_preview/GroundFit. */
@@ -90,9 +95,10 @@ public final class HuntClips {
 
     /** 0..1 in fast, then easing home: the shape of a jolt that peaks at {@code peak}. */
     private static double jolt(double t, double peak) {
-        if (t < peak) return Math.sin(Math.PI / 2 * t / peak);
+        // Eased at both ends and through the peak (no step in its speed: a sudden start read as a dropped frame).
+        if (t < peak) return smooth(t / peak);
         double u = (t - peak) / (1 - peak);
-        return (1 - u) * (1 - u);
+        return 1 - smooth(u);
     }
 
     private static double smooth(double e) {
@@ -211,7 +217,7 @@ public final class HuntClips {
                 if (lowerLeg) o[0] -= 10;
             }
             case ClipSet.STUMBLE -> {
-                double e = jolt(t, 0.3);
+                double e = jolt(t, STUMBLE_PEAK);
                 if (role == BakedBody.LEG_UPPER_L) o[0] += 25 * e;
                 if (role == BakedBody.LEG_LOWER_L) o[0] -= 50 * e;
                 if (role == BakedBody.LEG_UPPER_R) o[0] -= 15 * e;
@@ -263,20 +269,22 @@ public final class HuntClips {
     public static void root(int clip, double t, double[] r, double lean) {
         switch (clip) {
             case ClipSet.HUNT, ClipSet.HUNT_DRAG -> {
+                // The limbs keep the lurch; the root sways on a much softer bend and less (Jams 2026-12-20: the side to side
+                // read as stutter).
                 boolean drag = clip == ClipSet.HUNT_DRAG;
-                double u = lurch(t, drag ? 0.55 : 0.4);
-                double dip = Math.pow(pos(Math.sin(u * TAU * 2 + Math.PI / 2)), 3) * (Math.cos(u * TAU) > 0 ? 0.5 : 1);
+                double u = lurch(t, ROOT_LURCH);
+                double dip = Math.pow(pos(Math.sin(u * TAU * 2 + Math.PI / 2)), 2) * (0.75 + 0.25 * Math.sin(u * TAU));
                 r[0] -= 1.2 * dip;
                 r[1] -= 5;
-                r[2] += (drag ? 9 : 6) * Math.sin(u * TAU);
-                r[3] += 5 * Math.sin(u * TAU);
+                r[2] += (drag ? 5 : 3) * Math.sin(u * TAU);
+                r[3] += 3 * Math.sin(u * TAU);
             }
             case ClipSet.SCRAMBLE, ClipSet.SCRAMBLE_LOW -> {
-                double u = lurch(t, 0.35);
-                r[0] += 1.6 * Math.abs(Math.cos(u * TAU)) - (clip == ClipSet.SCRAMBLE_LOW ? 0.6 : 1.2);
+                double u = lurch(t, ROOT_LURCH);
+                r[0] += 1.6 * Math.cos(u * TAU) * Math.cos(u * TAU) - (clip == ClipSet.SCRAMBLE_LOW ? 0.6 : 1.2);
                 r[1] -= clip == ClipSet.SCRAMBLE_LOW ? 12 : 8;
-                r[2] += 5 * Math.sin(u * TAU);
-                r[3] += 7 * Math.sin(u * TAU);
+                r[2] += 3 * Math.sin(u * TAU);
+                r[3] += 3 * Math.sin(u * TAU);
             }
             case ClipSet.CLAMBER -> {
                 r[0] += CLAMBER_RISE + Math.abs(Math.sin(t * TAU)) * 1.5;
@@ -290,10 +298,10 @@ public final class HuntClips {
                 r[3] += 8 * Math.sin(t * TAU);
             }
             case ClipSet.STUMBLE -> {
-                double e = jolt(t, 0.3);
+                double e = jolt(t, STUMBLE_PEAK);
                 r[0] -= 2.5 * e;
                 r[1] -= 12 * e;
-                r[2] -= 8 * e;
+                r[2] -= 5 * e;
             }
             case ClipSet.ALERT_SNAP -> {
                 r[0] += 0.8 * jolt(t, 0.12);
