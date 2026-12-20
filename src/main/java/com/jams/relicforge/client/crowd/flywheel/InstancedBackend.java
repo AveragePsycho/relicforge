@@ -18,9 +18,9 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
  * ({@link BodyModel}, uploaded once), and a frame writes only its matrix palette ({@link Palette}), masks and light.
  * The vertex work moves to the GPU.
  *
- * <p>Models are kept by {@link ModelLedger} per agent and per mesh tier (the tier its mesh really is: a MID with no
- * smaller mid shares the FULL model), and are made and dropped only on its step frames: Flywheel rewrites its whole
- * mesh pool whenever a mesh comes or goes (round 7). A body whose model isn't there yet, a hero's carved copy (a new
+ * <p>Models are kept by {@link ModelLedger}: per agent one of its own mesh (FULL and MID both draw it) and one FAR, made
+ * and dropped only on its step frames, which come only when bodies wait for a model: Flywheel rewrites its whole mesh
+ * pool whenever a mesh comes or goes (round 7). A body whose model isn't there yet, a hero's carved copy (a new
  * mesh a hit) and a body with more parts than the palette holds are drawn by the batched path for the frame
  * ({@link #drawDeferred}). Each model holds an instance per tier it is drawn at (two while it cross-dissolves, R4:
  * each carries its dither mask in the colour's alpha, {@link CrowdFrame#maskAlpha}). An instance not drawn this frame
@@ -124,7 +124,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
             wN = 0;
             return;
         }
-        int mt = BodyEmitter.drawTier(body, tier);
+        int mt = ModelLedger.modelTier(body, tier);
         int v = GpuMesh.vertices(body, mt);
         int id = frame.drawingId;
         int h = ledger.use(id, mt, BodyEmitter.meshes(body, mt), body, v);

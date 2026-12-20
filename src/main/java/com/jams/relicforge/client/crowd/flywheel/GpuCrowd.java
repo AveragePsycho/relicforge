@@ -45,6 +45,9 @@ final class GpuCrowd {
     static final int COUNT_STEPS = PerfProbe.counter("count.crowd.gpu.poolsteps");
     static final int COUNT_REWRITE = PerfProbe.counter("count.crowd.gpu.rewritten");
     static final int COUNT_WAITING = PerfProbe.counter("count.crowd.gpu.waiting");
+    /** Round 7b: models evicted for room; Flywheel's own flush time and bytes registered with ours (before a bench). */
+    static final int COUNT_EVICTED = PerfProbe.counter("count.crowd.gpu.evicted");
+    static final int FLUSH = PoolFlushTime.FLUSH;
 
     private static CrowdEffect effect;
     /** The manager the effect was added to (Flywheel makes a new one on a backend change or a renderer reload). */
@@ -108,6 +111,7 @@ final class GpuCrowd {
                 probe.add(COUNT_STEPS, l.made > 0 || l.dropped > 0 ? 1 : 0);
                 probe.add(COUNT_REWRITE, l.made > 0 || l.dropped > 0 ? l.rewritten : 0);
                 probe.add(COUNT_WAITING, l.waiting());
+                probe.add(COUNT_EVICTED, l.evicted);
             }
         } finally {
             probe.end(GPU);
