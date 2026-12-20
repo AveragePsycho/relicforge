@@ -140,7 +140,13 @@ public final class HordeGroundGameTests {
                 forced.add(new long[]{cx, cz});
             }
         for (int x = x0; x < x0 + 176; x++)
-            for (int z = z0 - 8; z < z0 + 40; z++) level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+            for (int z = z0 - 8; z < z0 + 40; z++) {
+                level.setBlock(new BlockPos(x, o.getY() - 1, z), Blocks.STONE.defaultBlockState(), 2);
+                // The air over it up past the band: the test server's plot is sometimes under the world's terrain
+                // (heightmap 63 over a floor at -12 in run 50578822277), and then the floor was inside stone with no
+                // stand anywhere ("server and client never read the same figure spots (server 0, client 0)").
+                for (int y = o.getY(); y <= o.getY() + 10; y++) level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+            }
         if (roof)
             for (int x = x0 + 128; x < x0 + 160; x++)
                 for (int z = z0; z < z0 + 16; z++) level.setBlock(new BlockPos(x, o.getY() + 5, z), Blocks.STONE.defaultBlockState(), 2);
