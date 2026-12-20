@@ -94,6 +94,11 @@ public final class BonedBody {
             mb.addRaw(ax == 0 ? sign : 0, ax == 1 ? sign : 0, ax == 2 ? sign : 0, xyzuv, rgb, flag,
                     bone << 16 | BodyBaker.HULL << 3 | (flag & BakedMesh.FACE_MASK));
         }
+        // The coat that lay on the carved cubes, where the cut surface still runs under it (a blow to the face keeps the
+        // eyes and mouth it didn't open: CoatCover).
+        BakedMesh cut = mb.build();
+        BakedMesh coat = CoatCover.kept(BodyBaker.coatOnDropped(this, bone, replaced, dyes), cut);
+        for (int i = 0; i < coat.quads; i++) mb.copy(coat, i);
         // The cubes left, with faces the carved-away cubes used to hide drawn again (the wound may open onto them).
         BakedMesh m = BodyBaker.boneWithout(this, bone, replaced, dyes);
         for (int i = 0; i < m.quads; i++) mb.copy(m, i);
