@@ -36,7 +36,12 @@ public final class ClipPick {
     /** Ticks for the hunting gait to come in over the body's own walk (or go back out). */
     public static final float HUNT_TICKS = 8;
     /** Rise (blocks a tick, eased) above which a moving body clambers, and below which it stops; how fast it eases. */
-    public static final float CLIMB_ON = 0.06f, CLIMB_OFF = 0.025f, CLIMB_EASE_TICKS = 3;
+    public static final float CLIMB_ON = 0.06f, CLIMB_OFF = 0.025f, CLIMB_EASE_TICKS = 8;
+    /**
+     * How much steeper than its walk a body must be rising to start clambering: stairs and slabs rise one block a block
+     * (about its own pace, once averaged over CLIMB_EASE_TICKS), a wall climb rises at 0.2 a tick going nowhere.
+     */
+    public static final float CLIMB_STEEP = 1.25f;
     /** A chasing body's stumbles: one chance a window of this many ticks, taken 3 times in 5. */
     public static final int STUMBLE_WINDOW = 140;
     /** Idle loop lengths in ticks (the old figure's sway: sin(t * 0.07), sleepers half as fast). */
@@ -231,7 +236,8 @@ public final class ClipPick {
         float cv = s.climbV[i];
         cv = first ? 0 : cv + (vy - cv) * Math.min(1, dt / CLIMB_EASE_TICKS);
         s.climbV[i] = cv;
-        boolean climbing = !legLost && moving && cv > (s.runClip[i] == ClipSet.CLAMBER ? CLIMB_OFF : CLIMB_ON);
+        boolean clambering = s.runClip[i] == ClipSet.CLAMBER;
+        boolean climbing = !legLost && moving && (clambering ? cv > CLIMB_OFF : cv > CLIMB_ON && cv > CLIMB_STEEP * s.pspeed[i]);
 
         // The hunting gait (A2) against the body's own walk: one eased weight. It only moves where nothing else does: at
         // once while the body stands (the stride is unseen), else while the full stride plays with no run in. While it

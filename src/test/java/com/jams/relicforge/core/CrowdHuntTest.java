@@ -97,6 +97,35 @@ class CrowdHuntTest {
         assertTrue(p.a == ClipSet.CLAW_CRAWL || p.b == ClipSet.CLAW_CRAWL, ClipSet.NAMES[p.a] + "/" + ClipSet.NAMES[p.b]);
     }
 
+    /** Walking up stairs, slabs or a slope is walking: only rising steeper than its own pace makes a body clamber. */
+    @Test
+    void stairsAndSlabsAreWalkedNotClambered() {
+        // {rise, run}: stairs (a block up each block along), half-slab steps, and a smooth slope (run 0) at one block a block.
+        float[][] ways = {{1, 1}, {0.5f, 0.5f}, {1, 0}};
+        for (float speed : new float[]{0.06f, 0.1f, 0.15f}) {
+            for (float[] w : ways) {
+                CrowdBodies b = one(4242);
+                ClipPick p = new ClipPick();
+                b.state[0] = Horde.CHASE;
+                run(b, p, 100, 30, speed, 0);
+                double along = 0, climbed = 0;
+                for (float t = 130; t < 230; t += 0.25f) {
+                    b.pspeed[0] = speed;
+                    b.pmoving[0] = Math.min(1, speed * 12);
+                    b.pstride[0] += speed * 0.25;
+                    along += speed * 0.25;
+                    double up = w[1] == 0 ? along * w[0] : Math.floor(along / w[1]) * w[0];
+                    b.py[0] += up - climbed;
+                    climbed = up;
+                    p.pick(b, 0, t, 1);
+                    boolean clamber = (p.a == ClipSet.CLAMBER && p.blend < 1) || (p.b == ClipSet.CLAMBER && p.blend > 0);
+                    assertFalse(clamber, "speed " + speed + " rise " + w[0] + " per " + w[1] + " at t " + t);
+                }
+                assertTrue(climbed >= 5, "climbed " + climbed);
+            }
+        }
+    }
+
     @Test
     void noticingSnapsAndChasersStumble() {
         CrowdBodies b = one(99);
