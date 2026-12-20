@@ -196,7 +196,7 @@ class CrowdClipPickTest {
             float t = 10 + f * 0.25f;
             b.pyaw[0] = 2.5f; b.pspeed[0] = 0.17f;   // a new segment: 143 degrees off and running
             b.smooth(0, t);
-            assertTrue(Math.abs(b.pyaw[0] - yaw) <= 0.45f * 0.25f + 1e-5, "turn " + (b.pyaw[0] - yaw));
+            assertTrue(Math.abs(b.pyaw[0] - yaw) <= 0.45f * 1.5f * 0.25f + 1e-5, "turn " + (b.pyaw[0] - yaw));
             assertTrue(b.pspeed[0] - speed < 0.012f, "speed step " + (b.pspeed[0] - speed));
             yaw = b.pyaw[0]; speed = b.pspeed[0];
         }
@@ -210,5 +210,43 @@ class CrowdClipPickTest {
         b.pyaw[0] = -1; b.pspeed[0] = 0;
         b.smooth(0, 500);
         assertEquals(-1f, b.pyaw[0], 1e-6);
+    }
+
+    /** Jams's playtest (2026-12-20): bodies wheeled round together like a hive mind. Given the same new heading, they don't. */
+    @Test
+    void aCrowdDoesNotTurnAsOne() {
+        for (float speed : new float[]{0, 0.04f, 0.12f}) {
+            for (float turn : new float[]{0.5f, 1.6f}) {
+                int n = 200;
+                CrowdBodies b = new CrowdBodies();
+                for (int i = 0; i < n; i++) { b.add(i + 1, 5); b.seed[i] = 0x51ED0000L + i * 7919L; b.state[i] = Horde.WANDER; }
+                for (int i = 0; i < n; i++) { b.pyaw[i] = 0; b.pspeed[i] = speed; b.smooth(i, 10); }
+                float[] start = new float[n], fastest = new float[n], prev = new float[n];
+                java.util.Arrays.fill(start, Float.NaN);
+                float worstStep = 0, worstSideways = 0;
+                for (float t = 10.25f; t < 80; t += 0.25f) {
+                    for (int i = 0; i < n; i++) {
+                        b.pyaw[i] = turn; b.pspeed[i] = speed;
+                        b.smooth(i, t);
+                        float step = Math.abs(b.pyaw[i] - prev[i]);
+                        worstStep = Math.max(worstStep, step);
+                        fastest[i] = Math.max(fastest[i], step);
+                        if (Float.isNaN(start[i]) && Math.abs(b.pyaw[i]) > 0.01f) start[i] = t;
+                        if (speed > 0.1f && t > 22) worstSideways = Math.max(worstSideways, Math.abs(turn - b.pyaw[i]));
+                        prev[i] = b.pyaw[i];
+                    }
+                }
+                java.util.Map<Float, Integer> byTick = new java.util.HashMap<>();
+                for (float s0 : start) { assertFalse(Float.isNaN(s0), "never turned"); byTick.merge(s0, 1, Integer::sum); }
+                int most = byTick.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+                float lo = 1e9f, hi = 0;
+                for (float f : fastest) { lo = Math.min(lo, f); hi = Math.max(hi, f); }
+                String what = "speed " + speed + " turn " + turn;
+                assertTrue(most <= n / 8, what + ": " + most + " of " + n + " started on one tick");
+                assertTrue(hi / lo > 1.8f, what + ": turn rates " + lo + ".." + hi);
+                assertTrue(worstStep <= 0.45f * 1.5f * 0.25f + 1e-5, what + ": snapped " + worstStep);
+                assertTrue(worstSideways < Math.toRadians(35), what + ": facing off its path " + Math.toDegrees(worstSideways));
+            }
+        }
     }
 }

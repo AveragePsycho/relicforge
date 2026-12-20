@@ -599,14 +599,18 @@ public final class CrowdFrame implements AgentEvents.Sink {
     private void pose(int i, BakedBody body, float t, double cx, double cy, double cz) {
         CrowdBodies b = bodies;
         pick.pick(b, i, t, body.scale);
-        float headYaw = 0, headPitch = 0;
         byte st = b.state[i];
-        if ((st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i])) {
+        // Each turns its head to the viewer in its own time (some alert ones not at all), and otherwise leads its turns
+        // with it: never a crowd snapping round as one.
+        boolean wants = (st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i]);
+        float lw = b.look(i, t, wants, st == Horde.ALERT);
+        float headYaw = b.turnLead(i) * (1 - lw), headPitch = 0;
+        if (lw > 0.001f) {
             double dx = cx - b.px[i], dz = cz - b.pz[i];
             double toward = Math.toDegrees(Math.atan2(dz, dx));
-            headYaw = CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
+            headYaw += lw * CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
             double eyeY = b.py[i] + body.height * 0.9;
-            headPitch = (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
+            headPitch = lw * (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
         }
         boolean lying = !Float.isNaN(b.dieAt[i]) && t - b.dieAt[i] > ClipPick.FALL_TICKS + 1 && corpseCap > 0;
         float[] still = lying ? still(b.id[i], body.parts * 12) : null;
