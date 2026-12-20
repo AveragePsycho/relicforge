@@ -135,7 +135,7 @@ public final class BenchClient {
     }
 
     /**
-     * Which way the crowd was drawn: the Crowd drawing setting (0 Auto, 1 Batched, 2 Instanced) and the frames each
+     * Which way the crowd was drawn: the Crowd drawing setting (0 Auto, 1 Batched, 2 Instanced, 3 Direct) and the frames each
      * path drew ("crowd_frames_gpu", or "crowd_frames_batched_<why>"), only those with any.
      */
     private static void paths(BenchReport.Side side, long[] frames) {

@@ -34,13 +34,13 @@ public final class InstancedCrowd {
      * GPU path; the rest are the reasons the batched path drew instead. Counted every frame, logged once each.
      */
     public static final int GPU = 0, SETTING_BATCHED = 1, NO_FLYWHEEL = 2, FLYWHEEL_OFF = 3, SHADER_PACK = 4,
-            NO_MANAGER = 5, NOT_VISUALIZED = 6;
+            NO_MANAGER = 5, NOT_VISUALIZED = 6, DIRECT = 7, DIRECT_OFF = 8;
     public static final String[] PATH_NAMES = {"gpu", "batched_setting", "batched_no_flywheel", "batched_flywheel_off",
-            "batched_shader_pack", "batched_no_manager", "batched_not_visualized"};
+            "batched_shader_pack", "batched_no_manager", "batched_not_visualized", "direct", "batched_direct_off"};
     private static final String[] WHY = {"", "the Crowd drawing setting is Batched", "Flywheel isn't installed",
             "Flywheel's backend is off for this level (no backend, or a shader pack without Colorwheel)",
             "a shader pack is on and Crowd drawing is Auto", "Flywheel has no visualization manager for this level",
-            "Flywheel hasn't visualized the crowd's effect yet"};
+            "Flywheel hasn't visualized the crowd's effect yet", "", "Crowd drawing is Direct but it can't draw here"};
     private static final long[] PATH_FRAMES = new long[PATH_NAMES.length];
     private static final boolean[] LOGGED = new boolean[PATH_NAMES.length];
     /** Frames in a row the effect has waited to be visualized (one or two are normal after a level loads). */
@@ -54,9 +54,16 @@ public final class InstancedCrowd {
     private static void path(int p) {
         PATH_FRAMES[p]++;
         waiting = p == NOT_VISUALIZED ? waiting + 1 : 0;
-        if (p == GPU || LOGGED[p] || p == NOT_VISUALIZED && waiting < 40) return;
+        if (p == GPU || p == DIRECT || LOGGED[p] || p == NOT_VISUALIZED && waiting < 40) return;
         LOGGED[p] = true;
         RelicForge.LOGGER.info("Bloom crowd drawn the batched way (on the processor): {}", WHY[p]);
+    }
+
+    private static boolean direct;
+
+    /** Whether this frame's crowd is drawn the Direct way (round 7c: CrowdRenderer runs it at AFTER_ENTITIES). */
+    public static boolean directThisFrame() {
+        return direct;
     }
 
     /** Whether this frame's crowd went through the GPU path (CrowdRenderer then draws only what it left over). */
@@ -68,13 +75,26 @@ public final class InstancedCrowd {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void camera(ViewportEvent.ComputeCameraAngles e) {
         ran = false;
+        direct = false;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
+        CrowdBackendSetting setting = ClientConfig.crowdBackend();
+        if (setting == CrowdBackendSetting.DIRECT) {
+            // Round 7c: no Flywheel instances while Direct draws.
+            if (FLYWHEEL) GpuCrowd.release();
+            String why = com.jams.relicforge.client.crowd.direct.DirectCrowd.unavailable();
+            direct = why == null;
+            if (why != null && !LOGGED[DIRECT_OFF]) {
+                LOGGED[DIRECT_OFF] = true;
+                RelicForge.LOGGER.info("Bloom crowd drawn the batched way (on the processor): Crowd drawing is Direct but {}", why);
+            }
+            path(direct ? DIRECT : DIRECT_OFF);
+            return;
+        }
         if (!FLYWHEEL) {
             path(NO_FLYWHEEL);
             return;
         }
-        CrowdBackendSetting setting = ClientConfig.crowdBackend();
         if (setting == CrowdBackendSetting.BATCHED) {
             GpuCrowd.release();
             path(SETTING_BATCHED);
@@ -92,6 +112,8 @@ public final class InstancedCrowd {
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload e) {
-        if (FLYWHEEL && e.getLevel().isClientSide()) GpuCrowd.unload();
+        if (!e.getLevel().isClientSide()) return;
+        if (FLYWHEEL) GpuCrowd.unload();
+        com.jams.relicforge.client.crowd.direct.DirectCrowd.unload();
     }
 }

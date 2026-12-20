@@ -52,7 +52,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting> CROWD_BACKEND = BUILDER
             .comment("How Bloom crowds are drawn (horde rework W3). AUTO: on the graphics card through Flywheel when no shader pack",
                     "is on, else the batched way. BATCHED: always the batched way (the processor moves every vertex each frame).",
-                    "INSTANCED: the graphics card wherever Flywheel draws, also under a shader pack with Colorwheel installed.")
+                    "INSTANCED: the graphics card wherever Flywheel draws, also under a shader pack with Colorwheel installed.",
+                    "DIRECT: the graphics card through Relicforge's own buffer, without Flywheel (OpenGL 4.3, no shader pack).")
             .translation("relicforge.configgui.client.crowdBackend")
             .defineEnum("crowdBackend", com.jams.relicforge.core.crowd.gpu.CrowdBackendSetting.AUTO);
 

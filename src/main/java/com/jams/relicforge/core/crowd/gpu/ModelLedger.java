@@ -68,8 +68,41 @@ public final class ModelLedger {
     public long steps;
     public int made, dropped, evicted, rewritten;
 
+    /** Round 7c, the Direct path's own buffer: vertices kept at most, and made a frame (28 bytes each: under 1 MB). */
+    public static final int DIRECT_CAP = 2_000_000, DIRECT_FRAME_VERTS = 32_000, DIRECT_FRAME_CREATES = 64;
+
+    private final int every, busyEvery, limit, stepCreates, stepVerts;
+    /** Drops cost nothing (the Direct path's buffer): superseded and expired models go at once, not with a step. */
+    private final boolean eager;
+    private int lastScan = Integer.MIN_VALUE / 2;
+
+    /** The Flywheel path's ledger: grouped steps, so its whole-pool rewrite runs only when our set changes. */
     public ModelLedger() {
+        this(STEP_FRAMES, BUSY_STEP_FRAMES, POOL_CAP, STEP_CREATES, STEP_VERTS, false);
+    }
+
+    /**
+     * The Direct path's ledger (round 7c): models are made any frame (each is its own small upload, at most
+     * {@link #DIRECT_FRAME_VERTS} a frame), dropped as soon as they are superseded or expire, evicted at
+     * {@link #DIRECT_CAP}.
+     */
+    public static ModelLedger direct() {
+        return new ModelLedger(1, 1, DIRECT_CAP, DIRECT_FRAME_CREATES, DIRECT_FRAME_VERTS, true);
+    }
+
+    private ModelLedger(int every, int busyEvery, int cap, int stepCreates, int stepVerts, boolean eager) {
+        this.every = every;
+        this.busyEvery = busyEvery;
+        this.limit = cap;
+        this.stepCreates = stepCreates;
+        this.stepVerts = stepVerts;
+        this.eager = eager;
         byKey.defaultReturnValue(-1);
+    }
+
+    /** The most vertices this ledger keeps. */
+    public int cap() {
+        return limit;
     }
 
     /**
@@ -83,22 +116,31 @@ public final class ModelLedger {
         waiting = waitingVerts = 0;
         made = dropped = evicted = rewritten = 0;
         nDoomed = 0;
-        int every = waitingLast > BUSY ? BUSY_STEP_FRAMES : STEP_FRAMES;
-        step = waitingLast > 0 && frame - lastStep >= every;
+        int gap = waitingLast > BUSY ? busyEvery : every;
+        boolean adds = waitingLast > 0 && frame - lastStep >= gap;
+        boolean scan = eager && frame - lastScan >= STEP_FRAMES;
+        step = adds || eager && (nDead > 0 || scan);
         if (!step) return;
-        lastStep = frame;
+        if (adds) lastStep = frame;
         int kept = poolVerts;
-        for (int h = 0; h < top; h++) {
-            if (live[h] && (dead[h] || frame - lastUsed[h] > GRACE)) {
-                doom(h);
-                kept -= verts[h];
+        if (adds || scan || nDead > 0) {
+            if (scan || adds) lastScan = frame;
+            for (int h = 0; h < top; h++) {
+                if (live[h] && (dead[h] || (adds || scan) && frame - lastUsed[h] > GRACE)) {
+                    doom(h);
+                    kept -= verts[h];
+                }
             }
         }
-        int need = Math.min(waitingVertsLast, STEP_VERTS);
+        if (!adds) {
+            createsLeft = vertsLeft = 0;
+            return;
+        }
+        int need = Math.min(waitingVertsLast, stepVerts);
         // Past the cap with many waiting (more bodies in view than the pool holds, e.g. 2000 while turning), drawing them
         // all on the CPU costs more each frame than a rewrite: then any model not drawn last frame may go.
         int idle = waitingLast > BUSY ? 2 : IDLE;
-        for (int e = 0; e < STEP_EVICT && kept + need > POOL_CAP; e++) {
+        for (int e = 0; e < STEP_EVICT && kept + need > limit; e++) {
             int best = -1;
             for (int h = 0; h < top; h++) {
                 if (!live[h] || isDoomedF[h] || frame - lastUsed[h] < idle) continue;
@@ -109,8 +151,8 @@ public final class ModelLedger {
             kept -= verts[best];
             evicted++;
         }
-        createsLeft = STEP_CREATES;
-        vertsLeft = Math.max(0, Math.min(STEP_VERTS, POOL_CAP - kept));
+        createsLeft = stepCreates;
+        vertsLeft = Math.max(0, Math.min(stepVerts, limit - kept));
     }
 
     private int nDead;

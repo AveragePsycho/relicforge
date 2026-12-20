@@ -61,6 +61,8 @@ public final class CrowdRenderer {
     /** Time and bytes of the bake upkeep on the render thread (results taken in, jobs handed to the worker). */
     public static final int PUMP = PerfProbe.section("horde.render.pump");
     public static final int COUNT_PUMP_ALLOC = PerfProbe.counter("count.crowd.pump.alloc");
+    /** Round 7c: the Direct path's sections, registered with the rest (before any bench starts). */
+    private static final int DIRECT_SECTIONS = com.jams.relicforge.client.crowd.direct.DirectCrowd.DRAW;
 
     private static BakeCache cache;
     private static BodyPool cacheFrom;
@@ -165,10 +167,14 @@ public final class CrowdRenderer {
         }
         Vec3 cam = event.getCamera().getPosition();
         CrowdBackend be = backend;
+        // Round 7c: Crowd drawing = Direct (our own buffer and one draw); its CPU leftovers go through the batched one.
+        boolean direct = !shadow && InstancedCrowd.directThisFrame();
+        if (direct) be = com.jams.relicforge.client.crowd.direct.DirectCrowd.backend(FRAME, BATCHED);
         be.begin(event, shadow);
         frame(level, cam.x, cam.y, cam.z, event.getPartialTick(), clip, shadow, pack, be);
         long e0 = System.nanoTime();
         be.end();
+        if (be != BATCHED) com.jams.relicforge.client.crowd.direct.DirectCrowd.draw(event);
         if (probe) counters(System.nanoTime() - e0, be.vertices(), alloc0);
     }
 

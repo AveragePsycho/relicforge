@@ -169,4 +169,42 @@ class ModelLedgerTest {
         assertEquals(1, evicted);
         assertEquals(ModelLedger.POOL_CAP, l.poolVerts);
     }
+
+    @Test
+    void theDirectLedgerMakesNextFrameAndDropsAtOnce() {
+        ModelLedger l = ModelLedger.direct();
+        l.begin(f++);
+        assertEquals(-1, l.use(7, Governor.FULL, A, null, 500));
+        l.end();
+        l.release();
+        l.begin(f++);
+        int h = l.use(7, Governor.FULL, A, null, 500);
+        assertTrue(h >= 0, "made the next frame");
+        l.payload(h, "m");
+        l.end();
+        l.release();
+        // A new bake: the old model goes the next frame, with nothing else happening.
+        l.begin(f++);
+        assertEquals(-1, l.use(7, Governor.FULL, B, null, 600));
+        l.end();
+        l.release();
+        l.begin(f++);
+        int k = l.end();
+        assertEquals(1, k, "the superseded model goes at once");
+        assertEquals(h, l.doomed(0));
+        l.release();
+        assertEquals(0, l.poolVerts);
+        // More than a frame's worth waits for the next frames.
+        int made = 0;
+        for (int i = 0; i < 4; i++) {
+            l.begin(f++);
+            for (int id = 100; id < 200; id++) {
+                int g = l.use(id, Governor.FULL, new Object[]{id}, null, 1000);
+                if (g >= 0 && l.payload(g) == null) { made++; l.payload(g, "m"); }
+            }
+            l.end();
+            l.release();
+        }
+        assertTrue(made > 0 && made <= 3 * ModelLedger.DIRECT_FRAME_VERTS / 1000, "made " + made);
+    }
 }

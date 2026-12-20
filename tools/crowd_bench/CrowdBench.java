@@ -37,7 +37,9 @@ public final class CrowdBench {
      * palette, the masks and the instance written as Flywheel's writer does (612 bytes into direct memory). The vertex
      * work itself is the GPU's and isn't timed here.
      */
-    static final boolean INSTANCED = System.getenv("CROWD_INSTANCED") != null;
+    static final boolean INSTANCED = System.getenv("CROWD_INSTANCED") != null || System.getenv("CROWD_DIRECT") != null;
+    /** CROWD_DIRECT=1 (round 7c): the Direct path's model bookkeeping (own buffer, uploads per model) instead of Flywheel's. */
+    static final boolean DIRECT = System.getenv("CROWD_DIRECT") != null;
     /** CROWD_NULL_SINK=1: vertices go nowhere (the emitter's own math, without the buffer writes). */
     static final boolean NULL_SINK = System.getenv("CROWD_NULL_SINK") != null;
     static final BloomKind[] KINDS = {
@@ -160,7 +162,15 @@ public final class CrowdBench {
             cache.pump(direct);
             if (INSTANCED) inst.ledger.begin(i - 1500);
             f.frame(tick, t, 0, 65, 0, false, pack, draw, light);
-            if (INSTANCED) { inst.ledger.end(); inst.ledger.release(); }
+            if (INSTANCED) {
+                int k = inst.ledger.end();
+                if (DIRECT) for (int q = 0; q < k; q++) {
+                    Object pl = inst.ledger.payload(inst.ledger.doomed(q));
+                    if (pl instanceof int[] m) inst.arena.free(m[0], m[1]);
+                }
+                inst.ledger.release();
+                inst.frameBytes = 0;
+            }
         }
         inst.waited = inst.cpuVerts = inst.sideVerts = 0;
         com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
@@ -174,6 +184,7 @@ public final class CrowdBench {
         float[][] changeAt = new float[n + 1][4];
         int[] changes = new int[n + 1];
         long flips = 0, govFlips = 0, dissolves = 0;
+        long directBytes = 0, directMax = 0, directOver = 0;
         long settledSteps = 0, stepBytes = 0, stepNs = 0, stepNsMax = 0;
         long poolSteps = 0, poolRewrite = 0, poolRewriteMax = 0, poolMax = 0, modelsMade = 0;
         java.util.Random churnRng = new java.util.Random(7);
@@ -210,7 +221,17 @@ public final class CrowdBench {
             if (INSTANCED) {
                 com.jams.relicforge.core.crowd.gpu.ModelLedger l = inst.ledger;
                 int k = l.end();
+                if (DIRECT) for (int q = 0; q < k; q++) {
+                    Object pl = l.payload(l.doomed(q));
+                    if (pl instanceof int[] m) inst.arena.free(m[0], m[1]);
+                }
                 l.release();
+                if (DIRECT) {
+                    directBytes += inst.frameBytes;
+                    directMax = Math.max(directMax, inst.frameBytes);
+                    if (inst.frameBytes > 1 << 20) directOver++;
+                    inst.frameBytes = 0;
+                }
                 if (l.made > 0 || l.dropped > 0) {
                     poolSteps++;
                     if (i >= 600) settledSteps++;
@@ -319,11 +340,15 @@ public final class CrowdBench {
             System.out.printf("pool at the end: %d verts, drawn last frame %d (%d models), drawn in the last second %d%n", all, now, nNow, recent);
             System.out.printf("mesh demand (all bodies): full %d, mid %d, far %d verts%n", sf, sm, sr);
         }
-        if (INSTANCED) System.out.printf("mesh pool (churn %d/s): %d steps (%.2f a second at 120 fps), models made %d, rewrite mean %.0f / max %d verts, "
+        if (DIRECT) System.out.printf("Direct uploads (churn %d/s): %.1f KB a frame mean, %.0f KB most in one frame, frames over 1 MB %d;"
+                        + " buffer %d verts (%.1f MB), %d free ranges; bodies waiting on the CPU %.2f a frame%n",
+                CHURN, directBytes / 1024.0 / frames, directMax / 1024.0, directOver, inst.arena.size(),
+                inst.arena.size() * 28 / 1e6, inst.arena.freeRanges(), inst.waited / (double) frames);
+        if (INSTANCED && !DIRECT) System.out.printf("mesh pool (churn %d/s): %d steps (%.2f a second at 120 fps), models made %d, rewrite mean %.0f / max %d verts, "
                         + "pool max %d verts; bodies waiting on the CPU %.2f a frame (%.0f verts)%n",
                 CHURN, poolSteps, poolSteps * 120.0 / frames, modelsMade, poolSteps == 0 ? 0 : poolRewrite / (double) poolSteps,
                 poolRewriteMax, poolMax, inst.waited / (double) frames, inst.cpuVerts / (double) frames);
-        if (INSTANCED) System.out.printf("  steps after the first 5 s: %d; per step %.1f MB copied (memcpy only: malloc page faults and the GL upload come on top in game),"
+        if (INSTANCED && !DIRECT) System.out.printf("  steps after the first 5 s: %d; per step %.1f MB copied (memcpy only: malloc page faults and the GL upload come on top in game),"
                         + " %.2f ms mean / %.2f max on this CPU (no GL upload)%n", settledSteps,
                 poolSteps == 0 ? 0 : stepBytes / (double) poolSteps / 1e6, poolSteps == 0 ? 0 : stepNs / (double) poolSteps / 1e6, stepNsMax / 1e6);
         stat("frame", whole); stat("play", play); stat("tier", tier); stat("pose", pose); stat("draw", drw);
@@ -346,7 +371,11 @@ public final class CrowdBench {
         final BufferSink side;
         long sideVerts;
         /** Round 7: the GPU path's model ledger, as InstancedBackend runs it; bodies without a model draw on the CPU. */
-        final com.jams.relicforge.core.crowd.gpu.ModelLedger ledger = new com.jams.relicforge.core.crowd.gpu.ModelLedger();
+        final com.jams.relicforge.core.crowd.gpu.ModelLedger ledger = DIRECT ? com.jams.relicforge.core.crowd.gpu.ModelLedger.direct()
+                : new com.jams.relicforge.core.crowd.gpu.ModelLedger();
+        /** Round 7c, CROWD_DIRECT=1: the Direct path's buffer; bytes uploaded this frame. */
+        final com.jams.relicforge.core.crowd.gpu.VertexArena arena = new com.jams.relicforge.core.crowd.gpu.VertexArena(1 << 20);
+        long frameBytes;
         long waited, cpuVerts;
 
         InstanceSink(CrowdFrame f, BodyEmitter e, BufferSink side) {
@@ -366,7 +395,15 @@ public final class CrowdBench {
                 cpuVerts += e.body(side, body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, x * x + z * z > 36, true);
                 return;
             }
-            if (ledger.payload(h) == null) ledger.payload(h, Boolean.TRUE);
+            if (ledger.payload(h) == null) {
+                if (DIRECT) {
+                    int v = com.jams.relicforge.core.crowd.gpu.GpuMesh.vertices(body, mt);
+                    int a = arena.alloc(v);
+                    if (a < 0) { arena.grow(arena.size() * 2); a = arena.alloc(v); }
+                    frameBytes += (long) v * com.jams.relicforge.core.crowd.gpu.DirectPack.VERTEX_BYTES;
+                    ledger.payload(h, new int[]{a, v});
+                } else ledger.payload(h, Boolean.TRUE);
+            }
             float[] rows = byId.get(f.drawingId);
             if (rows == null) byId.put(f.drawingId, rows = new float[com.jams.relicforge.core.crowd.gpu.Palette.FLOATS]);
             com.jams.relicforge.core.crowd.gpu.Palette.compute(body, world, x + 100, y + 64, z - 50, yaw, rows);
