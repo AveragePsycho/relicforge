@@ -105,7 +105,11 @@ public final class CrowdFrame implements AgentEvents.Sink {
     /** The full mesh is asked for this near (apparent blocks), so it is in before the body crosses the FULL line. */
     public static final float WANT_FULL_R = Governor.FULL_R * (1 + Governor.HYST) + 6;
     /** Draw budgets (ns) for the vertex work; the rest of the horde's share is playback, pose and FarCrowd. */
-    public static final double BUDGET_NS_PLAIN = 2.0e6, BUDGET_NS_PACK = 2.8e6;
+    /**
+     * The batched governor may plan up to 110% of this while bodies turn into view (Governor.BAND_OVER), so these sit
+     * ~12% under the draw's share of the 2.5 / 3.3 ms crowd budgets (round 3, Jams's S4: 3.6 ms p99 turning).
+     */
+    public static final double BUDGET_NS_PLAIN = 1.75e6, BUDGET_NS_PACK = 2.45e6;
     /**
      * The GPU path's ceiling in budgeted vertices: its CPU side costs per body, not per vertex, and the vertex work is
      * the GPU's frame time, so the lines are held to this instead of a learned CPU cost (the lead's rule, 2026-12-19,
@@ -209,6 +213,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
     public static final float HALF_POSE_R = 16;
     /** Far bodies drawn from their kept pose this frame (posed the frame before). */
     public int reused;
+    /** Vertices of the old tiers of this frame's dissolves (batched: taken off the budget). */
+    public int dissolveVerts;
     public long playNs, tierNs, poseNs, drawNs;
     /** Time each stage (nanoTime around pose and draw per body). Draw time is always measured: the governor learns it. */
     public boolean timing;
@@ -356,6 +362,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             governor.prev[nv] = b.tier[i];
             governor.held[nv] = b.tier[i] != Governor.NONE && t - b.tierAt[i] < LOCK_TICKS;
             governor.culled[nv] = !inView;
+            governor.fresh[nv] = inView && b.tier[i] != Governor.NONE && b.drawnFrame[i] < frameNo - 1;
             governor.off[nv] = inView ? frustum.offCentre((float) dx, (float) dy + body.height * 0.5f, (float) dz) : 1;
             nv++;
         }
@@ -371,6 +378,19 @@ public final class CrowdFrame implements AgentEvents.Sink {
         budget = gpu ? GPU_VERTS : (int) ((pack ? BUDGET_NS_PACK : BUDGET_NS_PLAIN) / ns);
         governor.fullFloor = gpu ? Governor.FULL_FLOOR_R : 0;
         governor.deadBand = !gpu;
+        // The old tiers of dissolves under way are drawn too: counted for learning the cost of a vertex (taking them
+        // off the budget as well made tiers hunt: dissolves cut the budget, which made more dissolves).
+        int extra = 0;
+        if (!gpu) {
+            for (int k = 0; k < nv; k++) {
+                int i = vis[k];
+                byte fr = b.from[i];
+                if (fr == Governor.NONE || fr == Governor.SKIP || governor.culled[k] || b.body[i] == null) continue;
+                if (t - b.fromAt[i] >= b.fromLen[i]) continue;
+                extra += BodyEmitter.vertices(b.body[i], fr);
+            }
+        }
+        dissolveVerts = extra;
         governor.run(nv, budget);
         planned = governor.drawnUsed;
         int active = 0;
@@ -499,7 +519,8 @@ public final class CrowdFrame implements AgentEvents.Sink {
             else fars++;
         }
         long f0 = System.nanoTime();
-        for (int q = 0; q < nFaint; q++) {
+        // Far to near: the faint batch isn't sorted on upload (BatchedBackend), so its bodies go in painter's order.
+        for (int q = nFaint - 1; q >= 0; q--) {
             int i = fSlot[q];
             drawingId = b.id[i];
             System.arraycopy(fWorld, q * fStride, world, 0, fBody[q].parts * 12);
@@ -513,7 +534,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         drawNs = drawSum;
         // Learn the cost of a budgeted vertex (only from frames with enough work to time).
         if (planned > 2000 && !gpu) {
-            double sample = drawSum / (double) planned;
+            double sample = drawSum / (double) (planned + dissolveVerts);
             double next = ns + (sample - ns) / 120;
             next = Math.max(5, Math.min(120, next));
             if (pack) nsPack = next; else nsPlain = next;

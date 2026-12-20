@@ -28,12 +28,15 @@ public final class ShaderPacks {
     private static Method irisInUse, irisShadowPass;
     private static Field optifineLoaded;
 
+    /** One empty argument array (a bare invoke(iris) makes a new one each call, every frame). */
+    private static final Object[] NO_ARGS = new Object[0];
+
     public static boolean inUse() {
         if (!looked) look();
         if (irisWithoutApi) return true; // Oculus is there but can't say: assume the worst
         if (irisInUse != null) {
             try {
-                return (Boolean) irisInUse.invoke(iris);
+                return (Boolean) irisInUse.invoke(iris, NO_ARGS);
             } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
                 return true; // Oculus is there but won't say: assume the worst
             }
@@ -56,7 +59,7 @@ public final class ShaderPacks {
         if (!looked) look();
         if (irisShadowPass == null) return false;
         try {
-            return (Boolean) irisShadowPass.invoke(iris);
+            return (Boolean) irisShadowPass.invoke(iris, NO_ARGS);
         } catch (ReflectiveOperationException | ClassCastException | LinkageError e) {
             return false;
         }

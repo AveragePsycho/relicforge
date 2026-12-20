@@ -169,6 +169,8 @@ public final class CrowdBench {
         float[][] changeAt = new float[n + 1][4];
         int[] changes = new int[n + 1];
         long flips = 0, govFlips = 0, dissolves = 0;
+        double[] ratio = new double[frames];
+        long[] fverts = new long[frames];
         double fullLine = 0, midLine = 0;
         int worstPerSecond = 0;
         java.util.Arrays.fill(lastSeen, -5);
@@ -194,6 +196,8 @@ public final class CrowdBench {
             verts += (INSTANCED ? inst.verts : sink.verts) - v0;
             drawn += f.drawn; heroes += f.heroes; mids += f.mids; fars += f.fars; skipped += f.skipped;
             demoted += f.governor.demoted; planned += f.planned;
+            ratio[i] = f.planned / (double) Math.max(1, f.budget);
+            fverts[i] = (INSTANCED ? inst.verts : sink.verts) - v0;
             govFlips += f.flips;
             float fl = 0, ml = 0;
             for (int s2 = 0; s2 < f.bodies.n; s2++) {
@@ -223,6 +227,24 @@ public final class CrowdBench {
                 lastSeen[id] = i;
                 lastTier[id] = tt;
             }
+        }
+        {
+            // Planned drawn vertices against the budget, and what the slowest 1% of frames had.
+            Integer[] idx = new Integer[frames];
+            for (int i = 0; i < frames; i++) idx[i] = i;
+            java.util.Arrays.sort(idx, (a, c) -> Long.compare(whole[c], whole[a]));
+            double rs = 0, vs = 0, ns = 0;
+            int top = Math.max(1, frames / 100);
+            double sp = 0, st = 0, so = 0, sd = 0;
+            for (int q = 0; q < top; q++) { sp += play[idx[q]]; st += tier[idx[q]]; so += pose[idx[q]]; sd += drw[idx[q]]; }
+            System.out.printf("slowest 1%%: play %.2f tier %.2f pose %.2f draw %.2f ms%n", sp / top / 1e6, st / top / 1e6, so / top / 1e6, sd / top / 1e6);
+            for (int q = 0; q < top; q++) { rs += ratio[idx[q]]; vs += fverts[idx[q]]; ns += whole[idx[q]] / (double) Math.max(1, fverts[idx[q]]); }
+            double[] rr = ratio.clone();
+            java.util.Arrays.sort(rr);
+            double vAll = 0;
+            for (long v : fverts) vAll += v;
+            System.out.printf("planned/budget p50 %.2f p99 %.2f max %.2f; slowest 1%%: planned/budget %.2f, %.0f verts (mean %.0f), %.1f ns/vert%n",
+                    rr[frames / 2], rr[frames * 99 / 100], rr[frames - 1], rs / top, vs / top, vAll / frames, ns / top);
         }
         System.out.printf("far bodies drawn from a kept pose: %.1f a frame%n", reusedSum / (double) frames);
         System.out.printf("lines: farthest drawn FULL body %.1f blocks, farthest MID %.1f (mean over frames)%n",

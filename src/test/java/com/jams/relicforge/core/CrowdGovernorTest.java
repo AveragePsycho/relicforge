@@ -395,7 +395,7 @@ class CrowdGovernorTest {
         for (int k = 0; k < d.length; k++) assertEquals(Governor.MID, c.tier[k]);
     }
 
-    /** Batched dead band: 5% over keeps every FULL; 15% over for HOLD_FRAMES frames gives some up. */
+    /** Batched dead band: at 105% of the budget nothing moves; 15% over for HOLD_FRAMES frames gives way. */
     @Test
     void deadBandHoldsDetailNearTheBudget() {
         for (int over : new int[]{105, 115}) {
@@ -415,8 +415,27 @@ class CrowdGovernorTest {
                     g.prev[k] = g.tier[k];
                 }
             }
-            if (over == 105) assertEquals(d.length, full, "5% over: nothing moves");
-            else assertTrue(full < d.length, "15% over: detail gives way");
+            if (over == 105) assertEquals(d.length, full, "inside the band: nothing moves");
+            else assertTrue(full < d.length, "over the budget: detail gives way");
         }
+    }
+
+    /** Bodies just turned into view (not drawn last frame) step down at once when the drawn total is past the band. */
+    @Test
+    void bodiesComingIntoViewStepDownAtOnce() {
+        float[] d = new float[20];
+        for (int k = 0; k < d.length; k++) d[k] = 20 + k;
+        Governor g = fill(d, 1000, 400, 100);
+        g.deadBand = true;
+        g.fullFloor = 0;
+        for (int k = 0; k < d.length; k++) g.prev[k] = Governor.FULL;
+        for (int k = 10; k < d.length; k++) g.fresh[k] = true;
+        g.run(d.length, 15_000);
+        int drawn = 0;
+        for (int k = 0; k < d.length; k++) {
+            drawn += g.tier[k] == Governor.FULL ? 1000 : g.tier[k] == Governor.MID ? 400 : g.tier[k] == Governor.FAR ? 100 : 0;
+            if (k < 10) assertEquals(Governor.FULL, g.tier[k], "bodies on screen keep their tier the first frame");
+        }
+        assertTrue(drawn <= 15_000 * Governor.BAND_OVER, "within the band at once: " + drawn);
     }
 }

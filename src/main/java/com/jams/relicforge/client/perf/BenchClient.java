@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.perf;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.client.crowd.flywheel.InstancedCrowd;
 import com.jams.relicforge.core.perf.BenchReport;
 import com.jams.relicforge.core.perf.BenchSections;
 import com.jams.relicforge.core.perf.PerfProbe;
@@ -39,6 +40,9 @@ public final class BenchClient {
     private static final List<Double> frameCounts = new ArrayList<>();
     private static long gcCountAll, gcMsAll, allocAll, framesAll, nanosAll;
     private static boolean shaderSeen;
+    /** Frames each crowd path drew (InstancedCrowd's paths): at a station's start, and summed over the run. */
+    private static final long[] path0 = new long[InstancedCrowd.PATH_NAMES.length], pathAll = new long[InstancedCrowd.PATH_NAMES.length];
+    private static final long[] pathStation = new long[InstancedCrowd.PATH_NAMES.length];
 
     public static void receive(BenchPacket msg) {
         switch (msg.op()) {
@@ -63,6 +67,7 @@ public final class BenchClient {
         gcCount0 = gcCount();
         gcMs0 = gcMs();
         alloc0 = allocated();
+        for (int p = 0; p < path0.length; p++) path0[p] = InstancedCrowd.pathFrames(p);
         started = System.nanoTime();
     }
 
@@ -74,9 +79,14 @@ public final class BenchClient {
         station = -1;
         BenchReport.Side side = new BenchReport.Side();
         long frames = PerfProbe.CLIENT.held();
+        for (int p = 0; p < path0.length; p++) {
+            pathStation[p] = InstancedCrowd.pathFrames(p) - path0[p];
+            pathAll[p] += pathStation[p];
+        }
         collect(PerfProbe.CLIENT, frameParts, side, BenchSections.FRAME);
         collect(PerfProbe.CLIENT_TICK, tickParts, side, -1);
         facts(side, frames, PerfProbe.CLIENT_TICK.held(), gcN, gcT, alloc, nanos);
+        paths(side, pathStation);
         gcCountAll += gcN;
         gcMsAll += gcT;
         allocAll += alloc;
@@ -93,6 +103,8 @@ public final class BenchClient {
         long ticks = 0;
         if (tickParts[BenchSections.CLIENT_TICK] != null) for (long[] p : tickParts[BenchSections.CLIENT_TICK]) ticks += p.length;
         facts(side, framesAll, ticks, gcCountAll, gcMsAll, allocAll, nanosAll);
+        paths(side, pathAll);
+        java.util.Arrays.fill(pathAll, 0);
         send(-1, side);
         frameParts = tickParts = null;
         gcCountAll = gcMsAll = allocAll = framesAll = nanosAll = 0;
@@ -120,6 +132,16 @@ public final class BenchClient {
     private static boolean any(long[] rows) {
         for (long v : rows) if (v != 0) return true;
         return false;
+    }
+
+    /**
+     * Which way the crowd was drawn: the Crowd drawing setting (0 Auto, 1 Batched, 2 Instanced) and the frames each
+     * path drew ("crowd_frames_gpu", or "crowd_frames_batched_<why>"), only those with any.
+     */
+    private static void paths(BenchReport.Side side, long[] frames) {
+        side.facts.put("crowd_setting", (double) com.jams.relicforge.client.ClientConfig.crowdBackend().ordinal());
+        for (int p = 0; p < frames.length; p++)
+            if (frames[p] > 0 || p == InstancedCrowd.GPU) side.facts.put("crowd_frames_" + InstancedCrowd.PATH_NAMES[p], (double) frames[p]);
     }
 
     private static void facts(BenchReport.Side side, long frames, long ticks, long gcN, long gcT, long alloc, long nanos) {
