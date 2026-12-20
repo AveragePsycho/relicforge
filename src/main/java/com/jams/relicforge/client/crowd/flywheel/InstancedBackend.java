@@ -7,9 +7,9 @@ import com.jams.relicforge.core.crowd.BodyEmitter;
 import com.jams.relicforge.core.horde.WoundRecord;
 import com.jams.relicforge.core.crowd.Governor;
 import com.jams.relicforge.core.crowd.gpu.GpuMesh;
+import com.jams.relicforge.core.crowd.gpu.ModelLedger;
 import com.jams.relicforge.core.crowd.gpu.Palette;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.Vec3i;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 
@@ -18,40 +18,24 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
  * ({@link BodyModel}, uploaded once), and a frame writes only its matrix palette ({@link Palette}), masks and light.
  * The vertex work moves to the GPU.
  *
- * <p>Instances live per agent and per tier; two tiers of one body show at once while it cross-dissolves (R4): each
- * carries its dither mask in the colour's alpha ({@link CrowdFrame#maskAlpha}), read by the material's cutout shader
- * (assets/relicforge/flywheel/cutout/crowd_dither.glsl), so fades need no blending. A tier that isn't drawn this frame
- * is hidden at once and deleted after {@link #GRACE} frames (its mesh stays uploaded meanwhile, so turning back or a
- * tier change costs no upload). New meshes are uploaded at most {@link #UPLOAD_VERTICES} vertices and
- * {@link #CREATE_PER_FRAME} instancers a frame; bodies past that and bodies with more parts than the palette holds are
- * handed to the batched path for the frame ({@link #drawDeferred}).
+ * <p>Models are kept by {@link ModelLedger} per agent and per mesh tier (the tier its mesh really is: a MID with no
+ * smaller mid shares the FULL model), and are made and dropped only on its step frames: Flywheel rewrites its whole
+ * mesh pool whenever a mesh comes or goes (round 7). A body whose model isn't there yet, a hero's carved copy (a new
+ * mesh a hit) and a body with more parts than the palette holds are drawn by the batched path for the frame
+ * ({@link #drawDeferred}). Each model holds an instance per tier it is drawn at (two while it cross-dissolves, R4:
+ * each carries its dither mask in the colour's alpha, {@link CrowdFrame#maskAlpha}). An instance not drawn this frame
+ * is hidden in place (all parts folded, sphere out of view), never taken out of its instancer: an empty instancer is
+ * deleted by Flywheel, and its mesh with it.
  *
- * <p>No allocation in steady state: records are pooled, the id map and the deferred list only grow; an instance (and a
- * model) is made only when a body first shows at a tier.
+ * <p>No allocation in steady state: a model (and its record) is made only on a step, the deferred list only grows.
  */
 final class InstancedBackend implements CrowdFrame.Draw {
-    /** Frames a body (or a tier it left) keeps its instance, hidden, before it is deleted (about 1-2 s). */
-    static final int GRACE = 120;
-    /** New mesh vertices sent to Flywheel a frame (uploads run in Flywheel's draw; about 0.3 ms at ~20 ns a vertex). */
-    static final int UPLOAD_VERTICES = 12000;
-    /**
-     * New instancers (a model per body and tier) a frame: making one is Flywheel bookkeeping on the render thread, and
-     * a crowd seen for the first time asks for hundreds at once (the suspect in the 6.6 ms first-frame spike).
-     */
-    static final int CREATE_PER_FRAME = 24;
-
     private final CrowdFrame frame;
+    final ModelLedger ledger = new ModelLedger();
     private VisualizationContext ctx;
     private int generation = Integer.MIN_VALUE;
     private double ox, oy, oz, cx, cy, cz;
     private int frameNo;
-    private int uploadLeft, createLeft;
-
-    private final Int2ObjectOpenHashMap<Rec> byId = new Int2ObjectOpenHashMap<>();
-    private Rec[] live = new Rec[64];
-    private int nLive;
-    private Rec[] spare = new Rec[64];
-    private int nSpare;
 
     // Bodies for the batched path this frame.
     private Deferred[] deferred = new Deferred[16];
@@ -59,24 +43,23 @@ final class InstancedBackend implements CrowdFrame.Draw {
 
     // Last frame's counts.
     int instancesShown, uploadedVertices, deferredCount, created, deleted, gpuVertices;
-    /** Time spent making instancers and instances this frame (ns). */
+    /** Time spent making models and instances this frame (ns). */
     long createNs;
 
     InstancedBackend(CrowdFrame frame) {
         this.frame = frame;
     }
 
-    /**
-     * One agent's instances, one slot per tier (Governor.FULL / MID / FAR), each with the body it was made from (a
-     * hero's carved copy at FULL, the bake at the others).
-     */
-    private static final class Rec {
-        int id, slot;
-        final BakedBody[] body = new BakedBody[3];
+    /** A model on the GPU and its instances, one per tier (Governor.FULL / MID / FAR) it is drawn at. */
+    private static final class Held {
+        final BodyModel model;
         final CrowdInstance[] inst = new CrowdInstance[3];
         final int[] used = new int[3];
         final boolean[] visible = new boolean[3];
-        int lastDrawn;
+
+        Held(BodyModel model) {
+            this.model = model;
+        }
     }
 
     private static final class Deferred {
@@ -104,7 +87,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
     }
 
     int live() {
-        return nLive;
+        return ledger.poolVerts > 0 ? 1 : 0;
     }
 
     /**
@@ -125,8 +108,7 @@ final class InstancedBackend implements CrowdFrame.Draw {
         cy = camY;
         cz = camZ;
         frameNo++;
-        uploadLeft = UPLOAD_VERTICES;
-        createLeft = CREATE_PER_FRAME;
+        ledger.begin(frameNo);
         nDeferred = 0;
         instancesShown = uploadedVertices = created = deleted = gpuVertices = deferredCount = 0;
         createNs = 0;
@@ -135,53 +117,41 @@ final class InstancedBackend implements CrowdFrame.Draw {
     @Override
     public void body(BakedBody body, int tier, float[] world, double x, double y, double z, float yaw, int light,
                      int overlay, float alpha, float mask, int lost) {
-        if (body.parts > Palette.MAX_PARTS) {
+        // A hero's carved copy is a new mesh with every hit: on the CPU, not a model a hit.
+        if (body.parts > Palette.MAX_PARTS || body != frame.drawingBase) {
+            wN = Math.min(wN, WoundRecord.KEEP);
             defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, false);
+            wN = 0;
             return;
         }
-        // FULL draws the mid meshes until the full bake is in (as BodyEmitter.meshes does): one model, one slot.
-        int t = tier == Governor.FULL && body.full == null ? Governor.MID : tier;
+        int mt = BodyEmitter.drawTier(body, tier);
+        int v = GpuMesh.vertices(body, mt);
         int id = frame.drawingId;
-        Rec r = byId.get(id);
-        if (r == null) r = add(id);
-        if (r.body[t] != body && r.inst[t] != null) {
-            // A new bake or carving at this tier: its model is another one.
-            r.inst[t].delete();
-            r.inst[t] = null;
-            r.visible[t] = false;
-            deleted++;
+        int h = ledger.use(id, mt, BodyEmitter.meshes(body, mt), body, v);
+        if (ledger.superseded >= 0) hideAll((Held) ledger.payload(ledger.superseded));
+        if (h < 0) {
+            // No model yet (made on the next step): drawn on the CPU this frame, nothing pops.
+            defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, false);
+            wN = 0;
+            return;
         }
-        CrowdInstance in = r.inst[t];
-        if (in == null) {
-            int v = GpuMesh.vertices(body, t);
-            if (v > uploadLeft || createLeft <= 0) {
-                // No upload left this frame: keep drawing a tier it already has (not one drawn already this frame),
-                // else the batched path draws it.
-                int alt = -1;
-                for (int q : FALLBACK) {
-                    if (r.inst[q] != null && r.used[q] != frameNo && r.body[q] == body) { alt = q; break; }
-                }
-                if (alt < 0) {
-                    defer(body, tier, world, x, y, z, yaw, light, overlay, alpha, lost, false);
-                    return;
-                }
-                t = alt;
-                in = r.inst[t];
-            } else {
-                long c0 = System.nanoTime();
-                uploadLeft -= v;
-                createLeft--;
+        Held m = (Held) ledger.payload(h);
+        CrowdInstance in;
+        if (m == null || m.inst[tier] == null) {
+            long c0 = System.nanoTime();
+            if (m == null) {
+                m = new Held(new BodyModel(body, mt));
+                ledger.payload(h, m);
                 uploadedVertices += v;
-                in = ctx.instancerProvider().instancer(CrowdInstanceType.TYPE, new BodyModel(body, t)).createInstance();
-                r.inst[t] = in;
-                r.body[t] = body;
                 created++;
-                createNs += System.nanoTime() - c0;
             }
+            // A second tier of a model with an instance already: same instancer, nothing uploaded.
+            m.inst[tier] = ctx.instancerProvider().instancer(CrowdInstanceType.TYPE, m.model).createInstance();
+            createNs += System.nanoTime() - c0;
         }
-        r.used[t] = frameNo;
-        r.visible[t] = true;
-        r.lastDrawn = frameNo;
+        in = m.inst[tier];
+        m.used[tier] = frameNo;
+        m.visible[tier] = true;
         // Camera-relative in, drawing-origin-relative out.
         double wx = x + cx - ox, wy = y + cy - oy, wz = z + cz - oz;
         Palette.compute(body, world, wx, wy, wz, yaw, in.rows);
@@ -207,50 +177,59 @@ final class InstancedBackend implements CrowdFrame.Draw {
         in.lift = com.jams.relicforge.core.bake.BodyBaker.liftScale(Math.sqrt(x * x + my * my + z * z));
         in.setChanged();
         instancesShown++;
-        gpuVertices += GpuMesh.vertices(body, t);
+        gpuVertices += v;
     }
 
-    /** Tiers tried, in order, when a body's own tier has no instance and none can be made this frame. */
-    private static final int[] FALLBACK = {Governor.MID, Governor.FAR, Governor.FULL};
-
-    /** End of a frame: hide what wasn't drawn, delete what has been unused for {@link #GRACE} frames. */
-    void end() {
-        for (int k = nLive - 1; k >= 0; k--) {
-            Rec r = live[k];
-            if (frameNo - r.lastDrawn > GRACE) {
-                remove(r);
-                continue;
+    private static void hideAll(Held m) {
+        if (m == null) return;
+        for (int t = 0; t < 3; t++) {
+            if (m.inst[t] != null && m.visible[t]) {
+                m.inst[t].hide();
+                m.visible[t] = false;
             }
+        }
+    }
+
+    /** End of a frame: hide what wasn't drawn; on a step, delete the models the ledger drops (with their instances). */
+    void end() {
+        for (int h = 0, n = ledger.top(); h < n; h++) {
+            if (!ledger.exists(h)) continue;
+            Held m = (Held) ledger.payload(h);
+            if (m == null) continue;
             for (int t = 0; t < 3; t++) {
-                CrowdInstance in = r.inst[t];
-                if (in == null || r.used[t] == frameNo) continue;
-                if (r.visible[t]) {
+                CrowdInstance in = m.inst[t];
+                if (in != null && m.visible[t] && m.used[t] != frameNo) {
                     in.hide();
-                    r.visible[t] = false;
+                    m.visible[t] = false;
                 }
-                if (frameNo - r.used[t] > GRACE) {
-                    in.delete();
-                    r.inst[t] = null;
-                    r.body[t] = null;
-                    deleted++;
-                }
+            }
+        }
+        int k = ledger.end();
+        for (int i = 0; i < k; i++) drop((Held) ledger.payload(ledger.doomed(i)));
+        ledger.release();
+    }
+
+    private void drop(Held m) {
+        if (m == null) return;
+        for (int t = 0; t < 3; t++) {
+            if (m.inst[t] != null) {
+                m.inst[t].delete();
+                m.inst[t] = null;
+                deleted++;
             }
         }
     }
 
     /** Deletes every instance (the crowd went back to the batched path while Flywheel is still on). */
     void release() {
-        for (int k = nLive - 1; k >= 0; k--) remove(live[k]);
+        for (int h = 0, n = ledger.top(); h < n; h++) if (ledger.exists(h)) drop((Held) ledger.payload(h));
+        ledger.clear();
         nDeferred = 0;
     }
 
     /** Drops every instance without touching it: Flywheel already took them down with the old context. */
     void forget() {
-        for (int k = nLive - 1; k >= 0; k--) {
-            Rec r = live[k];
-            for (int t = 0; t < 3; t++) r.inst[t] = null;
-            remove(r);
-        }
+        ledger.clear();
         ctx = null;
     }
 
@@ -299,45 +278,5 @@ final class InstancedBackend implements CrowdFrame.Draw {
         }
         nDeferred++;
         if (!extrasOnly) deferredCount++;
-    }
-
-    private Rec add(int id) {
-        Rec r = nSpare > 0 ? spare[--nSpare] : new Rec();
-        r.id = id;
-        for (int t = 0; t < 3; t++) {
-            r.body[t] = null;
-            r.used[t] = Integer.MIN_VALUE / 2;
-            r.visible[t] = false;
-        }
-        r.lastDrawn = frameNo;
-        if (nLive == live.length) live = java.util.Arrays.copyOf(live, nLive * 2);
-        r.slot = nLive;
-        live[nLive++] = r;
-        byId.put(id, r);
-        return r;
-    }
-
-    private void drop(Rec r) {
-        for (int t = 0; t < 3; t++) {
-            if (r.inst[t] != null) {
-                r.inst[t].delete();
-                r.inst[t] = null;
-                deleted++;
-            }
-            r.body[t] = null;
-            r.visible[t] = false;
-        }
-    }
-
-    private void remove(Rec r) {
-        drop(r);
-        byId.remove(r.id);
-        int s = r.slot;
-        Rec last = live[--nLive];
-        live[s] = last;
-        last.slot = s;
-        live[nLive] = null;
-        if (nSpare == spare.length) spare = java.util.Arrays.copyOf(spare, nSpare * 2);
-        spare[nSpare++] = r;
     }
 }
