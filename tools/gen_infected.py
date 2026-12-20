@@ -86,8 +86,9 @@ assert all(x + w <= 512 and y + h <= 256 for x, y, w, h in REGIONS.values())
 PAL = {
     "overgrown": dict(mould=0x9DAA6A, mould2=0x6F8A3A, cap=0xA8492F, cap2=0xC98A43, gill=0xE6D8B0, fibre=0xD8CFB0,
                       fibre2=0xB8925A, plate=0x7C5A36, plate2=0x9B7446, sac=0xCFC98E, strand=0x3E6A28, spot=0xEDE6C8),
-    "ashen": dict(mould=0xD2CEC4, mould2=0xA59F96, cap=0x433D3B, cap2=0x5E5650, gill=0xE0783A, fibre=0xE6E2D8,
-                  fibre2=0x9E968C, plate=0x35302E, plate2=0x4E4744, sac=0xB89488, strand=0x6A625C, spot=0xF2A050),
+    # Ashen mould darker (Jams 2026-12-20, with the block film: tools/gen_bloom_film.py).
+    "ashen": dict(mould=0x3B3734, mould2=0x2B2826, cap=0x433D3B, cap2=0x5E5650, gill=0xE0783A, fibre=0x67615B,
+                  fibre2=0x45403C, plate=0x35302E, plate2=0x4E4744, sac=0xB89488, strand=0x6A625C, spot=0xF2A050),
 }
 CLOTH_RGB = dict(dye_top=0xEEEEEE, dye_top2=0xB8B8B8, dye_low=0xEEEEEE, dye_low2=0xB8B8B8, dye_shoe=0xEAEAEA,
                  dye_hair=0xEEEEEE, dye_hat=0xEEEEEE, dye_acc=0xEEEEEE, white=0xE2E0D8, vest=0x3E4228, helmet=0x4E5634,

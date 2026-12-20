@@ -64,6 +64,10 @@ public final class FarCrowd {
     static final int BUILDS_PER_FRAME = 6;
     /** Cell builds a frame stop once they have taken this long (but for counts that went down). */
     static final long BUILD_BUDGET_NS = 500_000;
+    /** Floats a vertex: x, y, z, colour (unshaded), packed light, packed normal. */
+    static final int VS = 6;
+    /** By day a cell rebuilds (and so reads its light again) at least this often (night: every 40 ticks). */
+    static final int DAY_RELIGHT = 200;
     /** A count change in view waits this long for the cell to leave view before it shows anyway. */
     static final int VIEW_WAIT = 200;
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/misc/white.png");
@@ -82,12 +86,21 @@ public final class FarCrowd {
     private static BufferBuilder builder;
 
     private static final class Cell {
-        /** Street spots: x, y, z for each, and the light there. */
-        int[] spots, light;
+        /** Street spots: x, y, z for each. */
+        int[] spots;
+        /**
+         * The packed light each figure was last built with (read at its own position, chest height, on every build),
+         * -1 = not drawn: its section's light had not come in yet (lightWait: build again soon). For the probe.
+         */
+        final int[] figLight = new int[com.jams.relicforge.core.horde.FarFigures.CELL_CAP];
+        boolean lightWait;
         long spotsAt = -1_000_000;
         boolean spotsWhole;
         VertexBuffer vb;
-        /** The same vertices for drawing under a shader pack: x, y, z, colour, light (5 a vertex). */
+        /**
+         * The same vertices for drawing under a shader pack: x, y, z, colour (unshaded), light, normal (packed bytes),
+         * 6 a vertex (VS).
+         */
         float[] verts = new float[0];
         int vertCount, shown = -1;
         /** Built with far meshes (within MESH_RADIUS), and whether a mesh was still baking then (rebuild when in). */
@@ -244,6 +257,10 @@ public final class FarCrowd {
             boolean edge = d - 23 < INNER + 4 || d + 23 > outer - 4;
             if (edge && Math.hypot(cam.x - c.bx, cam.z - c.bz) > 4) rebuild = true;
             if (night && now - c.builtAt > 40) rebuild = true;
+            // Light is read on every build (R7): by day too now and then (a lamp, a flare, a torch put down or taken),
+            // and soon after a build that met a section whose light was not in yet.
+            if (!night && now - c.builtAt > DAY_RELIGHT) rebuild = true;
+            if (c.lightWait && now - c.builtAt > 10) rebuild = true;
             boolean meshTier = d < MESH_RADIUS;
             if (c.shown >= 0 && (meshTier != c.meshTier || c.meshMissing && c.meshSeen != meshesIn || STAMPS.get(k) != c.stamp))
                 rebuild = true;
@@ -302,17 +319,81 @@ public final class FarCrowd {
         return palettes[i];
     }
 
-    /** The cell's street spots (FarFigures, as the server reads them), with the light at each. */
+    /** The cell's street spots (FarFigures, as the server reads them). */
     private static void spots(ClientLevel level, long k, Cell c, long now) {
         boolean[] whole = {true};
         c.spots = com.jams.relicforge.core.horde.FarFigures.spots(k,
-                (x, z) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax), whole);
+                (x, z, top) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax, top), whole);
         c.spotsAt = now;
         c.spotsWhole = whole[0];
-        BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
-        c.light = new int[c.spots.length / 3];
-        for (int i = 0; i < c.light.length; i++)
-            c.light[i] = LevelRenderer.getLightColor(level, bp.set(c.spots[i * 3], c.spots[i * 3 + 1] + 1, c.spots[i * 3 + 2]));
+    }
+
+    /**
+     * The probe's client half (FarProbePacket): the light figure j of cell k was last built with, beside what this
+     * level says at the figure now, so a stale or wrong light shows as two different numbers.
+     */
+    public static void probe(long k, int j) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || mc.player == null) return;
+        Cell c = CELLS.get(k);
+        String out;
+        if (c == null || c.spots == null || c.shown < 0) out = "Client: that cell is not drawn here (count " + COUNTS.getOrDefault(k, -1) + ")";
+        else {
+            long now = level.getGameTime();
+            double[] f = com.jams.relicforge.core.horde.FarFigures.place(k, j, c.spots, night, now);
+            int drawn = j < c.figLight.length ? c.figLight[j] : -1;
+            StringBuilder b = new StringBuilder("Client: figure ").append(j).append(j < c.shown ? "" : " (not drawn: past shown " + c.shown + ")")
+                    .append(", built ").append(now - c.builtAt).append(" ticks ago, ")
+                    .append(c.meshTier ? "far mesh" : "three-box").append(ShaderPacks.inUse() ? ", shader-pack path" : ", leash VBO")
+                    .append("; drawn with ").append(drawn < 0 ? "nothing (light not in)" : lightText(drawn));
+            if (f != null) {
+                int x = (int) Math.floor(f[0]), y = (int) f[1] + 1, z = (int) Math.floor(f[2]);
+                BlockPos at = new BlockPos(x, y, z);
+                boolean in = level.getLightEngine().lightOnInSection(net.minecraft.core.SectionPos.of(at));
+                b.append("\n  level now at ").append(x).append(' ').append(y).append(' ').append(z).append(": ")
+                        .append(lightText(LevelRenderer.getLightColor(level, at))).append(in ? "" : ", section light NOT in")
+                        .append(", sky darken ").append(level.getSkyDarken()).append(", block there ")
+                        .append(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.getBlockState(at).getBlock()));
+            }
+            out = b.toString();
+        }
+        for (String l : out.split("\n")) mc.player.displayClientMessage(net.minecraft.network.chat.Component.literal(l), false);
+    }
+
+    private static String lightText(int packed) {
+        return packed == net.minecraft.client.renderer.LightTexture.FULL_BRIGHT ? "FULL BRIGHT (emissive)"
+                : "block " + net.minecraft.client.renderer.LightTexture.block(packed) + " sky " + net.minecraft.client.renderer.LightTexture.sky(packed)
+                + String.format(" (0x%06X)", packed);
+    }
+
+    /** Sections whose light the client has (lightOnInSection), so a build asks the light engine only once for each. */
+    private static final it.unimi.dsi.fastutil.longs.LongOpenHashSet LIT = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    private static final BlockPos.MutableBlockPos LIGHT_AT = new BlockPos.MutableBlockPos();
+
+    /**
+     * Packed light for a figure whose chest is in block (x, y, z), as the crowd bodies read theirs (CrowdFrame.light:
+     * chest height), or -1 while that section's light has not come in from the server: never trust it then (before R7
+     * the light was read once with the spots and kept for good; a read taken under a flare, a lamp since broken, or
+     * before the chunk's light arrived stayed on the figure).
+     */
+    static int figureLight(ClientLevel level, int x, int y, int z) {
+        long sec = net.minecraft.core.SectionPos.asLong(x >> 4, y >> 4, z >> 4);
+        if (!LIT.contains(sec)) {
+            if (!level.getLightEngine().lightOnInSection(net.minecraft.core.SectionPos.of(sec))) return -1;
+            if (LIT.size() > 8192) LIT.clear();
+            LIT.add(sec);
+        }
+        return LevelRenderer.getLightColor(level, LIGHT_AT.set(x, y, z));
+    }
+
+    /** A chunk the client let go: its sections' light must be asked for again when it comes back. */
+    @SubscribeEvent
+    public static void chunkUnload(net.minecraftforge.event.level.ChunkEvent.Unload e) {
+        if (!e.getLevel().isClientSide() || LIT.isEmpty()) return;
+        var pos = e.getChunk().getPos();
+        int lo = e.getLevel().getMinSection() - 1, hi = e.getLevel().getMaxSection() + 1;
+        for (int sy = lo; sy <= hi; sy++) LIT.remove(net.minecraft.core.SectionPos.asLong(pos.x, sy, pos.z));
     }
 
     private static float[] scratch = new float[4096];
@@ -331,6 +412,8 @@ public final class FarCrowd {
         c.builtAt = now;
         c.bx = cam.x;
         c.bz = cam.z;
+        c.lightWait = false;
+        java.util.Arrays.fill(c.figLight, -1);
         int x0 = CityField.cellX(k) * CityField.CELL, z0 = CityField.cellZ(k) * CityField.CELL;
         sn = 0;
         c.minY = Integer.MAX_VALUE;
@@ -343,17 +426,20 @@ public final class FarCrowd {
             if (d < INNER || d > outer) continue;
             long h = com.jams.relicforge.core.horde.FarFigures.hash(k, i);
             int y = (int) f[1];
+            // The figure's own light, read now (its spot's was read once and kept), at chest height like the bodies.
+            int light = figureLight(level, (int) Math.floor(f[0]), y + 1, (int) Math.floor(f[2]));
+            if (light < 0) { c.lightWait = true; continue; }
+            if (i < c.figLight.length) c.figLight[i] = light;
             c.minY = Math.min(c.minY, y);
             c.maxY = Math.max(c.maxY, y + 2);
-            int spot = (int) ((h >>> 16) % (c.spots.length / 3));
             float[] m = c.meshTier ? farMesh(c.stamp, h) : null;
-            if (m != null) mesh(m, (float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], c.light[spot]);
+            if (m != null) mesh(m, (float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], light);
             else {
                 if (c.meshTier) c.meshMissing = true;
-                figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), c.light[spot], (int) (h >>> 56 & 3));
+                figure((float) (f[0] - x0), y, (float) (f[2] - z0), (float) f[3], palette(h), light, (int) (h >>> 56 & 3));
             }
         }
-        c.vertCount = sn / 5;
+        c.vertCount = sn / VS;
         c.verts = java.util.Arrays.copyOf(scratch, sn);
         if (c.vertCount == 0) {
             if (c.vb != null) { c.vb.close(); c.vb = null; }
@@ -362,8 +448,14 @@ public final class FarCrowd {
         if (ShaderPacks.inUse()) return;   // drawn from verts
         if (builder == null) builder = new BufferBuilder(1 << 16);
         builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
-        for (int v = 0; v < sn; v += 5) {
-            int col = Float.floatToRawIntBits(scratch[v + 3]), light = Float.floatToRawIntBits(scratch[v + 4]);
+        int lastN = 0x7FFFFFFF;
+        float lit = 1;
+        for (int v = 0; v < sn; v += VS) {
+            // The leash shader has no diffuse: shade here by the same light directions the entity shader uses.
+            int n = Float.floatToRawIntBits(scratch[v + 5]);
+            if (n != lastN) { lastN = n; lit = diffuse(n); }
+            int col = shade(Float.floatToRawIntBits(scratch[v + 3]), lit);
+            int light = Float.floatToRawIntBits(scratch[v + 4]);
             builder.vertex(scratch[v], scratch[v + 1], scratch[v + 2]).color(col >> 16 & 255, col >> 8 & 255, col & 255, 255)
                     .uv2(light).endVertex();
         }
@@ -428,17 +520,18 @@ public final class FarCrowd {
         return null;
     }
 
-    /** A far mesh as 13-float quads (colour shaded by its face, corners), bottoms dropped. */
+    /** A far mesh as 14-float quads (colour, packed body-space normal, corners), bottoms dropped. */
     static float[] pack(com.jams.relicforge.core.bake.BakedMesh m) {
         int st = com.jams.relicforge.core.bake.BakedMesh.STRIDE;
-        float[] out = new float[m.quads * 13];
+        float[] out = new float[m.quads * 14];
         int n = 0;
         for (int qd = 0; qd < m.quads; qd++) {
             int o = qd * st;
             float nx = m.q[o], ny = m.q[o + 1], nz = m.q[o + 2];
             if (ny < -0.5f) continue;
-            float s = ny > 0.5f ? 1f : Math.abs(nx) > Math.abs(nz) ? 0.9f : 0.8f;
-            out[n++] = Float.intBitsToFloat(shade(m.rgb(qd), s));
+            // Unshaded: the face is shaded where it is drawn, by its turned normal (diffuse), as the bodies are.
+            out[n++] = Float.intBitsToFloat(m.rgb(qd));
+            out[n++] = Float.intBitsToFloat(packNormal(nx, ny, nz));
             for (int k = 0; k < 4; k++) {
                 int c = o + 3 + k * 5;
                 out[n++] = m.q[c];
@@ -452,12 +545,15 @@ public final class FarCrowd {
     /** A far mesh at (x, y, z) facing yaw (radians, atan2 convention): its front (-Z) turned to (cos, sin). */
     private static void mesh(float[] m, float x, float y, float z, float yaw, int light) {
         float fx = (float) Math.cos(yaw), fz = (float) Math.sin(yaw);
-        for (int o = 0; o < m.length; o += 13) {
+        for (int o = 0; o < m.length; o += 14) {
             int col = Float.floatToRawIntBits(m[o]);
+            int bn = Float.floatToRawIntBits(m[o + 1]);
+            float nx = (byte) bn / 127f, ny = (byte) (bn >> 8) / 127f, nz = (byte) (bn >> 16) / 127f;
+            int normal = packNormal(-nx * fz - nz * fx, ny, nx * fx - nz * fz);
             for (int k = 0; k < 4; k++) {
-                float lx = m[o + 1 + k * 3], ly = m[o + 2 + k * 3], lz = m[o + 3 + k * 3];
+                float lx = m[o + 2 + k * 3], ly = m[o + 3 + k * 3], lz = m[o + 4 + k * 3];
                 // Body right (+X) goes to (-fz, fx), body front (-Z) to (fx, fz).
-                vert(x - lx * fz - lz * fx, y + ly, z + lx * fx - lz * fz, col, light);
+                vert(x - lx * fz - lz * fx, y + ly, z + lx * fx - lz * fz, col, light, normal);
             }
         }
     }
@@ -481,15 +577,20 @@ public final class FarCrowd {
         float ya = y + y0, yb = y + y1;
         for (int e = 0; e < 4; e++) {
             int a = e, b = (e + 1) & 3;
-            int col = shade(rgb, e % 2 == 0 ? 0.9f : 0.75f);
-            vert(px[a], ya, pz[a], col, light);
-            vert(px[b], ya, pz[b], col, light);
-            vert(px[b], yb, pz[b], col, light);
-            vert(px[a], yb, pz[a], col, light);
+            // Faces: front (fx, fz), right (-fz, fx), back, left.
+            int normal = switch (e) {
+                case 0 -> packNormal(fx, 0, fz);
+                case 1 -> packNormal(-fz, 0, fx);
+                case 2 -> packNormal(-fx, 0, -fz);
+                default -> packNormal(fz, 0, -fx);
+            };
+            vert(px[a], ya, pz[a], rgb, light, normal);
+            vert(px[b], ya, pz[b], rgb, light, normal);
+            vert(px[b], yb, pz[b], rgb, light, normal);
+            vert(px[a], yb, pz[a], rgb, light, normal);
         }
         if (top) {
-            int col = shade(rgb, 1f);
-            for (int e = 3; e >= 0; e--) vert(px[e], yb, pz[e], col, light);
+            for (int e = 3; e >= 0; e--) vert(px[e], yb, pz[e], rgb, light, UP);
         }
     }
 
@@ -497,11 +598,36 @@ public final class FarCrowd {
         return (int) ((rgb >> 16 & 255) * s) << 16 | (int) ((rgb >> 8 & 255) * s) << 8 | (int) ((rgb & 255) * s);
     }
 
-    private static void vert(float x, float y, float z, int col, int light) {
-        if (sn + 5 > scratch.length) scratch = java.util.Arrays.copyOf(scratch, scratch.length * 2);
+    private static void vert(float x, float y, float z, int col, int light, int normal) {
+        if (sn + VS > scratch.length) scratch = java.util.Arrays.copyOf(scratch, scratch.length * 2);
         scratch[sn++] = x; scratch[sn++] = y; scratch[sn++] = z;
         scratch[sn++] = Float.intBitsToFloat(col);
         scratch[sn++] = Float.intBitsToFloat(light);
+        scratch[sn++] = Float.intBitsToFloat(normal);
+    }
+
+    static int packNormal(float nx, float ny, float nz) {
+        return (Math.round(nx * 127) & 255) | (Math.round(ny * 127) & 255) << 8 | (Math.round(nz * 127) & 255) << 16;
+    }
+
+    private static final int UP = packNormal(0, 1, 0);
+    // Lighting.DIFFUSE_LIGHT_0 / _1, the world-space directions the level's entity pass lights by (Lighting.setupLevel).
+    private static final float L0X, L0Y, L0Z, L1X, L1Y, L1Z;
+    static {
+        float a = (float) Math.sqrt(0.2 * 0.2 + 1 + 0.7 * 0.7);
+        L0X = 0.2f / a; L0Y = 1 / a; L0Z = -0.7f / a;
+        L1X = -0.2f / a; L1Y = 1 / a; L1Z = 0.7f / a;
+    }
+
+    /**
+     * The entity shader's diffuse for a world-space normal (minecraft_mix_light: 0.4 ambient + 0.6 per light, at most
+     * 1), so a figure's faces are as bright as the same faces of the crowd body it becomes (entityCutoutNoCull, which
+     * the leash pass the figures draw in leaves out). Top 1.0, north/south faces 0.74, east/west 0.50.
+     */
+    static float diffuse(int n) {
+        float nx = (byte) n / 127f, ny = (byte) (n >> 8) / 127f, nz = (byte) (n >> 16) / 127f;
+        float l = 0.4f + 0.6f * (Math.max(0, nx * L0X + ny * L0Y + nz * L0Z) + Math.max(0, nx * L1X + ny * L1Y + nz * L1Z));
+        return Math.min(1f, l);
     }
 
     // ------------------------------------------------------------------ drawing without our own meshes
@@ -524,11 +650,19 @@ public final class FarCrowd {
         buffers.endBatch(FLAT);
     }
 
+    /** Vertices through an entity render type: unshaded colours and real normals (the entity shader does the diffuse). */
     private static void put(VertexConsumer vc, PoseStack pose, float[] v, int len) {
         Matrix4f m = pose.last().pose();
-        FastVertex.normal(pose.last().normal(), 0, 1, 0);
-        float nx = FastVertex.nx(), ny = FastVertex.ny(), nz = FastVertex.nz();
-        for (int i = 0; i < len; i += 5) {
+        org.joml.Matrix3f nm = pose.last().normal();
+        int last = 0x7FFFFFFF;
+        float nx = 0, ny = 1, nz = 0;
+        for (int i = 0; i < len; i += VS) {
+            int n = Float.floatToRawIntBits(v[i + 5]);
+            if (n != last) {
+                last = n;
+                FastVertex.normal(nm, (byte) n / 127f, (byte) (n >> 8) / 127f, (byte) (n >> 16) / 127f);
+                nx = FastVertex.nx(); ny = FastVertex.ny(); nz = FastVertex.nz();
+            }
             int col = Float.floatToRawIntBits(v[i + 3]);
             FastVertex.put(vc, m, v[i], v[i + 1], v[i + 2], (col >> 16 & 255) / 255f, (col >> 8 & 255) / 255f, (col & 255) / 255f, 1f,
                     0.5f, 0.5f, OverlayTexture.NO_OVERLAY, Float.floatToRawIntBits(v[i + 4]), nx, ny, nz);
@@ -541,7 +675,6 @@ public final class FarCrowd {
     private static void marches(ClientLevel level, PoseStack pose, Vec3 cam, double outer, float t, FarCrowdSetting setting) {
         MultiBufferSource.BufferSource buffers = ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(FLAT);
-        BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
         sn = 0;
         for (var e : MARCHES.int2ObjectEntrySet()) {
             Group g = e.getValue();
@@ -559,7 +692,8 @@ public final class FarCrowd {
                 int y = com.jams.relicforge.horde.StreetHeight.at(level, bx, bz, bandMin, bandMax);
                 if (y == com.jams.relicforge.core.horde.FarFigures.UNLOADED || y == com.jams.relicforge.core.horde.FarFigures.NO_STAND) continue;
                 float bob = (float) Math.abs(Math.sin(t * 0.35 + (h >>> 8 & 63))) * 0.08f;
-                int light = LevelRenderer.getLightColor(level, bp.set(bx, y + 1, bz));
+                int light = figureLight(level, bx, y + 1, bz);
+                if (light < 0) continue;
                 figure((float) (x - cam.x), (float) (y + bob - cam.y), (float) (z - cam.z), g.heading, palette(h), light, (int) (h >>> 56 & 3));
             }
         }

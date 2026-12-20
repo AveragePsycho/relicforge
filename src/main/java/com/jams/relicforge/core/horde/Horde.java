@@ -42,6 +42,8 @@ public final class Horde {
     float[] goalX = new float[256], goalZ = new float[256], curX = new float[256], curZ = new float[256], face = new float[256];
     long[] goalWin = new long[256];
     int[] curT = new int[256];
+    /** When a body starts turning to what it heard (a stir): staggered by id, so a crowd doesn't turn on one tick. */
+    int[] curFrom = new int[256];
     // Senses (N1-N5): suspicion 0..1; where an alert leads, until when, when its search began (0 travelling); last saw prey.
     float[] sus = new float[256], alertX = new float[256], alertZ = new float[256];
     int[] alertUntil = new int[256], alertStart = new int[256], searchFrom = new int[256], seenT = new int[256];
@@ -125,6 +127,24 @@ public final class Horde {
 
     public boolean calm() { return calm; }
 
+    /**
+     * The most bodies hunting at once (the director sets it: HordeTuning.huntCap per player). Before the walking cap
+     * went from 300 to 450 a player could have at most 300 hunting (all of their crowd); a crowd grown for what
+     * players see must not hunt harder, so past this a body that would start hunting stays as it was.
+     */
+    private int huntCap = Integer.MAX_VALUE, hunting;
+
+    public void setHuntCap(int cap) { huntCap = cap; }
+
+    public int hunting() { return hunting; }
+
+    /** Whether one more body may start hunting now (and counts it). */
+    private boolean huntRoom() {
+        if (hunting >= huntCap) return false;
+        hunting++;
+        return true;
+    }
+
     /** Wakes every body within {@code r} of a spot (a noise it heard, a call): they hunt. Returns how many woke. */
     public int wake(double px, double py, double pz, double r) {
         int n = 0;
@@ -132,7 +152,7 @@ public final class Horde {
         for (int i = 0; i < size; i++) {
             if (state[i] == CHASE || state[i] == LEASH) continue;
             double dx = x[i] - px, dz = z[i] - pz;
-            if (dx * dx + dz * dz <= r2 && Math.abs(y[i] - py) <= r) { state[i] = CHASE; n++; }
+            if (dx * dx + dz * dz <= r2 && Math.abs(y[i] - py) <= r && huntRoom()) { state[i] = CHASE; n++; }
         }
         return n;
     }
@@ -147,7 +167,8 @@ public final class Horde {
             if (state[i] == CHASE || state[i] == LEASH) continue;
             double dx = x[i] - px, dz = z[i] - pz;
             if (dx * dx + dz * dz > r2) continue;
-            curT[i] = tick + 80 + (int) (hash01(seed[i] * 5 + tick) * 120);
+            curFrom[i] = tick + react(i);
+            curT[i] = curFrom[i] + 80 + (int) (hash01(seed[i] * 5 + tick) * 120);
             curX[i] = (float) px;
             curZ[i] = (float) pz;
         }
@@ -187,6 +208,11 @@ public final class Horde {
         searchFrom[i] = 0;
         int search = tune.searchMin + (int) (hash01(seed[i] * 11 + tick) * (tune.searchMax - tune.searchMin));
         alertUntil[i] = tick + travel + search;
+    }
+
+    /** A body's reaction delay, 0-11 ticks by id: crowd reactions to one event spread over about half a second. */
+    private int react(int i) {
+        return (int) ((id[i] * 0x9E3779B1L >>> 7) % 12);
     }
 
     /** Where an alerted body is headed (x, z), or null when it isn't alerted. */
@@ -321,10 +347,11 @@ public final class Horde {
         sus[i] = (float) Math.min(1, sus[i] + gain);
         // The warning beat: it stops and turns to what it sensed.
         curT[i] = tick + tune.senseEvery * 3;
+        curFrom[i] = tick;   // sense runs on (id + tick) % senseEvery already
         curX[i] = (float) sx;
         curZ[i] = (float) sz;
         if (sus[i] < 1) return;
-        if (saw) {
+        if (saw && huntRoom()) {
             state[i] = CHASE;
             seenT[i] = tick;
             sightings.put(region(x[i], z[i]), new double[]{tick, sx, sz});
@@ -365,6 +392,8 @@ public final class Horde {
             sus[i] = 0;
             return;
         }
+        // A beat before it goes (staggered by id): a noise alerts a whole street on one tick, and it set off together.
+        if (tick - alertStart[i] < react(i)) return;
         double dx = alertX[i] - x[i], dz = alertZ[i] - z[i], d = Math.sqrt(dx * dx + dz * dz);
         if (searchFrom[i] == 0 && (d < 3 || tick - alertStart[i] > tune.alertTravel)) searchFrom[i] = tick;
         double sp = speed[i];
@@ -426,6 +455,7 @@ public final class Horde {
         act[i] = IdleLife.STAND;
         goalWin[i] = Long.MIN_VALUE;
         curT[i] = 0;
+        curFrom[i] = 0;
         sus[i] = 0;
         alertUntil[i] = alertStart[i] = searchFrom[i] = 0;
         seenT[i] = tick;
@@ -484,7 +514,7 @@ public final class Horde {
             node[i] = node[last]; nodeVer[i] = nodeVer[last]; id[i] = id[last]; seed[i] = seed[last];
             state[i] = state[last];
             act[i] = act[last]; stage[i] = stage[last]; goalX[i] = goalX[last]; goalZ[i] = goalZ[last];
-            curX[i] = curX[last]; curZ[i] = curZ[last]; face[i] = face[last]; goalWin[i] = goalWin[last]; curT[i] = curT[last];
+            curX[i] = curX[last]; curZ[i] = curZ[last]; face[i] = face[last]; goalWin[i] = goalWin[last]; curT[i] = curT[last]; curFrom[i] = curFrom[last];
             sus[i] = sus[last]; alertX[i] = alertX[last]; alertZ[i] = alertZ[last]; alertUntil[i] = alertUntil[last];
             alertStart[i] = alertStart[last]; searchFrom[i] = searchFrom[last]; seenT[i] = seenT[last];
             holdUntil[i] = holdUntil[last];
@@ -643,7 +673,7 @@ public final class Horde {
         seed = Arrays.copyOf(seed, n); state = Arrays.copyOf(state, n);
         act = Arrays.copyOf(act, n); stage = Arrays.copyOf(stage, n); goalX = Arrays.copyOf(goalX, n); goalZ = Arrays.copyOf(goalZ, n);
         curX = Arrays.copyOf(curX, n); curZ = Arrays.copyOf(curZ, n); face = Arrays.copyOf(face, n);
-        goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n); holdUntil = Arrays.copyOf(holdUntil, n);
+        goalWin = Arrays.copyOf(goalWin, n); curT = Arrays.copyOf(curT, n); curFrom = Arrays.copyOf(curFrom, n); holdUntil = Arrays.copyOf(holdUntil, n);
         sus = Arrays.copyOf(sus, n); alertX = Arrays.copyOf(alertX, n); alertZ = Arrays.copyOf(alertZ, n);
         alertUntil = Arrays.copyOf(alertUntil, n); alertStart = Arrays.copyOf(alertStart, n);
         searchFrom = Arrays.copyOf(searchFrom, n); seenT = Arrays.copyOf(seenT, n);
@@ -912,7 +942,7 @@ public final class Horde {
 
     /** A hit body and those within r of it hunt (the hash's cells only, no allocation). */
     private void wakeNear(int i, double r) {
-        if (state[i] != LEASH) state[i] = CHASE;
+        if (state[i] != LEASH && (state[i] == CHASE || huntRoom())) state[i] = CHASE;
         seenT[i] = tick;
         freshHash();
         float cx = x[i], cy = y[i], cz = z[i];
@@ -921,7 +951,7 @@ public final class Horde {
             int j = wakeScratch[k];
             if (state[j] == CHASE || state[j] == LEASH) continue;
             double dx = x[j] - cx, dz = z[j] - cz;
-            if (dx * dx + dz * dz <= r * r && Math.abs(y[j] - cy) <= r) { state[j] = CHASE; seenT[j] = tick; }
+            if (dx * dx + dz * dz <= r * r && Math.abs(y[j] - cy) <= r && huntRoom()) { state[j] = CHASE; seenT[j] = tick; }
         }
     }
 
@@ -1047,6 +1077,8 @@ public final class Horde {
 
     public void tick() {
         tick++;
+        hunting = 0;
+        for (int i = 0; i < size; i++) if (state[i] == CHASE) hunting++;
         countCells();
         updatePiles();
         freshHash();
@@ -1168,7 +1200,7 @@ public final class Horde {
         act[i] = a;
         // Listening: a faint sound, or something it half-sensed (the suspicion beat, see sense).
         double lx = Double.NaN, lz = 0;
-        if (curT[i] > tick) {
+        if (curT[i] > tick && tick >= curFrom[i]) {
             lx = curX[i] - x[i];
             lz = curZ[i] - z[i];
         }

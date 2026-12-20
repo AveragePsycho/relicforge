@@ -562,7 +562,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             if (body == null) continue;
             if (world.length < body.parts * 12) world = new float[body.parts * 24];
             pick.pick(b, i, t, body.scale);
-            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), world);
             drawingId = b.id[i];
             drawingBase = b.body[i];
             draw.wounds(null, null, 0, 0);
@@ -598,7 +598,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
         BakedBody body = b.body[s];
         if (body == null || out.length < body.parts * 12 || b.hn[s] == 0) return false;
         pick.pick(b, s, now, body.scale);
-        Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, out);
+        Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), out);
         if (b.broken[s] != 0) hanging.apply(body, out, b.broken[s] & ~b.lost[s], b.pstride[s], b.pspeed[s], now, b.seed[s]);
         return true;
     }
@@ -607,14 +607,18 @@ public final class CrowdFrame implements AgentEvents.Sink {
     private void pose(int i, BakedBody body, float t, double cx, double cy, double cz) {
         CrowdBodies b = bodies;
         pick.pick(b, i, t, body.scale);
-        float headYaw = 0, headPitch = 0;
         byte st = b.state[i];
-        if ((st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i])) {
+        // Each turns its head to the viewer in its own time (some alert ones not at all), and otherwise leads its turns
+        // with it: never a crowd snapping round as one.
+        boolean wants = (st == Horde.CHASE || st == Horde.ALERT) && b.d2[i] < LOOK_R * LOOK_R && Float.isNaN(b.dieAt[i]);
+        float lw = b.look(i, t, wants, st == Horde.ALERT);
+        float headYaw = b.turnLead(i) * (1 - lw), headPitch = 0;
+        if (lw > 0.001f) {
             double dx = cx - b.px[i], dz = cz - b.pz[i];
             double toward = Math.toDegrees(Math.atan2(dz, dx));
-            headYaw = CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
+            headYaw += lw * CrowdBodies.wrapDegrees(toward - Math.toDegrees(b.pyaw[i]));
             double eyeY = b.py[i] + body.height * 0.9;
-            headPitch = (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
+            headPitch = lw * (float) -Math.toDegrees(Math.atan2(cy - eyeY, Math.sqrt(dx * dx + dz * dz)));
         }
         boolean lying = !Float.isNaN(b.dieAt[i]) && t - b.dieAt[i] > ClipPick.FALL_TICKS + 1 && corpseCap > 0;
         float[] still = lying ? still(b.id[i], body.parts * 12) : null;
@@ -623,7 +627,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             return;
         }
         if (still != null) {
-            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, world);
+            Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc, 0, 0, pick.sway, pick.legA(), pick.legB(), world);
             if (b.fit[i] == 2) CorpseFit.apply(body, world, b.fitPitch[i], b.fitRoll[i], b.fitDrop[i]);
             else if (b.fit[i] == 0 && fitN < fitQ.length) {
                 b.fit[i] = 1;
@@ -634,7 +638,7 @@ public final class CrowdFrame implements AgentEvents.Sink {
             return;
         }
         Pose.compute(body, body.clips, pick.a, pick.pa, pick.b, pick.pb, pick.blend, pick.c, pick.pc, pick.wc,
-                headYaw, headPitch, world);
+                headYaw, headPitch, pick.sway, pick.legA(), pick.legB(), world);
         if (b.broken[i] != 0 && Float.isNaN(b.dieAt[i])) {
             hanging.apply(body, world, b.broken[i] & ~b.lost[i], b.pstride[i], b.pspeed[i], t, b.seed[i]);
         }

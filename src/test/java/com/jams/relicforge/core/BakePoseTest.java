@@ -24,7 +24,8 @@ class BakePoseTest {
             ClipSet clips = ClipLibrary.of(r.body(), b);
             assertSame(b.clips, clips);
             float[] out = new float[b.parts * 12];
-            for (int clip : new int[]{ClipSet.WALK, ClipSet.SPRINT, ClipSet.CRAWL, ClipSet.LUNGE, ClipSet.LIMP, ClipSet.GRAB}) {
+            // (LUNGE is authored since animation A2: HuntClips, a whole-body launch.)
+            for (int clip : new int[]{ClipSet.WALK, ClipSet.SPRINT, ClipSet.CRAWL, ClipSet.LIMP, ClipSet.GRAB}) {
                 for (int f = 0; f < clips.frames; f++) {
                     double t = ClipLibrary.time(clip, f);
                     Pose.compute(b, clips, clip, (float) t, out);

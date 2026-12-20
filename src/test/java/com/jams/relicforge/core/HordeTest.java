@@ -318,9 +318,10 @@ class HordeTest {
         cityOver(d, 192, 64);
         long k = CityField.key(2, 0);
         d.city.add(k, 10);
-        d.setPlayers(new double[]{20.5, 64, 32.5}, 1);
+        // Within figureView (48) of the cell's middle, so the cell hands over (lead ruling 2026-12-20).
+        d.setPlayers(new double[]{40.5, 64, 32.5}, 1);
         boolean[] whole = {true};
-        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z) -> 64, whole);
+        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(k, (x, z, top) -> 64 <= top ? 64 : com.jams.relicforge.core.horde.FarFigures.NO_STAND, whole);
         java.util.List<double[]> figs = new java.util.ArrayList<>();
         for (int i = 0; i < com.jams.relicforge.core.horde.FarFigures.shown(10, true); i++) figs.add(com.jams.relicforge.core.horde.FarFigures.place(k, i, spots, true, 5000));
         for (int i = 0; i < 20; i++) { d.setTime(5000); d.tick(1); }
@@ -361,12 +362,78 @@ class HordeTest {
         }
     }
 
+    /** Lead ruling 2026-12-20: figures a player looks at step out from figureView (48); behind, they stay figures past 16. */
+    @Test
+    void figuresInViewStepOutFartherThanThoseBehind() {
+        VoxelTerrain t = ground(256, 96);
+        HordeTuning tune = new HordeTuning();
+        HordeDirector d = new HordeDirector(t, tune, new HordeDirector.Host() {
+            public boolean promote(float x, float y, float z, long seed, float hp, int player) { return false; }
+            public int entitiesNear(int player) { return 0; }
+            public boolean navAllowed(int cx, int cz) { return cx >= 0 && cz >= 0 && cx * 16 < t.sx && cz * 16 < t.sz; }
+            public int groundAt(int x, int z) { return x >= 0 && z >= 0 && x < t.sx && z < t.sz ? 64 : com.jams.relicforge.core.horde.FarFigures.UNLOADED; }
+        }, 1);
+        cityOver(d, 256, 96);
+        d.setCalm(true);
+        long ahead = CityField.key(5, 1), behind = CityField.key(2, 1);   // x 160-191 and 64-95; the player at x 128 looks +x
+        d.setPlayers(new double[]{128.5, 64, 48.5}, 1);
+        d.setLook(0, 1, 0);
+        for (int i = 0; i < 40; i++) { d.setTime(5000); d.tick(1); d.setLook(0, 1, 0); }
+        d.city.add(ahead, 12);
+        d.city.add(behind, 12);
+        int a0 = d.city.count(ahead), b0 = d.city.count(behind);
+        for (int i = 0; i < 40; i++) { d.setPlayers(new double[]{128.5, 64, 48.5}, 1); d.setLook(0, 1, 0); d.setTime(5000); d.tick(1); }
+        assertTrue(d.city.count(ahead) < a0, "figures in view within 48 stepped out: " + a0 + " -> " + d.city.count(ahead));
+        assertEquals(b0, d.city.count(behind), "figures behind the player stay figures");
+        // Those bodies are idle like the figures were: none hunts.
+        for (int i = 0; i < d.horde.size(); i++) assertNotEquals(Horde.CHASE, d.horde.state(i));
+    }
+
+    /** The hunting share stays where the old walking cap held it: past huntCap a body that would start hunting doesn't. */
+    @Test
+    void noMoreHuntThanTheCap() {
+        VoxelTerrain t = ground(64, 64);
+        NavWorld n = nav(t);
+        HordeTuning tune = new HordeTuning();
+        Horde h = new Horde(n, new FlowField(n), tune);
+        for (int k = 0; k < 40; k++) h.add(10.5f + k % 20, 64, 10.5f + k / 20, k, 20);
+        h.setHuntCap(15);
+        h.tick();
+        assertEquals(15, h.wake(20, 64, 11, 30));
+        h.tick();
+        assertEquals(15, h.hunting());
+    }
+
     /** The street height the server and client read (R1), over a voxel box. */
     static int street(VoxelTerrain t, int x, int z) {
+        return street(t, x, z, Integer.MAX_VALUE);
+    }
+
+    static int street(VoxelTerrain t, int x, int z, int top) {
         if (x < 0 || z < 0 || x >= t.sx || z >= t.sz) return com.jams.relicforge.core.horde.FarFigures.UNLOADED;
-        return com.jams.relicforge.core.horde.FarFigures.street(x, z, t.top(x, z) + 1, t.minY(), t.maxY(),
+        return com.jams.relicforge.core.horde.FarFigures.street(x, z, t.top(x, z) + 1, t.minY(), t.maxY(), top,
                 (bx, by, bz) -> t.solid(bx, by, bz) ? com.jams.relicforge.core.horde.FarFigures.Blocks.SOLID
                         : com.jams.relicforge.core.horde.FarFigures.Blocks.AIR);
+    }
+
+    @Test
+    void figuresUnderACanopyStandOnTheStreetUnderIt() {
+        // A cell's street at 64 (ground 60..63); a deck 7 blocks up (y 70) over half of it, as Jams's arcade.
+        VoxelTerrain t = new VoxelTerrain(0, 50, 0, 64, 60, 64);
+        t.fill(0, 50, 0, 63, 63, 63, true);
+        t.fill(0, 70, 0, 15, 70, 31, true);
+        long cell = CityField.key(0, 0);
+        boolean[] whole = {true};
+        int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z, top) -> street(t, x, z, top), whole);
+        assertTrue(whole[0]);
+        int under = 0;
+        for (int i = 0; i < spots.length; i += 3) {
+            assertEquals(64, spots[i + 1], "a spot stands on the deck at " + spots[i] + "," + spots[i + 2]);
+            if (spots[i] < 16) under++;
+        }
+        // Every sampled column is a spot: the ones under the deck too (they used to be dropped, or stood on the deck).
+        assertEquals(64 * 3, spots.length);
+        assertTrue(under > 0, "no spot under the deck");
     }
 
     @Test
@@ -419,7 +486,7 @@ class HordeTest {
             if (full) for (int k = 0; k < 20; k++) d.horde.add(18.5f + k % 5, 64, 34.5f + k / 5, k, 20);
             d.city.add(cell, 30);
             boolean[] whole = {true};
-            int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z) -> street(t, x, z), whole);
+            int[] spots = com.jams.relicforge.core.horde.FarFigures.spots(cell, (x, z, top) -> street(t, x, z, top), whole);
             int checked = 0;
             for (int i = 0; i < 900 && px < 150; i++) {
                 int before = com.jams.relicforge.core.horde.FarFigures.shown(d.city.count(cell), night);

@@ -134,7 +134,7 @@ public final class GoreBench {
         }
         long gibVerts = (sink.verts - v0) / frames;
 
-        // 4. Crowd wounds on 100 wounded FULL bodies (4 kept blows each: gash, shaft, Broken bullet hole, burn; a Broken
+        // 4. Crowd wounds on 100 wounded FULL bodies (8 kept blows each: gashes, shafts, a Broken bullet hole, a burn, a stab; a Broken
         //    left arm hanging; every third a lost right arm, every tenth cut in two): what the wounds add to a frame.
         int W = 100;
         CrowdBodies cb = new CrowdBodies();
@@ -149,7 +149,11 @@ public final class GoreBench {
                     AgentEvents.hit(0, 1, 16, -3, com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), 1, false),
                     AgentEvents.hit(0, -2, 20, -3, com.jams.relicforge.core.gore.WoundStyle.ARROW.ordinal(), 3, false),
                     AgentEvents.hit(AgentEvents.LOST_LEG_R, -2, 6, -2, com.jams.relicforge.core.gore.WoundStyle.BULLET.ordinal(), 3, true),
-                    AgentEvents.hit(AgentEvents.LOST_HEAD, 0, 28, -3, 0, com.jams.relicforge.core.gore.WoundFamily.BURN.ordinal(), false)});
+                    AgentEvents.hit(AgentEvents.LOST_HEAD, 0, 28, -3, 0, com.jams.relicforge.core.gore.WoundFamily.BURN.ordinal(), false),
+                    AgentEvents.hit(0, 4, 12, -3, com.jams.relicforge.core.gore.WoundStyle.STAB.ordinal(), 3, false),
+                    AgentEvents.hit(AgentEvents.LOST_ARM_L, 6, 18, -1, com.jams.relicforge.core.gore.WoundStyle.SLASH.ordinal(), 1, true),
+                    AgentEvents.hit(AgentEvents.LOST_LEG_L, 2, 4, -2, com.jams.relicforge.core.gore.WoundStyle.CHOP.ordinal(), 1, false),
+                    AgentEvents.hit(0, -4, 16, 3, com.jams.relicforge.core.gore.WoundStyle.BOLT.ordinal(), 3, false)});
             wl[i] = i % 10 == 0 ? AgentEvents.LOST_HALF : i % 3 == 0 ? AgentEvents.LOST_ARM_R : 0;
             ww[i] = new float[body.parts * 12];
         }

@@ -49,13 +49,23 @@ public final class HordeProbeCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         ServerLevel level = p.serverLevel();
         HordeService.Instance in = HordeService.get(level);
-        List<String> out = lines(level, in, p.getEyePosition(), p.getLookAngle(), p);
+        long[] figure = {Long.MIN_VALUE, -1};
+        List<String> out = lines(level, in, p.getEyePosition(), p.getLookAngle(), p, figure);
         for (String s : out) c.getSource().sendSuccess(() -> Component.literal(s), false);
+        // R7: the client prints the light it drew that figure with beside its own level's reading.
+        if (figure[1] >= 0)
+            com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                    new com.jams.relicforge.network.FarProbePacket(figure[0], (int) figure[1]));
         return out.size();
     }
 
     /** The probe's lines for a ray from {@code eye} along {@code look} (public for the GameTest). */
     public static List<String> lines(ServerLevel level, HordeService.Instance in, Vec3 eye, Vec3 look, Entity from) {
+        return lines(level, in, eye, look, from, null);
+    }
+
+    /** As above; {@code figure}, if given, gets the far figure found: {cell key, index} (index -1: none). */
+    public static List<String> lines(ServerLevel level, HordeService.Instance in, Vec3 eye, Vec3 look, Entity from, long[] figure) {
         List<String> out = new ArrayList<>();
         Vec3 dir = look.normalize();
         Vec3 end = eye.add(dir.scale(REACH));
@@ -107,16 +117,23 @@ public final class HordeProbeCommand {
                     best = d;
                     int bx = (int) Math.floor(pl[0]), bz = (int) Math.floor(pl[2]);
                     int hm = level.hasChunk(bx >> 4, bz >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) : Integer.MIN_VALUE;
-                    int street = StreetHeight.at(level, bx, bz, in.terrainMinY(), in.terrainMaxY());
+                    // As the spots read it: under a roof, the street below it (the figure's own height + 1 caps the scan).
+                    int street = StreetHeight.at(level, bx, bz, in.terrainMinY(), in.terrainMaxY(), (int) pl[1] + 1);
                     fig = String.format("Far figure %d of cell %d,%d (count %d, %d shown%s) at %.1f %d %.1f; heightmap %s, street %s, nav band %d..%d",
                             j, CityField.cellX(k), CityField.cellZ(k), f.count(k), shown, night ? ", night" : "", pl[0], (int) pl[1], pl[2],
                             hm == Integer.MIN_VALUE ? "unloaded" : Integer.toString(hm),
                             street == FarFigures.NO_STAND ? "none" : street == FarFigures.UNLOADED ? "unloaded" : Integer.toString(street),
-                            in.terrainMinY(), in.terrainMaxY());
+                            in.terrainMinY(), in.terrainMaxY())
+                            + String.format("\n  server light at chest %d %d %d: block %d sky %d (sky darken %d)", bx, (int) pl[1] + 1, bz,
+                            level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(bx, (int) pl[1] + 1, bz)),
+                            level.getBrightness(net.minecraft.world.level.LightLayer.SKY, new net.minecraft.core.BlockPos(bx, (int) pl[1] + 1, bz)),
+                            level.getSkyDarken())
+                            + "\n  " + in.director.figureWhy(k);
+                    if (figure != null) { figure[0] = k; figure[1] = j; }
                 }
             }
         }
-        if (fig != null) out.add(fig);
+        if (fig != null) for (String l : fig.split("\n")) out.add(l);
         if (out.isEmpty()) out.add("Nothing of the horde on that line within " + (int) REACH + " blocks.");
         return out;
     }

@@ -53,6 +53,8 @@ public final class CrowdRenderer {
     public static final int COUNT_ALLOC = PerfProbe.counter("count.crowd.alloc");
     /** Tier changes a frame (R4), and bodies drawn twice while cross-dissolving. */
     public static final int COUNT_FLIPS = PerfProbe.counter("count.crowd.tierflips");
+    /** Sample pairs too far apart to be walked (CrowdBodies.JUMP_SPEED): cut, not slid across. */
+    public static final int COUNT_JUMPS = PerfProbe.counter("count.crowd.jumps");
     public static final int COUNT_DISSOLVE = PerfProbe.counter("count.crowd.dissolve");
     /** Bakes asked for and not in yet (bodies wait unseen meanwhile). */
     public static final int COUNT_PENDING = PerfProbe.counter("count.crowd.bakes.pending");
@@ -227,6 +229,7 @@ public final class CrowdRenderer {
         p.add(COUNT_FAR, FRAME.fars);
         p.add(COUNT_DEMOTED, FRAME.governor.demoted);
         p.add(COUNT_FLIPS, FRAME.flips);
+        p.add(COUNT_JUMPS, com.jams.relicforge.core.crowd.CrowdBodies.takeJumps());
         p.add(COUNT_DISSOLVE, FRAME.dissolving);
         p.add(COUNT_ALLOC, Math.max(0, allocated() - alloc0));
     }

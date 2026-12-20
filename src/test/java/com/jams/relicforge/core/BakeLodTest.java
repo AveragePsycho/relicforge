@@ -361,6 +361,43 @@ class BakeLodTest {
     }
 
     @Test
+    void backsCurveAndNeverHinge() throws IOException {
+        // Jams's playtest 2026-12-20: an upright two-part back stuck its tailbone out (chest turned back over hips still
+        // leaning) and a hunch folded at the waist like a hinge. At rest: the chest bends at most BEND_MAX over the hips
+        // and an upright body stands straight at the hips too. With every clip on top, at every phase: the chest bends
+        // under 45 over the hips and the trunk leans under 60 (but for clips on hands or the ground: TrunkRoom.grounded).
+        BodyPool pool = BakeMeshTest.pool();
+        for (BloomStrain st : BloomStrain.values()) {
+            for (int stage = 1; stage <= 3; stage++) {
+                long seed = new BloomKind(st, stage, 0).stamp(stage * 131L + 5);
+                BodyGenome g = BloomBodies.genome(seed);
+                BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
+                String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
+                for (int kind = 0; kind < Posture.COUNT; kind++) {
+                    BakedBody b = BodyBaker.bake(body, g, skin, false, new Posture.Pick(kind, 1, 1.15f, 3, 1, kind % Posture.CARRIAGES));
+                    float[] w = new float[b.parts * 12];
+                    int ch = b.part(BakedBody.CHEST), to = b.part(BakedBody.TORSO);
+                    String who = st + " " + stage + " " + Posture.NAMES[kind];
+                    float hips = -b.restRot[to * 3], chest = hips - b.restRot[ch * 3];
+                    assertTrue(chest - hips <= Posture.BEND_MAX + 1e-3 && chest - hips >= -5, who + ": rest bend " + (chest - hips));
+                    if (kind == Posture.UPRIGHT) assertTrue(hips <= 5 + 1e-3 && Math.abs(chest - hips) <= 1e-3, who + ": upright hips " + hips + " chest " + chest);
+                    if (kind == Posture.HUNCH) assertTrue(hips >= 0.3f * chest, who + ": a hunch curves, hips " + hips + " chest " + chest);
+                    for (int clip = 0; clip < ClipSet.COUNT; clip++) {
+                        if (com.jams.relicforge.core.bake.TrunkRoom.grounded(clip)) continue;
+                        for (int f = 0; f < ClipSet.FRAMES; f++) {
+                            Pose.compute(b, b.clips, clip, f / (float) ClipSet.FRAMES, w);
+                            float tc = trunkAngle(w, ch), tt = trunkAngle(w, to);
+                            String at = who + " " + ClipSet.NAMES[clip] + " " + f;
+                            assertTrue(Math.abs(tc - tt) < 45, at + ": chest over hips " + (tc - tt));
+                            assertTrue(tc < 60, at + ": trunk " + tc);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void restIdlesAreMixedAndNeverSlumpAHunch() {
         int[] seen = new int[ClipSet.COUNT];
         for (int i = 0; i < 2000; i++) {

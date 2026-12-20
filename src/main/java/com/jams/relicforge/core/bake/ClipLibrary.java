@@ -161,7 +161,8 @@ public final class ClipLibrary {
 
     /** One-shots: played once, phase clamped. */
     static boolean oneShot(int clip) {
-        return clip == ClipSet.LUNGE || clip == ClipSet.GRAB || clip == ClipSet.HIT || clip == ClipSet.FALL;
+        return clip == ClipSet.LUNGE || clip == ClipSet.GRAB || clip == ClipSet.HIT || clip == ClipSet.FALL
+                || clip == ClipSet.STUMBLE || clip == ClipSet.ALERT_SNAP;
     }
 
     /** Time 0..1 through a clip at keyframe {@code frame}: a loop's last keyframe stops one short of its first again. */
@@ -230,6 +231,7 @@ public final class ClipLibrary {
         double[] o = new double[3], r = new double[4];
         boolean hasChest = false;
         for (byte x : role) if (x == BakedBody.CHEST) hasChest = true;
+        double lean = HuntClips.lean(body.pitch());
         for (int clip = 0; clip < ClipSet.COUNT; clip++) {
             loops[clip] = !oneShot(clip);
             boolean sampled = sampled(clip);
@@ -241,7 +243,7 @@ public final class ClipLibrary {
                     o[0] = sampled ? row[b * 3] : base[b][0];
                     o[1] = sampled ? row[b * 3 + 1] : base[b][1];
                     o[2] = sampled ? row[b * 3 + 2] : base[b][2];
-                    if (!sampled) ClipAuthoring.part(clip, role[p], t, o, hasChest);
+                    if (!sampled) ClipAuthoring.part(clip, role[p], t, o, hasChest, lean);
                     int at = ((clip * frames + f) * parts + p) * 3;
                     rot[at] = (float) o[0];
                     rot[at + 1] = (float) o[1];
@@ -249,7 +251,7 @@ public final class ClipLibrary {
                 }
                 r[0] = r[1] = r[2] = r[3] = 0;
                 if (sampled) sampledRoot(clip, t, r);
-                else ClipAuthoring.root(clip, t, r);
+                else ClipAuthoring.root(clip, t, r, lean);
                 int at = (clip * frames + f) * 4;
                 for (int k = 0; k < 4; k++) root[at + k] = (float) r[k];
             }

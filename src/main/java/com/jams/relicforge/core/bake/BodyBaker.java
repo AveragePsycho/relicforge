@@ -708,7 +708,8 @@ public final class BodyBaker {
         return q;
     }
 
-    private static byte roleOf(BodyAssembly.Assembled body, int i, BodyAssembly.Placed b) {
+    /** The baked part role a bone plays (BakedBody.TORSO..LEG_LOWER_R, or OTHER). */
+    public static byte roleOf(BodyAssembly.Assembled body, int i, BodyAssembly.Placed b) {
         boolean upper = b.role().equals("upper"), lower = b.role().equals("lower");
         boolean left = b.side() < 0;
         return switch (b.kind()) {

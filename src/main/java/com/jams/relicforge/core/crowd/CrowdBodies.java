@@ -1,5 +1,6 @@
 package com.jams.relicforge.core.crowd;
 
+import com.jams.relicforge.core.horde.IdleLife;
 import com.jams.relicforge.core.horde.WoundRecord;
 
 import com.jams.relicforge.core.bake.BakedBody;
@@ -46,6 +47,22 @@ public final class CrowdBodies {
     public float[] sYaw, sSpeed, sT;
     /** ClipPick: how far into moving (0 standing .. 1 moving), and whether it counts as moving (with a margin). */
     public float[] moveW;
+    /** The stride's amplitude, eased (ClipPick.amplitude, horde rework A1): short steps for a slow walker. */
+    public float[] strideAmp;
+    /** ClipPick (animation A2): how far into the hunting gait (0 the body's own walk .. 1 the hunt), eased. */
+    public float[] huntW;
+    /**
+     * Turning on its own (Jams's playtest 2026-12-20: they turned together like a hive mind): the heading this body is
+     * answering (radians), when the path first swung away from it (NaN if it hasn't), its overshoot (radians) and when
+     * that began, and how far its look has gone over to the viewer (0..1).
+     */
+    public float[] sGoal, sDiv, sOver, sOverAt, lookW, lookT;
+    /** ClipPick: the sim state seen last frame (an alert snap plays when it turns to ALERT or CHASE); -1 none yet. */
+    public byte[] lastState;
+    /** ClipPick: eased rise (blocks a tick, + up) from the playback height, and the y it was read from (NaN none). */
+    public float[] climbV, lastY;
+    /** ClipPick: the clip in the run's slot (SPRINT, SCRAMBLE, SCRAMBLE_LOW or CLAMBER), chosen while the run is out. */
+    public byte[] runClip;
     public boolean[] moveOn;
     /** Squared distance to the camera, set each frame. */
     public float[] d2;
@@ -99,6 +116,9 @@ public final class CrowdBodies {
     public double[] lastWalked;
     public byte[] shot;
     public float[] shotT;
+    /** ClipPick: an event one-shot waiting while a stumble or alert snap fades out (-1 none), and when it came. */
+    public byte[] pendShot;
+    public float[] pendAt;
 
     /**
      * Server ticks ahead of the client clock (the least lag seen, drifting down slowly so a run of late packets is
@@ -124,7 +144,11 @@ public final class CrowdBodies {
         goneAt = grow(goneAt, c); dieAt = grow(dieAt, c);
         px = grow(px, c); py = grow(py, c); pz = grow(pz, c); pstride = grow(pstride, c);
         pyaw = grow(pyaw, c); pmoving = grow(pmoving, c); pspeed = grow(pspeed, c); d2 = grow(d2, c);
-        sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c);
+        sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c); strideAmp = grow(strideAmp, c);
+        huntW = grow(huntW, c); lastState = grow(lastState, c);
+        sGoal = grow(sGoal, c); sDiv = grow(sDiv, c); sOver = grow(sOver, c); sOverAt = grow(sOverAt, c);
+        lookW = grow(lookW, c); lookT = grow(lookT, c);
+        climbV = grow(climbV, c); lastY = grow(lastY, c); runClip = grow(runClip, c);
         moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
         tier = grow(tier, c); gait = grow(gait, c);
@@ -143,6 +167,8 @@ public final class CrowdBodies {
         lastWalked = grow(lastWalked, c);
         shot = grow(shot, c);
         shotT = grow(shotT, c);
+        pendShot = grow(pendShot, c);
+        pendAt = grow(pendAt, c);
     }
 
     /** The slot of an agent, or -1. */
@@ -189,8 +215,18 @@ public final class CrowdBodies {
         lastWalked[s] = 0;
         sT[s] = NEVER;
         sYaw[s] = sSpeed[s] = moveW[s] = 0;
+        strideAmp[s] = 1;
+        huntW[s] = 0;
+        sGoal[s] = sOver[s] = lookW[s] = 0;
+        sDiv[s] = sOverAt[s] = lookT[s] = Float.NaN;
+        lastState[s] = -1;
+        climbV[s] = 0;
+        lastY[s] = Float.NaN;
+        runClip[s] = (byte) com.jams.relicforge.core.bake.ClipSet.SPRINT;
         moveOn[s] = false;
         shot[s] = -1;
+        pendShot[s] = -1;
+        pendAt[s] = 0;
         shotT[s] = 0;
         return s;
     }
@@ -252,7 +288,10 @@ public final class CrowdBodies {
         goneAt[b] = goneAt[a]; dieAt[b] = dieAt[a];
         px[b] = px[a]; py[b] = py[a]; pz[b] = pz[a]; pstride[b] = pstride[a];
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
-        sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; moveOn[b] = moveOn[a];
+        sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; strideAmp[b] = strideAmp[a]; moveOn[b] = moveOn[a];
+        huntW[b] = huntW[a]; lastState[b] = lastState[a];
+        sGoal[b] = sGoal[a]; sDiv[b] = sDiv[a]; sOver[b] = sOver[a]; sOverAt[b] = sOverAt[a]; lookW[b] = lookW[a]; lookT[b] = lookT[a];
+        climbV[b] = climbV[a]; lastY[b] = lastY[a]; runClip[b] = runClip[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
         broken[b] = broken[a]; nHits[b] = nHits[a]; decalN[b] = decalN[a]; decalFor[b] = decalFor[a]; fit[b] = fit[a];
         fitPitch[b] = fitPitch[a]; fitRoll[b] = fitRoll[a]; fitDrop[b] = fitDrop[a];
@@ -266,8 +305,15 @@ public final class CrowdBodies {
         System.arraycopy(keptPose, a * POSE_KEEP, keptPose, b * POSE_KEEP, POSE_KEEP);
         keptFrame[b] = keptFrame[a]; keptBody[b] = keptBody[a];
         main[b] = main[a]; prev[b] = prev[a]; switchT[b] = switchT[a]; movePhase[b] = movePhase[a]; lastT[b] = lastT[a];
-        prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a];
+        prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a]; pendShot[b] = pendShot[a]; pendAt[b] = pendAt[a];
     }
+
+    /** Blocks a tick past which two samples are a jump, not a walk: 3x the crowd's sprint (HordeTuning.runSpeed 0.17). */
+    public static final double JUMP_SPEED = 0.51;
+    /** Jumps cut since last taken (count.crowd.jumps). */
+    public static int jumps;
+
+    public static int takeJumps() { int j = jumps; jumps = 0; return j; }
 
     /** Folds a snapshot's server tick into the clock offset ({@code now} = client game time plus partial tick). */
     public void clock(int serverTick, double now) {
@@ -288,7 +334,14 @@ public final class CrowdBodies {
         if (k > 0) {
             double gap = st - ht[o + k - 1];
             if (gap > 0 && gap < 40) delayWant[s] = (float) Math.min(12, gap + 1.5);
-            if (Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]) > 8) k = hn[s] = 0;   // a jump (a fold and back): no slide across
+            double step = Math.hypot(x - hx[o + k - 1], z - hz[o + k - 1]);
+            // A jump: more than 8 blocks (a fold and back), faster than any body goes (3x a sprint: a body moved
+            // server-side, or a sample from a different body), or a catch-up after a long unsent gap. Never slid across
+            // (Jams 2026-12-20: "infected moving at blazing speeds between buildings"): the path starts again there.
+            if (step > 8 || gap > 0 && step / gap > JUMP_SPEED || gap > 24 && step > 2) {
+                k = hn[s] = 0;
+                jumps++;
+            }
         }
         if (k == HIST) {
             System.arraycopy(ht, o + 1, ht, o, HIST - 1); System.arraycopy(hx, o + 1, hx, o, HIST - 1);
@@ -351,20 +404,102 @@ public final class CrowdBodies {
     public void smooth(int s, float t) {
         float last = sT[s], dt = t - last;
         if (Float.isNaN(last) || dt < 0 || dt > 10) {
-            sYaw[s] = pyaw[s];
+            sYaw[s] = sGoal[s] = pyaw[s];
             sSpeed[s] = pspeed[s];
+            sDiv[s] = Float.NaN;
+            sOver[s] = 0;
         } else if (dt > 0) {
             // Slowing eases twice as fast as speeding up: a body that has stopped shouldn't stride on the spot.
             float ease = pspeed[s] < sSpeed[s] ? SPEED_EASE * 0.5f : SPEED_EASE;
             sSpeed[s] += (pspeed[s] - sSpeed[s]) * (1 - (float) Math.exp(-dt / ease));
-            float d = (float) Math.toRadians(wrapDegrees(Math.toDegrees(pyaw[s] - sYaw[s])));
-            float step = d * (1 - (float) Math.exp(-dt / YAW_EASE)), max = TURN_MAX * dt;
+            long h = IdleLife.mix(seed[s] ^ 0x7E1A7E1AL);
+            // Each body answers a new heading in its own time and at its own rate (no two wheel together).
+            float raw = pyaw[s];
+            float off = (float) Math.toRadians(wrapDegrees(Math.toDegrees(raw - sGoal[s])));
+            float delay = turnDelay(h, state[s]);
+            if (Math.abs(off) < SMALL_TURN) {
+                sGoal[s] = raw;
+                sDiv[s] = Float.NaN;
+            } else {
+                if (Float.isNaN(sDiv[s])) sDiv[s] = t;
+                // Moving, it can't face far from the way it goes (it would walk sideways): a wide swing is answered at once.
+                float travel = Math.abs((float) Math.toRadians(wrapDegrees(Math.toDegrees(raw - sYaw[s]))));
+                float moving = Math.min(1, sSpeed[s] / 0.03f);
+                float wide = Math.max(0, Math.min(1, (travel - MAX_SIDEWAYS) / (MAX_SIDEWAYS * 0.7f)));
+                if (t - sDiv[s] >= delay * (1 - 0.75f * moving * wide)) {
+                    // A share of bodies swing past the new heading a little and come back.
+                    if (overshoots(h) && Math.abs(off) > OVERSHOOT_FROM) {
+                        sOver[s] = Math.signum(off) * Math.min(OVERSHOOT_MAX, Math.abs(off) * 0.18f);
+                        sOverAt[s] = t;
+                    }
+                    sGoal[s] = raw;
+                    sDiv[s] = Float.NaN;
+                }
+            }
+            float over = 0;
+            if (sOver[s] != 0) {
+                float u = (t - sOverAt[s]) / OVERSHOOT_TICKS;
+                if (u >= 1 || Float.isNaN(u)) sOver[s] = 0;
+                else over = sOver[s] * (float) Math.sin(Math.PI * Math.max(0, u));
+            }
+            float rate = turnRate(h);
+            float d = (float) Math.toRadians(wrapDegrees(Math.toDegrees(sGoal[s] + over - sYaw[s])));
+            float step = d * (1 - (float) Math.exp(-dt * rate / YAW_EASE)), max = TURN_MAX * rate * dt;
             sYaw[s] += Math.max(-max, Math.min(max, step));
         }
         sT[s] = t;
         pyaw[s] = sYaw[s];
         pspeed[s] = sSpeed[s];
         pmoving[s] = Math.min(1, sSpeed[s] * 12);
+    }
+
+    /** A swing smaller than this (radians) is followed at once: only real changes of heading wait. */
+    static final float SMALL_TURN = (float) Math.toRadians(12);
+    /** How far a moving body's facing may lag the way it goes before it must turn (radians). */
+    static final float MAX_SIDEWAYS = (float) Math.toRadians(35);
+    /** Overshoot: only past this swing (radians), at most this far, over this many ticks. */
+    static final float OVERSHOOT_FROM = (float) Math.toRadians(30), OVERSHOOT_MAX = (float) Math.toRadians(14), OVERSHOOT_TICKS = 12;
+    /** The longest a calm body waits before answering a new heading, ticks. */
+    static final float TURN_DELAY_MAX = 12;
+
+    /** Ticks this body waits before answering a new heading: its own, shorter the more roused it is. */
+    static float turnDelay(long h, byte state) {
+        float own = ((h >>> 3) & 1023) / 1023f * TURN_DELAY_MAX;
+        return own * (state == com.jams.relicforge.core.horde.Horde.CHASE ? 0.3f
+                : state == com.jams.relicforge.core.horde.Horde.ALERT ? 0.5f : 1f);
+    }
+
+    /** How fast this body turns, x0.6 to x1.5 of the base ease and limit. */
+    static float turnRate(long h) {
+        return 0.6f + ((h >>> 17) & 1023) / 1023f * 0.9f;
+    }
+
+    /** Whether this body swings past a new heading (about a quarter of them). */
+    static boolean overshoots(long h) {
+        return ((h >>> 29) & 3) == 0;
+    }
+
+    /**
+     * Eases how far body s's look has gone over to the viewer (0..1) toward {@code want}, at its own pace (3 to 15
+     * ticks), and returns it. Not every calm body looks: an alert one looks only if its seed says it does.
+     */
+    public float look(int s, float t, boolean want, boolean alertOnly) {
+        long h = IdleLife.mix(seed[s] ^ 0x100C100CL);
+        if (want && alertOnly && ((h >>> 5) & 3) == 0) want = false;
+        float last = lookT[s], dt = Float.isNaN(last) ? 0 : Math.max(0, Math.min(10, t - last));
+        lookT[s] = t;
+        float pace = 3 + ((h >>> 9) & 1023) / 1023f * 12;
+        float goal = want ? 1 : 0;
+        lookW[s] += (goal - lookW[s]) * (1 - (float) Math.exp(-dt / pace));
+        return lookW[s];
+    }
+
+    /** How far ahead of the body its head is turned into the turn it is making (degrees): the head leads, the hips follow. */
+    public float turnLead(int s) {
+        long h = IdleLife.mix(seed[s] ^ 0x7E1A7E1AL);
+        float lead = 0.35f + ((h >>> 41) & 255) / 255f * 0.45f;
+        float d = wrapDegrees(Math.toDegrees(sGoal[s] - sYaw[s]));
+        return Math.max(-40, Math.min(40, d * lead));
     }
 
     /** Turns the drawn facing to the way samples a -> b go, more the faster it goes (sideways sliding otherwise). */

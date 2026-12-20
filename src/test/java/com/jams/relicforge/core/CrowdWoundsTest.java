@@ -15,25 +15,121 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Crowd wounds: the kept-blow record, Broken limbs, cut in two, the wire to late viewers, and LimbQuery. */
 class CrowdWoundsTest {
+    private static int at(int limb, int x, int y, int z, WoundStyle st, boolean broken) {
+        return AgentEvents.hit(limb, x, y, z, st.ordinal(), 1, broken);
+    }
+
     @Test
-    void recordKeepsTheHeaviestFour() {
-        int[] a = new int[4];
+    void recordKeepsEightMergesNearbyBlowsAndDropsTheLeastSeen() {
+        int[] a = new int[WoundRecord.KEEP];
         int n = 0;
-        int plain = AgentEvents.hit(AgentEvents.LOST_ARM_L, 1, 20, 0, WoundStyle.SLASH.ordinal(), 1, false);
-        int broke = AgentEvents.hit(AgentEvents.LOST_LEG_R, -1, 6, 0, WoundStyle.SLASH.ordinal(), 1, true);
-        int arrow = AgentEvents.hit(0, 0, 18, 3, WoundStyle.ARROW.ordinal(), 2, false);
+        int broke = at(AgentEvents.LOST_LEG_R, -1, 6, 0, WoundStyle.SLASH, true);
+        int arrow = at(0, 0, 18, 3, WoundStyle.ARROW, false);
         n = WoundRecord.push(a, 0, n, broke);
-        n = WoundRecord.push(a, 0, n, plain);
         n = WoundRecord.push(a, 0, n, arrow);
-        n = WoundRecord.push(a, 0, n, plain + 8);
-        assertEquals(4, n);
-        // Full: a plain blow drops the oldest plain one; the Broken and the arrow stay.
-        n = WoundRecord.push(a, 0, n, plain + 16);
-        assertArrayEquals(new int[]{broke, arrow, plain + 8, plain + 16}, a);
-        // A lighter blow than any kept one is not kept.
-        int[] heavy = {broke, broke, broke, broke};
-        assertEquals(4, WoundRecord.push(heavy, 0, 4, plain));
-        assertArrayEquals(new int[]{broke, broke, broke, broke}, heavy);
+        // Six plain cuts on the chest, 5 px apart: all kept (8 in all).
+        for (int k = 0; k < 6; k++) n = WoundRecord.push(a, 0, n, at(0, -12 + k * 5, 20, -3, WoundStyle.SLASH, false));
+        assertEquals(8, n);
+        // Rapid blows on one spot (within 3 px of a kept cut, same kind): merged into it, no slot used, it deepens.
+        int[] before = a.clone();
+        for (int k = 0; k < 10; k++) n = WoundRecord.push(a, 0, n, at(0, -12 + (k % 3), 20 + (k % 2), -3, WoundStyle.SLASH, false));
+        assertEquals(8, n);
+        assertEquals(before[2] | WoundRecord.DEEP, a[2], "the cut that was hit again deepened in place");
+        for (int k = 0; k < 8; k++) if (k != 2) assertEquals(before[k], a[k], "slot " + k + " untouched");
+        // A plain cut somewhere new, with the record full: one plain cut makes room.
+        n = WoundRecord.push(a, 0, n, at(0, 20, 26, -3, WoundStyle.SLASH, false));
+        assertEquals(8, n);
+        // Full: a plain blow elsewhere drops a plain one; never the Broken, the arrow, the deepened one or the two newest.
+        int[] kept = java.util.Arrays.copyOf(a, n);
+        assertTrue(contains(kept, broke) && contains(kept, arrow));
+        assertTrue(contains(kept, before[2] | WoundRecord.DEEP));
+        // A blow lighter than any kept one is not kept.
+        int[] heavy = new int[WoundRecord.KEEP];
+        for (int k = 0; k < WoundRecord.KEEP; k++) heavy[k] = at(AgentEvents.LOST_LEG_R, -1, 6 + k * 4, 0, WoundStyle.SLASH, true);
+        int[] h0 = heavy.clone();
+        assertEquals(WoundRecord.KEEP, WoundRecord.push(heavy, 0, WoundRecord.KEEP, at(0, 0, 30, 0, WoundStyle.SLASH, false)));
+        assertArrayEquals(h0, heavy);
+    }
+
+    @Test
+    void theNewestTwoAreSparedAndTheCrowdedOneGoes() {
+        int[] a = new int[WoundRecord.KEEP];
+        int n = 0;
+        // Plain cuts: one pair 4 px apart (crowded), the rest 10 px apart.
+        int[] xs = {-20, -16, -6, 4, 14, 24, -30, 30};
+        for (int x : xs) n = WoundRecord.push(a, 0, n, at(0, x, 20, -3, WoundStyle.SLASH, false));
+        int fresh = at(0, 0, 40, -3, WoundStyle.SLASH, false);
+        n = WoundRecord.push(a, 0, n, fresh);
+        assertEquals(8, n);
+        // The oldest of the crowded pair went; the two that were newest are still there, the new one last.
+        assertFalse(contains(a, at(0, -20, 20, -3, WoundStyle.SLASH, false)));
+        assertTrue(contains(a, at(0, -16, 20, -3, WoundStyle.SLASH, false)));
+        assertTrue(contains(a, at(0, -30, 20, -3, WoundStyle.SLASH, false)) && contains(a, at(0, 30, 20, -3, WoundStyle.SLASH, false)));
+        assertEquals(fresh, a[7]);
+    }
+
+    @Test
+    void keptDecalsKeepTheirLookWhileOthersComeAndGo() throws java.io.IOException {
+        com.jams.relicforge.core.bake.BakedBody body = BakeMeshTest.refs().get(0).baked();
+        CrowdBodies cb = new CrowdBodies();
+        int s = cb.add(77, 0);
+        com.jams.relicforge.core.crowd.WoundDecals d = new com.jams.relicforge.core.crowd.WoundDecals();
+        java.util.Map<Integer, long[]> seen = new java.util.HashMap<>();
+        java.util.Random r = new java.util.Random(5);
+        WoundStyle[] styles = {WoundStyle.SLASH, WoundStyle.STAB, WoundStyle.BULLET, WoundStyle.ARROW, WoundStyle.CHOP};
+        for (int i = 0; i < 40; i++) {
+            int limb = new int[]{0, AgentEvents.LOST_ARM_L, AgentEvents.LOST_ARM_R, AgentEvents.LOST_LEG_L, AgentEvents.LOST_HEAD}[r.nextInt(5)];
+            cb.hit(s, at(limb, r.nextInt(24) - 12, 4 + r.nextInt(26), r.nextInt(8) - 4, styles[r.nextInt(styles.length)], r.nextInt(6) == 0));
+            d.place(cb, s, body);
+            for (int k = 0; k < cb.decalN[s]; k++) {
+                int arg = cb.hits[s * WoundRecord.KEEP + k];
+                int pos = cb.decalPos[s * WoundRecord.KEEP + k], aux = cb.decalAux[s * WoundRecord.KEEP + k];
+                long[] was = seen.get(WoundRecord.look(arg));
+                // Its place and look stay bit for bit; only Broken and deepened (size) may come later.
+                int mask = ~(8 | com.jams.relicforge.core.crowd.WoundDecals.DEEP_AUX);
+                if (was != null) {
+                    assertEquals(was[0], pos, "a kept decal moved after blow " + i);
+                    assertEquals(was[1] & mask, aux & mask, "a kept decal changed its look after blow " + i);
+                }
+                seen.put(WoundRecord.look(arg), new long[]{pos, aux});
+            }
+        }
+    }
+
+    @Test
+    void serverAndEveryViewerKeepTheSameBlows() {
+        HordeCombatTest.Yard y = new HordeCombatTest.Yard(32, new HordeTuning());
+        y.h.setSenses(0, new double[0], new float[0], new float[0]);
+        int a = y.add(10.5, 10.5, 5L);
+        y.h.setFace(a, 0f);
+        int ia = y.h.index(a);
+        float max = y.h.maxHealth(ia);
+        var log = y.h.combat().log;
+        int from = log.n;
+        java.util.Random r = new java.util.Random(9);
+        for (int i = 0; i < 30; i++) {
+            y.h.blow((i % 3 == 0 ? WoundStyle.STAB : WoundStyle.SLASH).ordinal(), WoundFamily.CUT.ordinal());
+            assertFalse(y.h.hurtAt(a, max * 0.004f, 10.5 + (r.nextDouble() - 0.5) * 0.3, 64.2 + r.nextDouble() * 1.5,
+                    10.5 + (r.nextDouble() - 0.5) * 0.4, 1, 0, 0));
+        }
+        ia = y.h.index(a);
+        // A viewer who saw every HIT keeps what the server keeps.
+        CrowdBodies watched = new CrowdBodies();
+        int sw = watched.add(a, 0);
+        for (int k = from; k < log.n; k++) if (log.id[k] == a && log.type[k] == AgentEvents.HIT) watched.hit(sw, log.arg[k]);
+        assertEquals(y.h.keptHits(ia), watched.nHits[sw]);
+        for (int k = 0; k < y.h.keptHits(ia); k++) assertEquals(y.h.keptHit(ia, k), watched.hits[sw * WoundRecord.KEEP + k]);
+        // A late one gets the same with the seed.
+        HordeWire w = new HordeWire();
+        w.write(10, 10, 5, y.h, new int[]{a}, 1, id -> false);
+        HordeWire.Snapshot snap = HordeWire.read(w.bytes());
+        assertEquals(y.h.keptHits(ia), snap.hits[0].length);
+        for (int k = 0; k < snap.hits[0].length; k++) assertEquals(y.h.keptHit(ia, k), snap.hits[0][k]);
+    }
+
+    private static boolean contains(int[] a, int v) {
+        for (int x : a) if (x == v) return true;
+        return false;
     }
 
     @Test

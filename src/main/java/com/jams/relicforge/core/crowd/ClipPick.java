@@ -2,6 +2,7 @@ package com.jams.relicforge.core.crowd;
 
 import com.jams.relicforge.core.bake.BakedBody;
 import com.jams.relicforge.core.bake.ClipSet;
+import com.jams.relicforge.core.bake.Stride;
 import com.jams.relicforge.core.horde.Horde;
 import com.jams.relicforge.core.horde.IdleLife;
 
@@ -12,7 +13,8 @@ import com.jams.relicforge.core.horde.IdleLife;
  * <ul>
  *   <li>Moving: WALK (LIMP for a limping body, CRAWL with a leg lost) below 0.13 blocks a tick, SPRINT above 0.15,
  *   blended between. The moving phase runs with the distance walked, not with time, so feet don't slide: a loop is
- *   one stride pair, as long as the entity's own (see {@link #loopBlocks}).</li>
+ *   one stride pair, as far as the body's own baked feet carry it ({@link BakedBody#loopBlocks}); a slow walker
+ *   takes short steps at a natural cadence ({@link #amplitude}).</li>
  *   <li>Standing: the authored idles by activity (REST slumps, LEAN leans, SHUFFLE and MILL sway, the rest stand),
  *   phase by time with a per-seed offset and rate (0.8..1.2) so a crowd isn't in step; now and then a twitch of the
  *   head or an arm laid over it (the old crowd figure's jerks: one window in 37 ticks).</li>
@@ -28,9 +30,20 @@ public final class ClipPick {
     public static final float WALK_TOP = 0.13f, SPRINT_FROM = 0.15f;
     public static final float SWITCH_TICKS = 6;
     /** pmoving (speed x 12) above which a standing body starts to walk, and below which a walking one stops. */
-    public static final float MOVE_ON = 0.25f, MOVE_OFF = 0.1f;
+    public static final float MOVE_ON = 0.2f, MOVE_OFF = 0.1f;
     /** One-shot lengths in ticks. */
-    public static final float LUNGE_TICKS = 10, GRAB_TICKS = 12, HIT_TICKS = 6, FALL_TICKS = 14;
+    public static final float LUNGE_TICKS = 10, GRAB_TICKS = 12, HIT_TICKS = 6, FALL_TICKS = 14, STUMBLE_TICKS = 10, ALERT_TICKS = 8;
+    /** Ticks for the hunting gait to come in over the body's own walk (or go back out). */
+    public static final float HUNT_TICKS = 8;
+    /** Rise (blocks a tick, eased) above which a moving body clambers, and below which it stops; how fast it eases. */
+    public static final float CLIMB_ON = 0.06f, CLIMB_OFF = 0.025f, CLIMB_EASE_TICKS = 8;
+    /**
+     * How much steeper than its walk a body must be rising to start clambering: stairs and slabs rise one block a block
+     * (about its own pace, once averaged over CLIMB_EASE_TICKS), a wall climb rises at 0.2 a tick going nowhere.
+     */
+    public static final float CLIMB_STEEP = 1.25f;
+    /** A chasing body's stumbles: one chance a window of this many ticks, taken 3 times in 5. */
+    public static final int STUMBLE_WINDOW = 140;
     /** Idle loop lengths in ticks (the old figure's sway: sin(t * 0.07), sleepers half as fast). */
     public static final float IDLE_TICKS = 90, SLUMP_TICKS = 180;
     /** Twitch windows (ticks) and how much of one the jerk takes. */
@@ -41,23 +54,71 @@ public final class ClipPick {
     // ---- the answer
     public int a, b, c;
     public float pa, pb, blend, pc, wc;
+    /** How much of the looping clips' root roll and yaw to play (Pose.compute's sway): less as the cadence quickens. */
+    public float sway = 1;
+    /** The legs' own phases for a and b (Pose.compute): the full stride warp, where pa / pb are evened. */
+    public float legPa, legPb;
+
+    /** The legs' phase for clip a (pa where the legs have none of their own). */
+    public float legA() {
+        return Float.isNaN(legPa) ? pa : legPa;
+    }
+
+    /** The legs' phase for clip b. */
+    public float legB() {
+        return Float.isNaN(legPb) ? pb : legPb;
+    }
+    /** Loop lengths (ticks) at which the root sways fully, and down to SWAY_MIN of it. */
+    static final float SWAY_FULL_TICKS = 26, SWAY_MIN_TICKS = 7, SWAY_MIN = 0.35f;
 
     /**
-     * Blocks one loop of a moving clip walks, for a body of {@code scale} at {@code speed} blocks a tick: the entity's
-     * own stride. Walking, Minecraft's limb swing runs 4 a block and a loop is 2 pi / (0.6662 x tempo) of it; running,
-     * Facsimile.runClock gives 9.43 / (1.2 + 5 x pace) a block; the crawl's arms pull at 0.8 of the stride's rate.
+     * Blocks one loop of a moving clip walks for a body of {@code scale} with no measured stride (no baked body yet):
+     * what a Bloomed's baked clips measure ({@link BakedBody#loopBlocks}, horde rework A1), about 1.1 blocks a walk
+     * loop at scale 1, 0.62 limping, 1.3 sprinting, 1.03 crawling. (The old 2.36, Minecraft's limb swing constant, is
+     * twice what the baked feet cover: they slid and stepped at half cadence.)
      */
     public static float loopBlocks(int clip, float scale, float speed) {
-        float tempo = (float) Math.max(0.4, Math.min(1, 1 / Math.sqrt(Math.max(0.1, scale))));
-        return switch (clip) {
-            case ClipSet.SPRINT -> (1.2f + 5 * Math.min(0.6f, speed)) / tempo;
-            case ClipSet.CRAWL -> WALK_LOOP / (tempo * 0.8f);
-            default -> WALK_LOOP / tempo;
+        return scale * switch (clip) {
+            case ClipSet.SPRINT -> 1.3f;
+            case ClipSet.LIMP -> 0.62f;
+            case ClipSet.CRAWL -> 1.03f;
+            default -> 1.1f;
         };
     }
 
-    /** 2 pi / (0.6662 x 4): blocks a walk loop covers at tempo 1. */
-    static final float WALK_LOOP = (float) (Math.PI * 2 / (0.6662 * 4));
+    /** A body's blocks a loop for a moving clip: measured at bake when it has them, else {@link #loopBlocks}. */
+    /** The root sway for a loop of {@code ticks}: whole at SWAY_FULL_TICKS and slower, SWAY_MIN at SWAY_MIN_TICKS. */
+    static float swayFor(float ticks) {
+        float u = Math.max(0, Math.min(1, (ticks - SWAY_MIN_TICKS) / (SWAY_FULL_TICKS - SWAY_MIN_TICKS)));
+        u = u * u * (3 - 2 * u);
+        return SWAY_MIN + (1 - SWAY_MIN) * u;
+    }
+
+    static float loopOf(BakedBody b, int clip, float scale, float speed) {
+        if (b != null && b.loopBlocks != null) {
+            float l = b.loopBlocks[clip];
+            if (l > 0.05f) return l;
+        }
+        return loopBlocks(clip, scale, speed);
+    }
+
+    /**
+     * Slow walkers take shorter steps, not full steps slowly (A1): the stride's amplitude is its share of a loop at
+     * this cadence, ticks a loop at the least (a limp drags slower), never under {@link #AMP_MIN}; amplitude 1 above
+     * that, the cadence rising with speed up to a loop each {@link #LOOP_TICKS_MIN} ticks (past that the feet slip).
+     */
+    public static final float AMP_TICKS = 18, CADENCE_TICKS = 26, LIMP_CADENCE_TICKS = 28, AMP_MIN = 0.2f, LOOP_TICKS_MIN = 7;
+
+    /** Stride amplitude (0.35 .. 1) for clip {@code clip} covering {@code loop} blocks a loop at {@code speed}. */
+    public static float amplitude(int clip, float loop, float speed) {
+        float cad = clip == ClipSet.LIMP ? LIMP_CADENCE_TICKS : CADENCE_TICKS;
+        return Math.max(AMP_MIN, Math.min(1, speed * cad / loop));
+    }
+
+    /** Blocks one loop advances the phase by: the stride's share of the loop, no shorter than the fastest cadence. */
+    static float phaseBlocks(float loop, float amp, float speed) {
+        return Math.max(loop * amp, speed * LOOP_TICKS_MIN);
+    }
 
     /** Whether a seed's body limps (as BloomBodies.genome picks its gait). */
     public static boolean limps(long seed) {
@@ -77,7 +138,22 @@ public final class ClipPick {
     }
 
     static boolean moving(int clip) {
-        return clip == ClipSet.WALK || clip == ClipSet.LIMP || clip == ClipSet.SPRINT || clip == ClipSet.CRAWL;
+        return switch (clip) {
+            case ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT, ClipSet.CRAWL, ClipSet.HUNT, ClipSet.HUNT_DRAG, ClipSet.SCRAMBLE,
+                 ClipSet.SCRAMBLE_LOW, ClipSet.CLAMBER, ClipSet.CLAW_CRAWL -> true;
+            default -> false;
+        };
+    }
+
+    /** The hunting walk a body uses (animation A2): the drag variant for limpers and one seed in four. */
+    public static int huntClip(long seed, boolean limping, boolean legLost) {
+        if (legLost) return ClipSet.CLAW_CRAWL;
+        return limping || (IdleLife.mix(seed ^ 0x5EEDL) >>> 7 & 3) == 0 ? ClipSet.HUNT_DRAG : ClipSet.HUNT;
+    }
+
+    /** The desperate run a body uses when it hunts: the stooped variant for one seed in three. */
+    public static int scrambleClip(long seed) {
+        return (IdleLife.mix(seed ^ 0x5EEDL) >>> 11) % 3 == 0 ? ClipSet.SCRAMBLE_LOW : ClipSet.SCRAMBLE;
     }
 
     /** Idle phase at time t for a seed (offset and rate from the seed). */
@@ -89,14 +165,52 @@ public final class ClipPick {
         return p - (float) Math.floor(p);
     }
 
-    /** Starts a one-shot (LUNGE, GRAB, HIT) on body s at time t. */
+    /** Ticks a playing one-shot takes to fade out when another cuts in (one additive slot: swapped outright, it snaps). */
+    public static final float CUT_TICKS = 3;
+
+    /** Whether a one-shot is one of the body's own (not from an event): it gives way to an event's. */
+    static boolean soft(int clip) {
+        return clip == ClipSet.STUMBLE || clip == ClipSet.ALERT_SNAP;
+    }
+
+    /**
+     * Starts a one-shot (LUNGE, GRAB, HIT, STUMBLE, ALERT_SNAP) on body s at time t. One cutting into another that is
+     * still playing waits up to {@link #CUT_TICKS} while that fades out; the body's own (a stumble, a snap) never cut
+     * into an event's.
+     */
     public static void shot(CrowdBodies s, int i, int clip, float t) {
+        int cur = s.shot[i];
+        boolean playing = cur >= 0 && t - s.shotT[i] < shotTicks(cur) && t >= s.shotT[i];
+        if (playing && soft(clip)) return;
+        if (playing) {
+            if (s.pendShot[i] < 0) s.pendAt[i] = t;
+            s.pendShot[i] = (byte) clip;
+            return;
+        }
         s.shot[i] = (byte) clip;
         s.shotT[i] = t;
+        s.pendShot[i] = -1;
     }
 
     static float shotTicks(int clip) {
-        return clip == ClipSet.LUNGE ? LUNGE_TICKS : clip == ClipSet.GRAB ? GRAB_TICKS : HIT_TICKS;
+        return switch (clip) {
+            case ClipSet.LUNGE -> LUNGE_TICKS;
+            case ClipSet.GRAB -> GRAB_TICKS;
+            case ClipSet.STUMBLE -> STUMBLE_TICKS;
+            case ClipSet.ALERT_SNAP -> ALERT_TICKS;
+            default -> HIT_TICKS;
+        };
+    }
+
+    /** Whether a chasing body's stumble starts in this window at time t (stateless: seed and window). */
+    static boolean stumbleStarts(long seed, float t, float last) {
+        float off = (seed >>> 40 & 1023) / 1024f * STUMBLE_WINDOW;
+        float a = t + off, b = Float.isNaN(last) ? a : last + off;
+        long win = (long) Math.floor(a / STUMBLE_WINDOW);
+        long h = IdleLife.mix(seed ^ win * 0xC2B2AE3D27D4EB4FL);
+        if ((h & 7) >= 5) return false;
+        float at = win * STUMBLE_WINDOW + (h >>> 3 & 1023) / 1024f * (STUMBLE_WINDOW - STUMBLE_TICKS);
+        return b < at && a >= at;
     }
 
     /**
@@ -105,6 +219,8 @@ public final class ClipPick {
      */
     public void pick(CrowdBodies s, int i, float t, float scale) {
         long seed = s.seed[i];
+        sway = 1;
+        legPa = legPb = Float.NaN;
         // Dead: the fall, held at its end.
         if (!Float.isNaN(s.dieAt[i])) {
             a = b = ClipSet.FALL;
@@ -130,29 +246,75 @@ public final class ClipPick {
         int lost = s.lost[i];
         boolean legLost = (lost & (com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R)) != 0;
         boolean legBroken = (s.broken[i] & (com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_L | com.jams.relicforge.core.horde.AgentEvents.LOST_LEG_R)) != 0;
-        int loco = legLost ? ClipSet.CRAWL : (s.gait[i] & LIMPS) != 0 || legBroken ? ClipSet.LIMP : ClipSet.WALK;
+        boolean limping = (s.gait[i] & LIMPS) != 0 || legBroken;
+        int walk = legLost ? ClipSet.CRAWL : limping ? ClipSet.LIMP : ClipSet.WALK;
+        int hunt = huntClip(seed, limping, legLost);
+        byte state = s.state[i];
+        boolean hunting = state == Horde.CHASE;
+        BakedBody own = s.body == null || i >= s.body.length ? null : s.body[i];
+
+        // Rising (a step, a wall climb, a heap of bodies: the sim's y, horde thread): eased, with a margin.
+        float y = (float) s.py[i];
+        float ly = s.lastY[i];
+        float vy = Float.isNaN(ly) || dt <= 0 ? 0 : Math.max(-1, Math.min(1, (y - ly) / dt));
+        s.lastY[i] = y;
+        float cv = s.climbV[i];
+        cv = first ? 0 : cv + (vy - cv) * Math.min(1, dt / CLIMB_EASE_TICKS);
+        s.climbV[i] = cv;
+        boolean clambering = s.runClip[i] == ClipSet.CLAMBER;
+        boolean climbing = !legLost && moving && (clambering ? cv > CLIMB_OFF : cv > CLIMB_ON && cv > CLIMB_STEEP * s.pspeed[i]);
+
+        // The hunting gait (A2) against the body's own walk: one eased weight. It only moves where nothing else does: at
+        // once while the body stands (the stride is unseen), else while the full stride plays with no run in. While it
+        // is part-way, the stride is held full and the run kept out, so three clips never need blending.
+        float hw = s.huntW[i], hGoal = hunting ? 1 : 0;
+        if (first || s.moveW[i] <= 0 && !(hw > 0 && hw < 1)) hw = hGoal;
+        else if (s.moveW[i] >= 1 && s.moveW[i] <= 1 && s.strideAmp[i] >= 1)
+            hw = hGoal > hw ? Math.min(hGoal, hw + dt / HUNT_TICKS) : Math.max(hGoal, hw - dt / HUNT_TICKS);
+        s.huntW[i] = hw;
+        boolean huntMid = hw > 0 && hw < 1;
+        int loco = hw >= 1 ? hunt : walk;
+
         float run = legLost || legBroken ? 0 : Math.max(0, Math.min(1, (speed - WALK_TOP) / (SPRINT_FROM - WALK_TOP)));
+        if (climbing) run = 1;
         // One eased weight: 0 standing, 1 striding, 1 to 2 the share of the run. It moves at most a full blend in
         // SWITCH_TICKS, whatever the speed does (the walk/run band is narrow: raw, a pace on the line flicks).
-        float mw = s.moveW[i], goal = moving ? 1 + run : 0;
+        float stepLoop = huntMid ? loopOf(own, walk, scale, speed) * (1 - hw) + loopOf(own, hunt, scale, speed) * hw
+                : loopOf(own, loco, scale, speed);
+        // Stride amplitude (A1): short steps for a slow walker, full once the run is due. Eased (slower than the moving
+        // weight, as the two multiply), so a run dropping straight to a dawdle doesn't step the stride's weight.
+        // (Held at 1 while the run is still in, or the hunt part-way: the stride only shortens once both are settled.)
+        float ampGoal = run > 0 || s.moveW[i] > 1 || huntMid ? 1 : amplitude(loco, stepLoop, speed);
+        float amp = s.strideAmp[i];
+        amp = first || amp <= 0 ? ampGoal
+                : ampGoal > amp ? Math.min(ampGoal, amp + dt / AMP_TICKS) : Math.max(ampGoal, amp - dt / AMP_TICKS);
+        s.strideAmp[i] = amp;
+        // The run only comes in over a full stride (three clips can't blend); the hunt part-way holds the stride full.
+        // The run's clip: changed only while the run is out (unseen): a clamber while rising, a scramble while hunting.
+        if (first || s.moveW[i] <= 1) s.runClip[i] = (byte) (climbing ? ClipSet.CLAMBER : hw >= 1 ? scrambleClip(seed) : ClipSet.SPRINT);
+        float mw = s.moveW[i], goal = huntMid ? 1 : moving ? 1 + (amp >= 1 ? run : 0) : 0;
         boolean fading = !first && t - s.switchT[i] < SWITCH_TICKS;
         // An idle still fading into another finishes before the stride starts (two blends, not three).
         if (fading && mw <= 0) goal = 0;
         mw = first ? goal : goal > mw ? Math.min(goal, mw + dt / SWITCH_TICKS) : Math.max(goal, mw - dt / SWITCH_TICKS);
         s.moveW[i] = mw;
         float sprintW = legLost ? 0 : Math.max(0, mw - 1);
-        if (dd > 0) {
-            float loop = sprintW <= 0 ? loopBlocks(loco, scale, speed)
-                    : loopBlocks(loco, scale, speed) * (1 - sprintW) + loopBlocks(ClipSet.SPRINT, scale, speed) * sprintW;
-            float ph = s.movePhase[i] + (float) (dd / loop);
-            s.movePhase[i] = ph - (float) Math.floor(ph);
+        int runClip = s.runClip[i];
+        {
+            float loop = sprintW <= 0 ? stepLoop : stepLoop * (1 - sprintW) + loopOf(own, runClip, scale, speed) * sprintW;
+            float pb = phaseBlocks(loop, amp, speed);
+            float loopTicks = pb / Math.max(1e-3f, speed);
+            sway = swayFor(loopTicks);
+            if (dd > 0) {
+                float ph = s.movePhase[i] + (float) (dd / pb);
+                s.movePhase[i] = ph - (float) Math.floor(ph);
+            }
         }
 
         // The standing clip (main/prev hold only idles): a change of idle fades over SWITCH_TICKS.
-        BakedBody own = s.body == null ? null : s.body[i];
-        int idle = idleClip(s.state[i], s.act[i], own == null ? ClipSet.IDLE_STAND : own.restIdle);
+        int idle = idleClip(state, s.act[i], own == null ? ClipSet.IDLE_STAND : own.restIdle);
         if (s.main[i] != idle) {
-            if (first || mw >= 1) {
+            if (first || mw >= 1 && amp >= 1) {
                 // Unseen under the stride: swap it outright.
                 s.switchT[i] = -1e9f;
                 s.main[i] = (byte) idle;
@@ -166,12 +328,26 @@ public final class ClipPick {
         }
         float fade = 1 - Math.max(0, Math.min(1, (t - s.switchT[i]) / SWITCH_TICKS));
 
-        if (mw >= 1) {
+        if (huntMid && mw >= 1) {
+            // The hunt coming in over the walk (or going back out), at one phase: both lead with the left foot.
+            a = walk;
+            pa = Stride.phase(own, walk, s.movePhase[i], 1); legPa = Stride.phase(own, walk, s.movePhase[i], 0);
+            b = hunt;
+            pb = Stride.phase(own, hunt, s.movePhase[i], 1); legPb = Stride.phase(own, hunt, s.movePhase[i], 0);
+            blend = hw;
+        } else if (mw >= 1 && sprintW <= 0 && amp < 1) {
+            // Moving slowly: a short stride, the standing pose under it (amplitude follows the eased speed).
+            a = idle;
+            pa = idlePhase(idle, seed, t);
+            b = loco;
+            pb = Stride.phase(own, loco, s.movePhase[i], 1); legPb = Stride.phase(own, loco, s.movePhase[i], 0);
+            blend = amp;
+        } else if (mw >= 1) {
             // Moving: the stride, run blended in by speed (eased by the playback, so it never steps).
             a = loco;
-            pa = s.movePhase[i];
-            if (sprintW > 0) { b = ClipSet.SPRINT; pb = pa; blend = sprintW; }
-            else { b = a; pb = pa; blend = 0; }
+            pa = Stride.phase(own, loco, s.movePhase[i], 1); legPa = Stride.phase(own, loco, s.movePhase[i], 0);
+            if (sprintW > 0) { b = runClip; pb = Stride.phase(own, runClip, s.movePhase[i], 1); legPb = Stride.phase(own, runClip, s.movePhase[i], 0); blend = sprintW; }
+            else { b = a; pb = pa; legPb = legPa; blend = 0; }
         } else if (mw <= 0) {
             a = idle;
             pa = idlePhase(idle, seed, t);
@@ -182,22 +358,43 @@ public final class ClipPick {
             a = idle;
             pa = idlePhase(idle, seed, t);
             b = loco;
-            pb = s.movePhase[i];
-            blend = mw * mw * (3 - 2 * mw);
+            pb = Stride.phase(own, loco, s.movePhase[i], 1); legPb = Stride.phase(own, loco, s.movePhase[i], 0);
+            blend = mw * mw * (3 - 2 * mw) * amp;
         }
+
+        // Idles, and the idle side of a blend, have no stride warp: their legs keep the body's phase.
+        if (!moving(a)) legPa = pa;
+        if (!moving(b)) legPb = pb;
+
+        // Noticing you: the head and shoulders snap up as the body turns to alert or to the hunt.
+        byte was = s.lastState[i];
+        s.lastState[i] = state;
+        if (was >= 0 && was != state && (state == Horde.ALERT || state == Horde.CHASE) && was != Horde.ALERT
+                && was != Horde.CHASE && s.shot[i] < 0) shot(s, i, ClipSet.ALERT_SNAP, t);
+        // Hunting at a run or a lurch, now and then a knee gives (not on a clamber or a crawl).
+        if (hunting && mw >= 1 && s.shot[i] < 0 && !legLost && runClip != ClipSet.CLAMBER && stumbleStarts(seed, t, last))
+            shot(s, i, ClipSet.STUMBLE, t);
 
         // One-shots from events, else an idle twitch.
         c = -1;
         pc = wc = 0;
+        if (s.pendShot[i] >= 0 && t - s.pendAt[i] >= CUT_TICKS) {
+            // The stumble or snap has faded: the waiting event's one-shot starts.
+            s.shot[i] = s.pendShot[i];
+            s.shotT[i] = t;
+            s.pendShot[i] = -1;
+        }
         int sc = s.shot[i];
         if (sc >= 0) {
             float age = t - s.shotT[i], len = shotTicks(sc);
             if (age >= len || age < 0) {
                 s.shot[i] = -1;
+                if (s.pendShot[i] >= 0) { s.shot[i] = s.pendShot[i]; s.shotT[i] = t; s.pendShot[i] = -1; }
             } else {
                 c = sc;
                 pc = age / len;
                 wc = Math.min(1, age / 2) * Math.min(1, (len - age) / 3);
+                if (s.pendShot[i] >= 0) wc = Math.min(wc, Math.max(0, 1 - (t - s.pendAt[i]) / CUT_TICKS));
             }
         }
         if (c < 0 && !moving && s.state[i] != Horde.CHASE) {

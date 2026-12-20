@@ -17,25 +17,29 @@ final class ClipAuthoring {
         return switch (clip) {
             case ClipSet.IDLE_STAND, ClipSet.IDLE_SWAY, ClipSet.IDLE_SLUMP, ClipSet.IDLE_LEAN, ClipSet.CLIMB, ClipSet.HIT,
                  ClipSet.FALL, ClipSet.TWITCH_HEAD, ClipSet.TWITCH_ARM -> true;
-            default -> false;
+            default -> HuntClips.authored(clip);
         };
     }
 
     /**
      * Adds the clip's turns for a part of {@code role} at time {@code t} (0..1 through the clip) to {@code o} (x, y, z).
      */
-    static void part(int clip, byte role, double t, double[] o, boolean hasChest) {
+    static void part(int clip, byte role, double t, double[] o, boolean hasChest, double lean) {
         // The trunk bends at the chest (the hips carry the legs, so bending there would tip them too). A figure with one
         // trunk part bends that.
         if (!hasChest && role == BakedBody.TORSO) {
             double[] extra = new double[3];
-            body(clip, BakedBody.CHEST, t, extra);
+            body(clip, BakedBody.CHEST, t, extra, lean);
             for (int a = 0; a < 3; a++) o[a] += extra[a];
         }
-        body(clip, role, t, o);
+        body(clip, role, t, o, lean);
     }
 
-    private static void body(int clip, byte role, double t, double[] o) {
+    private static void body(int clip, byte role, double t, double[] o, double lean) {
+        if (HuntClips.authored(clip)) {
+            HuntClips.part(clip, role, t, o, lean);
+            return;
+        }
         double s = Math.sin(t * TAU), c = Math.cos(t * TAU);
         int side = BakedBody.side(role);
         boolean upperArm = role == BakedBody.ARM_UPPER_L || role == BakedBody.ARM_UPPER_R;
@@ -131,7 +135,11 @@ final class ClipAuthoring {
     }
 
     /** The clip's root channel at {@code t}: y shift (pixels), pitch, roll, yaw (degrees), into {@code r}. */
-    static void root(int clip, double t, double[] r) {
+    static void root(int clip, double t, double[] r, double lean) {
+        if (HuntClips.authored(clip)) {
+            HuntClips.root(clip, t, r, lean);
+            return;
+        }
         double s = Math.sin(t * TAU);
         switch (clip) {
             case ClipSet.IDLE_STAND -> r[2] += Math.sin(t * TAU + 1.1) * 1.5;

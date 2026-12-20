@@ -324,7 +324,8 @@ public final class BodyEmitter {
             float plane = (f & 1) != 0 ? bx[3 + a] : bx[a];
             int kind = WoundDecals.kindOf(aux);
             boolean broken = WoundDecals.broken(aux);
-            int si = ((broken ? 6 : 0) + kind) * 2;
+            // (Broken or deepened by later blows on the same spot: a size up; only Broken shows bone.)
+            int si = ((broken || WoundDecals.deep(aux) ? 6 : 0) + kind) * 2;
             float iw = SIZE[si], ih = SIZE[si + 1];
             if (WoundDecals.turned(aux)) { float t = iw; iw = ih; ih = t; }
             float rw = iw + 1, rh = ih + 1;
@@ -386,7 +387,8 @@ public final class BodyEmitter {
         int ua = (a + 1) % 3, va = (a + 2) % 3;
         float[] c = tmp3a, d = tmp3b, e = tmp3c;
         set3(c, a, ua, va, at, cu, cv);
-        set3(d, a, ua, va, 0, hu, 0);
+        // d x e is +a: on a face toward -a flip d, so the quad winds and lights outward (else lit as the far side).
+        set3(d, a, ua, va, 0, sg < 0 ? -hu : hu, 0);
         set3(e, a, ua, va, 0, 0, hv);
         return quad(sink, c, d, e, mat, var, r, g, b, alpha, light, overlay, pull);
     }
