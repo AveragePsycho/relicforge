@@ -230,6 +230,9 @@ public final class ClipPick {
             pc = wc = 0;
             return;
         }
+        if (s.pile != null && (s.pile[i] >= 0 || s.pileFrom[i] >= 0)) {
+            if (pile(s, i, t, seed)) return;
+        }
         float last = s.lastT[i];
         double walked = s.pstride[i];
         double dd = Float.isNaN(last) ? 0 : walked - s.lastWalked[i];
@@ -414,5 +417,75 @@ public final class ClipPick {
 
     private static float phase(int clip, CrowdBodies s, int i, long seed, float t) {
         return moving(clip) ? s.movePhase[i] : idlePhase(clip, seed, t);
+    }
+
+    /** PREVIEW (round 7 B1): pile roles' fade, ticks; a brace's and a crest's loop, ticks; the drop's length, ticks. */
+    static final float PILE_FADE = 6, BRACE_TICKS = 26, CREST_TICKS = 16, DROP_TICKS = 18;
+    /** For tools/anim_preview. */
+    public static final float DROP_TICKS_ = DROP_TICKS;
+
+    /**
+     * A body in a pile (PREVIEW): its role's clip, faded in over PILE_FADE from whatever it was playing. Returns false
+     * once it has left the pile (the usual pick takes over from a standing start).
+     */
+    private boolean pile(CrowdBodies s, int i, float t, long seed) {
+        int role = s.pile[i];
+        if (role < 0) {
+            // Out of the pile: the stride starts again from standing.
+            s.pileFrom[i] = -1;
+            s.pileRole(i, -1);
+            s.moveW[i] = 0;
+            s.lastT[i] = Float.NaN;
+            return false;
+        }
+        int clip = ClipSet.PILE_BRACE + role;
+        float off = (IdleLife.mix(seed ^ 0x9113L) >>> 40 & 1023) / 1023f;
+        float last = s.lastT[i];
+        double walked = s.pstride[i];
+        double dd = Float.isNaN(last) ? 0 : walked - s.lastWalked[i];
+        if (dd < 0 || dd > 8) dd = 0;
+        s.lastWalked[i] = walked;
+        s.lastT[i] = t;
+        if (s.pileFrom[i] < 0) {
+            // Coming into the pile: from the stride it was on.
+            s.pileFrom[i] = (byte) (s.moveW[i] > 1 ? s.runClip[i] : s.main[i] >= 0 && s.moveW[i] <= 0 ? s.main[i] : ClipSet.WALK);
+            s.pileFromPh[i] = s.movePhase[i];
+            s.pileAt[i] = t;
+            s.pileRole(i, role);
+        } else if (s.pileRoleOf(i) != role) {
+            s.pileFrom[i] = (byte) (ClipSet.PILE_BRACE + s.pileRoleOf(i));
+            s.pileFromPh[i] = phaseOf(s, i, ClipSet.PILE_BRACE + s.pileRoleOf(i), t, off, 0);
+            s.pileAt[i] = t;
+            s.pileRole(i, role);
+        }
+        if (clip == ClipSet.PILE_CLIMB && dd > 0) {
+            float loop = loopOf(s.body == null ? null : s.body[i], clip, 1, s.pspeed[i]);
+            float ph = s.movePhase[i] + (float) (dd / Math.max(0.2f, loop));
+            s.movePhase[i] = ph - (float) Math.floor(ph);
+        }
+        a = s.pileFrom[i];
+        pa = s.pileFromPh[i];
+        b = clip;
+        pb = phaseOf(s, i, clip, t, off, 0);
+        float u = Math.max(0, Math.min(1, (t - s.pileAt[i]) / PILE_FADE));
+        blend = u * u * (3 - 2 * u);
+        c = -1;
+        pc = wc = 0;
+        legPa = pa;
+        legPb = pb;
+        return true;
+    }
+
+    private static float phaseOf(CrowdBodies s, int i, int clip, float t, float off, int unused) {
+        return switch (clip) {
+            case ClipSet.PILE_BRACE -> frac((t + off * BRACE_TICKS) / BRACE_TICKS);
+            case ClipSet.PILE_CREST -> frac((t + off * CREST_TICKS) / CREST_TICKS);
+            case ClipSet.PILE_DROP -> Math.min(1, (t - s.pileAt[i]) / DROP_TICKS);
+            default -> s.movePhase[i];
+        };
+    }
+
+    private static float frac(float v) {
+        return v - (float) Math.floor(v);
     }
 }

@@ -16,7 +16,7 @@ public final class TrunkRoom {
     /** Whether a clip has the body on its hands or the ground (no limit on its trunk). */
     public static boolean grounded(int clip) {
         return clip == ClipSet.CRAWL || clip == ClipSet.CLAW_CRAWL || clip == ClipSet.CLAMBER || clip == ClipSet.CLIMB
-                || clip == ClipSet.FALL;
+                || clip == ClipSet.FALL || clip >= ClipSet.PILE_BRACE && clip <= ClipSet.PILE_DROP;
     }
 
     /** Per clip, the share of its trunk turns body b takes (0..1); null when every clip fits whole. */

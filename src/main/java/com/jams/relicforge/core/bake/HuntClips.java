@@ -29,6 +29,7 @@ public final class HuntClips {
     private static final double TAU = Math.PI * 2;
 
     public static boolean authored(int clip) {
+        if (PileClips.authored(clip)) return true;
         return switch (clip) {
             case ClipSet.HUNT, ClipSet.HUNT_DRAG, ClipSet.SCRAMBLE, ClipSet.SCRAMBLE_LOW, ClipSet.CLAMBER, ClipSet.CLAW_CRAWL,
                  ClipSet.STUMBLE, ClipSet.ALERT_SNAP, ClipSet.LUNGE -> true;
@@ -108,6 +109,10 @@ public final class HuntClips {
 
     /** Adds the clip's turns for a part of {@code role} at {@code t} to {@code o}. */
     public static void part(int clip, byte role, double t, double[] o, double lean) {
+        if (PileClips.authored(clip)) {
+            PileClips.part(clip, role, t, o, lean);
+            return;
+        }
         int side = BakedBody.side(role);
         boolean upperArm = role == BakedBody.ARM_UPPER_L || role == BakedBody.ARM_UPPER_R;
         boolean lowerArm = role == BakedBody.ARM_LOWER_L || role == BakedBody.ARM_LOWER_R;
@@ -267,6 +272,10 @@ public final class HuntClips {
 
     /** The clip's root channel at {@code t} into {@code r}: y (pixels), pitch, roll, yaw. */
     public static void root(int clip, double t, double[] r, double lean) {
+        if (PileClips.authored(clip)) {
+            PileClips.root(clip, t, r, lean);
+            return;
+        }
         switch (clip) {
             case ClipSet.HUNT, ClipSet.HUNT_DRAG -> {
                 // The limbs keep the lurch; the root sways on a much softer bend and less (Jams 2026-12-20: the side to side
