@@ -157,4 +157,25 @@ class CrowdPlaybackTest {
             assertEquals(e.getValue(), b.delayWant[s]);
         }
     }
+
+    /** A body moved server-side (3 blocks in 4 ticks, 5x a sprint) is cut there, never slid across (skedaddle). */
+    @Test
+    void aJumpIsCutNotSlid() {
+        CrowdBodies b = new CrowdBodies();
+        b.clockOff = 0;
+        int slot = b.add(9, 5);
+        CrowdBodies.takeJumps();
+        for (int st = 0; st <= 40; st += 4) b.sample(slot, st, st * 0.1f, 64, 0, 0);
+        b.sample(slot, 44, 4.0f + 3f, 64, 0, 0);
+        assertEquals(1, CrowdBodies.takeJumps());
+        for (float t = 40; t < 60; t += 0.5f) {
+            b.play(slot, t);
+            assertTrue(b.px[slot] < 4.01 || b.px[slot] > 6.99, "slid across the jump at t " + t + ": x " + b.px[slot]);
+        }
+        // A sprint is a walk.
+        CrowdBodies c = new CrowdBodies();
+        int s2 = c.add(10, 5);
+        for (int st = 0; st <= 40; st += 4) c.sample(s2, st, st * 0.17f, 64, 0, 0);
+        assertEquals(0, CrowdBodies.takeJumps());
+    }
 }

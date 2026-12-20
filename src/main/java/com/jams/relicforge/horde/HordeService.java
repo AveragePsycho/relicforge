@@ -992,6 +992,11 @@ public final class HordeService {
             return StreetHeight.at(level, x, z, terrain.minY(), terrain.maxY());
         }
 
+        @Override
+        public int groundAt(int x, int z, int top) {
+            return StreetHeight.at(level, x, z, terrain.minY(), terrain.maxY(), top);
+        }
+
         /**
          * A body high on a heap or brushing a wall: the nearest free spot within a block (its own block's middle, a step
          * up, then the blocks round it), standing on something; false if none (it stays an agent and tries again).
@@ -1200,9 +1205,11 @@ public final class HordeService {
             }
             out.add(fights.statsLine(tick));
             out.add(String.format("Marching: %d groups, %d bodies", director.marches().size(), director.marching()));
-            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, past a full crowd: %d); "
+            out.add(String.format("Bodies removed while in a player's sight: %d folded, %d evicted for a figure",
+                    director.removedInSight[0], director.removedInSight[1]));
+            out.add(String.format("Far figures stepped out: %d (crowd bodies folded back to make room: %d, of them unseen within reach: %d, past a full crowd: %d); "
                     + "spot had no stand, kept for later: %d (nav built under one: %d); undrawn top figure out of sight: %d", director.figureHandoffs,
-                    director.figureEvictions, director.figureOverCap, director.figureNoStand, director.figureNavBuilds, director.figureNearOut));
+                    director.figureEvictions, director.figureEvictionsNear, director.figureOverCap, director.figureNoStand, director.figureNavBuilds, director.figureNearOut));
             out.add(String.format("Nav: %d chunks, %d nodes, %d rebuilds (%d from edits), %d snapshots; field last reached %d nodes, %d builds skipped",
                     director.nav.chunks(), director.nav.nodeCount(), director.nav.rebuilds, director.nav.snapEdits,
                     director.nav.snapshots(), director.field.lastSettled, director.fieldReused));

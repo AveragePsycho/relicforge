@@ -306,7 +306,7 @@ public final class FarCrowd {
     private static void spots(ClientLevel level, long k, Cell c, long now) {
         boolean[] whole = {true};
         c.spots = com.jams.relicforge.core.horde.FarFigures.spots(k,
-                (x, z) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax), whole);
+                (x, z, top) -> com.jams.relicforge.horde.StreetHeight.at(level, x, z, bandMin, bandMax, top), whole);
         c.spotsAt = now;
         c.spotsWhole = whole[0];
         BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
