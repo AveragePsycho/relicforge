@@ -34,9 +34,10 @@ PAL = {
     'overgrown': dict(m1=0x66733F, m2=0x4E5E30, m3=0x8E9566, spot=0xE4DDB8, cap=0xA8492F, cap2=0xC98A43, gill=0xE6D8B0,
                       fibre=0xD8CFB0, fibre2=0xB8925A, strand=0x4F7A34, sac=0xCFC98E, sac2=0xB7B477, vein=0x6F8A3A,
                       puff=0xC8D49A, glow=0xA7B97A, bed=0x7A6448),
-    'ashen': dict(m1=0xC9C4BA, m2=0xA59F96, m3=0xE2DED4, spot=0xF2A050, cap=0x433D3B, cap2=0x5E5650, gill=0xE0783A,
-                  fibre=0xE6E2D8, fibre2=0x9E968C, strand=0x6A625C, sac=0xC49A86, sac2=0xA27464, vein=0xE0783A,
-                  puff=0xBDB8B0, glow=0xC8743E, bed=0x5A524C),
+    # Ashen (Jams 2026-12-20: the pale mould read as pigeon droppings): soot and charcoal, ash grey highlights, ember specks.
+    'ashen': dict(m1=0x3B3734, m2=0x2B2826, m3=0x67615B, spot=0xF2A050, cap=0x433D3B, cap2=0x5E5650, gill=0xE0783A,
+                  fibre=0x58524D, fibre2=0x3F3A37, strand=0x6A625C, sac=0xC49A86, sac2=0xA27464, vein=0xE0783A,
+                  puff=0x5C5650, glow=0xC8743E, bed=0x5A524C),
 }
 
 

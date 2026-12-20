@@ -24,7 +24,8 @@ LEVELS = [0.16, 0.26, 0.36, 0.47, 0.60, 0.76]
 FRINGE = 0.13
 PAL = {
     'overgrown': dict(m1=0x66733F, m2=0x4E5E30, m3=0x8E9566, spot=0xE4DDB8, deep=0x3E4A26),
-    'ashen': dict(m1=0xC9C4BA, m2=0xA59F96, m3=0xE2DED4, spot=0xF2A050, deep=0x8C867E),
+    # Ashen (Jams 2026-12-20: the pale mould read as pigeon droppings): soot and charcoal, ash grey highlights, ember specks.
+    'ashen': dict(m1=0x3B3734, m2=0x2B2826, m3=0x67615B, spot=0xF2A050, deep=0x1F1D1C),
 }
 
 
