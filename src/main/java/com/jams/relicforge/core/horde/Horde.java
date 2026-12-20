@@ -1087,8 +1087,20 @@ public final class Horde {
         mills.putAll(millsNext);
         millsNext.clear();
         if (tick % 200 == 0) sightings.values().removeIf(v -> tick - v[0] > tune.loseTicks * 2);
+        // Who stands in a doorway this tick (squeezes closer), and who is within spaceRange of a player (taken()): once
+        // a body a tick, not once a pair or a step.
+        if (narrowB.length < size) { narrowB = new boolean[Math.max(size, narrowB.length * 2)]; nearP = new boolean[narrowB.length]; }
+        for (int i = 0; i < size; i++) {
+            narrowB[i] = tune.bodyR > 0 && node[i] >= 0 && narrow(node[i]);
+            nearP[i] = spaced(x[i], z[i]);
+        }
         for (int i = 0; i < size; i++) steer(i);
         for (int i = 0; i < size; i++) move(i);
+        if (tune.bodyR > 0) {
+            // The passes find neighbours by the columns they stood in after the move (AgentHash.near): one build.
+            hash.build(this);
+            for (int p = 0; p < tune.hardPasses; p++) if (!space(p == 0)) break;
+        }
         hash.build(this);
         hashStale = false;
         if (tune.simCombat) combat.tick();
@@ -1352,39 +1364,51 @@ public final class Horde {
             wx += px;
             wz += pz;
         }
-        // Personal space.
-        double[] sep = sepScratch;
-        sep[0] = sep[1] = 0;
+        // Personal space (the soft push, out to 2 x radius) and, R7 B1, touch: no walking into a body in touch on its
+        // layer (the front rank stops at its prey, the rest stop behind it and slide round the sides instead of shoving
+        // into it; the spacing pass then only fixes what is left). One neighbour query for both, no allocation.
+        double sx = 0, sz = 0;
         final float xi = x[i], zi = z[i], yi = y[i];
-        final double r = tune.radius * 2;
-        hash.neighbours(this, i, j -> {
-            double dx = xi - x[j], dz = zi - z[j];
-            if (Math.abs(yi - y[j]) > 1.5) return;
-            double d2 = dx * dx + dz * dz;
-            if (d2 >= r * r) return;
-            if (d2 < 1e-6) { dx = hash01(seed[i] ^ seed[j]) - 0.5; dz = hash01(seed[j] * 7 + seed[i]) - 0.5; d2 = 1e-3; }
-            double d = Math.sqrt(d2), push = (r - d) / r;
-            sep[0] += dx / d * push;
-            sep[1] += dz / d * push;
-        });
+        final double r = tune.radius * 2, wide = tune.bodyR * 2 + tune.touchMargin, tight = tune.squeeze * 2 + tune.touchMargin;
+        final boolean hard = tune.bodyR > 0, ni = hard && narrowB[i];
+        int[] buf = spaceBuf;
+        int nn = hash.near(xi, zi, Math.max(r, wide), buf);
+        for (int k = 0; k < nn; k++) {
+            int j = buf[k];
+            if (j == i) continue;
+            double dy = Math.abs(yi - y[j]);
+            if (dy > 1.5) continue;
+            double dx = xi - x[j], dz = zi - z[j], d2 = dx * dx + dz * dz;
+            if (d2 < r * r) {
+                double ex = dx, ez = dz, e2 = d2;
+                if (e2 < 1e-6) { ex = hash01(seed[i] ^ seed[j]) - 0.5; ez = hash01(seed[j] * 7 + seed[i]) - 0.5; e2 = 1e-3; }
+                double d = Math.sqrt(e2), push = (r - d) / r;
+                sx += ex / d * push;
+                sz += ez / d * push;
+            }
+            if (!hard || dy >= tune.layerGap || node[j] < 0 || d2 < 1e-8) continue;
+            double touch = ni || narrowB[j] ? tight : wide;
+            if (d2 >= touch * touch) continue;
+            // Only the closing speed: following a body that walks on (a queue through a door) keeps its pace.
+            double d = Math.sqrt(d2), ux = dx / d, uz = dz / d, into = (wx - vx[j]) * ux + (wz - vz[j]) * uz;
+            if (into < 0) { wx -= into * ux; wz -= into * uz; }
+        }
         if (stillUntil[i] > tick) {
             // Winding up, holding someone, knocked back: it stands (only the crowd's shoves move it, and those less).
             wx = 0;
             wz = 0;
-            sep[0] *= 0.5;
-            sep[1] *= 0.5;
+            sx *= 0.5;
+            sz *= 0.5;
         }
         if (slow[i] < 1f) {   // W4: its proxy is slowed or rooted
             wx *= slow[i];
             wz *= slow[i];
         }
-        wx += sep[0] * tune.separation;
-        wz += sep[1] * tune.separation;
+        wx += sx * tune.separation;
+        wz += sz * tune.separation;
         vx[i] += (float) ((wx - vx[i]) * tune.accel);
         vz[i] += (float) ((wz - vz[i]) * tune.accel);
     }
-
-    private final double[] sepScratch = new double[3];
 
     /** Within spaceRange of a player (where bodies keep more room). */
     private boolean spaced(float xi, float zi) {
@@ -1399,7 +1423,7 @@ public final class Horde {
      * is a full Bloomed: a heap round someone caught in the middle would be a wall of them.
      */
     private boolean taken(int i, int to) {
-        if (state[i] != CHASE || !spaced(x[i], z[i])) return false;
+        if (state[i] != CHASE || !nearP[i]) return false;
         NavChunk c = nav.slots[to >>> NavWorld.IDX_BITS];
         int n = to & NavWorld.IDX_MASK;
         return c.count[n] >= 1 && c.edge[n] == 0;
@@ -1445,6 +1469,124 @@ public final class Horde {
             vy[i] = 0;
             y[i] = (float) Math.min(target, y[i] + tune.climbSpeed);
         }
+    }
+
+    private int[] spaceBuf = new int[256];
+
+    /**
+     * R7 B1: one hard spacing pass. Bodies on one layer closer than 2 x bodyR move apart (half the overlap each, a held
+     * body heldShare), so a crowd is shoulder to shoulder at most, never inside one another (the soft push alone, 0.06,
+     * was walked straight through at 0.11-0.17 a tick). Bodies a layerGap or more apart in height (on a heap) don't
+     * collide. No allocation.
+     */
+    private boolean space(boolean first) {
+        final double wide = tune.bodyR * 2, layer = tune.layerGap;
+        int[] buf = spaceBuf;
+        // Later passes look only at bodies the pass before found in touch (most of a crowd isn't).
+        if (first) {
+            if (activeMark.length < size) activeMark = new boolean[Math.max(size, activeMark.length * 2)];
+            java.util.Arrays.fill(activeMark, 0, size, true);
+        }
+        if (nextMark.length < activeMark.length) nextMark = new boolean[activeMark.length];
+        java.util.Arrays.fill(nextMark, 0, size, false);
+        boolean any = false;
+        for (int i = 0; i < size; i++) {
+            if (node[i] < 0 || !activeMark[i]) continue;
+            boolean ni = narrowB[i];
+            int n = hash.near(x[i], z[i], wide, buf);
+            for (int k = 0; k < n; k++) {
+                int j = buf[k];
+                if (j == i || j < i && activeMark[j] || node[j] < 0) continue;
+                boolean nar = ni || narrowB[j];
+                if (Math.abs(y[i] - y[j]) >= layer) continue;
+                double min = nar ? tune.squeeze * 2 : wide;
+                double dx = x[i] - x[j], dz = z[i] - z[j], d2 = dx * dx + dz * dz;
+                if (d2 >= min * min) continue;
+                double ux, uz, over;
+                if (d2 < 1e-8) {
+                    double a = hash01(seed[i] ^ seed[j] * 31) * Math.PI * 2;
+                    ux = Math.cos(a);
+                    uz = Math.sin(a);
+                    over = min;
+                } else {
+                    double d = Math.sqrt(d2);
+                    ux = dx / d;
+                    uz = dz / d;
+                    over = min - d;
+                }
+                double wi = stillUntil[i] > tick ? tune.heldShare : 0.5, wj = stillUntil[j] > tick ? tune.heldShare : 0.5;
+                // What i can't take (a wall, a held node by a player) j takes, and the other way round.
+                float bx = x[i], bz = z[i];
+                shift(i, ux * over * wi, uz * over * wi);
+                double left = over * wi - ((x[i] - bx) * ux + (z[i] - bz) * uz);
+                double mj = over * wj + Math.max(0, left);
+                bx = x[j]; bz = z[j];
+                shift(j, -ux * mj, -uz * mj);
+                left = mj + ((x[j] - bx) * ux + (z[j] - bz) * uz);
+                if (left > 1e-3) shift(i, ux * left, uz * left);
+                nextMark[i] = nextMark[j] = true;
+                any = true;
+            }
+        }
+        boolean[] t = activeMark;
+        activeMark = nextMark;
+        nextMark = t;
+        return any;
+    }
+
+    private boolean[] activeMark = new boolean[256], nextMark = new boolean[256], narrowB = new boolean[256], nearP = new boolean[256];
+
+    /**
+     * A doorway or a one-wide alley: shut (or a climb) on both sides, east and west or north and south. Bodies squeeze
+     * through these closer (tune.squeeze), shoulders turned, so a crowd still pours through a door.
+     */
+    private boolean narrow(int h) {
+        NavChunk c = nav.slots[h >>> NavWorld.IDX_BITS];
+        if (c == null) return false;
+        int o = (h & NavWorld.IDX_MASK) * 8;
+        return shut(c, o) && shut(c, o + 4) || shut(c, o + 2) && shut(c, o + 6);
+    }
+
+    private static boolean shut(NavChunk c, int link) {
+        return c.linkNode[link] < 0 || c.linkDy[link] >= 2;
+    }
+
+    /** A node body i may be shoved onto: not one near a player another body already holds (taken), as for walking. */
+    private int room(int i, int to) {
+        return to >= 0 && taken(i, to) ? -1 : to;
+    }
+
+    /** Moves body i by (ax, az) along its nav links only: into a column it may step to, else sliding, else within its own. */
+    private void shift(int i, double ax, double az) {
+        float nx = (float) (x[i] + ax), nz = (float) (z[i] + az);
+        int cx = (int) Math.floor(x[i]), cz = (int) Math.floor(z[i]);
+        int tx = (int) Math.floor(nx), tz = (int) Math.floor(nz);
+        if (tx == cx && tz == cz) { x[i] = nx; z[i] = nz; return; }
+        int h = node[i];
+        int to = room(i, step(i, h, tx - cx, tz - cz));
+        if (to >= 0) { x[i] = nx; z[i] = nz; node[i] = to; return; }
+        int toX = tx != cx ? room(i, step(i, h, tx - cx, 0)) : -2;
+        if (toX >= 0) {
+            x[i] = nx;
+            z[i] = inside(nz, cz);
+            node[i] = toX;
+            return;
+        }
+        int toZ = tz != cz ? room(i, step(i, h, 0, tz - cz)) : -2;
+        if (toZ >= 0) {
+            z[i] = nz;
+            x[i] = inside(nx, cx);
+            node[i] = toZ;
+            return;
+        }
+        // Shut both ways (a wall, or near a player a held node): as far as its own column goes.
+        x[i] = inside(nx, cx);
+        z[i] = inside(nz, cz);
+    }
+
+    /** v kept inside column c (a hair off its edges). */
+    private static float inside(float v, int c) {
+        return Math.max(c + 0.02f, Math.min(c + 0.98f, v));
     }
 
     /** The node reached stepping (dx,dz) columns from node h, or -1 when that link is shut for this agent. */
