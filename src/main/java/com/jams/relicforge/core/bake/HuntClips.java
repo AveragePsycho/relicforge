@@ -38,13 +38,15 @@ public final class HuntClips {
 
     // The ground clips constants below are fitted by tools/anim_preview/GroundFit (not final so it can set them).
     /** Clamber arm angles: planted ahead and pulled back to; elbow bend under the shoulder. */
-    static double CLAMBER_FRONT = 69.7, CLAMBER_BACK = -30.4, CU = 71;
+    static double CLAMBER_FRONT = 77.2, CLAMBER_BACK = -20.2, CU = 71.2;
     /** Clamber: how far the body is tipped onto its hands, and how high it rides (pixels). */
-    static double CLAMBER_PITCH = 60.4, CLAMBER_RISE = 2, CH = 58;
+    static double CLAMBER_PITCH = 68.8, CLAMBER_RISE = 5.4, CH = 58;
+    /** Clamber legs: thigh angle and its swing, knee bend and how it changes through the push, knee fold to lift the foot. */
+    static double LT = 88, LS = 26, LK = 81, LKV = 15.3, LF = 46.8;
     /** Claw crawl: arm angles planted ahead and hauled back to, the lift of the snatch forward, elbow bends, lie and rise. */
     static double WF = 62, WB = -38, WS = 45, WU = 130, WL = 120, WP = 45, WY = -6, WH = 62;
     /** Shares of a body's extra lean taken back by the clamber and the claw crawl (fitted over stages 1-3 and the Blind). */
-    static double CLAMBER_LEAN = 0.4, CRAWL_LEAN = 0.5;
+    static double CLAMBER_LEAN = 0.3, CRAWL_LEAN = 0.5;
     /** The body lean (BodyAssembly pitch, degrees) the ground clips are fitted to: a Dweller of stage 2. */
     public static final double REF_LEAN = 18;
 
@@ -184,8 +186,8 @@ public final class HuntClips {
                     o[2] += side * 10;
                 }
                 if (lowerArm) o[0] += flex(ta, CU, 70);
-                if (upperLeg) o[0] += CLAMBER_LEAN * lean + 30 + 34 * (reach(tl) - 0.5) * 2;
-                if (lowerLeg) o[0] -= 120 + 40 * Math.sin(Math.PI * lift(tl));
+                if (upperLeg) o[0] += CLAMBER_LEAN * lean + LT + LS * (reach(tl) - 0.5) * 2;
+                if (lowerLeg) o[0] -= Math.max(0, LK + LKV * (reach(tl) - 0.5) * 2 + LF * Math.sin(Math.PI * lift(tl)));
             }
             case ClipSet.CLAW_CRAWL -> {
                 // Hand over hand: each hand planted far ahead and hauled back under the shoulder (the elbow bending to

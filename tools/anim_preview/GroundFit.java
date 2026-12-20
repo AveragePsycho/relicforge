@@ -8,6 +8,8 @@ import java.nio.file.*; import java.util.*; import java.util.stream.*;
 /** Animation thread A2: fits the ground clips (CLAMBER, CLAW_CRAWL) so planted hands stay on the floor and sweep back steadily, over several bodies. Random search over HuntClips constants; prints the best. java ... com.jams.relicforge.core.bake.GroundFit clamber|crawl iterations */
 public class GroundFit {
     static BodyPool pool;
+    /** How high a clamberer's knees stay off the floor (pixels). */
+    static final double KNEE = 4;
     static double[] lowest(BakedBody b, float[] w, byte role) {
         double ly = 1e9, lz = 0;
         for (int p = 0; p < b.parts; p++) {
@@ -43,7 +45,7 @@ public class GroundFit {
             BakedBody b = bake(spec);
             float[] w = new float[b.parts * 12];
             double[] y = new double[N], z = new double[N], ry = new double[N];
-            double head = 1e9, legs = 1e9, trunk = 1e9;
+            double head = 1e9, legs = 1e9, trunk = 1e9, knee = 1e9, footE = 0; int footN = 0;
             for (int f = 0; f < N; f++) {
                 Pose.compute(b, b.clips, clip, f / (float) N, w);
                 double[] l = lowest(b, w, BakedBody.ARM_LOWER_L); y[f] = l[0]; z[f] = l[1];
@@ -51,6 +53,12 @@ public class GroundFit {
                 head = Math.min(head, lowest(b, w, BakedBody.HEAD)[0]);
                 if (!legless) legs = Math.min(legs, Math.min(lowest(b, w, BakedBody.LEG_LOWER_L)[0], lowest(b, w, BakedBody.LEG_LOWER_R)[0]));
                 trunk = Math.min(trunk, Math.min(lowest(b, w, BakedBody.TORSO)[0], lowest(b, w, BakedBody.CHEST)[0]));
+                if (!legless && clip == ClipSet.CLAMBER) {
+                    knee = Math.min(knee, Math.min(lowest(b, w, BakedBody.LEG_UPPER_L)[0], lowest(b, w, BakedBody.LEG_UPPER_R)[0]));
+                    // Left leg planted while tl = t < STANCE: its foot on the floor.
+                    double tl = f / (double) N;
+                    if (tl < HuntClips.STANCE_ * 0.9) { footE += Math.abs(lowest(b, w, BakedBody.LEG_LOWER_L)[0]); footN++; }
+                }
             }
             double off = clip == ClipSet.CLAMBER ? 0.5 : 0;   // L hand's cycle offset (ta = t + off)
             List<Integer> st = new ArrayList<>(), sw = new ArrayList<>();
@@ -66,9 +74,10 @@ public class GroundFit {
             double swingMax = -1e9; for (int f : sw) swingMax = Math.max(swingMax, y[f]);
             double s = ey * 2 + Math.max(0, ymax - 1) * 2 + Math.max(0, 10 - travel) * 0.8 + res * 0.8 + Math.max(0, 3 - swingMax)
                     + Math.max(0, 2.5 - head) * 2 + (legless ? Math.max(0, -0.5 - trunk) * 2 + Math.max(0, trunk - 1.5) * 1.5 : Math.max(0, -0.5 - legs) * 2 + Math.max(0, legs - 2));
+            if (clip == ClipSet.CLAMBER && !legless) s += Math.max(0, KNEE - knee) * 1.5 + footE / Math.max(1, footN) * 1.5;
             total += s;
-            if (print) System.out.printf("  %s score %.2f handY %.1f..%.1f (mean|y| %.2f) travel %.1f res %.1f swingLift %.1f head %.1f legs %.1f trunk %.1f%n",
-                    spec, s, st.stream().mapToDouble(f -> y[f]).min().getAsDouble(), ymax, ey, travel, res, swingMax, head, legs, trunk);
+            if (print) System.out.printf("  %s score %.2f handY %.1f..%.1f (mean|y| %.2f) travel %.1f res %.1f swingLift %.1f head %.1f legs %.1f trunk %.1f knee %.1f foot %.2f%n",
+                    spec, s, st.stream().mapToDouble(f -> y[f]).min().getAsDouble(), ymax, ey, travel, res, swingMax, head, legs, trunk, knee, footE / Math.max(1, footN));
         }
         return total;
     }
@@ -80,8 +89,8 @@ public class GroundFit {
         String[] bodies = {"dweller:1:0", "dweller:2:0", "dweller:3:0", "blind:3:1", "ward:1:0"};
         boolean crawl = a[0].equals("crawl");
         int clip = crawl ? ClipSet.CLAW_CRAWL : ClipSet.CLAMBER;
-        String[] names = crawl ? new String[]{"WF", "WB", "WU", "WP", "WY", "CRAWL_LEAN"} : new String[]{"CLAMBER_FRONT", "CLAMBER_BACK", "CU", "CLAMBER_PITCH", "CLAMBER_RISE", "CLAMBER_LEAN"};
-        double[][] range = crawl ? new double[][]{{40, 150}, {-40, 90}, {0, 130}, {45, 90}, {-6, 8}, {0.3, 1}} : new double[][]{{40, 120}, {-60, 30}, {0, 110}, {40, 75}, {-2, 6}, {0.2, 0.9}};
+        String[] names = crawl ? new String[]{"WF", "WB", "WU", "WP", "WY", "CRAWL_LEAN"} : new String[]{"CLAMBER_FRONT", "CLAMBER_BACK", "CU", "CLAMBER_PITCH", "CLAMBER_RISE", "CLAMBER_LEAN", "LT", "LS", "LK", "LKV", "LF"};
+        double[][] range = crawl ? new double[][]{{40, 150}, {-40, 90}, {0, 130}, {45, 90}, {-6, 8}, {0.3, 1}} : new double[][]{{40, 120}, {-60, 30}, {0, 110}, {40, 85}, {-2, 12}, {0.1, 0.9}, {-40, 150}, {0, 45}, {20, 140}, {-50, 50}, {10, 60}};
         java.lang.reflect.Field[] fs = new java.lang.reflect.Field[names.length];
         for (int i = 0; i < names.length; i++) { fs[i] = HuntClips.class.getDeclaredField(names[i]); fs[i].setAccessible(true); }
         double[] best = new double[names.length];
