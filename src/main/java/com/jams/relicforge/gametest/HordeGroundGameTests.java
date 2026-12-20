@@ -41,11 +41,14 @@ public final class HordeGroundGameTests {
     @GameTest(template = "testbench_empty", timeoutTicks = 400, batch = "horde_ground_slabs")
     public static void bodiesStandOnSlabsCarpetAndStairs(GameTestHelper t) {
         ServerLevel level = t.getLevel();
-        BlockPos o = t.absolutePos(new BlockPos(0, 1, 0)).offset(-16, 0, -16);
+        // In open sky (y 230, clear of the walk-up tests' plots at 200): on the test server's own level the plot was
+        // sometimes under the world's terrain, and a block falling into the cleared space stood bodies a block high.
+        BlockPos plot = t.absolutePos(new BlockPos(0, 1, 0));
+        BlockPos o = new BlockPos(plot.getX() - 16, Math.min(230, level.getMaxBuildHeight() - 16), plot.getZ() - 16);
         for (int x = 0; x < 44; x++)
             for (int z = 0; z < 32; z++) {
                 level.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
-                for (int y = 0; y < 5; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                for (int y = 0; y < 10; y++) level.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
             }
         BlockState bottom = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM),
                 top = Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP),
