@@ -63,15 +63,26 @@ public final class Pose {
         final int rc0 = c < 0 ? 0 : (c * frames + c0) * stride, rc1 = c < 0 ? 0 : (c * frames + c1) * stride;
         final int head = body.headPart;
         final float yaw = clamp(headYaw, LOOK_YAW), pitch = clamp(headPitch, LOOK_PITCH);
+        // The body's room for the clips' trunk turns (TrunkRoom): the loop pair's share and the one-shot's.
+        final float[] ts = body.trunkScale;
+        final float tsLoop = ts == null ? 1 : ts[a] + (ts[b] - ts[a]) * blend, tsShot = ts == null || c < 0 ? 1 : ts[c];
+        final byte[] role = body.role;
         for (int p = 0; p < parts; p++) {
             int k = p * 3;
             float x = blendAngle(rot, ra0 + k, ra1 + k, aw, rb0 + k, rb1 + k, bw, blend);
             float y = blendAngle(rot, ra0 + k + 1, ra1 + k + 1, aw, rb0 + k + 1, rb1 + k + 1, bw, blend);
             float z = blendAngle(rot, ra0 + k + 2, ra1 + k + 2, aw, rb0 + k + 2, rb1 + k + 2, bw, blend);
+            boolean trunk = ts != null && (role[p] == BakedBody.TORSO || role[p] == BakedBody.CHEST);
+            if (trunk) {
+                x = cb[k] + (x - cb[k]) * tsLoop;
+                y = cb[k + 1] + (y - cb[k + 1]) * tsLoop;
+                z = cb[k + 2] + (z - cb[k + 2]) * tsLoop;
+            }
             if (c >= 0) {
-                x += wc * (lerpAngle(rot[rc0 + k], rot[rc1 + k], cw) - cb[k]);
-                y += wc * (lerpAngle(rot[rc0 + k + 1], rot[rc1 + k + 1], cw) - cb[k + 1]);
-                z += wc * (lerpAngle(rot[rc0 + k + 2], rot[rc1 + k + 2], cw) - cb[k + 2]);
+                float w1 = trunk ? wc * tsShot : wc;
+                x += w1 * (lerpAngle(rot[rc0 + k], rot[rc1 + k], cw) - cb[k]);
+                y += w1 * (lerpAngle(rot[rc0 + k + 1], rot[rc1 + k + 1], cw) - cb[k + 1]);
+                z += w1 * (lerpAngle(rot[rc0 + k + 2], rot[rc1 + k + 2], cw) - cb[k + 2]);
             }
             if (p == head) {
                 // As BodyAnimator turns a head: Minecraft's pitch is + looking down and our model space is upside down
