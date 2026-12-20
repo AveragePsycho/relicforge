@@ -49,13 +49,23 @@ public final class HordeProbeCommand {
         ServerPlayer p = c.getSource().getPlayerOrException();
         ServerLevel level = p.serverLevel();
         HordeService.Instance in = HordeService.get(level);
-        List<String> out = lines(level, in, p.getEyePosition(), p.getLookAngle(), p);
+        long[] figure = {Long.MIN_VALUE, -1};
+        List<String> out = lines(level, in, p.getEyePosition(), p.getLookAngle(), p, figure);
         for (String s : out) c.getSource().sendSuccess(() -> Component.literal(s), false);
+        // R7: the client prints the light it drew that figure with beside its own level's reading.
+        if (figure[1] >= 0)
+            com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                    new com.jams.relicforge.network.FarProbePacket(figure[0], (int) figure[1]));
         return out.size();
     }
 
     /** The probe's lines for a ray from {@code eye} along {@code look} (public for the GameTest). */
     public static List<String> lines(ServerLevel level, HordeService.Instance in, Vec3 eye, Vec3 look, Entity from) {
+        return lines(level, in, eye, look, from, null);
+    }
+
+    /** As above; {@code figure}, if given, gets the far figure found: {cell key, index} (index -1: none). */
+    public static List<String> lines(ServerLevel level, HordeService.Instance in, Vec3 eye, Vec3 look, Entity from, long[] figure) {
         List<String> out = new ArrayList<>();
         Vec3 dir = look.normalize();
         Vec3 end = eye.add(dir.scale(REACH));
@@ -113,7 +123,13 @@ public final class HordeProbeCommand {
                             j, CityField.cellX(k), CityField.cellZ(k), f.count(k), shown, night ? ", night" : "", pl[0], (int) pl[1], pl[2],
                             hm == Integer.MIN_VALUE ? "unloaded" : Integer.toString(hm),
                             street == FarFigures.NO_STAND ? "none" : street == FarFigures.UNLOADED ? "unloaded" : Integer.toString(street),
-                            in.terrainMinY(), in.terrainMaxY()) + "\n  " + in.director.figureWhy(k);
+                            in.terrainMinY(), in.terrainMaxY())
+                            + String.format("\n  server light at chest %d %d %d: block %d sky %d (sky darken %d)", bx, (int) pl[1] + 1, bz,
+                            level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(bx, (int) pl[1] + 1, bz)),
+                            level.getBrightness(net.minecraft.world.level.LightLayer.SKY, new net.minecraft.core.BlockPos(bx, (int) pl[1] + 1, bz)),
+                            level.getSkyDarken())
+                            + "\n  " + in.director.figureWhy(k);
+                    if (figure != null) { figure[0] = k; figure[1] = j; }
                 }
             }
         }
