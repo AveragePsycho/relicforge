@@ -166,9 +166,11 @@ public class BakeDump {
                 first = false;
                 int at = q * BakedMesh.STRIDE;
                 out.append("{\"p\":[");
+                // -Dbake.liftScale=s: mould and decals brought in as a drawer at that lift scale does (BodyBaker.liftBack).
+                float back = BodyBaker.liftBack(m.flags[q], Float.parseFloat(System.getProperty("bake.liftScale", "1")));
                 for (int k = 0; k < 4; k++) {
                     int c = at + 3 + k * 5;
-                    float x = m.q[c], y = m.q[c + 1], z = m.q[c + 2];
+                    float x = m.q[c] - m.q[at] * back, y = m.q[c + 1] - m.q[at + 1] * back, z = m.q[c + 2] - m.q[at + 2] * back;
                     for (int r = 0; r < 3; r++) {
                         float v = w[o + r * 4] * x + w[o + r * 4 + 1] * y + w[o + r * 4 + 2] * z + w[o + r * 4 + 3];
                         out.append(k + r > 0 ? "," : "").append(v);

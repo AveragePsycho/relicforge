@@ -203,6 +203,8 @@ final class InstancedBackend implements CrowdFrame.Draw {
         in.sy = (float) (wy + body.height * 0.5);
         in.sz = (float) wz;
         in.sr = Palette.radius(body);
+        double my = y + body.height * 0.5;
+        in.lift = com.jams.relicforge.core.bake.BodyBaker.liftScale(Math.sqrt(x * x + my * my + z * z));
         in.setChanged();
         instancesShown++;
         gpuVertices += GpuMesh.vertices(body, t);

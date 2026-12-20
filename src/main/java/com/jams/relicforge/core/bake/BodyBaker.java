@@ -147,15 +147,39 @@ public final class BodyBaker {
     /** A small cube of thick mould (bone space, unbreakable), added to the body like any of its cubes. */
     public record Tuft(int bone, BodyPart.Cube cube) {}
 
-    public record Coat(List<Rect> rects, List<Tuft> tufts) {
+    /**
+     * @param decals face decals (a plain head's eyes and mouth): drawn as mould rects are but over them
+     *               ({@link #DECAL_LIFT}), flagged {@link BakedMesh#DECAL} as well, never at mid
+     */
+    public record Coat(List<Rect> rects, List<Tuft> tufts, List<Rect> decals) {
         public static final Coat NONE = new Coat(List.of(), List.of());
+
+        public Coat(List<Rect> rects, List<Tuft> tufts) {
+            this(rects, tufts, List.of());
+        }
     }
 
     /** Set by the mould pass (R6); null = no mould. */
     public static volatile Mould mould = null;
 
-    /** How far a mould patch is lifted off its face, pixels (the flicker rule). */
-    static final double MOULD_LIFT = 0.15;
+    /**
+     * How far a mould patch and a face decal are lifted off their face in the mesh, pixels: what keeps them off the face
+     * in the depth buffer at the full mesh's furthest range (48-64 blocks). Close by that lift reads as a shell standing
+     * off the body (Jams 2026-12-19, a Blind's head at one block), so the drawers pull them back in by distance:
+     * {@link #liftBack}.
+     */
+    public static final float MOULD_LIFT = 0.15f, DECAL_LIFT = 0.25f;
+
+    /** The share of the mesh's lift a quad keeps at {@code blocks} from the camera: all of it from 48 blocks, 1/15 close. */
+    public static float liftScale(double blocks) {
+        return (float) Math.max(1 / 15.0, Math.min(1, blocks / 48));
+    }
+
+    /** How far (pixels, along its normal) to move a quad back toward its face at that lift scale; 0 for a body quad. */
+    public static float liftBack(int flags, float scale) {
+        if ((flags & BakedMesh.MOULD) == 0) return 0;
+        return ((flags & BakedMesh.DECAL) != 0 ? DECAL_LIFT : MOULD_LIFT) * (1 - scale);
+    }
 
     static Coat coat(BodyAssembly.Assembled body, BodyGenome g) {
         Mould m = mould;
@@ -189,7 +213,7 @@ public final class BodyBaker {
      * they lie on; patches on hidden faces, and on cubes {@code dropped[bone][cube]} (a carve opened them), left out.
      */
     static BakedMesh[] overlay(List<List<Entry>> cubes, int[] partOf, BakedMesh[] m, Coat coat, boolean[][] dropped) {
-        if (coat.rects().isEmpty()) return m;
+        if (coat.rects().isEmpty() && coat.decals().isEmpty()) return m;
         Map<Integer, Entry> byCube = new java.util.HashMap<>();
         for (List<Entry> es : cubes) for (Entry e : es) byCube.put(e.bone << 16 | e.index, e);
         java.util.Set<Integer> shown = new java.util.HashSet<>();
@@ -198,7 +222,12 @@ public final class BodyBaker {
         double[][] cs = new double[4][3];
         double[] w = new double[3];
         float[] xyzuv = new float[20];
-        for (Rect r : coat.rects()) {
+        List<Rect> all = coat.decals().isEmpty() ? coat.rects() : new ArrayList<>(coat.rects());
+        if (!coat.decals().isEmpty()) all.addAll(coat.decals());
+        int decalsFrom = coat.rects().size();
+        for (int ri = 0; ri < all.size(); ri++) {
+            Rect r = all.get(ri);
+            boolean decal = ri >= decalsFrom;
             Entry e = byCube.get(r.bone() << 16 | r.cube());
             int src = r.bone() << 16 | r.cube() << 3 | r.face();
             if (e == null || r.face() < 0 || r.face() > 5 || !shown.contains(src)) continue;
@@ -217,12 +246,13 @@ public final class BodyBaker {
                 double y = cs[0][1] + s * (cs[1][1] - cs[0][1]) + t * (cs[3][1] - cs[0][1]);
                 double z = cs[0][2] + s * (cs[1][2] - cs[0][2]) + t * (cs[3][2] - cs[0][2]);
                 M.apply(e.m, x, y, z, w);
-                for (int a = 0; a < 3; a++) xyzuv[k * 5 + a] = (float) (w[a] + n[a] * MOULD_LIFT);
+                for (int a = 0; a < 3; a++) xyzuv[k * 5 + a] = (float) (w[a] + n[a] * (decal ? DECAL_LIFT : MOULD_LIFT));
                 xyzuv[k * 5 + 3] = uv[k][0];
                 xyzuv[k * 5 + 4] = uv[k][1];
             }
             if (add[part] == null) add[part] = new BakedMesh.Builder();
-            add[part].addRaw((float) n[0], (float) n[1], (float) n[2], xyzuv, 0xFFFFFF, r.face() | BakedMesh.MOULD, src);
+            add[part].addRaw((float) n[0], (float) n[1], (float) n[2], xyzuv, 0xFFFFFF,
+                    r.face() | BakedMesh.MOULD | (decal ? BakedMesh.DECAL : 0), src);
         }
         for (int p = 0; p < m.length; p++) {
             if (add[p] == null) continue;
@@ -552,8 +582,37 @@ public final class BodyBaker {
         gone[bone] = dropped;
         java.util.List<Rect> mine = new ArrayList<>();
         for (Rect r : coat.rects()) if (r.bone() == bone) mine.add(r);
+        java.util.List<Rect> myDecals = new ArrayList<>();
+        for (Rect r : coat.decals()) if (r.bone() == bone) myDecals.add(r);
         BakedMesh[] one = meshes(List.of(es), keep, b.seed, b.tint, b.skinMaterial, dyes, BONED);
-        return overlay(List.of(es), partOf, one, new Coat(mine, tufts), gone)[0];
+        return overlay(List.of(es), partOf, one, new Coat(mine, tufts, myDecals), gone)[0];
+    }
+
+    /**
+     * The coat quads (mould patches, the plain head's eyes and mouth) that lay on a bone's dropped cubes, in bone space,
+     * flagged MOULD: a carve puts back those its surface still runs under ({@link CoatCover}).
+     */
+    static BakedMesh coatOnDropped(BonedBody b, int bone, boolean[] dropped, int[] dyes) {
+        Coat coat = bonedCoat(b);
+        java.util.List<Rect> mine = new ArrayList<>();
+        for (Rect r : coat.rects())
+            if (r.bone() == bone && dropped != null && r.cube() < dropped.length && dropped[r.cube()]) mine.add(r);
+        java.util.List<Rect> myDecals = new ArrayList<>();
+        for (Rect r : coat.decals())
+            if (r.bone() == bone && dropped != null && r.cube() < dropped.length && dropped[r.cube()]) myDecals.add(r);
+        if (mine.isEmpty() && myDecals.isEmpty()) return BakedMesh.EMPTY;
+        BodyAssembly.Placed p = b.source.bones().get(bone);
+        List<Entry> es = new ArrayList<>(p.cubes().size());
+        double[] id = M.identity();
+        for (int c = 0; c < p.cubes().size(); c++) es.add(new Entry(bone, c, p.cubes().get(c), p.stretch(), id));
+        int[] partOf = new int[b.source.bones().size()];
+        java.util.Arrays.fill(partOf, -1);
+        partOf[bone] = 0;
+        BakedMesh[] one = meshes(List.of(es), null, b.seed, b.tint, b.skinMaterial, dyes, BONED);
+        BakedMesh whole = overlay(List.of(es), partOf, one, new Coat(mine, List.of(), myDecals), null)[0];
+        BakedMesh.Builder out = new BakedMesh.Builder();
+        for (int i = 0; i < whole.quads; i++) if ((whole.flags[i] & BakedMesh.MOULD) != 0) out.copy(whole, i);
+        return out.build();
     }
 
     // ---------------------------------------------------------------------------------------------------------- parts

@@ -41,6 +41,8 @@ public final class BonedEmitter {
         float[] q = mesh.q;
         byte[] flags = mesh.flags;
         int written = 0;
+        // Mould and decals come in toward their face close by (camera at the origin here): BodyBaker.liftBack.
+        float liftScale = BodyBaker.liftScale(Math.sqrt(m03 * m03 + m13 * m13 + m23 * m23));
         for (int i = 0, o = 0; i < quads; i++, o += BakedMesh.STRIDE) {
             float nx = q[o], ny = q[o + 1], nz = q[o + 2];
             float tnx = n00 * nx + n01 * ny + n02 * nz, tny = n10 * nx + n11 * ny + n12 * nz, tnz = n20 * nx + n21 * ny + n22 * nz;
@@ -57,9 +59,10 @@ public final class BonedEmitter {
             float cb = (rgb & 255) * (1 / 255f) * (skin ? sb : b);
             int lt = (fl & BakedMesh.GLOW) != 0 ? FULL_BRIGHT : light;
             written += 4;
+            float back = BodyBaker.liftBack(fl, liftScale);
             for (int k = 0; k < 4; k++) {
                 int cc = o + 3 + k * 5;
-                float px = q[cc], py = q[cc + 1], pz = q[cc + 2];
+                float px = q[cc] - nx * back, py = q[cc + 1] - ny * back, pz = q[cc + 2] - nz * back;
                 sink.vertex(m00 * px + m01 * py + m02 * pz + m03, m10 * px + m11 * py + m12 * pz + m13,
                         m20 * px + m21 * py + m22 * pz + m23, cr, cg, cb, a, q[cc + 3], q[cc + 4], overlay, lt, tnx, tny, tnz);
             }

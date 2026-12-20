@@ -43,22 +43,22 @@ final class GpuCrowd {
     private static final Matrix4f CLIP = new Matrix4f();
     private static final float[] CLIP16 = new float[16];
 
-    /** This frame's crowd on the GPU path; false = the batched path draws it (Flywheel off, a pack and not forced). */
-    static boolean frame(ViewportEvent.ComputeCameraAngles e, ClientLevel level, boolean forced) {
+    /** This frame's crowd on the GPU path ({@link InstancedCrowd#GPU}), else why the batched path draws it. */
+    static int frame(ViewportEvent.ComputeCameraAngles e, ClientLevel level, boolean forced) {
         if (!VisualizationManager.supportsVisualization(level)) {
             // Flywheel is off (no backend, or a shader pack without Colorwheel): its instances went with it.
             BACKEND.forget();
             effect = null;
             effectIn = null;
-            return false;
+            return InstancedCrowd.FLYWHEEL_OFF;
         }
         boolean pack = ShadersModHelper.isShaderPackInUse();
         if (pack && !forced) {
             release();
-            return false;
+            return InstancedCrowd.SHADER_PACK;
         }
         VisualizationManager vm = VisualizationManager.get(level);
-        if (vm == null) return false;
+        if (vm == null) return InstancedCrowd.NO_MANAGER;
         if (effect == null || effect.level != level || effectIn != vm) {
             BACKEND.forget();
             effect = new CrowdEffect(level);
@@ -66,7 +66,7 @@ final class GpuCrowd {
             vm.effects().queueAdd(effect);
         }
         VisualizationContext ctx = effect.context();
-        if (ctx == null) return false;   // not visualized yet (the next frame is): batched this once
+        if (ctx == null) return InstancedCrowd.NOT_VISUALIZED;   // not visualized yet (normally the next frame is)
 
         PerfProbe probe = PerfProbe.CLIENT;
         boolean on = probe.enabled();
@@ -99,7 +99,7 @@ final class GpuCrowd {
             probe.end(GPU);
             probe.end(BenchSections.RENDER_CROWD);
         }
-        return true;
+        return InstancedCrowd.GPU;
     }
 
     /** Back to the batched path with Flywheel still on: take the instances down. */

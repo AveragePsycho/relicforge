@@ -1,6 +1,7 @@
 package com.jams.relicforge.command;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.horde.HordeTuning;
 import com.jams.relicforge.core.perf.BenchReport;
 import com.jams.relicforge.core.perf.BenchSchedule;
 import com.jams.relicforge.core.perf.BenchSections;
@@ -128,6 +129,7 @@ public final class HordeBenchCommand {
         final ServerPlayer player;
         final BlockPos origin;
         final int count;
+        int playCap;
         final BenchSchedule schedule;
         final boolean withClient;
         final Consumer<String> done;
@@ -170,6 +172,12 @@ public final class HordeBenchCommand {
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
             horde = HordeYard.build(level, origin, count, SEED);
+            // The bench measures the count it was asked for: the walking-crowd cap (300 round one player in play) would
+            // otherwise leave a 600 run with 324 bodies. A count past the cap raises it for this yard only; the report says so.
+            HordeTuning tune = horde.director.tune;
+            playCap = tune.localCap;
+            if (count > tune.localCap) tune.localCap = count;
+            if (count > tune.globalCap) tune.globalCap = count;
             for (int i = 0; i < schedule.stations; i++) report.stations.add(new BenchReport.Station(STATIONS[i].id, STATIONS[i].name));
             MinecraftServer server = level.getServer();
             report.meta.put("kind", "horde");
@@ -182,6 +190,7 @@ public final class HordeBenchCommand {
             report.meta.put("stations", Integer.toString(schedule.stations));
             report.meta.put("seed", Long.toHexString(SEED));
             report.meta.put("walking_cap", Integer.toString(horde.director.tune.localCap));
+            report.meta.put("walking_cap_in_play", Integer.toString(playCap));
             report.meta.put("dedicated_server", Boolean.toString(server.isDedicatedServer()));
             report.meta.put("java", System.getProperty("java.version"));
             report.meta.put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));

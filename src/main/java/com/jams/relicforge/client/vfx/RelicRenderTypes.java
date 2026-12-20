@@ -35,6 +35,24 @@ public final class RelicRenderTypes extends RenderType {
     public static final ResourceLocation WHITE = RelicForge.id("textures/vfx/white.png");
 
     /**
+     * Faint Bloom crowd bodies (fading, the old tier of a dissolve): vanilla's entityTranslucent, the same shader and
+     * states (so shader packs treat it alike), but not sorted on upload. Sorting builds a Vector3f for every quad each
+     * time the batch is drawn (Jams's bench 2026-12-19: bursts to 150 KB a frame turning inside the crowd); the crowd's
+     * faint bodies are drawn nearest last-in already and a dither-free fade doesn't need exact order.
+     */
+    public static RenderType crowdFaint(ResourceLocation texture) {
+        return create("relicforge_crowd_faint", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 16, true, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .createCompositeState(true));
+    }
+
+    /**
      * A Hold window's view (E2, client.blight.HoldWindowRenderer): flat-coloured shapes laid on the pane, blended in
      * the order they're given (never sorted: they are painter's order), depth tested so whatever stands in front of the
      * pane hides it, never writing depth.
