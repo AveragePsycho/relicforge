@@ -42,7 +42,7 @@ public final class HeroCarve {
     /** Ticks a body's wounds are kept unseen: the 30 s a crowd corpse lies too. */
     static final long KEEP_TICKS = 600;
     /** Share of a limb a blow carves (a Broken-making blow cuts deeper); the HIT carries the weapon's style and family. */
-    static final double BLOW_SHARE = 0.15, BROKEN_SHARE = 0.35, SOCKET_SHARE = 0.35;
+    static final double BLOW_SHARE = 0.15, DEEP_SHARE = 0.25, BROKEN_SHARE = 0.35, SOCKET_SHARE = 0.35;
     static final int LIMB_BITS = AgentEvents.LOST_ARM_L | AgentEvents.LOST_ARM_R | AgentEvents.LOST_LEG_L | AgentEvents.LOST_LEG_R
             | AgentEvents.LOST_HEAD;
 
@@ -232,8 +232,11 @@ public final class HeroCarve {
             WoundStyle style = styleOf(a);
             WoundFamily family = familyOf(a);
             boolean broke = AgentEvents.hitBroken(a);
-            int face = addBlow(plan, blows, slot, p, broke ? BROKEN_SHARE : BLOW_SHARE, broke, style, family,
-                    base.seed * 31 + salt * 7L + k);
+            boolean deep = (a & com.jams.relicforge.core.horde.WoundRecord.DEEP) != 0;
+            // (The cut's shape is rolled from the blow itself, never from its place in the record or the count of blows:
+            // a kept wound is cut the same every time the hero is carved again.)
+            int face = addBlow(plan, blows, slot, p, broke ? BROKEN_SHARE : deep ? DEEP_SHARE : BLOW_SHARE, broke, style, family,
+                    base.seed * 31 + com.jams.relicforge.core.horde.WoundRecord.look(a) * 0x9E3779B97F4A7C15L);
             int stage = Math.max(broke ? LimbState.BROKEN : LimbState.HURT, LimbState.stage(state, slot));
             state = LimbState.with(state, slot, stage, family == WoundFamily.NONE ? WoundFamily.CUT : family, sideOf(face));
         }
