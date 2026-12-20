@@ -96,4 +96,95 @@ class HordeSpacingTest {
         System.out.println("through a 1-wide gap in 300 ticks: " + through + " (before " + GAP_BEFORE + ")");
         assertTrue(through >= GAP_BEFORE * 0.5, "throughput " + through + " vs " + GAP_BEFORE);
     }
+
+    /**
+     * R7 B1 part 2: a crowd at a 3-high wall one block thick heaps as bodies with roles (braces, climbers), goes over it
+     * (crest, drop) and lands on the far side; no body is ever inside the wall (the preview's top-block scramble), and
+     * the braces are let go once the crowd has gone over.
+     */
+    @Test
+    void aHeapOfBodiesGoesOverAWallNotThroughIt() {
+        VoxelTerrain t = HordeTest.ground(80, 36);
+        t.fill(0, 64, 0, 79, 72, 0, true);
+        t.fill(0, 64, 35, 79, 72, 35, true);
+        t.fill(40, 64, 1, 40, 66, 34, true);   // 3 high, 1 thick
+        HordeDirector d = HordeTest.director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{72.5, 64, 18.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        HordeTest.fill(d, new Random(5), 2, 2, 30, 33, 200);
+        int[] seen = new int[4];
+        int inside = 0;
+        String where = "";
+        for (int k = 0; k < 1500; k++) {
+            d.tick(1);
+            for (int i = 0; i < d.horde.size(); i++) {
+                int r = d.horde.pileRole(i);
+                if (r >= 0) seen[r]++;
+                float x = d.horde.x(i), y = d.horde.y(i), z = d.horde.z(i);
+                for (float up : new float[]{0.05f, 1.0f, 1.8f}) {
+                    int bx = (int) Math.floor(x), by = (int) Math.floor(y + up), bz = (int) Math.floor(z);
+                    if (bx == 40 && by >= 64 && by <= 66 && bz >= 1 && bz <= 34) {
+                        inside++;
+                        if (where.isEmpty()) where = String.format("role %d at %.2f %.2f %.2f", r, x, y, z);
+                    }
+                }
+            }
+        }
+        int over = 0, roles = 0;
+        for (int i = 0; i < d.horde.size(); i++) {
+            if (d.horde.x(i) > 41) over++;
+            if (d.horde.pileRole(i) >= 0) roles++;
+        }
+        System.out.printf("heap: brace %d climb %d crest %d drop %d body-ticks; over %d of %d; inside the wall %d (%s); roles left %d%n",
+                seen[0], seen[1], seen[2], seen[3], over, d.horde.size(), inside, where, roles);
+        for (int r = 0; r < 4; r++) assertTrue(seen[r] > 0, "role " + r + " never seen");
+        assertTrue(inside == 0, "bodies inside the wall: " + inside + " (" + where + ")");
+        assertTrue(over > 150, "the crowd went over: " + over);
+    }
+
+    /** Every hunting body in a heap's cells has a role, and no two braces of a heap share a slot. */
+    @Test
+    void everyBodyInAHeapHasARoleAndItsOwnSlot() {
+        VoxelTerrain t = HordeTest.ground(80, 36);
+        t.fill(0, 64, 0, 79, 72, 0, true);
+        t.fill(0, 64, 35, 79, 72, 35, true);
+        t.fill(48, 64, 1, 49, 68, 34, true);   // 5 high
+        HordeDirector d = HordeTest.director(t, new HordeTuning(), null);
+        d.setPlayers(new double[]{72.5, 64, 18.5}, 1);
+        for (int i = 0; i < 60; i++) d.tick(1);
+        HordeTest.fill(d, new Random(2), 2, 2, 30, 33, 450);
+        int checked = 0, braces = 0;
+        for (int k = 0; k < 900; k++) {
+            d.tick(1);
+            java.util.HashSet<Long> slots = new java.util.HashSet<>();
+            for (int i = 0; i < d.horde.size(); i++) {
+                if (d.horde.state(i) == Horde.CHASE && d.horde.inHeap(i)) {
+                    checked++;
+                    assertTrue(d.horde.pileRole(i) >= 0, "a body in a heap without a role at tick " + k);
+                }
+                int slot = d.horde.pileSlot(i);
+                if (slot < 0) continue;
+                braces++;
+                assertTrue(slots.add((long) d.horde.pileHeap(i) << 8 | slot), "two braces in one slot at tick " + k);
+            }
+        }
+        assertTrue(checked > 1000 && braces > 1000, "heaps formed: " + checked + " checked, " + braces + " brace-ticks");
+    }
+
+    /** HordeHeaps copies the animation thread's room rules (PileRoom, ClipPick one-shots): they must still match. */
+    @Test
+    void heapRulesMatchTheClips() throws Exception {
+        Class<?> h = Class.forName("com.jams.relicforge.core.horde.HordeHeaps");
+        Class<?> room = com.jams.relicforge.core.bake.PileRoom.class;
+        for (String f : new String[]{"BRACE_REACH", "CLIMB_REACH", "HAUL_REACH", "CREST_LIFT", "HAUL_END", "SWING_END", "DROP_SLIDE", "DROP_BACK", "OVER"}) {
+            java.lang.reflect.Field a = h.getDeclaredField(f), b = room.getField(f);
+            a.setAccessible(true);
+            org.junit.jupiter.api.Assertions.assertEquals(b.getFloat(null), a.getFloat(null), 1e-6, f);
+        }
+        java.lang.reflect.Field ct = h.getDeclaredField("CREST_TICKS"), dt = h.getDeclaredField("DROP_TICKS");
+        ct.setAccessible(true);
+        dt.setAccessible(true);
+        org.junit.jupiter.api.Assertions.assertEquals(com.jams.relicforge.core.crowd.ClipPick.CREST_TICKS, ct.getInt(null), 1e-6);
+        org.junit.jupiter.api.Assertions.assertEquals(com.jams.relicforge.core.crowd.ClipPick.DROP_TICKS, dt.getInt(null), 1e-6);
+    }
 }

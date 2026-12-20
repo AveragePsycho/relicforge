@@ -331,7 +331,7 @@ class HordeCombatTest {
             int i = y.h.index(s.id[k]);
             assertEquals(y.h.lostParts(i), s.lost[k]);
             assertEquals(y.h.state(i), s.state[k]);
-            assertEquals(y.h.act(i), s.act[k]);
+            assertEquals(y.h.wireAct(i), s.act[k]);
             assertEquals(s.id[k] == a, s.hasSeed[k]);
             if (s.hasSeed[k]) assertEquals(77L, s.seed[k]);
             assertEquals(y.h.x(i), s.x[k], 1 / 16f);
