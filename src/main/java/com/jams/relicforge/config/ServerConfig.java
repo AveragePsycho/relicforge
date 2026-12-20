@@ -202,6 +202,21 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- horde (the Bloom crowd) ----------------------------------------------------------------------------------
+    static { BUILDER.comment("The Bloom crowd: how many walk near each player and when far figures become bodies.").push("horde"); }
+
+    public static final ForgeConfigSpec.IntValue HORDE_WALKING_CAP = BUILDER
+            .comment("Most walking crowd bodies near one player (more stay far figures). Higher costs server time and bandwidth.")
+            .translation("relicforge.configgui.horde.walkingCap")
+            .defineInRange("walkingCap", 450, 50, 2000);
+
+    public static final ForgeConfigSpec.DoubleValue HORDE_FIGURE_VIEW = BUILDER
+            .comment("Far figures a player is looking at become walking bodies from this many blocks (behind the player: 16).")
+            .translation("relicforge.configgui.horde.figureView")
+            .defineInRange("figureView", 48.0, 16.0, 96.0);
+
+    static { BUILDER.pop(); }
+
     // --- crews (the party system) ---------------------------------------------------------------------------------
     static { BUILDER.comment("Crews: players who play as one side (no harm between them, shared research and credit).").push("crews"); }
 
@@ -599,6 +614,8 @@ public final class ServerConfig {
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 
     public static boolean goreBisect() { return get(GORE_BISECT, true); }
+    public static int hordeWalkingCap() { return get(HORDE_WALKING_CAP, 450); }
+    public static double hordeFigureView() { return get(HORDE_FIGURE_VIEW, 48.0); }
     public static double goreBisectMinShare() { return get(GORE_BISECT_MIN_SHARE, 0.4); }
     public static double goreBisectChance() { return get(GORE_BISECT_CHANCE, 0.5); }
 

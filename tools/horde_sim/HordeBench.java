@@ -15,10 +15,11 @@ public class HordeBench {
     public static void main(String[] a) {
         int ticks = 2400;
         String limitsFile = null;
-        boolean melee = false;
+        boolean melee = false, one = false;
         for (int i = 0; i < a.length; i++) {
             if (a[i].equals("--check")) limitsFile = a[++i];
             else if (a[i].equals("--melee") || a[i].equals("melee")) melee = true;
+            else if (a[i].equals("one")) one = true;
             else ticks = Integer.parseInt(a[i]);
         }
         int W = 512;
@@ -46,6 +47,7 @@ public class HordeBench {
         };
         HordeDirector d = new HordeDirector(t, tune, host, 7);
         d.horde.combat().setHost(new Melee.Counter());
+        if (one) { runOne(d, tune, entList, ticks, W); return; }
         runDefault(d, tune, entList, ticks, limitsFile, W);
     }
 
@@ -240,6 +242,76 @@ public class HordeBench {
     }
 
     /** The party walks a loop round a few blocks of streets; the loner walks back and forth. */
+    /**
+     * One player walking a dense calm city at night, looking the way they walk, the walking cap at its default (450):
+     * the lead's 2026-12-20 measure for figures in view stepping out at figureView. Prints horde tick mean / p99 / max,
+     * agents, hunters and the wire bytes a second the player gets (nearest localCap + figureExtra within 96).
+     */
+    static void runOne(HordeDirector d, HordeTuning tune, List<float[]> entList, int ticks, int W) {
+        for (int cx = 0; cx < W / 32; cx++)
+            for (int cz = 0; cz < W / 32; cz++) {
+                d.city.addCell(cx, cz, 0.5f);
+                d.city.add(CityField.key(cx, cz), 120);
+            }
+        d.setCalm(true);
+        tune.localCap = Integer.getInteger("cap", tune.localCap);
+        tune.figureView = Integer.getInteger("view", (int) tune.figureView);
+        double[] p = new double[12], prev = new double[3];
+        HordeWire wire = new HordeWire();
+        Set<Integer> known = new HashSet<>();
+        long[] total = new long[ticks];
+        long agentsSum = 0, huntSum = 0, wireBytes = 0, sNav = 0, sField = 0, sCrowd = 0, sTiers = 0;
+        int agentsMax = 0;
+        for (int tk = -300; tk < ticks; tk++) {
+            walk(p, 300 + tk);
+            double lx = p[0] - prev[0], lz = p[2] - prev[2];
+            prev[0] = p[0]; prev[2] = p[2];
+            d.setPlayers(p, 1);
+            d.setLook(0, lx, lz);
+            long t0 = System.nanoTime();
+            d.tick(1);
+            long dt = System.nanoTime() - t0;
+            demote(d, entList, p, new int[1]);
+            if (tk < 0) continue;
+            total[tk] = dt;
+            sNav += d.nsNav; sField += d.nsField; sCrowd += d.nsHorde; sTiers += d.nsTiers;
+            agentsSum += d.horde.size();
+            agentsMax = Math.max(agentsMax, d.horde.size());
+            huntSum += d.horde.hunting();
+            boolean nearTick = tk % HordeWire.NEAR_EVERY == 0, farTick = tk % HordeWire.FAR_EVERY == 0;
+            if (!nearTick && !farTick) continue;
+            List<long[]> vis = new ArrayList<>();
+            for (int i = 0; i < d.horde.size(); i++) {
+                double dd = Math.hypot(d.horde.x(i) - p[0], d.horde.z(i) - p[2]);
+                if (dd <= 96) vis.add(new long[]{(long) (dd * 100), d.horde.id(i)});
+            }
+            vis.sort(Comparator.comparingLong(v -> v[0]));
+            int[] ids = new int[Math.min(tune.localCap + tune.figureExtra, vis.size())];
+            int n = 0;
+            for (int k = 0; k < ids.length; k++) {
+                boolean near = vis.get(k)[0] < HordeWire.NEAR * 100;
+                if (near ? nearTick : farTick) ids[n++] = (int) vis.get(k)[1];
+            }
+            Arrays.sort(ids, 0, n);
+            wire.reset();
+            wire.write((int) p[0], (int) p[2], tk, d.horde, ids, n, known::contains);
+            for (int k = 0; k < n; k++) known.add(ids[k]);
+            wireBytes += wire.length() + 8;
+        }
+        long[] sorted = total.clone();
+        Arrays.sort(sorted);
+        double mean = Arrays.stream(total).average().orElse(0) / 1e6;
+        System.out.printf("one player, walking cap %d, figureView %.0f, %d ticks%n", tune.localCap, tune.figureView, ticks);
+        System.out.printf("horde tick mean %.3f ms, p50 %.3f, p95 %.3f, p99 %.3f, max %.3f%n", mean,
+                sorted[ticks / 2] / 1e6, sorted[ticks * 95 / 100] / 1e6, sorted[ticks * 99 / 100] / 1e6, sorted[ticks - 1] / 1e6);
+        System.out.printf("agents mean %.0f max %d, hunting mean %.0f, figures stepped out %d (evicted %d, %d unseen in reach), materialized %d%n",
+                agentsSum / (double) ticks, agentsMax, huntSum / (double) ticks, d.figureHandoffs, d.figureEvictions,
+                d.figureEvictionsNear, d.materializedTotal);
+        System.out.printf("split means: nav %.3f, field %.3f, crowd %.3f, tiers %.3f ms%n", sNav / 1e6 / ticks, sField / 1e6 / ticks,
+                sCrowd / 1e6 / ticks, sTiers / 1e6 / ticks);
+        System.out.printf("wire %.1f kB/s%n", wireBytes / (ticks / 20.0) / 1000);
+    }
+
     static void walk(double[] p, int tk) {
         double ang = tk * 0.12 / 160.0; // ~0.12 blocks/tick round a circle of radius 160
         double cx = 256, cz = 256;

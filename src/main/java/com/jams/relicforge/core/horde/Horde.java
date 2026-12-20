@@ -125,6 +125,24 @@ public final class Horde {
 
     public boolean calm() { return calm; }
 
+    /**
+     * The most bodies hunting at once (the director sets it: HordeTuning.huntCap per player). Before the walking cap
+     * went from 300 to 450 a player could have at most 300 hunting (all of their crowd); a crowd grown for what
+     * players see must not hunt harder, so past this a body that would start hunting stays as it was.
+     */
+    private int huntCap = Integer.MAX_VALUE, hunting;
+
+    public void setHuntCap(int cap) { huntCap = cap; }
+
+    public int hunting() { return hunting; }
+
+    /** Whether one more body may start hunting now (and counts it). */
+    private boolean huntRoom() {
+        if (hunting >= huntCap) return false;
+        hunting++;
+        return true;
+    }
+
     /** Wakes every body within {@code r} of a spot (a noise it heard, a call): they hunt. Returns how many woke. */
     public int wake(double px, double py, double pz, double r) {
         int n = 0;
@@ -132,7 +150,7 @@ public final class Horde {
         for (int i = 0; i < size; i++) {
             if (state[i] == CHASE || state[i] == LEASH) continue;
             double dx = x[i] - px, dz = z[i] - pz;
-            if (dx * dx + dz * dz <= r2 && Math.abs(y[i] - py) <= r) { state[i] = CHASE; n++; }
+            if (dx * dx + dz * dz <= r2 && Math.abs(y[i] - py) <= r && huntRoom()) { state[i] = CHASE; n++; }
         }
         return n;
     }
@@ -324,7 +342,7 @@ public final class Horde {
         curX[i] = (float) sx;
         curZ[i] = (float) sz;
         if (sus[i] < 1) return;
-        if (saw) {
+        if (saw && huntRoom()) {
             state[i] = CHASE;
             seenT[i] = tick;
             sightings.put(region(x[i], z[i]), new double[]{tick, sx, sz});
@@ -912,7 +930,7 @@ public final class Horde {
 
     /** A hit body and those within r of it hunt (the hash's cells only, no allocation). */
     private void wakeNear(int i, double r) {
-        if (state[i] != LEASH) state[i] = CHASE;
+        if (state[i] != LEASH && (state[i] == CHASE || huntRoom())) state[i] = CHASE;
         seenT[i] = tick;
         freshHash();
         float cx = x[i], cy = y[i], cz = z[i];
@@ -921,7 +939,7 @@ public final class Horde {
             int j = wakeScratch[k];
             if (state[j] == CHASE || state[j] == LEASH) continue;
             double dx = x[j] - cx, dz = z[j] - cz;
-            if (dx * dx + dz * dz <= r * r && Math.abs(y[j] - cy) <= r) { state[j] = CHASE; seenT[j] = tick; }
+            if (dx * dx + dz * dz <= r * r && Math.abs(y[j] - cy) <= r && huntRoom()) { state[j] = CHASE; seenT[j] = tick; }
         }
     }
 
@@ -1047,6 +1065,8 @@ public final class Horde {
 
     public void tick() {
         tick++;
+        hunting = 0;
+        for (int i = 0; i < size; i++) if (state[i] == CHASE) hunting++;
         countCells();
         updatePiles();
         freshHash();
