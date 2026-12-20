@@ -92,6 +92,9 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     public static final int COUNT_BAKED = com.jams.relicforge.core.perf.PerfProbe.counter("count.facsimile.baked");
     public static final int COUNT_CUBES = com.jams.relicforge.core.perf.PerfProbe.counter("count.facsimile.percube");
 
+    /** HuntLayer's working space (render thread). */
+    private final double[] huntScratch = new double[3];
+
     /** Whether a pose has failed yet this game (logged once). */
     private static boolean poseFailed;
 
@@ -131,6 +134,18 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         heave = (float) BodyAnimator.heave(flight, body.scale());
         stepLag = entity.stepLag(ageInTicks - entity.tickCount);
         anim = BodyAnimator.pose(body, in);
+        // A2: a Bloomed with prey hunts with the crowd's moves (core.crowd.HuntLayer): reaching, lurching, scrambling.
+        if (entity instanceof BloomedFacsimile bf) {
+            float pt = ageInTicks - entity.tickCount;
+            float hw = bf.huntWeight(pt);
+            if (hw > 0) {
+                // (Faltering with the attack swing: its own strike moves its arms.)
+                hw *= (float) (1 - Math.sin(Math.PI * Math.min(1, attackTime)));
+                com.jams.relicforge.core.crowd.HuntLayer.apply(body, anim, bf.bodySeed(), entity.gait().equals("limp"),
+                        com.jams.relicforge.core.crowd.HuntLayer.loop(limbSwing, BodyAnimator.tempo(body.scale())), hw,
+                        bf.runWeight(pt), huntScratch);
+            }
+        }
         // Where the renderer is drawing the body this frame (turned onto a wall or a ceiling if it's on
         // one), so world footholds land on the right spot.
         float partial = ageInTicks - entity.tickCount;

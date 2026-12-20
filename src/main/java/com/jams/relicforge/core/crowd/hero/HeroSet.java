@@ -109,7 +109,8 @@ public final class HeroSet implements ArmClear.Probe {
         // 1. Feet.
         r.drop = 0;
         r.legsDrawn = false;
-        boolean legsFree = !dead && clip != ClipSet.CRAWL && clip != ClipSet.CLIMB && clip != ClipSet.FALL;
+        boolean legsFree = !dead && clip != ClipSet.CRAWL && clip != ClipSet.CLIMB && clip != ClipSet.FALL
+                && clip != ClipSet.CLAMBER && clip != ClipSet.CLAW_CRAWL;
         float pxPerBlock = 16f / body.scale;
         boolean pile = !Double.isNaN(r.centreT) && r.ay - r.centreT > PILE_ABOVE;
         float dL = 0, dR = 0;

@@ -38,20 +38,28 @@ class CrowdStrideTest {
                 BodyAssembly.Assembled body = BodyAssembly.assemble(pool, g);
                 String skin = pool.get(BodyPart.Slot.SKIN, g.skin()).map(p -> p.skin().material()).orElse("skin_waxy");
                 BakedBody b = BodyBaker.bake(body, g, skin, true);
-                for (int clip : new int[]{ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT})
+                for (int clip : new int[]{ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT, ClipSet.HUNT, ClipSet.HUNT_DRAG, ClipSet.SCRAMBLE,
+                        ClipSet.SCRAMBLE_LOW})
                     assertTrue(b.loopBlocks[clip] > 0.3f && b.loopBlocks[clip] < 3.5f, st + " " + stage + " " + ClipSet.NAMES[clip] + " " + b.loopBlocks[clip]);
                 for (float v : speeds) walk(b, seed, v, false, st + " " + stage);
                 for (float v : new float[]{0.02f, 0.04f, 0.06f}) walk(b, seed, v, true, st + " " + stage + " limping");
+                // Hunting (animation A2): the lurch and the scramble, both variants (seeds differ in which they take).
+                for (long k = 0; k < 2; k++)
+                    for (float v : new float[]{0.06f, 0.1f, 0.15f, 0.17f}) walk(b, seed + k * 977, v, false, true, st + " " + stage + " hunting " + k);
             }
         }
     }
 
     private static void walk(BakedBody b, long seed, float speed, boolean limp, String what) {
+        walk(b, seed, speed, limp, false, what);
+    }
+
+    private static void walk(BakedBody b, long seed, float speed, boolean limp, boolean hunting, String what) {
         CrowdBodies s = new CrowdBodies();
         s.add(1, 0);
         s.seed[0] = seed;
         s.body[0] = b;
-        s.state[0] = Horde.WANDER;
+        s.state[0] = hunting ? Horde.CHASE : Horde.WANDER;
         s.gait[0] = limp ? ClipPick.LIMPS : 0;
         ClipPick p = new ClipPick();
         float[] w = new float[b.parts * 12];
@@ -81,7 +89,8 @@ class CrowdStrideTest {
             lastZr = zr;
             lastWalked = walked;
             if (f >= 400) {
-                slip += Math.abs(z - lastFootZ);
+                // (A stumble buckles a knee on purpose: its frames don't count.)
+                if (p.c != ClipSet.STUMBLE) slip += Math.abs(z - lastFootZ);
                 ground += s.pspeed[0] * DT;
                 float ph = moving(p.a) ? p.pa : p.pb;
                 double d = ph - lastPhase;
@@ -104,7 +113,8 @@ class CrowdStrideTest {
     }
 
     private static boolean moving(int clip) {
-        return clip == ClipSet.WALK || clip == ClipSet.LIMP || clip == ClipSet.SPRINT;
+        return clip == ClipSet.WALK || clip == ClipSet.LIMP || clip == ClipSet.SPRINT || clip == ClipSet.HUNT
+                || clip == ClipSet.HUNT_DRAG || clip == ClipSet.SCRAMBLE || clip == ClipSet.SCRAMBLE_LOW;
     }
 
     private static float[] end(BakedBody b, int p) {

@@ -102,7 +102,50 @@ public class BloomedFacsimile extends Facsimile implements com.jams.relicforge.b
             moves().tick();
             if (breach == null) breach = new com.jams.relicforge.bloom.BloomBreach.State();
             com.jams.relicforge.bloom.BloomBreach.tick(this, breach);
+            flag(5, getTarget() != null);
+        } else {
+            easeHunt();
         }
+    }
+
+    // --- hunting moves (A2: core.crowd.HuntLayer, the crowd's hunt and scramble clips) ---------------------------------
+
+    /** Ticks over which it goes over to hunting, and between the hunting walk and the scramble. */
+    private static final float HUNT_TICKS = 8, RUN_TICKS = 6;
+    /** Client: how far over to hunting (0..1) and how much of that is the scramble, this tick and last. */
+    private float huntW, huntWo, runW, runWo;
+
+    /** Whether it has someone to hunt (synced: the server's target). */
+    public boolean hunting() {
+        return flag(5);
+    }
+
+    private void easeHunt() {
+        huntWo = huntW;
+        runWo = runW;
+        double dx = getX() - xo, dz = getZ() - zo;
+        boolean moving = dx * dx + dz * dz > 0.02 * 0.02;
+        String gait = gait();
+        // Its own moves (a lunge, a grab, a wind-up), lying down or holding still: the hunt lets go.
+        boolean want = hunting() && moving && move() == null && !windingUp() && !holding() && !gait.equals("gore_crawl");
+        huntW = step(huntW, want ? 1 : 0, 1 / HUNT_TICKS);
+        runW = step(runW, gait.equals("sprint") ? 1 : 0, 1 / RUN_TICKS);
+    }
+
+    private static float step(float v, float goal, float by) {
+        return v < goal ? Math.min(goal, v + by) : Math.max(goal, v - by);
+    }
+
+    /** How far over to hunting it is (client, 0..1, smoothstepped so it eases in and out). */
+    public float huntWeight(float partial) {
+        float v = huntWo + (huntW - huntWo) * partial;
+        return v * v * (3 - 2 * v);
+    }
+
+    /** How much of its hunting is the scramble (client, 0..1, smoothstepped). */
+    public float runWeight(float partial) {
+        float v = runWo + (runW - runWo) * partial;
+        return v * v * (3 - 2 * v);
     }
 
     // --- its moves (outbreak thread E: core.bloom, bloom.moves.BloomMoveSet) ---------------------------------------

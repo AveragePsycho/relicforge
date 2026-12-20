@@ -13,7 +13,8 @@ public final class Stride {
 
     /** Samples a loop is measured over. */
     static final int SAMPLES = 64;
-    static final int[] MOVING = {ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT, ClipSet.CRAWL};
+    static final int[] MOVING = {ClipSet.WALK, ClipSet.LIMP, ClipSet.SPRINT, ClipSet.CRAWL, ClipSet.HUNT, ClipSet.HUNT_DRAG,
+            ClipSet.SCRAMBLE, ClipSet.SCRAMBLE_LOW, ClipSet.CLAMBER, ClipSet.CLAW_CRAWL};
     /**
      * How much of the phase follows the standing foot rather than running evenly. The baked legs swing as pendulums:
      * run evenly by distance, the standing foot sweeps back fast mid-step and slowly at the ends, sliding about 40%
@@ -42,7 +43,8 @@ public final class Stride {
         int al = b.part(BakedBody.ARM_LOWER_L), ar = b.part(BakedBody.ARM_LOWER_R);
         float[] w = new float[b.parts * 12];
         for (int clip : MOVING) {
-            int l = clip == ClipSet.CRAWL ? al : ll, r = clip == ClipSet.CRAWL ? ar : lr;
+            boolean hands = clip == ClipSet.CRAWL || clip == ClipSet.CLAW_CRAWL || clip == ClipSet.CLAMBER;
+            int l = hands ? al : ll, r = hands ? ar : lr;
             if (l < 0 || r < 0) continue;
             float[] pl = end(b, l), pr = end(b, r);
             if (pl == null || pr == null) continue;

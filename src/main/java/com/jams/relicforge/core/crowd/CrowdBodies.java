@@ -48,6 +48,14 @@ public final class CrowdBodies {
     public float[] moveW;
     /** The stride's amplitude, eased (ClipPick.amplitude, horde rework A1): short steps for a slow walker. */
     public float[] strideAmp;
+    /** ClipPick (animation A2): how far into the hunting gait (0 the body's own walk .. 1 the hunt), eased. */
+    public float[] huntW;
+    /** ClipPick: the sim state seen last frame (an alert snap plays when it turns to ALERT or CHASE); -1 none yet. */
+    public byte[] lastState;
+    /** ClipPick: eased rise (blocks a tick, + up) from the playback height, and the y it was read from (NaN none). */
+    public float[] climbV, lastY;
+    /** ClipPick: the clip in the run's slot (SPRINT, SCRAMBLE, SCRAMBLE_LOW or CLAMBER), chosen while the run is out. */
+    public byte[] runClip;
     public boolean[] moveOn;
     /** Squared distance to the camera, set each frame. */
     public float[] d2;
@@ -101,6 +109,9 @@ public final class CrowdBodies {
     public double[] lastWalked;
     public byte[] shot;
     public float[] shotT;
+    /** ClipPick: an event one-shot waiting while a stumble or alert snap fades out (-1 none), and when it came. */
+    public byte[] pendShot;
+    public float[] pendAt;
 
     /**
      * Server ticks ahead of the client clock (the least lag seen, drifting down slowly so a run of late packets is
@@ -127,6 +138,8 @@ public final class CrowdBodies {
         px = grow(px, c); py = grow(py, c); pz = grow(pz, c); pstride = grow(pstride, c);
         pyaw = grow(pyaw, c); pmoving = grow(pmoving, c); pspeed = grow(pspeed, c); d2 = grow(d2, c);
         sYaw = grow(sYaw, c); sSpeed = grow(sSpeed, c); sT = grow(sT, c); moveW = grow(moveW, c); strideAmp = grow(strideAmp, c);
+        huntW = grow(huntW, c); lastState = grow(lastState, c);
+        climbV = grow(climbV, c); lastY = grow(lastY, c); runClip = grow(runClip, c);
         moveOn = moveOn == null ? new boolean[c] : java.util.Arrays.copyOf(moveOn, c);
         body = body == null ? new BakedBody[c] : java.util.Arrays.copyOf(body, c);
         tier = grow(tier, c); gait = grow(gait, c);
@@ -145,6 +158,8 @@ public final class CrowdBodies {
         lastWalked = grow(lastWalked, c);
         shot = grow(shot, c);
         shotT = grow(shotT, c);
+        pendShot = grow(pendShot, c);
+        pendAt = grow(pendAt, c);
     }
 
     /** The slot of an agent, or -1. */
@@ -192,8 +207,15 @@ public final class CrowdBodies {
         sT[s] = NEVER;
         sYaw[s] = sSpeed[s] = moveW[s] = 0;
         strideAmp[s] = 1;
+        huntW[s] = 0;
+        lastState[s] = -1;
+        climbV[s] = 0;
+        lastY[s] = Float.NaN;
+        runClip[s] = (byte) com.jams.relicforge.core.bake.ClipSet.SPRINT;
         moveOn[s] = false;
         shot[s] = -1;
+        pendShot[s] = -1;
+        pendAt[s] = 0;
         shotT[s] = 0;
         return s;
     }
@@ -256,6 +278,8 @@ public final class CrowdBodies {
         px[b] = px[a]; py[b] = py[a]; pz[b] = pz[a]; pstride[b] = pstride[a];
         pyaw[b] = pyaw[a]; pmoving[b] = pmoving[a]; pspeed[b] = pspeed[a]; d2[b] = d2[a];
         sYaw[b] = sYaw[a]; sSpeed[b] = sSpeed[a]; sT[b] = sT[a]; moveW[b] = moveW[a]; strideAmp[b] = strideAmp[a]; moveOn[b] = moveOn[a];
+        huntW[b] = huntW[a]; lastState[b] = lastState[a];
+        climbV[b] = climbV[a]; lastY[b] = lastY[a]; runClip[b] = runClip[a];
         body[b] = body[a]; tier[b] = tier[a]; gait[b] = gait[a]; lost[b] = lost[a];
         broken[b] = broken[a]; nHits[b] = nHits[a]; decalN[b] = decalN[a]; decalFor[b] = decalFor[a]; fit[b] = fit[a];
         fitPitch[b] = fitPitch[a]; fitRoll[b] = fitRoll[a]; fitDrop[b] = fitDrop[a];
@@ -269,7 +293,7 @@ public final class CrowdBodies {
         System.arraycopy(keptPose, a * POSE_KEEP, keptPose, b * POSE_KEEP, POSE_KEEP);
         keptFrame[b] = keptFrame[a]; keptBody[b] = keptBody[a];
         main[b] = main[a]; prev[b] = prev[a]; switchT[b] = switchT[a]; movePhase[b] = movePhase[a]; lastT[b] = lastT[a];
-        prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a];
+        prevMovePhase[b] = prevMovePhase[a]; lastWalked[b] = lastWalked[a]; shot[b] = shot[a]; shotT[b] = shotT[a]; pendShot[b] = pendShot[a]; pendAt[b] = pendAt[a];
     }
 
     /** Blocks a tick past which two samples are a jump, not a walk: 3x the crowd's sprint (HordeTuning.runSpeed 0.17). */
